@@ -76,6 +76,31 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         }
     };
 
+    /** Space between the History bubble and the navigation bar. */
+    private static final int BUBBLE_MARGIN_DP = 24;
+
+    private int mListBottomPadding = -1;
+
+    private void applyNavigationBarInset(androidx.core.view.WindowInsetsCompat insets) {
+        if (mBinding == null) {
+            return;
+        }
+        final int bottom = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars()
+            | androidx.core.view.WindowInsetsCompat.Type.mandatorySystemGestures()).bottom;
+        final android.view.View history = mBinding.eventsHistoryButton;
+        final ViewGroup.MarginLayoutParams params = (ViewGroup.MarginLayoutParams) history.getLayoutParams();
+        final int margin = Math.round(BUBBLE_MARGIN_DP * getResources().getDisplayMetrics().density) + bottom;
+        if (params.bottomMargin != margin) {
+            params.bottomMargin = margin;
+            history.setLayoutParams(params);
+        }
+        if (mListBottomPadding < 0) {
+            mListBottomPadding = mBinding.eventsList.getPaddingBottom();
+        }
+        mBinding.eventsList.setPadding(mBinding.eventsList.getPaddingLeft(), mBinding.eventsList.getPaddingTop(),
+            mBinding.eventsList.getPaddingRight(), mListBottomPadding + bottom);
+    }
+
     public static Intent createIntent(Context context, long profileId) {
         return new Intent(context, CalendarProfileEventsActivity.class).putExtra(EXTRA_PROFILE_ID, profileId);
     }
@@ -110,8 +135,20 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             new androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, history.getLayoutParams().height);
         params.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
-        params.bottomMargin = Math.round(24 * getResources().getDisplayMetrics().density);
+        params.bottomMargin = Math.round(BUBBLE_MARGIN_DP * getResources().getDisplayMetrics().density);
         mBaseBinding.coordinatorLayout.addView(history, params);
+        // Keep the bubble and the end of the list clear of Android's navigation bar (buttons or
+        // gesture line), which the app draws behind.
+        androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(history, (v, insets) -> {
+            applyNavigationBarInset(insets);
+            return insets;
+        });
+        history.post(() -> {
+            final androidx.core.view.WindowInsetsCompat insets = androidx.core.view.ViewCompat.getRootWindowInsets(history);
+            if (insets != null) {
+                applyNavigationBarInset(insets);
+            }
+        });
         if (mHistory) {
             mBinding.eventsHistoryButton.setVisibility(GONE);
         } else {
