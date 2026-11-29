@@ -124,7 +124,7 @@ public class MainBackupRestoreTest {
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         BackupAndRestoreUtils.settingsToJsonStream(context, prefs, prefs.getAll(), out);
         final org.json.JSONObject json = new org.json.JSONObject(out.toString("UTF-8"));
-        json.remove("Calendar alert profiles");
+        json.remove("Calendar alarm profiles");
 
         final CalendarProfile profile = new CalendarProfile();
         profile.name = "Keep me";

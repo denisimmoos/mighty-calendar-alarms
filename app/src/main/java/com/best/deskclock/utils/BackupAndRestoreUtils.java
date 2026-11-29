@@ -25,6 +25,7 @@ import android.text.format.DateFormat;
 
 import com.best.deskclock.BuildConfig;
 import com.best.deskclock.R;
+import com.best.deskclock.mighty.backup.PreferenceCleanup;
 import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.data.Timer;
@@ -59,8 +60,9 @@ public class BackupAndRestoreUtils {
     public static boolean isRestoringBackupOrIsResettingApp = false;
 
     /** Key of the calendar alarm profiles in the backup's settings.json. */
-    // Name used in backup files, kept so backups made before the rename can still be restored.
-    private static final String KEY_CALENDAR_ALARM_PROFILES = "Calendar alert profiles";
+    private static final String KEY_CALENDAR_ALARM_PROFILES = "Calendar alarm profiles";
+    /** The same, in backups made before version 0.9.18. */
+    private static final String OLD_KEY_CALENDAR_ALARM_PROFILES = "Calendar alert profiles";
     private static final String KEY_MIGHTY_SETTINGS = "Mighty settings";
     /** Key of the calendar alarm log in the backup's settings.json. */
     private static final String KEY_CALENDAR_ALARM_LOG = "Calendar alarm log";
@@ -157,6 +159,18 @@ public class BackupAndRestoreUtils {
         "key_alarm_list_filter_tag_id"
     );
 
+    private static final String NUMBER_OF_CITIES = "number_of_cities";
+
+    /**
+     * @return {@code true} for a setting that is neither saved nor restored: settings of removed
+     * features and other leftovers that nothing reads any more
+     */
+    private static boolean isLeftover(String key, int numberOfCities) {
+        return REMOVED_NORMAL_ALARM_SETTINGS.contains(key)
+            || PreferenceCleanup.isObsolete(key)
+            || PreferenceCleanup.isStaleCity(key, numberOfCities);
+    }
+
     /**
      * Read and export values in SharedPreferences to a file.
      */
@@ -175,6 +189,7 @@ public class BackupAndRestoreUtils {
         Map<String, Set<String>> stringSets = new HashMap<>();
         Map<String, Float> floats = new HashMap<>();
 
+        final int numberOfCities = prefs.getInt(NUMBER_OF_CITIES, 0);
         for (Map.Entry<String, ?> entry : settings.entrySet()) {
             if (entry.getKey() != null) {
                 String key = entry.getKey();
@@ -183,7 +198,7 @@ public class BackupAndRestoreUtils {
                 // directly within the ZIP archive.
                 // Finally, exclude the essential permissions key, as it reflects the current system state and should not be saved,
                 // restored, or reset like other preferences.
-                if (REMOVED_NORMAL_ALARM_SETTINGS.contains(key)
+                if (isLeftover(key, numberOfCities)
                     || key.equals(RINGTONE_IDS)
                     || key.equals(KEY_GENERAL_FONT)
                     || key.startsWith(RINGTONE_URI)
@@ -404,23 +419,30 @@ public class BackupAndRestoreUtils {
         final Map<String, String> newSoundUris = restoreCustomRingtones(context, prefs,
             jsonObject.optJSONArray(KEY_CUSTOM_RINGTONES));
 
+        // City slots beyond this number are leftovers of a longer list of world clock cities.
+        final int numberOfCities = jsonObject.getJSONObject("Integer settings").optInt(NUMBER_OF_CITIES, 0);
+
         JSONObject booleans = jsonObject.getJSONObject("Boolean settings");
         for (Iterator<String> it = booleans.keys(); it.hasNext(); ) {
             String key = it.next();
-            if (REMOVED_NORMAL_ALARM_SETTINGS.contains(key)) {
+            if (isLeftover(key, numberOfCities)) {
                 continue;
             }
-            boolean value = booleans.getBoolean(key);
+            final String stored = key;
+            key = PreferenceCleanup.currentName(key);
+            boolean value = booleans.getBoolean(stored);
             editor.putBoolean(key, value);
         }
 
         JSONObject strings = jsonObject.getJSONObject("String settings");
         for (Iterator<String> it = strings.keys(); it.hasNext(); ) {
             String key = it.next();
-            if (REMOVED_NORMAL_ALARM_SETTINGS.contains(key)) {
+            if (isLeftover(key, numberOfCities)) {
                 continue;
             }
-            String value = strings.getString(key);
+            final String stored = key;
+            key = PreferenceCleanup.currentName(key);
+            String value = strings.getString(stored);
 
             if (isRingtoneKey(key)) {
                 if (!isRingtoneAvailable(context, value)) {
@@ -440,20 +462,24 @@ public class BackupAndRestoreUtils {
         JSONObject integers = jsonObject.getJSONObject("Integer settings");
         for (Iterator<String> it = integers.keys(); it.hasNext(); ) {
             String key = it.next();
-            if (REMOVED_NORMAL_ALARM_SETTINGS.contains(key)) {
+            if (isLeftover(key, numberOfCities)) {
                 continue;
             }
-            int value = integers.getInt(key);
+            final String stored = key;
+            key = PreferenceCleanup.currentName(key);
+            int value = integers.getInt(stored);
             editor.putInt(key, value);
         }
 
         JSONObject longs = jsonObject.getJSONObject("Long settings");
         for (Iterator<String> it = longs.keys(); it.hasNext(); ) {
             String key = it.next();
-            if (REMOVED_NORMAL_ALARM_SETTINGS.contains(key)) {
+            if (isLeftover(key, numberOfCities)) {
                 continue;
             }
-            long value = longs.getLong(key);
+            final String stored = key;
+            key = PreferenceCleanup.currentName(key);
+            long value = longs.getLong(stored);
             editor.putLong(key, value);
         }
 
@@ -480,7 +506,7 @@ public class BackupAndRestoreUtils {
             for (Iterator<String> it = sets.keys(); it.hasNext(); ) {
                 final String key = it.next();
                 final JSONArray array = sets.optJSONArray(key);
-                if (array == null || REMOVED_NORMAL_ALARM_SETTINGS.contains(key) || key.equals(RINGTONE_IDS)) {
+                if (array == null || isLeftover(key, numberOfCities) || key.equals(RINGTONE_IDS)) {
                     continue;
                 }
                 final Set<String> values = new HashSet<>();
@@ -495,8 +521,8 @@ public class BackupAndRestoreUtils {
         if (decimals != null) {
             for (Iterator<String> it = decimals.keys(); it.hasNext(); ) {
                 final String key = it.next();
-                if (!REMOVED_NORMAL_ALARM_SETTINGS.contains(key)) {
-                    editor.putFloat(key, (float) decimals.getDouble(key));
+                if (!isLeftover(key, numberOfCities)) {
+                    editor.putFloat(PreferenceCleanup.currentName(key), (float) decimals.getDouble(key));
                 }
             }
         }
@@ -520,6 +546,7 @@ public class BackupAndRestoreUtils {
         com.best.deskclock.mighty.calendar.CalendarAlarmStatus.clearDeviceState(editor);
 
         editor.commit();
+        PreferenceCleanup.cleanUp(prefs);
 
         final ContentResolver contentResolver = context.getContentResolver();
         // Remove any alarm that wasn't made from a calendar profile
@@ -549,7 +576,9 @@ public class BackupAndRestoreUtils {
 
         // Calendar alarm profiles. Backups made before they were included leave them as they are.
         try {
-            final JSONArray profiles = jsonObject.optJSONArray(KEY_CALENDAR_ALARM_PROFILES);
+            final JSONArray profiles = jsonObject.has(KEY_CALENDAR_ALARM_PROFILES)
+                ? jsonObject.optJSONArray(KEY_CALENDAR_ALARM_PROFILES)
+                : jsonObject.optJSONArray(OLD_KEY_CALENDAR_ALARM_PROFILES);
             moveProfileSounds(profiles, newSoundUris);
             com.best.deskclock.mighty.calendar.CalendarProfileRestore.replaceAll(context,
                 profiles,

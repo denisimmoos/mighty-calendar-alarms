@@ -67,7 +67,7 @@ public final class CalendarAlarmSync {
 
     /** When the calendar was last read successfully, in milliseconds since the epoch. */
     // Stored name from before the feature was called "Calendar Alarm"; kept so existing data still works.
-    public static final String KEY_LAST_CHECK = "key_calendar_alert_last_check";
+    public static final String KEY_LAST_CHECK = "key_calendar_alarm_last_check";
 
     /**
      * Calendar checks run on their own thread, so a slow calendar or a bad regex never holds up

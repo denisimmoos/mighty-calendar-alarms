@@ -38,7 +38,25 @@ public final class CalendarProfileRestore {
      */
     private static final String KEY_HANDLED_EVENTS = "handled_events";
 
+    /**
+     * Columns that have a clearer name in backups: the first snooze length next to
+     * snooze_minutes_2 and _3, and the longest ring time with its unit. Backups made before
+     * version 0.9.18 have the column names, which are still read.
+     */
+    private static final java.util.Map<String, String> BACKUP_NAMES = java.util.Map.of(
+        CalendarProfile.SNOOZE_DURATION, "snooze_minutes_1",
+        CalendarProfile.AUTO_SILENCE_DURATION, "max_ring_seconds");
+
+    /** The profile id; the backup has it once, as "id". */
+    private static final String COLUMN_ID = android.provider.BaseColumns._ID;
+
     private CalendarProfileRestore() {
+    }
+
+    /** @return the name a profile column has in backups */
+    static String backupName(String column) {
+        final String name = BACKUP_NAMES.get(column);
+        return name == null ? column : name;
     }
 
     /**
@@ -51,8 +69,11 @@ public final class CalendarProfileRestore {
             final JSONObject json = new JSONObject();
             json.put("id", profile.id);
             for (String key : values.keySet()) {
+                if (key.equals(COLUMN_ID)) {
+                    continue;
+                }
                 final Object value = values.get(key);
-                json.put(key, value == null ? JSONObject.NULL : value);
+                json.put(backupName(key), value == null ? JSONObject.NULL : value);
             }
             json.put(KEY_HANDLED_EVENTS, exportHandledEvents(cr, profile.id));
             profiles.put(json);
@@ -173,10 +194,12 @@ public final class CalendarProfileRestore {
             // options it didn't have yet. Keys this version doesn't know are ignored.
             final ContentValues values = new CalendarProfile().createContentValues();
             for (String key : values.keySet().toArray(new String[0])) {
-                if (!json.has(key)) {
+                // The column name in backups made before version 0.9.18.
+                final String name = json.has(backupName(key)) ? backupName(key) : key;
+                if (!json.has(name) || key.equals(COLUMN_ID)) {
                     continue;
                 }
-                final Object value = json.opt(key);
+                final Object value = json.opt(name);
                 if (value == null || value == JSONObject.NULL) {
                     values.putNull(key);
                 } else if (value instanceof Number number) {

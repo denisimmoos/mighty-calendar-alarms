@@ -107,7 +107,12 @@ final class CityDAO {
      */
     static void setSelectedCities(SharedPreferences prefs, Collection<City> cities) {
         final SharedPreferences.Editor editor = prefs.edit();
+        final int oldSize = prefs.getInt(NUMBER_OF_CITIES, 0);
         editor.putInt(NUMBER_OF_CITIES, cities.size());
+        // A shorter list must not leave the old slots behind.
+        for (int i = cities.size(); i < oldSize; i++) {
+            editor.remove(CITY_ID + i);
+        }
 
         int count = 0;
         for (City city : cities) {

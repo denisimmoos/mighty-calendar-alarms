@@ -44,7 +44,7 @@ public class BackupCompletenessTest {
     private static final Set<String> NOT_RESTORED = new HashSet<>(Arrays.asList(
         "key_essential_permissions_granted",
         CalendarAlarmSync.KEY_LAST_CHECK,
-        "key_calendar_alert_permission_notified",
+        "key_calendar_alarm_permission_notified",
         CalendarAlarmStatus.KEY_CALENDAR_PERMISSION_ASKED,
         CalendarAlarmWakeReceiver.KEY_NEXT_CHECK));
 

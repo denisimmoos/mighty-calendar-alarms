@@ -977,13 +977,13 @@ public class CalendarAlarmSyncTest {
         final android.content.SharedPreferences prefs =
             com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(mContext);
         prefs.edit().putLong(CalendarAlarmSync.KEY_LAST_CHECK, 1234L)
-            .putBoolean("key_calendar_alert_permission_notified", true)
+            .putBoolean("key_calendar_alarm_permission_notified", true)
             .putBoolean(CalendarAlarmStatus.KEY_CALENDAR_PERMISSION_ASKED, true).commit();
         final android.content.SharedPreferences.Editor editor = prefs.edit();
         CalendarAlarmStatus.clearDeviceState(editor);
         editor.commit();
         assertFalse(prefs.contains(CalendarAlarmSync.KEY_LAST_CHECK));
-        assertFalse(prefs.contains("key_calendar_alert_permission_notified"));
+        assertFalse(prefs.contains("key_calendar_alarm_permission_notified"));
         assertFalse(prefs.contains(CalendarAlarmStatus.KEY_CALENDAR_PERMISSION_ASKED));
     }
 

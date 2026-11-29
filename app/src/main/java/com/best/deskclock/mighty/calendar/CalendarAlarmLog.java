@@ -901,6 +901,33 @@ public final class CalendarAlarmLog {
     // ---------------------------------------------------------------------------------------
     // Backup
 
+    /** A calendar check in backups: why it ran and what it changed. */
+    private static final String JSON_CHECK = "check";
+    private static final String JSON_PROFILE_DELETED = "profile_deleted";
+    private static final String CHECK_TRIGGER = "trigger";
+    private static final String CHECK_ADDED = "added";
+    private static final String CHECK_CHANGED = "changed";
+    private static final String CHECK_REMOVED = "removed";
+    private static final String CHECK_UNREADABLE = "calendars_unreadable";
+
+    /** @return a calendar check's details ("trigger;added;changed;removed;unreadable") as JSON */
+    static JSONObject checkToJson(@Nullable String details) throws org.json.JSONException {
+        final String[] parts = details == null ? new String[0] : details.split(";", -1);
+        return new JSONObject()
+            .put(CHECK_TRIGGER, parts.length > 0 ? parts[0] : "")
+            .put(CHECK_ADDED, parts.length > 1 ? parseInt(parts[1]) : 0)
+            .put(CHECK_CHANGED, parts.length > 2 ? parseInt(parts[2]) : 0)
+            .put(CHECK_REMOVED, parts.length > 3 ? parseInt(parts[3]) : 0)
+            .put(CHECK_UNREADABLE, parts.length > 4 && "1".equals(parts[4]));
+    }
+
+    /** @return the details as stored, from {@link #checkToJson} */
+    static String checkFromJson(JSONObject check) {
+        return check.optString(CHECK_TRIGGER) + ";" + check.optInt(CHECK_ADDED) + ";"
+            + check.optInt(CHECK_CHANGED) + ";" + check.optInt(CHECK_REMOVED) + ";"
+            + (check.optBoolean(CHECK_UNREADABLE) ? 1 : 0);
+    }
+
     /** @return all alarm entries for the app's main backup. */
     @NonNull
     public static JSONArray export(Context context) {
@@ -914,10 +941,17 @@ public final class CalendarAlarmLog {
                 json.put(JSON_TIME, entry.time);
                 json.put(JSON_TYPE, entry.type);
                 json.put(JSON_TITLE, entry.title);
-                if (entry.details != null) {
+                if (CHECK.equals(entry.type)) {
+                    json.put(JSON_CHECK, checkToJson(entry.details));
+                } else if (entry.details != null) {
                     json.put(JSON_DETAILS, entry.details);
                 }
-                json.put(JSON_PROFILE_ID, entry.profileId);
+                if (entry.profileId != CalendarProfile.INVALID_ID) {
+                    json.put(JSON_PROFILE_ID, entry.profileId);
+                } else if (entry.profileName != null) {
+                    // A profile that was deleted; its entries stay under its name.
+                    json.put(JSON_PROFILE_DELETED, true);
+                }
                 if (entry.profileName != null) {
                     json.put(JSON_PROFILE_NAME, entry.profileName);
                 }
@@ -973,7 +1007,9 @@ public final class CalendarAlarmLog {
             entry.time = json.optLong(JSON_TIME);
             entry.type = json.optString(JSON_TYPE);
             entry.title = json.optString(JSON_TITLE);
-            entry.details = json.has(JSON_DETAILS) ? json.optString(JSON_DETAILS) : null;
+            final JSONObject check = json.optJSONObject(JSON_CHECK);
+            entry.details = check != null ? checkFromJson(check)
+                : json.has(JSON_DETAILS) ? json.optString(JSON_DETAILS) : null;
             final long oldId = json.optLong(JSON_PROFILE_ID, CalendarProfile.INVALID_ID);
             final Long newId = newProfileId.get(oldId);
             entry.profileId = newId == null ? CalendarProfile.INVALID_ID : newId;

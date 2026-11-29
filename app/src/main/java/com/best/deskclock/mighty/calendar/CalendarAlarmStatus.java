@@ -28,7 +28,7 @@ import com.best.deskclock.utils.SdkUtils;
 public final class CalendarAlarmStatus {
 
     // Stored name from before the feature was called "Calendar Alarm"; kept so existing data still works.
-    private static final String KEY_PERMISSION_NOTIFIED = "key_calendar_alert_permission_notified";
+    private static final String KEY_PERMISSION_NOTIFIED = "key_calendar_alarm_permission_notified";
     /** Set by the permissions screen once it asked Android for calendar access. */
     public static final String KEY_CALENDAR_PERMISSION_ASKED = "key_calendar_permission_asked";
     // Stored name from before the feature was called "Calendar Alarm"; kept so existing data still works.

@@ -59,6 +59,8 @@ public class DeskClockApplication extends Application implements Application.Act
 
         migrateFlipActionDefaultToSnooze();
         migrateDebugAccentToOrange(getDefaultSharedPreferences(this), BuildConfig.IS_DEBUG_BUILD);
+        // Renamed settings and leftovers of removed features.
+        com.best.deskclock.mighty.backup.PreferenceCleanup.cleanUp(getDefaultSharedPreferences(this));
 
         String theme = SettingsDAO.getTheme(getDefaultSharedPreferences(this));
         applySystemNightMode(theme);
