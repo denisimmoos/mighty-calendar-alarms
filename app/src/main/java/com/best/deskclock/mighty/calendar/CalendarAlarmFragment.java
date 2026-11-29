@@ -46,6 +46,8 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
 
     private CalendarAlarmFragmentBinding mBinding;
     private ProfileAdapter mAdapter;
+    /** The Clone / Test bubbles of a long-pressed profile, while they are shown. */
+    private android.widget.PopupWindow mActionBubbles;
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
 
@@ -128,10 +130,19 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
 
     @Override
     public void onStop() {
+        // The bubbles belong to the screen as it was; don't leave them over another app or tab.
+        dismissActionBubbles();
         requireContext().getContentResolver().unregisterContentObserver(mObserver);
         requireContext().unregisterReceiver(mWifiReceiver);
         mHandler.removeCallbacks(mReload);
         super.onStop();
+    }
+
+    private void dismissActionBubbles() {
+        if (mActionBubbles != null) {
+            mActionBubbles.dismiss();
+            mActionBubbles = null;
+        }
     }
 
     @Override
@@ -373,13 +384,10 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             mItem.getRoot().setOnClickListener(v -> openProfileEvents(profile));
             mItem.profileSettings.setOnClickListener(v -> openProfileEditor(profile.id));
             mItem.getRoot().setOnLongClickListener(v -> {
-                final android.widget.PopupMenu menu = new android.widget.PopupMenu(context, v);
-                menu.getMenu().add(R.string.calendar_alarm_clone_profile);
-                menu.setOnMenuItemClickListener(item -> {
-                    startActivity(CalendarProfileEditActivity.createCloneIntent(context, profile.id));
-                    return true;
-                });
-                menu.show();
+                dismissActionBubbles();
+                mActionBubbles = ProfileActionBubbles.show(v,
+                    () -> startActivity(CalendarProfileEditActivity.createCloneIntent(context, profile.id)),
+                    () -> CalendarProfileTester.start(context, profile.id));
                 return true;
             });
 

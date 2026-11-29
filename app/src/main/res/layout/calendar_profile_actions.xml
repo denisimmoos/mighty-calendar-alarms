@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<!-- The two bubbles shown when a profile is long-pressed: Clone profile on the left, Test
+     profile on the right, in the design of the History bubble. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:clipChildren="false"
+    android:clipToPadding="false"
+    android:orientation="horizontal"
+    android:padding="8dp">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/profile_action_clone"
+        android:layout_width="wrap_content"
+        android:layout_height="56dp"
+        android:layout_marginEnd="12dp"
+        android:elevation="6dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingHorizontal="20dp"
+        android:text="@string/calendar_alarm_clone_profile"
+        android:textSize="16sp"
+        app:cornerRadius="28dp"
+        app:icon="@drawable/ic_content_copy"
+        app:iconPadding="8dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/profile_action_test"
+        android:layout_width="wrap_content"
+        android:layout_height="56dp"
+        android:elevation="6dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:paddingHorizontal="20dp"
+        android:text="@string/calendar_alarm_test_profile"
+        android:textSize="16sp"
+        app:cornerRadius="28dp"
+        app:icon="@drawable/ic_test_alarm"
+        app:iconPadding="8dp" />
+</LinearLayout>

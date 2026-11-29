@@ -146,12 +146,18 @@ public class NextAlarmMenuActivity extends BaseActivity {
         ((TextView) view.findViewById(R.id.next_alarm_menu_subtitle)).setText(subtitle);
 
         final LinearLayout items = view.findViewById(R.id.next_alarm_menu_items);
-        addSection(items, R.string.next_alarm_menu_section_event);
-        addItem(items, R.drawable.ic_edit, R.string.next_alarm_menu_edit_event, this::editEvent);
-        addItem(items, R.drawable.ic_alarm_off, R.string.next_alarm_menu_disable, this::disableAlarm);
-        addItem(items, R.drawable.ic_delete, R.string.next_alarm_menu_delete_event, this::deleteEvent);
+        // A snoozed test of a profile has no calendar event to edit, switch off or delete.
+        final boolean hasEvent = !mTarget.event.isTest();
+        if (hasEvent) {
+            addSection(items, R.string.next_alarm_menu_section_event);
+            addItem(items, R.drawable.ic_edit, R.string.next_alarm_menu_edit_event, this::editEvent);
+            addItem(items, R.drawable.ic_alarm_off, R.string.next_alarm_menu_disable, this::disableAlarm);
+            addItem(items, R.drawable.ic_delete, R.string.next_alarm_menu_delete_event, this::deleteEvent);
+        }
         if (mTarget.profile != null) {
-            addDivider(items);
+            if (hasEvent) {
+                addDivider(items);
+            }
             addSection(items, R.string.next_alarm_menu_section_profile);
             addItem(items, R.drawable.ic_settings, R.string.next_alarm_menu_edit_profile, this::editProfile);
             addItem(items, R.drawable.ic_tab_calendar_alarm, mTarget.profile.enabled

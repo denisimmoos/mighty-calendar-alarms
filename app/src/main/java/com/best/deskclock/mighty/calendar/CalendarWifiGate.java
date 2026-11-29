@@ -128,7 +128,13 @@ public final class CalendarWifiGate {
         }
         final CalendarProfile profile;
         try {
-            profile = CalendarAlarmRules.getProfileForAlarm(context.getContentResolver(), instance.mAlarmId);
+            final com.best.deskclock.provider.CalendarAlarmEvent event = com.best.deskclock.provider.CalendarAlarmEvent
+                .getEventForAlarm(context.getContentResolver(), instance.mAlarmId);
+            if (event == null || event.isTest()) {
+                // Not a calendar alarm, or a test of the profile, which always rings.
+                return null;
+            }
+            profile = CalendarProfile.getProfile(context.getContentResolver(), event.profileId);
         } catch (Exception e) {
             LogUtils.e("CalendarWifiGate: could not read the profile of alarm " + instance.mAlarmId, e);
             return null;

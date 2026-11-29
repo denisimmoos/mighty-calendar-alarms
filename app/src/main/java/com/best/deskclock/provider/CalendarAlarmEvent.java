@@ -28,6 +28,13 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
      */
     public static final long ALARM_CONSUMED = -2;
 
+    /**
+     * Event id of the row of a test alarm ("Test profile"): it links the alarm to its profile,
+     * so it rings like the profile's alarms, but there is no calendar event behind it. Calendar
+     * checks and the lists of a profile's events leave these rows out.
+     */
+    public static final long TEST_EVENT_ID = -100;
+
     private static final String[] QUERY_COLUMNS = {
         _ID,
         PROFILE_ID,
@@ -100,6 +107,11 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
         endAlarmId = c.getLong(END_ALARM_ID_INDEX);
     }
 
+    /** @return {@code true} for the row of a test alarm, see {@link #TEST_EVENT_ID} */
+    public boolean isTest() {
+        return eventId == TEST_EVENT_ID;
+    }
+
     /**
      * @return {@code true} if the user dismissed the event's alarm and no alarm is left to ring
      * for it.
@@ -164,10 +176,16 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
     }
 
     /**
-     * @return the events of the given profile, earliest first.
+     * @return the calendar events of the given profile, earliest first, without test alarms.
      */
     public static List<CalendarAlarmEvent> getEventsForProfile(ContentResolver cr, long profileId) {
-        return query(cr, PROFILE_ID + "=?", new String[]{String.valueOf(profileId)});
+        return query(cr, PROFILE_ID + "=? AND " + EVENT_ID + "!=?",
+            new String[]{String.valueOf(profileId), String.valueOf(TEST_EVENT_ID)});
+    }
+
+    /** @return the rows of test alarms of all profiles, see {@link #TEST_EVENT_ID} */
+    public static List<CalendarAlarmEvent> getTestEvents(ContentResolver cr) {
+        return query(cr, EVENT_ID + "=?", new String[]{String.valueOf(TEST_EVENT_ID)});
     }
 
     public static List<CalendarAlarmEvent> getAllEvents(ContentResolver cr) {

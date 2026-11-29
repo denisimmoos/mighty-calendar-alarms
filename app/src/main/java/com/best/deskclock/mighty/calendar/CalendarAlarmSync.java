@@ -139,6 +139,7 @@ public final class CalendarAlarmSync {
                 deleteEventAndAlarm(appContext, event);
             }
         }
+        CalendarProfileTester.removeFinished(appContext);
 
         // A Wi-Fi condition switched on or changed doesn't touch the alarms themselves, so plan
         // the scan before the next such alarm here too.
@@ -180,7 +181,7 @@ public final class CalendarAlarmSync {
      * Deletes the event row and its alarm, stopping the alarm if it is ringing. A failure to stop
      * the alarm never keeps the row, so a deleted profile cannot come back.
      */
-    private static void deleteEventAndAlarm(Context context, CalendarAlarmEvent event) {
+    static void deleteEventAndAlarm(Context context, CalendarAlarmEvent event) {
         final ContentResolver cr = context.getContentResolver();
         for (long alarmId : new long[]{event.alarmId, event.startAlarmId, event.endAlarmId}) {
             try {
@@ -239,7 +240,13 @@ public final class CalendarAlarmSync {
                 CalendarAlarmLog.detachProfile(appContext, profileId);
                 // The profile goes first, so it is gone even if stopping an alarm fails.
                 CalendarProfile.deleteProfile(cr, profileId);
-                for (CalendarAlarmEvent event : CalendarAlarmEvent.getEventsForProfile(cr, profileId)) {
+                final List<CalendarAlarmEvent> events = CalendarAlarmEvent.getEventsForProfile(cr, profileId);
+                for (CalendarAlarmEvent test : CalendarAlarmEvent.getTestEvents(cr)) {
+                    if (test.profileId == profileId) {
+                        events.add(test);
+                    }
+                }
+                for (CalendarAlarmEvent event : events) {
                     // Also stops an alarm that is ringing or snoozed right now.
                     deleteEventAndAlarm(appContext, event);
                 }
@@ -829,7 +836,7 @@ public final class CalendarAlarmSync {
         return ESCALATION_SECONDS;
     }
 
-    private static void applyProfile(Context context, CalendarProfile profile, CalendarAlarmEvent event, Alarm alarm) {
+    static void applyProfile(Context context, CalendarProfile profile, CalendarAlarmEvent event, Alarm alarm) {
         alarm.label = event.title;
         alarm.daysOfWeek = Weekdays.NONE;
         if (profile.flashOnly) {

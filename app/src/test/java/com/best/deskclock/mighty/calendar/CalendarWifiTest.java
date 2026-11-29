@@ -261,6 +261,16 @@ public class CalendarWifiTest {
     }
 
     @Test
+    public void testOfTheProfileRingsAwayFromTheChosenWifi() {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect("Cafe", "11:11:11:11:11:11");
+        final AlarmInstance test = CalendarProfileTester.create(mContext, mProfile.id, System.currentTimeMillis());
+        assertNull(CalendarWifiGate.shouldSkip(mContext, test));
+        AlarmStateManager.setFiredState(mContext, test);
+        assertEquals(AlarmInstance.FIRED_STATE, AlarmInstance.getInstance(mCr, test.mId).mAlarmState);
+    }
+
+    @Test
     public void ringAnywayWithWifiOffDoesNotRingAwayWithWifiOn() {
         useWifi(true, new CalendarWifi.Network("Home", ""));
         mProfile.wifiOffRings = true;
