@@ -458,7 +458,8 @@
             android:layout_marginTop="0dp"
             android:hint="@string/calendar_alarm_max_duration"
             app:helperText="@string/calendar_alarm_max_duration_help"
-            app:helperTextEnabled="true">
+            app:helperTextEnabled="true"
+            app:helperTextTextAppearance="@style/TextAppearance.Material3.BodySmall">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/max_duration_input"

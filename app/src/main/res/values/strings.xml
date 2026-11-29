@@ -1536,8 +1536,8 @@
     <string name="calendar_alarm_vibration_strength">Vibration strength: %d%%</string>
     <string name="calendar_alarm_vibration_strength_unsupported">This phone can\'t change how strongly it vibrates, so it always uses its own strength.</string>
     <string name="calendar_alarm_no_calendar_app">No calendar app found to open this event</string>
-    <string name="calendar_alarm_max_duration">Maximum alarm duration (minutes)</string>
-    <string name="calendar_alarm_max_duration_help">Leave empty to ring until you dismiss the alarm.</string>
+    <string name="calendar_alarm_max_duration">Maximum ring time (minutes)</string>
+    <string name="calendar_alarm_max_duration_help">Counts per ring. Default 30 min; leave empty to ring until you dismiss the alarm.\n• Every snooze rings again with the full time, so there is no limit on the total.\n• The alarm only ends on its own when a ring runs out with no snooze and no dismiss (log: “Silenced by timeout”).\n• When no snoozes are left (Max snoozes reached or snoozing off), a snooze by volume, power, flip or shake keeps it ringing: its end moves by the snooze length plus this time.</string>
     <string name="calendar_alarm_section_snooze">Ringing and snooze</string>
     <string name="calendar_alarm_allow_snooze">Allow snooze</string>
     <string name="calendar_alarm_snooze_choices_help">Three snooze lengths in minutes, shown as buttons on the alarm. Each must be longer than the one before.</string>

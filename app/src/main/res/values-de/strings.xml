@@ -725,8 +725,8 @@
     <string name="calendar_alarm_vibration_strength">Vibrationsstärke: %d%%</string>
     <string name="calendar_alarm_vibration_strength_unsupported">Dieses Telefon kann die Vibrationsstärke nicht ändern und vibriert immer gleich stark.</string>
     <string name="calendar_alarm_no_calendar_app">Keine Kalender-App zum Öffnen dieses Termins gefunden</string>
-    <string name="calendar_alarm_max_duration">Maximale Weckdauer (Minuten)</string>
-    <string name="calendar_alarm_max_duration_help">Leer lassen, damit der Wecker klingelt, bis du ihn beendest.</string>
+    <string name="calendar_alarm_max_duration">Maximale Klingeldauer (Minuten)</string>
+    <string name="calendar_alarm_max_duration_help">Gilt pro Klingeln. Standard 30 Min.; leer lassen, damit der Wecker klingelt, bis du ihn beendest.\n• Nach jedem Schlummern klingelt er wieder die volle Zeit, die Gesamtdauer ist also nicht begrenzt.\n• Der Wecker endet nur von selbst, wenn ein Klingeln ohne Schlummern und ohne Beenden abläuft (Protokoll: „Durch Zeitüberschreitung stummgeschaltet“).\n• Sind keine Schlummer mehr übrig (Max. Schlummern erreicht oder Schlummern aus), klingelt er bei Schlummern per Lautstärke-, Ein/Aus-Taste, Umdrehen oder Schütteln weiter: sein Ende verschiebt sich um die Schlummerdauer plus diese Zeit.</string>
     <string name="calendar_alarm_section_snooze">Klingeln und Schlummern</string>
     <string name="calendar_alarm_allow_snooze">Schlummern erlauben</string>
     <string name="calendar_alarm_snooze_choices_help">Drei Schlummerzeiten in Minuten, als Tasten im Alarm. Jede muss länger sein als die vorherige.</string>
