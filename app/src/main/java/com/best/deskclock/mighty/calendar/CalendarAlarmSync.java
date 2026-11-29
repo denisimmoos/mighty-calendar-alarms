@@ -399,13 +399,13 @@ public final class CalendarAlarmSync {
                     && !alarmExists(cr, event.endAlarmId))) {
                     logSwitchedOff(context, profile, event);
                     removeEvent(context, event, false);
-                } else if (alarmExists(cr, event.endAlarmId) && event.end > now
-                    && !(profile.enabled && event.userEnabled && profile.ringAtEnd)) {
-                    // The event has started, so the calendar no longer lists it, but its alarm at
-                    // the end is still to come: follow the profile and the event's switch.
-                    event.endAlarmId = reconcileAlarm(context, profile, event, event.endAlarmId,
-                        alarmTimeFor(event.end, now), event.end, false, false, false);
-                    event.save(cr);
+                } else if (event.end > now) {
+                    // A running event. The calendar still lists running events, so if this one is
+                    // missing it was moved, deleted or no longer matches: its old row and alarm at
+                    // the end go (a moved event gets a new row). Before, they stayed, so a moved
+                    // event showed up several times and rang at each old end time. A ringing or
+                    // snoozed alarm is left alone.
+                    removeEvent(context, event, false);
                 }
             } catch (Throwable e) {
                 LogUtils.e("CalendarAlarmSync: failed to remove " + event, e);

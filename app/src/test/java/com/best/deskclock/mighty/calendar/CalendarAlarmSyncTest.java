@@ -1277,25 +1277,66 @@ public class CalendarAlarmSyncTest {
     public void alarmAtTheEndStaysWhileTheEventIsRunning() {
         mProfile.ringAtEnd = true;
         mProfile.updateProfile(mCr);
-        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Meeting"));
+        // The event has started: the calendar still lists it while it runs.
+        final long begin = inHours(0) - TimeUnit.MINUTES.toMillis(10);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, begin, "Alarm: Meeting"));
         CalendarAlarmSync.syncAll(mContext);
-        // The event has started: the calendar no longer lists it as upcoming.
         final CalendarAlarmEvent row = events().get(0);
-        Alarm.deleteAlarm(mCr, row.alarmId);
-        final long now = System.currentTimeMillis();
-        final ContentValues values = new ContentValues();
-        values.put("begin", now - TimeUnit.MINUTES.toMillis(10));
-        values.put("event_end", now + TimeUnit.MINUTES.toMillis(50));
-        mCr.update(CalendarAlarmEvent.getContentUri(row.id), values, null, null);
-        EVENTS.clear();
+        assertTrue(Alarm.getAlarm(mCr, row.endAlarmId) != null);
         CalendarAlarmSync.syncAll(mContext);
         assertEquals(1, events().size());
-        assertTrue(Alarm.getAlarm(mCr, row.endAlarmId) != null);
+        assertEquals(row.endAlarmId, events().get(0).endAlarmId);
 
         // Switching the profile's option off removes the alarm at the end.
         mProfile.ringAtEnd = false;
         mProfile.updateProfile(mCr);
         CalendarAlarmSync.syncAll(mContext);
+        assertTrue(Alarm.getAlarms(mCr, null).isEmpty());
+    }
+
+    /** Denis 2026-11-29: a running event moved twice showed three entries and kept old end alarms. */
+    @Test
+    public void movedRunningEventKeepsOnlyOneEntryAndOneAlarmAtTheEnd() {
+        mProfile.ringAtEnd = true;
+        mProfile.updateProfile(mCr);
+        final long first = inHours(0) - TimeUnit.MINUTES.toMillis(10);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, first, "Alarm: Test"));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent oldRow = events().get(0);
+        assertTrue(oldRow.endAlarmId >= 0);
+
+        // Moved by one minute, still running.
+        EVENTS.clear();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, first + TimeUnit.MINUTES.toMillis(1), "Alarm: Test"));
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(1, events().size());
+        assertEquals(first + TimeUnit.MINUTES.toMillis(1), events().get(0).begin);
+        // Only the new end alarm is left (the database may reuse the old number).
+        assertEquals(1, Alarm.getAlarms(mCr, null).size());
+
+        // Moved into the future.
+        final long later = inHours(2);
+        EVENTS.clear();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, later, "Alarm: Test"));
+        CalendarAlarmSync.syncAll(mContext);
+        final List<CalendarAlarmEvent> rows = events();
+        assertEquals(1, rows.size());
+        assertEquals(later, rows.get(0).begin);
+        // Only the moved event's alarms are left: one at the start and one at the end.
+        assertEquals(2, Alarm.getAlarms(mCr, null).size());
+    }
+
+    @Test
+    public void deletedRunningEventLosesItsAlarmAtTheEnd() {
+        mProfile.ringAtEnd = true;
+        mProfile.updateProfile(mCr);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(0) - TimeUnit.MINUTES.toMillis(10), "Alarm: Test"));
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(1, events().size());
+
+        EVENTS.clear();
+        CalendarAlarmSync.syncAll(mContext);
+        assertTrue(events().isEmpty());
         assertTrue(Alarm.getAlarms(mCr, null).isEmpty());
     }
 
