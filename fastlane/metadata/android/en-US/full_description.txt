@@ -1,26 +1,30 @@
-Mighty Calendar Alarms (redpantyhose.claude.mightycalendaralarm) turns your calendar
-events into fullscreen alarms. It is a fork of HutterSoft's AlarmClock Deluxe
-(github.com/RapidAppCoder/mighty-alarm-clock), itself a fork of BlackyHawky's Clock
-(based on AOSP), released under the GNU General Public License v3.0 (GPL-3.0).
+Mighty Calendar Alarms turns events in your calendar into real, fullscreen alarms. You decide which events ring with profiles: each profile watches one calendar and rings for every event whose title matches its pattern, for example every event that starts with "Alarm:" or contains ⏰. Clock, timer and stopwatch are included.
 
-The app has no internet permission and is 100% offline. Location access is only
-used to read nearby Wi-Fi networks for the optional Wi-Fi condition of a profile.
+It works with any calendar that is synced to your phone, such as Google Calendar. The app itself has no internet permission: Android's account sync brings the events to the phone. Location access is only used to read nearby Wi-Fi networks for the optional Wi-Fi condition of a profile.
 
-Calendar alarms:
+<b>Calendar alarms</b>
 <ul>
-  <li>Profiles pick events from one calendar by a title pattern (for example "Alarm:");</li>
-  <li>Per profile: ringtone, volume (a share of the app's alarm volume), vibration, flashlight, escalation and maximum ring time;</li>
-  <li>Optional alarm before the event, and optional alarm at the end of the event;</li>
-  <li>Three snooze lengths on the alarm screen and in the notification, with optional extending of the event;</li>
+  <li>Several profiles, each with its own calendar, title filter (regular expression), sound and behaviour; one calendar can be used by several profiles;</li>
+  <li>Per profile: ringtone, volume (a share of the app's alarm volume), vibration, flashlight, rising volume and maximum ring time;</li>
+  <li>Ring before the event starts and, optionally, again when it ends;</li>
+  <li>Big Dismiss button and three snooze lengths on the alarm screen and in the notification, optionally extending the event in the calendar;</li>
   <li>Optional Wi-Fi condition: ring only near chosen networks;</li>
-  <li>Lookahead of 7 to 30 days, checked continuously; tap a profile to see its upcoming alarms;</li>
-  <li>Backup and restore of profiles and settings, optionally scheduled.</li>
+  <li>Skip declined or "maybe" events, optionally ring for all-day events;</li>
+  <li>Look ahead 7 to 30 days; tap a profile to see its upcoming alarms and switch single alarms off;</li>
+  <li>Adjustable calendar sync interval, a sync button, an alarm log and a history per profile;</li>
+  <li>Widget with the next calendar alarm and a menu to edit, skip or delete it;</li>
+  <li>Backup and restore of all profiles and settings, optionally scheduled.</li>
 </ul>
 
-Also included:
+<b>Also included</b>
 <ul>
-  <li>World clock with local time and cities, digital or analog style;</li>
+  <li>World clock with local time and cities, digital or analog, and a globe;</li>
   <li>Timer and multiple stopwatches;</li>
-  <li>Widgets showing the next calendar alarm;</li>
-  <li>Light, dark or system theme with AMOLED mode, and a customizable interface.</li>
+  <li>Light, dark or system theme with AMOLED mode and a customizable interface;</li>
+  <li>English and German.</li>
 </ul>
+
+<b>About this project</b>
+This app is entirely vibe coded: it was written with AI. I made it mainly for my own use and have little time for new features or bug fixes. New versions come at my own pace. Anyone who wants to take it further is welcome to fork it.
+
+Mighty Calendar Alarms is a fork of AlarmClock Deluxe by HutterSoft (github.com/RapidAppCoder/mighty-alarm-clock), itself a fork of Clock by BlackyHawky, based on AOSP Clock. It is released under the GNU General Public License v3.0.

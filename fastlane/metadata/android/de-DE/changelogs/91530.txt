@@ -1,0 +1,2 @@
+• Neu: Ein roter Hinweis auf einer Profilkarte, wenn ein Profil weiter oben in der Liste ihre passenden Termine übernimmt, mit Namen dieses Profils und Lösung (Regex ändern oder Profil mit ≡ nach oben ziehen).
+• Bekanntes Problem: Mit der WLAN-Bedingung erlaubt Android im Tiefschlaf nur wenige WLAN-Scans; ein abgelehnter Scan nutzt ein älteres Ergebnis.

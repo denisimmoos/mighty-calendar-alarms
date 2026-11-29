@@ -1,7 +1,7 @@
 # Builds a signed release APK, creates the GitHub release and attaches the APK.
 #
 # Two ways to start it:
-#  * Raise the default version in app/build.gradle (appVersion, e.g. "0.9.2-beta") and push to
+#  * Raise versionName and versionCode in app/build.gradle (e.g. "0.9.2-beta") and push to
 #    feature/calendar-only. If the tag v<version> does not exist yet, this workflow creates the
 #    tag and the release itself. Pushes that keep the version do nothing.
 #  * Push a tag such as v1.0.0, or create a release with a new tag on GitHub.
@@ -44,9 +44,9 @@ jobs:
             TAG="$GITHUB_REF_NAME"
             echo "release=true" >> "$GITHUB_OUTPUT"
           else
-            NAME=$(sed -nE 's/.*findProperty\("appVersion"\) \?: "([^"]+)".*/\1/p' app/build.gradle)
+            NAME=$(sed -nE 's/^\s*versionName = "([^"]+)".*/\1/p' app/build.gradle | head -1)
             if [ -z "$NAME" ]; then
-              echo "::error::Could not read the default appVersion from app/build.gradle"
+              echo "::error::Could not read versionName from app/build.gradle"
               exit 1
             fi
             TAG="v$NAME"
@@ -54,7 +54,7 @@ jobs:
             # existing release is never replaced by a build of another commit.
             CODE=$(gh api -i "repos/$GITHUB_REPOSITORY/git/ref/tags/$TAG" 2>/dev/null | head -1 | awk '{print $2}')
             if [ "$CODE" = "200" ]; then
-              echo "Tag $TAG already exists: raise appVersion in app/build.gradle to release."
+              echo "Tag $TAG already exists: raise versionName and versionCode in app/build.gradle to release."
               echo "release=false" >> "$GITHUB_OUTPUT"
             elif [ "$CODE" = "404" ]; then
               echo "release=true" >> "$GITHUB_OUTPUT"

@@ -2,13 +2,16 @@ plugins {
     id 'com.android.application'
 }
 
-// The version comes from one name, e.g. "0.9.3-beta". A release workflow passes the git tag
-// with -PappVersion=0.9.3-beta. The version code is derived from it and always goes up:
+// The version is the two plain lines versionCode/versionName in defaultConfig below. F-Droid
+// reads them as they are written to find new versions, so they must stay literal values.
+// To release, raise both: the version code is derived from the name and always goes up:
 // (major*10000 + minor*100 + patch)*100 + stage, where stage is 10+n for alpha, 30+n for beta,
 // 50+n for rc (n = the number after the label, 0 to 19) and 90 for the final version.
-// So 0.9.3-beta -> 90330, 1.0.0-rc2 -> 1000052, 1.0.0 -> 1000090.
+// So 0.9.3-beta -> 90330, 1.0.0-rc2 -> 1000052, 1.0.0 -> 1000090. The build stops and names
+// the right code when the two lines don't fit together.
 // (Releases up to 0.9.2-beta used a smaller scheme, so these codes are higher than all of them.)
-def appVersionName = (project.findProperty("appVersion") ?: "0.9.15-beta").toString().replaceFirst(/^v/, "")
+// The release workflow passes the tag with -PappVersion=0.9.3-beta; it must match versionName.
+def appVersionProperty = project.findProperty("appVersion")?.toString()?.replaceFirst(/^v/, "")
 
 static int versionCodeFor(String name) {
     def m = name =~ /^(\d+)\.(\d+)\.(\d+)(?:-([A-Za-z]+)\.?(\d*))?$/
@@ -44,8 +47,8 @@ android {
         applicationId = "redpantyhose.claude.mightycalendaralarm"
         minSdk = 23
         targetSdk = 36
-        versionCode = versionCodeFor(appVersionName)
-        versionName = appVersionName
+        versionCode = 91530
+        versionName = "0.9.15-beta"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -184,6 +187,17 @@ android {
     }
 
     namespace = 'com.best.deskclock'
+}
+
+// versionCode must be the code derived from versionName, and a tag build must match versionName.
+def expectedVersionCode = versionCodeFor(android.defaultConfig.versionName)
+if (android.defaultConfig.versionCode != expectedVersionCode) {
+    throw new GradleException("app/build.gradle: versionCode must be " + expectedVersionCode +
+        " for versionName \"" + android.defaultConfig.versionName + "\", found " + android.defaultConfig.versionCode)
+}
+if (appVersionProperty != null && appVersionProperty != android.defaultConfig.versionName) {
+    throw new GradleException("-PappVersion=" + appVersionProperty + " does not match versionName \"" +
+        android.defaultConfig.versionName + "\" in app/build.gradle")
 }
 
 // baseline.prof / ArtProfile generation is often non-deterministic across builds.

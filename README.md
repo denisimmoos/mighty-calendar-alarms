@@ -8,6 +8,9 @@ Clock, Timer and Stopwatch are included. The app has no internet permission.
 
 It is a fork of [mighty-alarm-clock](https://github.com/RapidAppCoder/mighty-alarm-clock) (AlarmClock Deluxe by HutterSoft), which itself is a fork of [Clock](https://github.com/BlackyHawky/Clock) by BlackyHawky, based on AOSP Clock.
 
+> [!NOTE]
+> **About this project:** this app is entirely vibe coded: it was written with AI. I made it mainly for my own use and have little time for new features or bug fixes. New versions come at my own pace. Anyone who wants to take it further is welcome to fork it.
+
 # 📅 Calendar alarms
 
 ### How it works

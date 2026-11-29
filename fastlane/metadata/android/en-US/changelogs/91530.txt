@@ -1,0 +1,2 @@
+• New: a red note on a profile card when a profile higher in the list takes its matching events, naming that profile and how to fix it (change the regex or drag the profile up with ≡).
+• Known issue: with the Wi-Fi condition, Android allows only a few Wi-Fi scans in deep sleep; a refused scan falls back to an older result.

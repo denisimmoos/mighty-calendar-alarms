@@ -1,26 +1,30 @@
-Mighty Calendar Alarms (redpantyhose.claude.mightycalendaralarm) macht aus deinen
-Kalenderterminen Vollbild-Wecker. Die App ist ein Fork von HutterSofts AlarmClock Deluxe
-(github.com/RapidAppCoder/mighty-alarm-clock), das selbst ein Fork von BlackyHawkys
-Clock (basierend auf AOSP) ist, und steht unter der GNU General Public License v3.0 (GPL-3.0).
+Mighty Calendar Alarms macht aus Terminen in deinem Kalender echte Vollbild-Wecker. Mit Profilen bestimmst du, welche Termine klingeln: Jedes Profil beobachtet einen Kalender und klingelt bei jedem Termin, dessen Titel zu seinem Muster passt, zum Beispiel bei jedem Termin, der mit „Alarm:“ beginnt oder ⏰ enthält. Uhr, Timer und Stoppuhr sind dabei.
 
-Die App hat keine Internet-Berechtigung und ist zu 100 % offline. Der Standortzugriff
-dient nur dazu, WLANs in der Nähe für die optionale WLAN-Bedingung eines Profils zu lesen.
+Die App funktioniert mit jedem Kalender, der mit deinem Handy synchronisiert wird, etwa Google Kalender. Die App selbst hat keine Internet-Berechtigung: Die Kontosynchronisierung von Android bringt die Termine aufs Handy. Der Standortzugriff dient nur dazu, WLANs in der Nähe für die optionale WLAN-Bedingung eines Profils zu lesen.
 
-Kalender-Wecker:
+<b>Kalender-Wecker</b>
 <ul>
-  <li>Profile wählen Termine aus einem Kalender über ein Titelmuster (zum Beispiel „Alarm:“);</li>
+  <li>Mehrere Profile, jedes mit eigenem Kalender, Titelfilter (regulärer Ausdruck), Klang und Verhalten; ein Kalender kann von mehreren Profilen genutzt werden;</li>
   <li>Pro Profil: Klingelton, Lautstärke (Anteil der Wecker-Lautstärke der App), Vibration, Taschenlampe, ansteigende Lautstärke und maximale Klingeldauer;</li>
-  <li>Optionaler Wecker vor dem Termin und optionaler Wecker am Terminende;</li>
-  <li>Drei Schlummerlängen auf dem Weckerbildschirm und in der Benachrichtigung, optional mit Verlängern des Termins;</li>
+  <li>Klingeln vor Terminbeginn und optional nochmals am Terminende;</li>
+  <li>Großer Beenden-Knopf und drei Schlummerlängen auf dem Weckerbildschirm und in der Benachrichtigung, optional mit Verlängern des Termins im Kalender;</li>
   <li>Optionale WLAN-Bedingung: nur in der Nähe gewählter Netze klingeln;</li>
-  <li>Vorausschau von 7 bis 30 Tagen, laufend geprüft; Tippen auf ein Profil zeigt die kommenden Wecker;</li>
-  <li>Sicherung und Wiederherstellung von Profilen und Einstellungen, auch zeitgesteuert.</li>
+  <li>Abgelehnte oder mit „vielleicht“ beantwortete Termine überspringen, optional bei ganztägigen Terminen klingeln;</li>
+  <li>Vorausschau von 7 bis 30 Tagen; Tippen auf ein Profil zeigt die kommenden Wecker, einzelne lassen sich ausschalten;</li>
+  <li>Einstellbares Kalender-Sync-Intervall, ein Sync-Knopf, ein Wecker-Protokoll und ein Verlauf pro Profil;</li>
+  <li>Widget mit dem nächsten Kalender-Wecker und einem Menü zum Bearbeiten, Auslassen oder Löschen;</li>
+  <li>Sicherung und Wiederherstellung aller Profile und Einstellungen, auch zeitgesteuert.</li>
 </ul>
 
-Außerdem enthalten:
+<b>Außerdem enthalten</b>
 <ul>
-  <li>Weltuhr mit Ortszeit und Städten, digital oder analog;</li>
+  <li>Weltuhr mit Ortszeit und Städten, digital oder analog, mit Globus;</li>
   <li>Timer und mehrere Stoppuhren;</li>
-  <li>Widgets mit dem nächsten Kalender-Wecker;</li>
-  <li>Helles, dunkles oder System-Design mit AMOLED-Modus und anpassbarer Oberfläche.</li>
+  <li>Helles, dunkles oder System-Design mit AMOLED-Modus und anpassbarer Oberfläche;</li>
+  <li>Englisch und Deutsch.</li>
 </ul>
+
+<b>Über dieses Projekt</b>
+Diese App ist komplett „vibe coded“, also mit KI geschrieben. Ich habe sie vor allem für mich selbst gemacht und habe wenig Zeit für neue Funktionen oder Fehlerbehebungen. Neue Versionen kommen in meinem eigenen Tempo. Wer sie weiterentwickeln möchte, ist herzlich eingeladen, sie zu forken.
+
+Mighty Calendar Alarms ist ein Fork von AlarmClock Deluxe von HutterSoft (github.com/RapidAppCoder/mighty-alarm-clock), das selbst ein Fork von Clock von BlackyHawky ist (basierend auf AOSP Clock). Die App steht unter der GNU General Public License v3.0.
