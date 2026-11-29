@@ -3,6 +3,7 @@
 package com.best.deskclock.mighty.calendar;
 
 import android.content.ContentResolver;
+import android.content.ContentValues;
 import android.content.Context;
 import android.net.Uri;
 
@@ -20,6 +21,7 @@ import com.best.deskclock.utils.RingtoneUtils;
 
 import java.util.Calendar;
 import java.util.HashMap;
+import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -63,6 +65,14 @@ public final class CalendarAlarmSync {
      */
     public static final ExecutorService EXECUTOR = Executors.newSingleThreadExecutor();
 
+    /**
+     * The app's alarms and alarm instances as they were when the running calendar check started,
+     * so an event whose alarm needs no change costs no database lookups. Only used while the
+     * check holds {@link #LOCK}; {@code null} otherwise.
+     */
+    @Nullable
+    private static Snapshot sSnapshot;
+
     private CalendarAlarmSync() {
     }
 
@@ -89,13 +99,21 @@ public final class CalendarAlarmSync {
         final Set<Long> profileIds = new HashSet<>();
         // An event matched by several profiles gets one alarm, from the first profile in the list.
         final Set<String> claimedKeys = new HashSet<>();
-        for (CalendarProfile profile : profiles) {
-            profileIds.add(profile.id);
-            try {
-                syncProfile(appContext, profile, now, canReadCalendar, claimedKeys);
-            } catch (Throwable e) {
-                LogUtils.e("CalendarAlarmSync: failed to sync profile " + profile.id, e);
+        // Several profiles can watch the same calendar: read it once, as far ahead as the
+        // profile that looks furthest.
+        final CalendarReader reader = new CalendarReader(appContext, now, profiles);
+        sSnapshot = Snapshot.load(cr);
+        try {
+            for (CalendarProfile profile : profiles) {
+                profileIds.add(profile.id);
+                try {
+                    syncProfile(appContext, profile, now, canReadCalendar, claimedKeys, reader);
+                } catch (Throwable e) {
+                    LogUtils.e("CalendarAlarmSync: failed to sync profile " + profile.id, e);
+                }
             }
+        } finally {
+            sSnapshot = null;
         }
 
         CalendarAlarmStatus.update(appContext, canReadCalendar, !profiles.isEmpty(), now);
@@ -236,7 +254,7 @@ public final class CalendarAlarmSync {
     }
 
     private static void syncProfile(Context context, CalendarProfile profile, long now, boolean canReadCalendar,
-                                    Set<String> claimedKeys) {
+                                    Set<String> claimedKeys, CalendarReader reader) {
         final ContentResolver cr = context.getContentResolver();
         final List<CalendarAlarmEvent> existing = CalendarAlarmEvent.getEventsForProfile(cr, profile.id);
 
@@ -272,7 +290,7 @@ public final class CalendarAlarmSync {
         }
         final List<DeviceCalendars.EventInstance> instances = calendar != null && calendar.id < 0
             ? new java.util.ArrayList<>()
-            : DeviceCalendars.getEventInstances(context, profile.calendarId, now, until, profile.allDayMinutes);
+            : reader.read(profile.calendarId, profile.allDayMinutes, until);
         if (calendar == null || instances == null) {
             // The calendar could not be read right now. Keep what is scheduled and try again later.
             LogUtils.w("CalendarAlarmSync: calendar of profile " + profile.id + " could not be read");
@@ -349,6 +367,7 @@ public final class CalendarAlarmSync {
             try {
                 final String key = CalendarAlarmEvent.buildKey(instance.eventId, instance.begin);
                 CalendarAlarmEvent event = existingByKey.get(key);
+                final ContentValues before = event == null ? null : event.createContentValues();
                 if (event == null) {
                     event = new CalendarAlarmEvent(profile.id, instance.eventId, instance.begin, instance.title);
                     // A moved event that is not repeating keeps its switched off alarm.
@@ -362,7 +381,11 @@ public final class CalendarAlarmSync {
                 event.end = instance.end;
 
                 reconcileAlarms(context, profile, event, profile.enabled && event.userEnabled, false, false);
-                event.save(cr);
+                // Most checks change nothing: write only what changed, which also spares the
+                // screens that follow the table a reload.
+                if (before == null || !before.equals(event.createContentValues())) {
+                    event.save(cr);
+                }
                 if (profile.enabled) {
                     // Also when the user switched this alarm off: it stays off, and no later
                     // profile that matches the same event takes it over.
@@ -514,6 +537,9 @@ public final class CalendarAlarmSync {
                                        long alarmId, long ringTime, long moment, boolean shouldBeArmed,
                                        boolean rearmConsumed, boolean stopRinging) {
         final ContentResolver cr = context.getContentResolver();
+        if (isUnchanged(context, profile, event, alarmId, ringTime, moment, shouldBeArmed)) {
+            return alarmId;
+        }
         Alarm alarm = alarmId >= 0 ? Alarm.getAlarm(cr, alarmId) : null;
 
         if (alarm == null && alarmId != Alarm.INVALID_ID && !rearmConsumed) {
@@ -549,6 +575,7 @@ public final class CalendarAlarmSync {
             applyProfile(context, profile, event, alarm);
             alarm.enabled = true;
             alarm.addAlarm(cr);
+            touch(alarm.id);
             scheduleInstance(context, alarm);
             LogUtils.i("CalendarAlarmSync: created alarm " + alarm.id + " for " + event);
             return alarm.id;
@@ -565,12 +592,142 @@ public final class CalendarAlarmSync {
         final boolean hasInstance = !AlarmInstance.getInstancesByAlarmId(cr, alarm.id).isEmpty();
         if (!alarm.enabled || !hasInstance || hasChanged(before, alarm)) {
             alarm.enabled = true;
+            touch(alarm.id);
             alarm.updateAlarm(cr);
             AlarmStateManager.deleteAllInstances(context, alarm.id);
             scheduleInstance(context, alarm);
             LogUtils.i("CalendarAlarmSync: updated alarm " + alarm.id + " for " + event);
         }
         return alarm.id;
+    }
+
+    /**
+     * @return {@code true} if, by the snapshot taken at the start of this check, the alarm is
+     * already exactly as it should be: it exists, is on, has its instance, and its time and
+     * settings match. {@link #reconcileAlarm} then has nothing to do and returns the same id
+     * whether or not the alarm is ringing, so the lookups can be skipped. Anything else goes
+     * the normal way, with fresh lookups.
+     */
+    private static boolean isUnchanged(Context context, CalendarProfile profile, CalendarAlarmEvent event,
+                                       long alarmId, long ringTime, long moment, boolean shouldBeArmed) {
+        final Snapshot snapshot = sSnapshot;
+        if (snapshot == null || alarmId < 0 || !shouldBeArmed || moment <= System.currentTimeMillis()) {
+            return false;
+        }
+        final Alarm stored = snapshot.getAlarm(alarmId);
+        if (stored == null || !stored.enabled || !snapshot.hasInstance(alarmId)) {
+            return false;
+        }
+        final Calendar start = Calendar.getInstance();
+        start.setTimeInMillis(ringTime);
+        final Alarm wanted = new Alarm(stored);
+        wanted.year = start.get(Calendar.YEAR);
+        wanted.month = start.get(Calendar.MONTH);
+        wanted.day = start.get(Calendar.DAY_OF_MONTH);
+        wanted.hour = start.get(Calendar.HOUR_OF_DAY);
+        wanted.minutes = start.get(Calendar.MINUTE);
+        applyProfile(context, profile, event, wanted);
+        return !hasChanged(stored, wanted);
+    }
+
+    /**
+     * The app's alarms and their instances, read once at the start of a calendar check. Alarms
+     * this check creates, changes or deletes are marked, so they are looked up fresh again.
+     */
+    private static final class Snapshot {
+        private final Map<Long, Alarm> mAlarms = new HashMap<>();
+        private final Set<Long> mWithInstance = new HashSet<>();
+        private final Set<Long> mTouched = new HashSet<>();
+
+        static Snapshot load(ContentResolver cr) {
+            final Snapshot snapshot = new Snapshot();
+            try {
+                for (Alarm alarm : Alarm.getAlarms(cr, null)) {
+                    snapshot.mAlarms.put(alarm.id, alarm);
+                }
+                for (AlarmInstance instance : AlarmInstance.getInstances(cr, null)) {
+                    if (instance.mAlarmId != null) {
+                        snapshot.mWithInstance.add(instance.mAlarmId);
+                    }
+                }
+            } catch (Throwable e) {
+                // Without a snapshot every alarm is simply looked up on its own, as before.
+                LogUtils.w("CalendarAlarmSync: could not read the alarms at once: " + e);
+                return null;
+            }
+            return snapshot;
+        }
+
+        @Nullable
+        Alarm getAlarm(long alarmId) {
+            return mTouched.contains(alarmId) ? null : mAlarms.get(alarmId);
+        }
+
+        boolean hasInstance(long alarmId) {
+            return !mTouched.contains(alarmId) && mWithInstance.contains(alarmId);
+        }
+
+        void touch(long alarmId) {
+            mTouched.add(alarmId);
+        }
+    }
+
+    /**
+     * Reads the events of each calendar once per check. Profiles that watch the same calendar
+     * (with the same all-day setting) share one read, as far ahead as the one looking furthest,
+     * and each gets the events within its own lookahead.
+     */
+    private static final class CalendarReader {
+        private final Context mContext;
+        private final long mNow;
+        private final Map<String, Long> mUntil = new HashMap<>();
+        private final Map<String, List<DeviceCalendars.EventInstance>> mRead = new HashMap<>();
+
+        CalendarReader(Context context, long now, List<CalendarProfile> profiles) {
+            mContext = context;
+            mNow = now;
+            for (CalendarProfile profile : profiles) {
+                final long until = untilFor(profile, now);
+                final String key = key(profile.calendarId, profile.allDayMinutes);
+                final Long known = mUntil.get(key);
+                mUntil.put(key, known == null ? until : Math.max(known, until));
+            }
+        }
+
+        static long untilFor(CalendarProfile profile, long now) {
+            return now + TimeUnit.DAYS.toMillis(CalendarProfile.clampLookaheadDays(profile.lookaheadDays));
+        }
+
+        private static String key(long calendarId, int allDayMinutes) {
+            return calendarId + "/" + allDayMinutes;
+        }
+
+        /**
+         * @return the calendar's events up to {@code until}, or {@code null} if it could not be read
+         */
+        @Nullable
+        List<DeviceCalendars.EventInstance> read(long calendarId, int allDayMinutes, long until) {
+            final String key = key(calendarId, allDayMinutes);
+            final Long sharedUntil = mUntil.get(key);
+            if (sharedUntil == null || sharedUntil < until) {
+                // The profile's calendar changed during this check: read it on its own.
+                return DeviceCalendars.getEventInstances(mContext, calendarId, mNow, until, allDayMinutes);
+            }
+            if (!mRead.containsKey(key)) {
+                mRead.put(key, DeviceCalendars.getEventInstances(mContext, calendarId, mNow, sharedUntil, allDayMinutes));
+            }
+            final List<DeviceCalendars.EventInstance> all = mRead.get(key);
+            if (all == null) {
+                return null;
+            }
+            final List<DeviceCalendars.EventInstance> result = new ArrayList<>();
+            for (DeviceCalendars.EventInstance instance : all) {
+                if (instance.begin <= until) {
+                    result.add(instance);
+                }
+            }
+            return result;
+        }
     }
 
     /**
@@ -682,8 +839,19 @@ public final class CalendarAlarmSync {
     }
 
     private static void deleteAlarm(Context context, long alarmId) {
+        touch(alarmId);
         AlarmStateManager.deleteAllInstances(context, alarmId);
         Alarm.deleteAlarm(context.getContentResolver(), alarmId);
+    }
+
+    /**
+     * Marks the alarm as changed by this check, so the snapshot no longer speaks for it.
+     */
+    private static void touch(long alarmId) {
+        final Snapshot snapshot = sSnapshot;
+        if (snapshot != null) {
+            snapshot.touch(alarmId);
+        }
     }
 
     private static boolean alarmExists(ContentResolver cr, long alarmId) {

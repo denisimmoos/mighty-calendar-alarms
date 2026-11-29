@@ -105,6 +105,8 @@ public final class CalendarAlarmStatus {
     public static void clearDeviceState(android.content.SharedPreferences.Editor editor) {
         editor.remove(CalendarAlarmSync.KEY_LAST_CHECK).remove(KEY_PERMISSION_NOTIFIED)
             // Whether Android was already asked for calendar access on this phone.
-            .remove(KEY_CALENDAR_PERMISSION_ASKED);
+            .remove(KEY_CALENDAR_PERMISSION_ASKED)
+            // When this phone plans its next hourly calendar check.
+            .remove(CalendarAlarmWakeReceiver.KEY_NEXT_CHECK);
     }
 }

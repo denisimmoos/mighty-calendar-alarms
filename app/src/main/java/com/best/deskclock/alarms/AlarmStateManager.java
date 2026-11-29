@@ -91,6 +91,9 @@ import java.util.Objects;
  */
 public final class AlarmStateManager extends BroadcastReceiver {
 
+    /** Upper limit for the wake lock held while an alarm change is handled. */
+    private static final long HANDLE_INTENT_WAKE_LOCK_TIMEOUT_MS = 60_000L;
+
     // Intent action to trigger an instance state change.
     public static final String CHANGE_STATE_ACTION = "change_state";
 
@@ -1196,11 +1199,17 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         final PendingResult result = goAsync();
         final PowerManager.WakeLock wl = AlarmAlertWakeLock.createPartialWakeLock(context);
-        wl.acquire();
+        // A time limit as a safety net, so the phone can never be kept awake for good.
+        wl.acquire(HANDLE_INTENT_WAKE_LOCK_TIMEOUT_MS);
         AppExecutors.getDiskIO().execute(() -> {
-            handleIntent(context, intent);
-            result.finish();
-            wl.release();
+            try {
+                handleIntent(context, intent);
+            } finally {
+                result.finish();
+                if (wl.isHeld()) {
+                    wl.release();
+                }
+            }
         });
     }
 

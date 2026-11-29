@@ -114,6 +114,7 @@ public class CalendarAlarmSyncTest {
                 }
                 return deleted;
             }
+            INSTANCE_QUERIES++;
             final List<String> segments = uri.getPathSegments();
             final long from = Long.parseLong(segments.get(segments.size() - 2));
             final long to = Long.parseLong(segments.get(segments.size() - 1));
@@ -209,6 +210,9 @@ public class CalendarAlarmSyncTest {
 
     static final java.util.Set<Long> DELETED_IDS = new java.util.HashSet<>();
 
+    /** How often the fake calendar was asked for event instances. */
+    static int INSTANCE_QUERIES;
+
     /** Repeating events, and what was written to the calendar. */
     static final java.util.Set<Long> RECURRING = new java.util.HashSet<>();
     static final List<String> CHANGES = new ArrayList<>();
@@ -233,6 +237,7 @@ public class CalendarAlarmSyncTest {
     static final java.util.Map<Long, String[]> EVENT_DETAILS = new java.util.HashMap<>();
 
     static void clearEvents() {
+        INSTANCE_QUERIES = 0;
         EVENTS.clear();
         EVENT_DETAILS.clear();
         DELETED_IDS.clear();
@@ -1513,5 +1518,112 @@ public class CalendarAlarmSyncTest {
         CalendarAlarmSync.syncAll(mContext);
         assertNotNull(Alarm.getAlarm(mCr, alarmId));
         assertEquals(alarmId, events().get(0).alarmId);
+    }
+
+    /** Battery: a check that finds nothing new writes nothing. */
+    @Test
+    public void checkWithoutChangesWritesNothing() {
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Dentist"));
+        EVENTS.add(new FakeEvent(2, CALENDAR_ID, inHours(5), "Alarm: Train"));
+        CalendarAlarmSync.syncAll(mContext);
+        final List<Long> alarmIds = new ArrayList<>();
+        for (CalendarAlarmEvent event : events()) {
+            alarmIds.add(event.alarmId);
+        }
+        final int notified = Shadows.shadowOf(mCr).getNotifiedUris().size();
+
+        CalendarAlarmSync.syncAll(mContext);
+
+        assertEquals(notified, Shadows.shadowOf(mCr).getNotifiedUris().size());
+        final List<Long> after = new ArrayList<>();
+        for (CalendarAlarmEvent event : events()) {
+            after.add(event.alarmId);
+        }
+        assertEquals(alarmIds, after);
+        assertEquals(2, AlarmInstance.getInstances(mCr, null).size());
+    }
+
+    /** Battery: the snapshot must never hide a change, here a moved event and a new title. */
+    @Test
+    public void changesAreStillFollowedWithTheSnapshot() {
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Dentist"));
+        CalendarAlarmSync.syncAll(mContext);
+        final long alarmId = events().get(0).alarmId;
+
+        // Same instance key, other title: the alarm label follows.
+        EVENTS.clear();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Dentist (moved room)"));
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals("Alarm: Dentist (moved room)", Alarm.getAlarm(mCr, alarmId).label);
+        assertEquals("Alarm: Dentist (moved room)", events().get(0).title);
+
+        // A removed instance brings the alarm back.
+        AlarmInstance.deleteInstance(mCr, AlarmInstance.getInstancesByAlarmId(mCr, alarmId).get(0).mId);
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(1, AlarmInstance.getInstancesByAlarmId(mCr, alarmId).size());
+
+        // A profile setting change reaches the alarm.
+        mProfile.snoozeDuration = 9;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(9, Alarm.getAlarm(mCr, alarmId).snoozeDuration);
+    }
+
+    /** Battery: profiles on the same calendar share one read, each with its own lookahead. */
+    @Test
+    public void profilesOnTheSameCalendarReadItOnce() {
+        mProfile.lookaheadDays = 7;
+        mProfile.updateProfile(mCr);
+        final CalendarProfile second = new CalendarProfile();
+        second.name = "Far ahead";
+        second.calendarId = CALENDAR_ID;
+        second.calendarName = "Work";
+        second.accountName = "someone@example.com";
+        second.titleRegex = "^Trip:";
+        second.lookaheadDays = 30;
+        second.addProfile(mCr);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Dentist"));
+        EVENTS.add(new FakeEvent(2, CALENDAR_ID, inHours(24 * 10), "Alarm: too far for the first"));
+        EVENTS.add(new FakeEvent(3, CALENDAR_ID, inHours(24 * 20), "Trip: Rome"));
+        INSTANCE_QUERIES = 0;
+
+        CalendarAlarmSync.syncAll(mContext);
+
+        assertEquals(1, INSTANCE_QUERIES);
+        final List<CalendarAlarmEvent> first = events();
+        assertEquals(1, first.size());
+        assertEquals("Alarm: Dentist", first.get(0).title);
+        final List<CalendarAlarmEvent> far = CalendarAlarmEvent.getEventsForProfile(mCr, second.id);
+        assertEquals(1, far.size());
+        assertEquals("Trip: Rome", far.get(0).title);
+    }
+
+    /** The hourly check is not pushed back each time the app starts. */
+    @Test
+    public void hourlyCheckIsNotPostponedByAppStarts() {
+        final android.app.AlarmManager am = mContext.getSystemService(android.app.AlarmManager.class);
+        CalendarAlarmWakeReceiver.cancel(mContext);
+        CalendarAlarmWakeReceiver.schedule(mContext);
+        final long planned = Shadows.shadowOf(am).peekNextScheduledAlarm().triggerAtTime;
+        org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofMinutes(20));
+
+        CalendarAlarmWakeReceiver.schedule(mContext);
+
+        assertEquals(planned, Shadows.shadowOf(am).peekNextScheduledAlarm().triggerAtTime);
+
+        // Once cancelled, it is planned again.
+        CalendarAlarmWakeReceiver.cancel(mContext);
+        CalendarAlarmWakeReceiver.schedule(mContext);
+        assertNotNull(Shadows.shadowOf(am).peekNextScheduledAlarm());
+    }
+
+    @Test
+    public void hourlyCheckPlannedOnlyWithinTheNextHour() {
+        final long now = 1_000_000L;
+        assertTrue(CalendarAlarmWakeReceiver.isPlanned(now + 1, now));
+        assertTrue(CalendarAlarmWakeReceiver.isPlanned(now + TimeUnit.HOURS.toMillis(1), now));
+        assertFalse(CalendarAlarmWakeReceiver.isPlanned(now, now));
+        assertFalse(CalendarAlarmWakeReceiver.isPlanned(0, now));
+        assertFalse(CalendarAlarmWakeReceiver.isPlanned(now + TimeUnit.HOURS.toMillis(2), now));
     }
 }
