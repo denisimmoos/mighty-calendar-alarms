@@ -1,0 +1,2 @@
+• Der Einstellungseintrag „Mighty-Funktionen“ heißt jetzt „Weitere Einstellungen“, mit einer Zusammenfassung, die zeigt, was wirklich darin ist.
+• Neue Store-Texte, Screenshots und eine Feature-Grafik für F-Droid.

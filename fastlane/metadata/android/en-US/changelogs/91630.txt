@@ -1,0 +1,2 @@
+• The "Mighty features" settings entry is now called "More settings", with a summary that lists what is really there.
+• New store texts, screenshots and a feature graphic for F-Droid.
