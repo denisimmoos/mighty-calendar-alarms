@@ -32,12 +32,6 @@
     </PreferenceCategory>
 
     <PreferenceCategory
-        android:key="key_alarm_log_entries"
-        android:title="@string/alarm_log_entries_category_title"
-        app:allowDividerAbove="false"
-        app:iconSpaceReserved="false" />
-
-    <PreferenceCategory
         android:title="@string/calendar_sync_good_to_know_category_title"
         app:allowDividerAbove="false"
         app:iconSpaceReserved="false">
@@ -52,5 +46,11 @@
             app:singleLineTitle="false" />
 
     </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="key_alarm_log_entries"
+        android:title="@string/alarm_log_entries_category_title"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false" />
 
 </PreferenceScreen>
