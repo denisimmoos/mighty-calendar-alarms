@@ -125,7 +125,7 @@ public class AlarmLogFragment extends ScreenFragment {
             final long profileId = entry.profileId;
             if (names.containsKey(profileId)) {
                 row.setOnPreferenceClickListener(pref -> {
-                    startActivity(CalendarProfileEventsActivity.createIntent(context, profileId));
+                    startActivity(CalendarProfileEventsActivity.createHistoryIntent(context, profileId));
                     return true;
                 });
             } else {

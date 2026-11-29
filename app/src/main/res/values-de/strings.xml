@@ -561,15 +561,6 @@
     <string name="mighty_device_stats_summary">%1$d Mal geklingelt, %2$d Mal geschlummert</string>
     <string name="mighty_device_stats_dialog_message">Weckerklingeln gesamt: %1$d\nSchlummern gesamt: %2$d</string>
     <string name="mighty_reset_stats">Zurücksetzen</string>
-    <string name="mighty_export_event_log">Ereignisprotokoll exportieren</string>
-    <string name="mighty_export_event_log_summary">Wecker-Ereignisverlauf als CSV teilen</string>
-    <string name="mighty_view_event_log">Ereignisprotokoll anzeigen</string>
-    <string name="mighty_view_event_log_summary">Wecker-Ereignisverlauf in der App durchsuchen</string>
-    <string name="mighty_event_log_empty">Noch keine Ereignisse vorhanden</string>
-    <string name="mighty_event_log_entry">%1$s\n%2$s — %3$s\n%4$s</string>
-    <string name="mighty_event_log_entry_no_details">%1$s\n%2$s — %3$s</string>
-    <string name="mighty_event_log_untitled_alarm">(ohne Name)</string>
-    <string name="mighty_event_log_stopwatch_stopped">Stoppuhr gestoppt</string>
 
     <string name="mighty_category_global_mute">Globaler Stummmodus</string>
     <string name="mighty_global_mute_title">Globaler Stummmodus</string>
@@ -805,8 +796,7 @@
     <string name="alarm_log_empty_title">Noch keine Einträge</string>
     <string name="alarm_log_empty">Jedes Mal, wenn ein Kalender-Alarm klingelt, geschlummert, verworfen oder übersprungen wird, steht es hier.</string>
     <string name="alarm_log_info_title">Über das Protokoll</string>
-    <string name="alarm_log_info">Alle Profile teilen sich dieses eine Protokoll. Tippst du im Kalender-Tab auf ein Profil, siehst du unter Verlauf nur seine Einträge. Benennst du ein Profil um, bleibt sein Verlauf erhalten; Einträge eines gelöschten Profils bleiben hier mit seinem Namen. Das Protokoll ist Teil der Sicherung. Auch Kalenderprüfungen stehen hier. Einträge werden nur geschrieben, wenn etwas passiert, daher braucht das Protokoll keinen zusätzlichen Akku.</string>
-    <string name="alarm_log_history_title">Verlauf (letzte %s)</string>
+    <string name="alarm_log_info">Alle Profile teilen sich dieses eine Protokoll. Der Verlauf-Button eines Profils (im Kalender-Tab auf das Profil tippen) zeigt nur seine Einträge. Benennst du ein Profil um, bleibt sein Verlauf erhalten; Einträge eines gelöschten Profils bleiben hier mit seinem Namen. Das Protokoll ist Teil der Sicherung. Auch Kalenderprüfungen stehen hier. Einträge werden nur geschrieben, wenn etwas passiert, daher braucht das Protokoll keinen zusätzlichen Akku.</string>
     <string name="alarm_log_profile_deleted">%s (gelöscht)</string>
     <string name="alarm_log_profile_unknown">Unbekanntes Profil</string>
     <string name="alarm_log_rang">Hat geklingelt</string>
@@ -850,4 +840,11 @@
     <string name="alarm_log_trigger_other">Profil oder Einstellungen geändert</string>
     <string name="alarm_log_all_checks_title">Jede Kalenderprüfung protokollieren</string>
     <string name="alarm_log_all_checks_summary">Kalenderprüfungen werden protokolliert, wenn sie Alarme hinzufügen, ändern oder entfernen, wenn die Kalender nicht gelesen werden können oder wenn du selbst synchronisierst. Schalte dies ein, um auch Prüfungen ohne Neuigkeiten zu protokollieren.</string>
+    <plurals name="alarm_log_history_button">
+        <item quantity="one">Verlauf · %d Eintrag</item>
+        <item quantity="other">Verlauf · %d Einträge</item>
+    </plurals>
+    <string name="alarm_log_history_empty">Mit den Alarmen dieses Profils ist noch nichts passiert.</string>
+    <string name="alarm_log_history">Verlauf</string>
+    <string name="alarm_log_history_title">Profil: %1$s · letzte %2$s</string>
 </resources>

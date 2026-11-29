@@ -41,10 +41,13 @@ import java.util.List;
 public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseActivity {
 
     private static final String EXTRA_PROFILE_ID = "extra_profile_id";
+    private static final String EXTRA_HISTORY = "extra_history";
 
     private CalendarProfileEventsActivityBinding mBinding;
     private EventAdapter mAdapter;
     private long mProfileId;
+    /** Shows the profile's history instead of its upcoming alarms. */
+    private boolean mHistory;
     private String mTitle = "";
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
@@ -77,6 +80,11 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         return new Intent(context, CalendarProfileEventsActivity.class).putExtra(EXTRA_PROFILE_ID, profileId);
     }
 
+    /** Opens the profile's history: the alarm log filtered to this profile. */
+    public static Intent createHistoryIntent(Context context, long profileId) {
+        return createIntent(context, profileId).putExtra(EXTRA_HISTORY, true);
+    }
+
     @Override
     protected String getActivityTitle() {
         return mTitle;
@@ -87,13 +95,20 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         super.onCreate(savedInstanceState);
 
         mProfileId = getIntent().getLongExtra(EXTRA_PROFILE_ID, CalendarProfile.INVALID_ID);
+        mHistory = getIntent().getBooleanExtra(EXTRA_HISTORY, false);
         mBinding = CalendarProfileEventsActivityBinding.inflate(getLayoutInflater(), mBaseBinding.contentFrame, true);
 
         mAdapter = new EventAdapter();
         mBinding.eventsList.setLayoutManager(new LinearLayoutManager(this));
         mBinding.eventsList.setAdapter(mAdapter);
 
-        addSettingsGear();
+        if (mHistory) {
+            mBinding.eventsHistoryButton.setVisibility(GONE);
+        } else {
+            addSettingsGear();
+            mBinding.eventsHistoryButton.setOnClickListener(v ->
+                startActivity(createHistoryIntent(this, mProfileId)));
+        }
     }
 
     /**
@@ -197,6 +212,7 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             final List<CalendarAlarmEvent> events = new ArrayList<>();
             // The profile's history: the alarm log filtered to this profile.
             final List<CalendarAlarmLog.Entry> history = CalendarAlarmLog.getEntries(appContext, profileId);
+            final int keepDays = CalendarAlarmLog.getKeepDays(appContext);
             final CalendarWifiGate.Status wifiStatus = CalendarWifiGate.status(appContext, profile, false);
             if (profile != null) {
                 final long now = System.currentTimeMillis();
@@ -217,19 +233,29 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                     finish();
                     return;
                 }
-                mTitle = profile.name.isEmpty() ? profile.calendarName : profile.name;
+                final String name = profile.name.isEmpty() ? profile.calendarName : profile.name;
+                mTitle = mHistory ? getString(R.string.alarm_log_history) : name;
                 mBaseBinding.collapsingToolbar.setTitle(mTitle);
+                if (mHistory) {
+                    // Says which profile this history belongs to.
+                    mBinding.eventsSubtitle.setText(getString(R.string.alarm_log_history_title,
+                        name, CalendarAlarmLog.describeDays(this, keepDays)));
+                    mAdapter.setItems(history, profile);
+                    mBinding.eventsEmpty.setText(R.string.alarm_log_history_empty);
+                    mBinding.eventsEmpty.setVisibility(history.isEmpty() ? VISIBLE : GONE);
+                    return;
+                }
                 mBinding.eventsSubtitle.setText(getString(R.string.calendar_alarm_events_subtitle,
                     profile.calendarName.isEmpty() ? profile.accountName : profile.calendarName,
                     profile.titleRegex));
                 final String wifi = CalendarWifiGate.describe(this, wifiStatus);
                 CalendarWifiGate.showStatus(mBinding.eventsWifi, wifiStatus, wifi);
-                final String noEvents = getString(R.string.calendar_alarm_no_events,
-                    CalendarProfile.clampLookaheadDays(profile.lookaheadDays));
-                mAdapter.setEvents(events, history, profile, noEvents);
-                mBinding.eventsEmpty.setText(noEvents);
-                // With a history, the list says it has no upcoming alarms above the history.
-                mBinding.eventsEmpty.setVisibility(events.isEmpty() && history.isEmpty() ? VISIBLE : GONE);
+                mBinding.eventsHistoryButton.setText(getResources().getQuantityString(
+                    R.plurals.alarm_log_history_button, history.size(), history.size()));
+                mAdapter.setItems(events, profile);
+                mBinding.eventsEmpty.setText(getString(R.string.calendar_alarm_no_events,
+                    CalendarProfile.clampLookaheadDays(profile.lookaheadDays)));
+                mBinding.eventsEmpty.setVisibility(events.isEmpty() ? VISIBLE : GONE);
             });
         });
     }
@@ -262,72 +288,36 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             && first.get(java.util.Calendar.DAY_OF_YEAR) == second.get(java.util.Calendar.DAY_OF_YEAR);
     }
 
-    /** A heading or a line of text in the list. */
-    private static final class TextRow {
-        private final String mText;
-        private final boolean mHeader;
-
-        TextRow(String text, boolean header) {
-            mText = text;
-            mHeader = header;
-        }
-
-        String text() {
-            return mText;
-        }
-
-        boolean header() {
-            return mHeader;
-        }
-    }
-
     /**
-     * The upcoming alarms, then the profile's history: what happened to its alarms, newest first.
+     * The upcoming alarms, or in the history screen what happened to the profile's alarms,
+     * newest first.
      */
     private final class EventAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
 
         private static final int TYPE_EVENT = 0;
         private static final int TYPE_HISTORY = 1;
-        private static final int TYPE_TEXT = 2;
 
         private final List<Object> mItems = new ArrayList<>();
         private CalendarProfile mProfile = new CalendarProfile();
 
         @android.annotation.SuppressLint("NotifyDataSetChanged")
-        void setEvents(List<CalendarAlarmEvent> events, List<CalendarAlarmLog.Entry> history,
-                       CalendarProfile profile, String noEvents) {
+        void setItems(List<?> items, CalendarProfile profile) {
             mItems.clear();
-            mItems.addAll(events);
-            if (!history.isEmpty()) {
-                if (events.isEmpty()) {
-                    mItems.add(new TextRow(noEvents, false));
-                }
-                mItems.add(new TextRow(getString(R.string.alarm_log_history_title,
-                    CalendarAlarmLog.describeDays(CalendarProfileEventsActivity.this,
-                        CalendarAlarmLog.getKeepDays(CalendarProfileEventsActivity.this))), true));
-                mItems.addAll(history);
-            }
+            mItems.addAll(items);
             mProfile = profile;
             notifyDataSetChanged();
         }
 
         @Override
         public int getItemViewType(int position) {
-            final Object item = mItems.get(position);
-            return item instanceof CalendarAlarmEvent ? TYPE_EVENT
-                : item instanceof CalendarAlarmLog.Entry ? TYPE_HISTORY : TYPE_TEXT;
+            return mItems.get(position) instanceof CalendarAlarmEvent ? TYPE_EVENT : TYPE_HISTORY;
         }
 
         @NonNull
         @Override
         public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
-            if (viewType == TYPE_TEXT) {
-                return new RecyclerView.ViewHolder(
-                    inflater.inflate(R.layout.calendar_history_header, parent, false)) {
-                };
-            }
-            final CalendarEventItemBinding binding = CalendarEventItemBinding.inflate(inflater, parent, false);
+            final CalendarEventItemBinding binding = CalendarEventItemBinding.inflate(
+                LayoutInflater.from(parent.getContext()), parent, false);
             return viewType == TYPE_EVENT ? new EventViewHolder(binding) : new HistoryViewHolder(binding);
         }
 
@@ -336,23 +326,8 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             final Object item = mItems.get(position);
             if (holder instanceof EventViewHolder eventHolder) {
                 eventHolder.bind((CalendarAlarmEvent) item, mProfile);
-            } else if (holder instanceof HistoryViewHolder historyHolder) {
-                historyHolder.bind((CalendarAlarmLog.Entry) item);
             } else {
-                final TextRow row = (TextRow) item;
-                final android.widget.TextView view = (android.widget.TextView) holder.itemView;
-                view.setText(row.text());
-                if (row.header()) {
-                    view.setTextColor(com.google.android.material.color.MaterialColors.getColor(view,
-                        androidx.appcompat.R.attr.colorPrimary));
-                    view.setTypeface(null, android.graphics.Typeface.BOLD);
-                    view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
-                } else {
-                    view.setTextColor(com.google.android.material.color.MaterialColors.getColor(view,
-                        com.google.android.material.R.attr.colorOnSurfaceVariant));
-                    view.setTypeface(null, android.graphics.Typeface.NORMAL);
-                    view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
-                }
+                ((HistoryViewHolder) holder).bind((CalendarAlarmLog.Entry) item);
             }
         }
 

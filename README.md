@@ -56,7 +56,7 @@ All your profiles at a glance. Each card shows the profile name, how many alarms
 
 ### Upcoming alarms of a profile
 Tapping a profile lists every event that will ring, with time, title and date. Each alarm can be switched off on its own, for example to skip one day.
-Below the upcoming alarms, **History** shows what happened to the profile's alarms: rang (or rang late), snoozed and for how long, dismissed, not answered, missed, or skipped and why (Wi-Fi condition not met, alarm or profile switched off). Alarms that did not ring or were not answered are shown in red.
+The **History** button below the profile's description opens what happened to the profile's alarms: rang (or rang late), snoozed and for how long, dismissed, not answered, missed, or skipped and why (Wi-Fi condition not met, alarm or profile switched off). Alarms that did not ring or were not answered are shown in red.
 
 <img src="docs/screenshots/silent-profile-alarms.jpg" width="300" alt="Upcoming alarms of a profile" />
 

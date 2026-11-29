@@ -1346,17 +1346,8 @@
     <!-- Button that resets device statistics -->
     <string name="mighty_reset_stats">Reset</string>
     <!-- Preference that shares the event log as a CSV-like text -->
-    <string name="mighty_export_event_log">Export event log</string>
-    <string name="mighty_export_event_log_summary">Share the alarm event history as CSV</string>
     <!-- Preference that opens an in-app event log viewer -->
-    <string name="mighty_view_event_log">View event log</string>
-    <string name="mighty_view_event_log_summary">Browse alarm event history in the app</string>
-    <string name="mighty_event_log_empty">No events recorded yet</string>
     <!-- Single event log row. %1$s = date/time, %2$s = event type, %3$s = alarm label, %4$s = details -->
-    <string name="mighty_event_log_entry">%1$s\n%2$s — %3$s\n%4$s</string>
-    <string name="mighty_event_log_entry_no_details">%1$s\n%2$s — %3$s</string>
-    <string name="mighty_event_log_untitled_alarm">(no label)</string>
-    <string name="mighty_event_log_stopwatch_stopped">Stopwatch stopped</string>
 
     <string name="mighty_category_global_mute">Global mute</string>
     <!-- Title of the global mute preference and dialog -->
@@ -1617,8 +1608,7 @@
     <string name="alarm_log_empty_title">No entries yet</string>
     <string name="alarm_log_empty">Each time a calendar alarm rings, is snoozed, dismissed or skipped, it is listed here.</string>
     <string name="alarm_log_info_title">About the log</string>
-    <string name="alarm_log_info">All profiles share this one log. Tapping a profile in the Calendar tab shows its own entries under History. Renaming a profile keeps its history; entries of a deleted profile stay here with its name. The log is part of the backup. Calendar checks are listed too. Entries are only written when something happens, so the log uses no extra battery.</string>
-    <string name="alarm_log_history_title">History (last %s)</string>
+    <string name="alarm_log_info">All profiles share this one log. A profile\'s History button (tap the profile in the Calendar tab) shows only its entries. Renaming a profile keeps its history; entries of a deleted profile stay here with its name. The log is part of the backup. Calendar checks are listed too. Entries are only written when something happens, so the log uses no extra battery.</string>
     <string name="alarm_log_profile_deleted">%s (deleted)</string>
     <string name="alarm_log_profile_unknown">Unknown profile</string>
     <string name="alarm_log_rang">Rang</string>
@@ -1662,4 +1652,11 @@
     <string name="alarm_log_trigger_other">Profile or settings changed</string>
     <string name="alarm_log_all_checks_title">Log every calendar check</string>
     <string name="alarm_log_all_checks_summary">Calendar checks are logged when they add, change or remove alarms, when the calendars cannot be read, or when you sync yourself. Turn this on to also log checks that found nothing new.</string>
+    <plurals name="alarm_log_history_button">
+        <item quantity="one">History · %d entry</item>
+        <item quantity="other">History · %d entries</item>
+    </plurals>
+    <string name="alarm_log_history_empty">Nothing has happened to this profile\'s alarms yet.</string>
+    <string name="alarm_log_history">History</string>
+    <string name="alarm_log_history_title">Profile: %1$s · last %2$s</string>
 </resources>

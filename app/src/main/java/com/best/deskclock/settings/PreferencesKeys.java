@@ -294,8 +294,6 @@ public class PreferencesKeys {
 
     public static final String KEY_MIGHTY_FEATURES = "key_mighty_features";
     public static final String KEY_MIGHTY_DEVICE_STATS = "key_mighty_device_stats";
-    public static final String KEY_MIGHTY_EXPORT_EVENT_LOG = "key_mighty_export_event_log";
-    public static final String KEY_MIGHTY_VIEW_EVENT_LOG = "key_mighty_view_event_log";
     public static final String KEY_MIGHTY_GLOBAL_MUTE = "key_mighty_global_mute";
     public static final String KEY_MIGHTY_BACKUP_FOLDER = "key_mighty_backup_folder";
     public static final String KEY_MIGHTY_BACKUP_SCHEDULE_ENABLED = "key_mighty_backup_schedule_enabled";

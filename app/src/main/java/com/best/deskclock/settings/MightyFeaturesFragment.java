@@ -24,24 +24,20 @@ import com.best.deskclock.mighty.backup.BackupWorker;
 import com.best.deskclock.mighty.backup.JsonBackupManager;
 import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.mighty.stats.DeviceStats;
-import com.best.deskclock.provider.EventLogStore;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.Date;
-import java.util.List;
 
 /**
  * Settings screen exposing the "Mighty" fork features that don't fit naturally into the existing
- * settings screens: device statistics, the event log, global mute, scheduled backup and
+ * settings screens: device statistics, global mute, scheduled backup and
  * the clock timezone globe toggle.
  */
 public class MightyFeaturesFragment extends ScreenFragment
     implements Preference.OnPreferenceClickListener, Preference.OnPreferenceChangeListener {
 
     Preference mDeviceStatsPref;
-    Preference mViewEventLogPref;
-    Preference mExportEventLogPref;
     Preference mGlobalMutePref;
     Preference mBackupFolderPref;
     SwitchPreferenceCompat mBackupScheduleEnabledPref;
@@ -76,8 +72,6 @@ public class MightyFeaturesFragment extends ScreenFragment
         addPreferencesFromResource(R.xml.settings_mighty_features);
 
         mDeviceStatsPref = findPreference(KEY_MIGHTY_DEVICE_STATS);
-        mViewEventLogPref = findPreference(KEY_MIGHTY_VIEW_EVENT_LOG);
-        mExportEventLogPref = findPreference(KEY_MIGHTY_EXPORT_EVENT_LOG);
         mGlobalMutePref = findPreference(KEY_MIGHTY_GLOBAL_MUTE);
         mBackupFolderPref = findPreference(KEY_MIGHTY_BACKUP_FOLDER);
         mBackupScheduleEnabledPref = findPreference(KEY_MIGHTY_BACKUP_SCHEDULE_ENABLED);
@@ -97,7 +91,7 @@ public class MightyFeaturesFragment extends ScreenFragment
 
     @Override
     public void onDestroy() {
-        nullifyPreferenceListeners(mDeviceStatsPref, mViewEventLogPref, mExportEventLogPref, mGlobalMutePref, mBackupFolderPref,
+        nullifyPreferenceListeners(mDeviceStatsPref, mGlobalMutePref, mBackupFolderPref,
             mBackupScheduleEnabledPref, mBackupIntervalPref, mBackupNowPref, mDisplayTimezoneGlobePref);
 
         nullifyAllPrefs();
@@ -107,8 +101,6 @@ public class MightyFeaturesFragment extends ScreenFragment
 
     private void setupPreferences() {
         mDeviceStatsPref.setOnPreferenceClickListener(this);
-        mViewEventLogPref.setOnPreferenceClickListener(this);
-        mExportEventLogPref.setOnPreferenceClickListener(this);
         mGlobalMutePref.setOnPreferenceClickListener(this);
         mBackupFolderPref.setOnPreferenceClickListener(this);
         mBackupScheduleEnabledPref.setOnPreferenceChangeListener(this);
@@ -153,10 +145,6 @@ public class MightyFeaturesFragment extends ScreenFragment
 
         switch (pref.getKey()) {
             case KEY_MIGHTY_DEVICE_STATS -> showDeviceStatsDialog();
-
-            case KEY_MIGHTY_VIEW_EVENT_LOG -> showEventLogDialog();
-
-            case KEY_MIGHTY_EXPORT_EVENT_LOG -> exportEventLog();
 
             case KEY_MIGHTY_GLOBAL_MUTE -> showGlobalMuteDialog();
 
@@ -229,99 +217,6 @@ public class MightyFeaturesFragment extends ScreenFragment
             .show();
     }
 
-    private void showEventLogDialog() {
-        final Context context = requireContext();
-        final Context appContext = context.getApplicationContext();
-
-        AppExecutors.getDiskIO().execute(() -> {
-            final List<EventLogStore.EventLogEntry> events =
-                EventLogStore.getEvents(appContext.getContentResolver());
-
-            AppExecutors.getMainThread().post(() -> {
-                if (!isAdded()) {
-                    return;
-                }
-
-                if (events.isEmpty()) {
-                    new MaterialAlertDialogBuilder(context)
-                        .setTitle(R.string.mighty_view_event_log)
-                        .setMessage(R.string.mighty_event_log_empty)
-                        .setPositiveButton(android.R.string.ok, null)
-                        .show();
-                    return;
-                }
-
-                final java.text.DateFormat dateFormat =
-                    android.text.format.DateFormat.getMediumDateFormat(context);
-                final java.text.DateFormat timeFormat =
-                    android.text.format.DateFormat.getTimeFormat(context);
-                final CharSequence[] items = new CharSequence[events.size()];
-
-                for (int i = 0; i < events.size(); i++) {
-                    final EventLogStore.EventLogEntry entry = events.get(i);
-                    final Date date = new Date(entry.timestamp);
-                    final String when = dateFormat.format(date) + " " + timeFormat.format(date);
-                    final String label = entry.alarmLabel == null || entry.alarmLabel.isEmpty()
-                        ? getString(R.string.mighty_event_log_untitled_alarm)
-                        : entry.alarmLabel;
-                    final String type = formatEventType(entry.eventType);
-                    final String details = entry.details;
-
-                    if (details == null || details.isEmpty()) {
-                        items[i] = getString(R.string.mighty_event_log_entry_no_details, when, type, label);
-                    } else {
-                        items[i] = getString(R.string.mighty_event_log_entry, when, type, label, details);
-                    }
-                }
-
-                new MaterialAlertDialogBuilder(context)
-                    .setTitle(R.string.mighty_view_event_log)
-                    .setItems(items, null)
-                    .setPositiveButton(android.R.string.ok, null)
-                    .setNeutralButton(R.string.mighty_export_event_log, (dialog, which) -> exportEventLog())
-                    .show();
-            });
-        });
-    }
-
-    private String formatEventType(String eventType) {
-        if (eventType == null) {
-            return "";
-        }
-        if (eventType.startsWith("CAL_")) {
-            // An entry of the alarm log, also shown in Settings > Alarm log.
-            final com.best.deskclock.mighty.calendar.CalendarAlarmLog.Entry entry =
-                new com.best.deskclock.mighty.calendar.CalendarAlarmLog.Entry();
-            entry.type = eventType;
-            return getString(R.string.alarm_log_title) + ": "
-                + com.best.deskclock.mighty.calendar.CalendarAlarmLog.describeOutcome(requireContext(), entry);
-        }
-        if (EventLogStore.EVENT_STOPWATCH_STOPPED.equals(eventType)) {
-            return getString(R.string.mighty_event_log_stopwatch_stopped);
-        }
-        return eventType;
-    }
-
-    private void exportEventLog() {
-        final Context context = requireContext();
-        final Context appContext = context.getApplicationContext();
-
-        AppExecutors.getDiskIO().execute(() -> {
-            final String csv = EventLogStore.exportCsv(appContext.getContentResolver());
-
-            AppExecutors.getMainThread().post(() -> {
-                if (!isAdded()) {
-                    return;
-                }
-                final Intent shareIntent = new Intent(Intent.ACTION_SEND);
-                shareIntent.setType("text/plain");
-                shareIntent.putExtra(Intent.EXTRA_SUBJECT, "Mighty Calendar Alarms event log");
-                shareIntent.putExtra(Intent.EXTRA_TEXT, csv);
-                startActivity(Intent.createChooser(shareIntent, getString(R.string.mighty_export_event_log)));
-            });
-        });
-    }
-
     private void showGlobalMuteDialog() {
         final Context context = requireContext();
 
@@ -357,8 +252,6 @@ public class MightyFeaturesFragment extends ScreenFragment
 
     private void nullifyAllPrefs() {
         mDeviceStatsPref = null;
-        mViewEventLogPref = null;
-        mExportEventLogPref = null;
         mGlobalMutePref = null;
         mBackupFolderPref = null;
         mBackupScheduleEnabledPref = null;
