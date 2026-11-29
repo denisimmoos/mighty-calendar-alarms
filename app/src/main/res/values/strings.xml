@@ -1621,6 +1621,21 @@
     <string name="alarm_log_dismissed_snooze_limit">Dismissed: snooze limit reached</string>
     <string name="alarm_log_dismissed_early">Dismissed before it rang</string>
     <string name="alarm_log_snoozed">Snoozed for %d min</string>
+    <string name="alarm_log_dismissed_after">Dismissed after %s of ringing</string>
+    <string name="alarm_log_snoozed_after">Snoozed for %1$d min after %2$s of ringing</string>
+    <string name="alarm_log_with_snoozes">%1$s · %2$s</string>
+    <string name="alarm_log_snooze_lengths">%1$s (%2$s)</string>
+    <string name="alarm_log_snooze_length_count">%2$d× %1$d min</string>
+    <plurals name="alarm_log_snooze_count">
+        <item quantity="one">snoozed once</item>
+        <item quantity="other">snoozed %d times</item>
+    </plurals>
+    <string name="alarm_log_duration_seconds">%d s</string>
+    <string name="alarm_log_duration_minutes">%d min</string>
+    <string name="alarm_log_duration_minutes_seconds">%1$d min %2$d s</string>
+    <string name="alarm_log_duration_hours">%d h</string>
+    <string name="alarm_log_duration_hours_minutes">%1$d h %2$d min</string>
+    <string name="alarm_log_total">%s in total</string>
     <string name="alarm_log_auto_snoozed">Not answered, rings again in %d min</string>
     <string name="alarm_log_not_answered">Not answered, stopped after the maximum ring time</string>
     <string name="alarm_log_missed">Missed: did not ring on time (phone off or asleep)</string>

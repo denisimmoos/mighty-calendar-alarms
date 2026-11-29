@@ -130,6 +130,66 @@ public class CalendarAlarmLogTest {
     }
 
     @Test(timeout = 120000)
+    public void dismissedAndSnoozedSayHowLongItRangAndHowOftenItWasSnoozed() {
+        ringSnoozeRingDismiss(mProfile);
+        final List<CalendarAlarmLog.Entry> work = CalendarAlarmLog.getEntries(mContext, mProfile.id);
+        final CalendarAlarmLog.Entry dismissed = work.get(0);
+        final CalendarAlarmLog.Entry snoozed = work.get(2);
+        assertEquals(1, dismissed.snoozeCount);
+        assertTrue(dismissed.rangSeconds >= 1);
+        assertTrue(snoozed.rangSeconds >= 1);
+        assertEquals(0, snoozed.snoozeCount);
+
+        // When the ringing started is found from the last "rang" entry of the same alarm.
+        final CalendarAlarmLog.Entry later = new CalendarAlarmLog.Entry();
+        later.profileId = mProfile.id;
+        later.eventKey = dismissed.eventKey;
+        later.slot = dismissed.slot;
+        later.time = work.get(1).time + 83_000;
+        // The newest entry of the alarm is the dismiss itself, not a "rang": not ringing any more.
+        assertEquals(0, CalendarAlarmLog.secondsRinging(mCr, later));
+
+        // The real snooze was 5 min, found in the log, and the total runs from the first ring.
+        assertEquals("5:1", dismissed.snoozes);
+        assertTrue(dismissed.totalSeconds >= dismissed.rangSeconds);
+
+        dismissed.slot = CalendarAlarmLog.SLOT_UNKNOWN;
+        dismissed.rangSeconds = 83;
+        dismissed.totalSeconds = 72 * 60 + 5;
+        dismissed.snoozeCount = 7;
+        dismissed.snoozes = "5:3,10:2,30:2";
+        assertEquals("Dismissed after 1 min 23 s of ringing · 1 h 12 min in total"
+                + " · snoozed 7 times (3× 5 min, 2× 10 min, 2× 30 min)",
+            CalendarAlarmLog.describeOutcome(mContext, dismissed));
+        // Dismissed from the notification while snoozed: no ringing time.
+        dismissed.rangSeconds = 0;
+        dismissed.totalSeconds = 0;
+        dismissed.snoozeCount = 1;
+        dismissed.snoozes = null;
+        assertEquals("Dismissed · snoozed once", CalendarAlarmLog.describeOutcome(mContext, dismissed));
+        // Old entries have none of it.
+        dismissed.snoozeCount = 0;
+        assertEquals("Dismissed", CalendarAlarmLog.describeOutcome(mContext, dismissed));
+        snoozed.rangSeconds = 45;
+        snoozed.slot = CalendarAlarmLog.SLOT_UNKNOWN;
+        assertEquals("Snoozed for 5 min after 45 s of ringing", CalendarAlarmLog.describeOutcome(mContext, snoozed));
+        snoozed.rangSeconds = 120;
+        assertEquals("Snoozed for 5 min after 2 min of ringing", CalendarAlarmLog.describeOutcome(mContext, snoozed));
+    }
+
+    @Test(timeout = 120000)
+    public void howLongItRangIsInTheBackup() throws Exception {
+        ringSnoozeRingDismiss(mProfile);
+        final org.json.JSONArray backup = CalendarAlarmLog.export(mContext);
+        CalendarAlarmLog.restore(mContext, backup, java.util.Collections.singletonMap(mProfile.id, mProfile.id));
+        final CalendarAlarmLog.Entry dismissed = CalendarAlarmLog.getEntries(mContext, mProfile.id).get(0);
+        assertEquals(CalendarAlarmLog.DISMISSED, dismissed.type);
+        assertEquals(1, dismissed.snoozeCount);
+        assertEquals("5:1", dismissed.snoozes);
+        assertTrue(dismissed.rangSeconds >= 1);
+    }
+
+    @Test(timeout = 120000)
     public void dismissingBeforeItRingsIsLoggedOnce() {
         final AlarmInstance instance = instanceOf(mProfile);
         AlarmStateManager.setPreDismissState(mContext, instance, false);

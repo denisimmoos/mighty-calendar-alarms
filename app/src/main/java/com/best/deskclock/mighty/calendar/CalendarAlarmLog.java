@@ -10,6 +10,7 @@ import android.database.Cursor;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
@@ -107,6 +108,10 @@ public final class CalendarAlarmLog {
     private static final String JSON_EVENT_KEY = "event_key";
     private static final String JSON_MINUTES = "minutes";
     private static final String JSON_SLOT = "slot";
+    private static final String JSON_RANG_SECONDS = "rang_seconds";
+    private static final String JSON_SNOOZE_COUNT = "snooze_count";
+    private static final String JSON_SNOOZES = "snoozes";
+    private static final String JSON_TOTAL_SECONDS = "total_seconds";
 
     private static final String[] COLUMNS = {
         EventLogStore._ID,
@@ -119,6 +124,10 @@ public final class CalendarAlarmLog {
         EventLogStore.EVENT_KEY,
         EventLogStore.MINUTES,
         EventLogStore.SLOT,
+        EventLogStore.RANG_SECONDS,
+        EventLogStore.SNOOZE_COUNT,
+        EventLogStore.SNOOZES,
+        EventLogStore.TOTAL_SECONDS,
     };
 
     private CalendarAlarmLog() {
@@ -139,6 +148,15 @@ public final class CalendarAlarmLog {
         public String eventKey;
         public int minutes;
         public int slot;
+        /** How long it rang before it was dismissed or snoozed, 0 if unknown or not ringing. */
+        public int rangSeconds;
+        /** How often it was snoozed before it was dismissed. */
+        public int snoozeCount;
+        /** The snoozes before a dismiss by length in minutes, for example "5:3,10:2", or null. */
+        @Nullable
+        public String snoozes;
+        /** From when it first rang until it was dismissed, snoozes included, 0 if unknown. */
+        public int totalSeconds;
 
         ContentValues toValues() {
             final ContentValues values = new ContentValues();
@@ -152,6 +170,10 @@ public final class CalendarAlarmLog {
             values.put(EventLogStore.EVENT_KEY, eventKey);
             values.put(EventLogStore.MINUTES, minutes);
             values.put(EventLogStore.SLOT, slot);
+            values.put(EventLogStore.RANG_SECONDS, rangSeconds);
+            values.put(EventLogStore.SNOOZE_COUNT, snoozeCount);
+            values.put(EventLogStore.SNOOZES, snoozes);
+            values.put(EventLogStore.TOTAL_SECONDS, totalSeconds);
             return values;
         }
 
@@ -167,6 +189,10 @@ public final class CalendarAlarmLog {
             entry.eventKey = c.isNull(7) ? null : c.getString(7);
             entry.minutes = c.getInt(8);
             entry.slot = c.getInt(9);
+            entry.rangSeconds = c.getInt(10);
+            entry.snoozeCount = c.getInt(11);
+            entry.snoozes = c.isNull(12) ? null : c.getString(12);
+            entry.totalSeconds = c.getInt(13);
             return entry;
         }
     }
@@ -250,6 +276,16 @@ public final class CalendarAlarmLog {
                     final CalendarProfile profile = CalendarProfile.getProfile(cr, event.profileId);
                     entry.profileId = event.profileId;
                     entry.profileName = profile == null ? null : displayName(profile);
+                }
+            }
+            if (DISMISSED.equals(type) || SNOOZED.equals(type)) {
+                entry.rangSeconds = secondsRinging(cr, entry);
+            }
+            if (DISMISSED.equals(type)) {
+                entry.snoozeCount = Math.max(0, instance.mSnoozeCount);
+                if (entry.snoozeCount > 0) {
+                    entry.snoozes = snoozesByLength(cr, entry);
+                    entry.totalSeconds = secondsSinceFirstRang(cr, entry);
                 }
             }
             insert(context, entry);
@@ -387,6 +423,91 @@ public final class CalendarAlarmLog {
             new String[]{String.valueOf(profileId), eventKey}, null)) {
             return c != null && c.moveToFirst();
         }
+    }
+
+    /**
+     * @return how many seconds the alarm of the entry has been ringing: since its last "rang"
+     * entry, if nothing else was written for it since; otherwise 0, for example when a snoozed
+     * alarm is dismissed from the notification
+     */
+    @VisibleForTesting
+    static int secondsRinging(ContentResolver cr, Entry entry) {
+        if (entry.eventKey == null) {
+            return 0;
+        }
+        try (Cursor c = cr.query(EventLogStore.CONTENT_URI,
+            new String[]{EventLogStore.EVENT_TYPE, EventLogStore.TIMESTAMP},
+            EventLogStore.PROFILE_ID + "=? AND " + EventLogStore.EVENT_KEY + "=? AND " + EventLogStore.SLOT + "=?",
+            new String[]{String.valueOf(entry.profileId), entry.eventKey, String.valueOf(entry.slot)},
+            EventLogStore.TIMESTAMP + " DESC, " + EventLogStore._ID + " DESC LIMIT 1")) {
+            if (c == null || !c.moveToFirst() || !RANG.equals(c.getString(0))) {
+                return 0;
+            }
+            final long seconds = (entry.time - c.getLong(1)) / 1000L;
+            // At least one second, so a quick tap still says it rang.
+            return (int) Math.max(1, Math.min(seconds, Integer.MAX_VALUE));
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not find when the alarm started ringing", e);
+            return 0;
+        }
+    }
+
+    /** @return seconds since the entry's alarm first rang, 0 if that is not in the log */
+    @VisibleForTesting
+    static int secondsSinceFirstRang(ContentResolver cr, Entry entry) {
+        if (entry.eventKey == null) {
+            return 0;
+        }
+        try (Cursor c = cr.query(EventLogStore.CONTENT_URI, new String[]{EventLogStore.TIMESTAMP},
+            EventLogStore.PROFILE_ID + "=? AND " + EventLogStore.EVENT_KEY + "=? AND " + EventLogStore.SLOT
+                + "=? AND " + EventLogStore.EVENT_TYPE + "=?",
+            new String[]{String.valueOf(entry.profileId), entry.eventKey, String.valueOf(entry.slot), RANG},
+            EventLogStore.TIMESTAMP + " ASC LIMIT 1")) {
+            if (c == null || !c.moveToFirst()) {
+                return 0;
+            }
+            final long seconds = (entry.time - c.getLong(0)) / 1000L;
+            return (int) Math.max(1, Math.min(seconds, Integer.MAX_VALUE));
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not find when the alarm first rang", e);
+            return 0;
+        }
+    }
+
+    /**
+     * @return the snoozes of the entry's alarm by length, shortest first, for example
+     * "5:3,10:2,30:2", or null if none are in the log
+     */
+    @VisibleForTesting
+    @Nullable
+    static String snoozesByLength(ContentResolver cr, Entry entry) {
+        if (entry.eventKey == null) {
+            return null;
+        }
+        final java.util.TreeMap<Integer, Integer> counts = new java.util.TreeMap<>();
+        try (Cursor c = cr.query(EventLogStore.CONTENT_URI, new String[]{EventLogStore.MINUTES},
+            EventLogStore.PROFILE_ID + "=? AND " + EventLogStore.EVENT_KEY + "=? AND " + EventLogStore.SLOT
+                + "=? AND " + EventLogStore.EVENT_TYPE + " IN (?,?)",
+            new String[]{String.valueOf(entry.profileId), entry.eventKey, String.valueOf(entry.slot), SNOOZED,
+                AUTO_SNOOZED}, null)) {
+            while (c != null && c.moveToNext()) {
+                counts.merge(c.getInt(0), 1, Integer::sum);
+            }
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not count the snoozes", e);
+            return null;
+        }
+        if (counts.isEmpty()) {
+            return null;
+        }
+        final StringBuilder sb = new StringBuilder();
+        for (Map.Entry<Integer, Integer> count : counts.entrySet()) {
+            if (sb.length() > 0) {
+                sb.append(',');
+            }
+            sb.append(count.getKey()).append(':').append(count.getValue());
+        }
+        return sb.toString();
     }
 
     private static int slotOf(CalendarAlarmEvent event, long alarmId) {
@@ -528,11 +649,12 @@ public final class CalendarAlarmLog {
             case RANG -> entry.minutes > 0
                 ? context.getString(R.string.alarm_log_rang_late, entry.minutes)
                 : context.getString(R.string.alarm_log_rang);
-            case DISMISSED -> DISMISSED_SNOOZE_LIMIT.equals(entry.details)
-                ? context.getString(R.string.alarm_log_dismissed_snooze_limit)
-                : context.getString(R.string.alarm_log_dismissed);
+            case DISMISSED -> describeDismissed(context, entry);
             case DISMISSED_EARLY -> context.getString(R.string.alarm_log_dismissed_early);
-            case SNOOZED -> context.getString(R.string.alarm_log_snoozed, entry.minutes);
+            case SNOOZED -> entry.rangSeconds > 0
+                ? context.getString(R.string.alarm_log_snoozed_after, entry.minutes,
+                    describeDuration(context, entry.rangSeconds))
+                : context.getString(R.string.alarm_log_snoozed, entry.minutes);
             case AUTO_SNOOZED -> context.getString(R.string.alarm_log_auto_snoozed, entry.minutes);
             case NOT_ANSWERED -> context.getString(R.string.alarm_log_not_answered);
             case MISSED -> context.getString(R.string.alarm_log_missed);
@@ -548,6 +670,76 @@ public final class CalendarAlarmLog {
             text = context.getString(R.string.alarm_log_at_start, text);
         }
         return text;
+    }
+
+    /** @return for example "Dismissed after 1 min 23 s · snoozed 2×" */
+    private static String describeDismissed(Context context, Entry entry) {
+        String text;
+        if (DISMISSED_SNOOZE_LIMIT.equals(entry.details)) {
+            text = context.getString(R.string.alarm_log_dismissed_snooze_limit);
+        } else if (entry.rangSeconds > 0) {
+            text = context.getString(R.string.alarm_log_dismissed_after, describeDuration(context, entry.rangSeconds));
+        } else {
+            text = context.getString(R.string.alarm_log_dismissed);
+        }
+        if (entry.totalSeconds > 0 && entry.snoozeCount > 0) {
+            text = context.getString(R.string.alarm_log_with_snoozes, text,
+                context.getString(R.string.alarm_log_total, describeDuration(context, entry.totalSeconds)));
+        }
+        if (entry.snoozeCount > 0) {
+            String snoozes = context.getResources()
+                .getQuantityString(R.plurals.alarm_log_snooze_count, entry.snoozeCount, entry.snoozeCount);
+            final String lengths = describeSnoozeLengths(context, entry.snoozes);
+            if (!lengths.isEmpty()) {
+                snoozes = context.getString(R.string.alarm_log_snooze_lengths, snoozes, lengths);
+            }
+            text = context.getString(R.string.alarm_log_with_snoozes, text, snoozes);
+        }
+        return text;
+    }
+
+    /** @return for example "5 min: 3×, 10 min: 2×" from "5:3,10:2", or "" */
+    private static String describeSnoozeLengths(Context context, @Nullable String snoozes) {
+        if (snoozes == null || snoozes.isEmpty()) {
+            return "";
+        }
+        final StringBuilder sb = new StringBuilder();
+        for (String part : snoozes.split(",")) {
+            final String[] pair = part.split(":");
+            if (pair.length != 2) {
+                continue;
+            }
+            final int minutes = parseInt(pair[0]);
+            final int count = parseInt(pair[1]);
+            if (minutes <= 0 || count <= 0) {
+                continue;
+            }
+            if (sb.length() > 0) {
+                sb.append(", ");
+            }
+            sb.append(context.getString(R.string.alarm_log_snooze_length_count, minutes, count));
+        }
+        return sb.toString();
+    }
+
+    /** @return for example "1 min 23 s", "45 s" or "2 min" */
+    static String describeDuration(Context context, int seconds) {
+        if (seconds >= 3600) {
+            final int hours = seconds / 3600;
+            final int minutes = seconds % 3600 / 60;
+            return minutes == 0
+                ? context.getString(R.string.alarm_log_duration_hours, hours)
+                : context.getString(R.string.alarm_log_duration_hours_minutes, hours, minutes);
+        }
+        final int minutes = seconds / 60;
+        final int rest = seconds % 60;
+        if (minutes == 0) {
+            return context.getString(R.string.alarm_log_duration_seconds, rest);
+        }
+        if (rest == 0) {
+            return context.getString(R.string.alarm_log_duration_minutes, minutes);
+        }
+        return context.getString(R.string.alarm_log_duration_minutes_seconds, minutes, rest);
     }
 
     private static String describeSkip(Context context, @Nullable String reason) {
@@ -601,6 +793,18 @@ public final class CalendarAlarmLog {
                 }
                 json.put(JSON_MINUTES, entry.minutes);
                 json.put(JSON_SLOT, entry.slot);
+                if (entry.rangSeconds > 0) {
+                    json.put(JSON_RANG_SECONDS, entry.rangSeconds);
+                }
+                if (entry.snoozeCount > 0) {
+                    json.put(JSON_SNOOZE_COUNT, entry.snoozeCount);
+                }
+                if (entry.snoozes != null) {
+                    json.put(JSON_SNOOZES, entry.snoozes);
+                }
+                if (entry.totalSeconds > 0) {
+                    json.put(JSON_TOTAL_SECONDS, entry.totalSeconds);
+                }
                 array.put(json);
             }
         } catch (Exception e) {
@@ -644,6 +848,10 @@ public final class CalendarAlarmLog {
             entry.eventKey = json.has(JSON_EVENT_KEY) ? json.optString(JSON_EVENT_KEY) : null;
             entry.minutes = json.optInt(JSON_MINUTES);
             entry.slot = json.optInt(JSON_SLOT);
+            entry.rangSeconds = Math.max(0, json.optInt(JSON_RANG_SECONDS));
+            entry.snoozeCount = Math.max(0, json.optInt(JSON_SNOOZE_COUNT));
+            entry.snoozes = json.has(JSON_SNOOZES) ? json.optString(JSON_SNOOZES) : null;
+            entry.totalSeconds = Math.max(0, json.optInt(JSON_TOTAL_SECONDS));
             cr.insert(EventLogStore.CONTENT_URI, entry.toValues());
         }
         prune(context);

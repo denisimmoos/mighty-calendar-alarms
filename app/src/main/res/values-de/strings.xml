@@ -809,6 +809,21 @@
     <string name="alarm_log_dismissed_snooze_limit">Verworfen: Schlummer-Grenze erreicht</string>
     <string name="alarm_log_dismissed_early">Vor dem Klingeln verworfen</string>
     <string name="alarm_log_snoozed">Schlummern für %d Min.</string>
+    <string name="alarm_log_dismissed_after">Verworfen nach %s Klingeln</string>
+    <string name="alarm_log_snoozed_after">Schlummern für %1$d Min. nach %2$s Klingeln</string>
+    <string name="alarm_log_with_snoozes">%1$s · %2$s</string>
+    <string name="alarm_log_snooze_lengths">%1$s (%2$s)</string>
+    <string name="alarm_log_snooze_length_count">%2$d× %1$d Min.</string>
+    <plurals name="alarm_log_snooze_count">
+        <item quantity="one">einmal geschlummert</item>
+        <item quantity="other">%d-mal geschlummert</item>
+    </plurals>
+    <string name="alarm_log_duration_seconds">%d Sek.</string>
+    <string name="alarm_log_duration_minutes">%d Min.</string>
+    <string name="alarm_log_duration_minutes_seconds">%1$d Min. %2$d Sek.</string>
+    <string name="alarm_log_duration_hours">%d Std.</string>
+    <string name="alarm_log_duration_hours_minutes">%1$d Std. %2$d Min.</string>
+    <string name="alarm_log_total">insgesamt %s</string>
     <string name="alarm_log_auto_snoozed">Nicht beantwortet, klingelt in %d Min. wieder</string>
     <string name="alarm_log_not_answered">Nicht beantwortet, nach der maximalen Klingeldauer gestoppt</string>
     <string name="alarm_log_missed">Verpasst: hat nicht rechtzeitig geklingelt (Telefon aus oder im Tiefschlaf)</string>

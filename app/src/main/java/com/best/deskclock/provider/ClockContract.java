@@ -518,6 +518,32 @@ public final class ClockContract {
          * <p>Type: INTEGER</p>
          */
         String SLOT = "slot";
+
+        /**
+         * Calendar alarm log: how many seconds the alarm rang before it was dismissed or
+         * snoozed, 0 if unknown or it was not ringing.
+         * <p>Type: INTEGER</p>
+         */
+        String RANG_SECONDS = "rang_seconds";
+
+        /**
+         * Calendar alarm log: how often the alarm was snoozed before it was dismissed.
+         * <p>Type: INTEGER</p>
+         */
+        String SNOOZE_COUNT = "snooze_count";
+
+        /**
+         * Calendar alarm log: the snoozes before a dismiss by length, for example "5:3,10:2".
+         * <p>Type: TEXT</p>
+         */
+        String SNOOZES = "snoozes";
+
+        /**
+         * Calendar alarm log: seconds from when the alarm first rang until it was dismissed,
+         * snoozes included, 0 if unknown.
+         * <p>Type: INTEGER</p>
+         */
+        String TOTAL_SECONDS = "total_seconds";
     }
 
     /**

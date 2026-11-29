@@ -35,7 +35,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
     // Stored name from before the feature was called "Calendar Alarm"; kept so existing data still works.
     static final String CALENDAR_ALARM_EVENTS_TABLE_NAME = "calendar_alert_events";
 
-    private static final int DATABASE_VERSION = 45;
+    private static final int DATABASE_VERSION = 46;
     private static final int MINIMUM_SUPPORTED_VERSION = 15;
 
     /** Steps of the alarm stream on this phone, to turn old profile volumes into percent. */
@@ -495,7 +495,8 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             volumeStepsToPercent(db, mMaxAlarmVolume);
         }
 
-        // Version 45: the event log also holds the calendar alarm log. Safe to run again.
+        // Version 45: the event log also holds the calendar alarm log. Version 46: how long an
+        // alarm rang and how often it was snoozed. Safe to run again.
         addEventLogColumnsIfMissing(db);
     }
 
@@ -519,6 +520,10 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             {ClockContract.EventLogColumns.EVENT_KEY, "TEXT"},
             {ClockContract.EventLogColumns.MINUTES, "INTEGER NOT NULL DEFAULT 0"},
             {ClockContract.EventLogColumns.SLOT, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.EventLogColumns.RANG_SECONDS, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.EventLogColumns.SNOOZE_COUNT, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.EventLogColumns.SNOOZES, "TEXT"},
+            {ClockContract.EventLogColumns.TOTAL_SECONDS, "INTEGER NOT NULL DEFAULT 0"},
         };
         for (String[] column : added) {
             if (!columns.contains(column[0])) {
