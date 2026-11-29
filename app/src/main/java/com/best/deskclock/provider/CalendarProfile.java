@@ -104,7 +104,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         RING_AT_END,
         EXTEND_ON_SNOOZE,
         SNOOZE_MINUTES_2,
-        SNOOZE_MINUTES_3
+        SNOOZE_MINUTES_3,
+        SORT_ORDER
     };
 
     // These must be kept in sync with QUERY_COLUMNS above.
@@ -145,6 +146,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     private static final int EXTEND_ON_SNOOZE_INDEX = 34;
     private static final int SNOOZE_MINUTES_2_INDEX = 35;
     private static final int SNOOZE_MINUTES_3_INDEX = 36;
+    private static final int SORT_ORDER_INDEX = 37;
 
     public long id;
     public String name;
@@ -205,6 +207,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     public boolean ringAtEnd;
     /** Snoozing the alarm at the end extends the calendar event. Off by default. */
     public boolean extendOnSnooze;
+    /** Place in the list; the profile higher up rings when several match an event. */
+    public int sortOrder;
     /** Second and third snooze length in minutes; the first is {@link #snoozeDuration}. */
     public int snoozeMinutes2;
     public int snoozeMinutes3;
@@ -292,6 +296,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         extendOnSnooze = c.getInt(EXTEND_ON_SNOOZE_INDEX) == 1;
         snoozeMinutes2 = c.getInt(SNOOZE_MINUTES_2_INDEX);
         snoozeMinutes3 = c.getInt(SNOOZE_MINUTES_3_INDEX);
+        sortOrder = c.getInt(SORT_ORDER_INDEX);
     }
 
     public ContentValues createContentValues() {
@@ -337,6 +342,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(EXTEND_ON_SNOOZE, extendOnSnooze ? 1 : 0);
         values.put(SNOOZE_MINUTES_2, snoozeMinutes2);
         values.put(SNOOZE_MINUTES_3, snoozeMinutes3);
+        values.put(SORT_ORDER, sortOrder);
         values.put(CREATED_AT, createdAt);
         values.put(UPDATED_AT, updatedAt);
         return values;
@@ -525,7 +531,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
 
     public static List<CalendarProfile> getProfiles(ContentResolver cr) {
         final List<CalendarProfile> result = new ArrayList<>();
-        try (Cursor cursor = cr.query(CONTENT_URI, QUERY_COLUMNS, null, null, _ID + " ASC")) {
+        try (Cursor cursor = cr.query(CONTENT_URI, QUERY_COLUMNS, null, null,
+            SORT_ORDER + " ASC, " + _ID + " ASC")) {
             if (cursor != null) {
                 while (cursor.moveToNext()) {
                     result.add(new CalendarProfile(cursor));
@@ -536,6 +543,15 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     }
 
     public CalendarProfile addProfile(ContentResolver cr) {
+        if (sortOrder <= 0) {
+            // A new profile goes to the end of the list, also after profiles that were moved.
+            int last = 0;
+            for (CalendarProfile other : getProfiles(cr)) {
+                last = Math.max(last, other.sortOrder);
+            }
+            // Never moved: the order they were created in, which puts this one last anyway.
+            sortOrder = last == 0 ? 0 : last + 1;
+        }
         final Uri uri = cr.insert(CONTENT_URI, createContentValues());
         id = ContentUris.parseId(uri);
         return this;
@@ -546,7 +562,23 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
             return;
         }
         updatedAt = System.currentTimeMillis();
-        cr.update(getContentUri(id), createContentValues(), null, null);
+        final ContentValues values = createContentValues();
+        // The order is only changed by dragging (saveOrder), so a profile read before a drag
+        // and saved after it can't put its old place back.
+        values.remove(SORT_ORDER);
+        cr.update(getContentUri(id), values, null, null);
+    }
+
+    /**
+     * Saves the order of the profiles as shown in the list: the first one rings when several
+     * match an event.
+     */
+    public static void saveOrder(ContentResolver cr, List<Long> profileIds) {
+        for (int i = 0; i < profileIds.size(); i++) {
+            final ContentValues values = new ContentValues(1);
+            values.put(SORT_ORDER, i + 1);
+            cr.update(getContentUri(profileIds.get(i)), values, null, null);
+        }
     }
 
     public static void deleteProfile(ContentResolver cr, long profileId) {

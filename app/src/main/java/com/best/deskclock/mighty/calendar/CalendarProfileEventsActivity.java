@@ -256,19 +256,24 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         final long profileId = mProfileId;
         AppExecutors.getDiskIO().execute(() -> {
             final CalendarProfile profile = CalendarProfile.getProfile(appContext.getContentResolver(), profileId);
-            final List<CalendarAlarmEvent> events = new ArrayList<>();
+            final List<Object> events = new ArrayList<>();
             // The profile's history: the alarm log filtered to this profile.
             final List<CalendarAlarmLog.Entry> history = CalendarAlarmLog.getEntries(appContext, profileId);
             final int keepDays = CalendarAlarmLog.getKeepDays(appContext);
             final CalendarWifiGate.Status wifiStatus = CalendarWifiGate.status(appContext, profile, false);
             if (profile != null) {
                 final long now = System.currentTimeMillis();
+                final java.util.Set<String> ownKeys = new java.util.HashSet<>();
                 for (CalendarAlarmEvent event : CalendarAlarmEvent.getEventsForProfile(
                     appContext.getContentResolver(), profileId)) {
+                    ownKeys.add(event.eventKey);
                     if (event.isUpcoming(now)) {
                         events.add(event);
                     }
                 }
+                // Events this profile matches, but a profile higher in the list rings for.
+                events.addAll(eventsOfOtherProfiles(appContext, profile, ownKeys, now));
+                events.sort((a, b) -> Long.compare(eventOf(a).begin, eventOf(b).begin));
             }
 
             AppExecutors.getMainThread().post(() -> {
@@ -306,6 +311,62 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                 mBinding.eventsEmpty.setVisibility(events.isEmpty() ? VISIBLE : GONE);
             });
         });
+    }
+
+    /** An event the profile matches, while a profile higher up in the list rings for it. */
+    record OtherProfileEvent(CalendarAlarmEvent event, String profileName) {
+    }
+
+    private static CalendarAlarmEvent eventOf(Object item) {
+        return item instanceof OtherProfileEvent other ? other.event() : (CalendarAlarmEvent) item;
+    }
+
+    /**
+     * @return the upcoming events that match the profile but ring with another profile, because
+     * that one is higher in the list. Shown grayed out, so the profile doesn't look broken.
+     */
+    static List<OtherProfileEvent> eventsOfOtherProfiles(Context context, CalendarProfile profile,
+                                                         java.util.Set<String> ownKeys, long now) {
+        final List<OtherProfileEvent> result = new ArrayList<>();
+        if (!profile.enabled || profile.calendarId < 0 || !DeviceCalendars.hasPermission(context)) {
+            return result;
+        }
+        final android.content.ContentResolver cr = context.getContentResolver();
+        final java.util.Map<Long, String> names = new java.util.HashMap<>();
+        for (CalendarProfile other : CalendarProfile.getProfiles(cr)) {
+            names.put(other.id, other.name.isEmpty() ? other.calendarName : other.name);
+        }
+        final java.util.Map<String, String> ringsWith = new java.util.HashMap<>();
+        for (CalendarAlarmEvent row : CalendarAlarmEvent.getAllEvents(cr)) {
+            if (row.profileId != profile.id && !row.isTest() && names.containsKey(row.profileId)) {
+                ringsWith.put(row.eventKey, names.get(row.profileId));
+            }
+        }
+        if (ringsWith.isEmpty()) {
+            return result;
+        }
+        final long until = now + java.util.concurrent.TimeUnit.DAYS.toMillis(
+            CalendarProfile.clampLookaheadDays(profile.lookaheadDays));
+        final List<DeviceCalendars.EventInstance> instances = DeviceCalendars.getEventInstances(
+            context, profile.calendarId, now, until, profile.allDayMinutes);
+        if (instances == null) {
+            return result;
+        }
+        final java.util.regex.Pattern pattern = profile.compileTitlePattern();
+        for (DeviceCalendars.EventInstance instance : instances) {
+            final String key = CalendarAlarmEvent.buildKey(instance.eventId, instance.begin);
+            final String owner = ringsWith.get(key);
+            if (owner == null || ownKeys.contains(key) || instance.begin <= now
+                || !Boolean.TRUE.equals(CalendarProfile.matchTitle(pattern, instance.title))
+                || CalendarAlarmSync.isSkipped(profile, instance)) {
+                continue;
+            }
+            final CalendarAlarmEvent event = new CalendarAlarmEvent(profile.id, instance.eventId,
+                instance.begin, instance.title);
+            event.end = instance.end;
+            result.add(new OtherProfileEvent(event, owner));
+        }
+        return result;
     }
 
     private void setEventEnabled(CalendarAlarmEvent event, boolean enabled) {
@@ -358,7 +419,8 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
 
         @Override
         public int getItemViewType(int position) {
-            return mItems.get(position) instanceof CalendarAlarmEvent ? TYPE_EVENT : TYPE_HISTORY;
+            final Object item = mItems.get(position);
+            return item instanceof CalendarAlarmEvent || item instanceof OtherProfileEvent ? TYPE_EVENT : TYPE_HISTORY;
         }
 
         @NonNull
@@ -372,7 +434,9 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         @Override
         public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
             final Object item = mItems.get(position);
-            if (holder instanceof EventViewHolder eventHolder) {
+            if (holder instanceof EventViewHolder eventHolder && item instanceof OtherProfileEvent other) {
+                eventHolder.bindOther(other);
+            } else if (holder instanceof EventViewHolder eventHolder) {
                 eventHolder.bind((CalendarAlarmEvent) item, mProfile);
             } else {
                 ((HistoryViewHolder) holder).bind((CalendarAlarmLog.Entry) item);
@@ -454,9 +518,28 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             mItem = binding;
         }
 
+        /** An event that rings with a profile higher up in the list: shown, but grayed out. */
+        void bindOther(OtherProfileEvent other) {
+            final Context context = itemView.getContext();
+            final CalendarAlarmEvent event = other.event();
+            mItem.eventTime.setText(DateFormat.getTimeFormat(context).format(new java.util.Date(event.begin)));
+            mItem.eventTime.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 36);
+            mItem.eventTitle.setText(event.title);
+            final String date = DateUtils.formatDateTime(context, event.begin,
+                DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_ABBREV_WEEKDAY
+                    | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH);
+            mItem.eventDate.setText(date + " · "
+                + context.getString(R.string.calendar_alarm_rings_with_other_profile, other.profileName()));
+            mItem.eventSwitch.setOnCheckedChangeListener(null);
+            mItem.eventSwitch.setVisibility(android.view.View.INVISIBLE);
+            itemView.setAlpha(0.6f);
+            itemView.setOnClickListener(v -> openInCalendar(context, event));
+        }
+
         void bind(CalendarAlarmEvent event, CalendarProfile profile) {
             final Context context = itemView.getContext();
             final boolean profileEnabled = profile.enabled;
+            mItem.eventSwitch.setVisibility(android.view.View.VISIBLE);
 
             // Events that ring at their end show when they start and end, for example 07:00–09:00.
             // The end follows the calendar, also after snoozing extended the event.

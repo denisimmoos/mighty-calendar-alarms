@@ -133,7 +133,7 @@ public final class CalendarWifiPrescan extends BroadcastReceiver {
     static void recordScanResult(Context context, boolean started, long now) {
         try {
             final android.content.SharedPreferences prefs =
-                context.getApplicationContext().getSharedPreferences(SCAN_PREFS, Context.MODE_PRIVATE);
+                com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, SCAN_PREFS);
             if (started) {
                 prefs.edit().remove(KEY_REFUSED_AT).apply();
             } else {
@@ -148,7 +148,7 @@ public final class CalendarWifiPrescan extends BroadcastReceiver {
     /** @return {@code true} if Android refused the last scan before an alarm, a short while ago */
     static boolean scanWasRefused(Context context, long now) {
         try {
-            final long at = context.getApplicationContext().getSharedPreferences(SCAN_PREFS, Context.MODE_PRIVATE)
+            final long at = com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, SCAN_PREFS)
                 .getLong(KEY_REFUSED_AT, 0);
             return at > 0 && now - at >= 0 && now - at <= REFUSAL_RELEVANT_MS;
         } catch (Exception e) {

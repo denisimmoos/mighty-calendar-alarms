@@ -609,6 +609,8 @@
     <string name="calendar_alarm_no_profiles">Noch keine Profile. Tippe auf +, um eines anzulegen und festzulegen, welche Termine als Wecker klingeln.</string>
     <string name="calendar_alarm_add_profile">Profil hinzufügen</string>
     <string name="calendar_alarm_edit_profile">Profil bearbeiten</string>
+    <string name="calendar_alarm_profile_drag">Ziehen, um die Reihenfolge zu ändern. Passen mehrere Profile zu einem Termin, klingelt das obere.</string>
+    <string name="calendar_alarm_rings_with_other_profile">Klingelt mit Profil %s</string>
     <string name="calendar_alarm_new_profile">Neues Profil</string>
     <plurals name="calendar_alarm_event_count">
         <item quantity="one">%1$d Wecker in den nächsten %2$d Tagen</item>
@@ -806,6 +808,7 @@
     <string name="alarm_log_profile_unknown">Unbekanntes Profil</string>
     <string name="alarm_log_rang">Hat geklingelt</string>
     <string name="alarm_log_rang_late">Hat %d Min. zu spät geklingelt</string>
+    <string name="alarm_log_rang_fallback">mit Profil %s, weil das WLAN dieses Profils nicht in der Nähe war</string>
     <string name="alarm_log_rang_after_other">Hat nach einem anderen Alarm geklingelt</string>
     <string name="alarm_log_rang_late_after_other">Hat %d Min. zu spät geklingelt, nach einem anderen Alarm</string>
     <string name="alarm_log_dismissed">Verworfen</string>
@@ -861,7 +864,8 @@
     </plurals>
     <string name="alarm_log_trigger_interval">Regelmäßige Synchronisierung</string>
     <string name="alarm_log_trigger_change">Kalender geändert</string>
-    <string name="alarm_log_trigger_boot">Nach Neustart oder Zeitänderung</string>
+    <string name="alarm_log_trigger_boot">Nach Neustart</string>
+    <string name="alarm_log_trigger_time">Nach Änderung von Uhrzeit oder Zeitzone</string>
     <string name="alarm_log_trigger_app">App geöffnet</string>
     <string name="alarm_log_trigger_manual">Von dir synchronisiert</string>
     <string name="alarm_log_trigger_other">Profil oder Einstellungen geändert</string>
@@ -875,4 +879,16 @@
     <string name="alarm_log_event_gone">Dieser Kalendertermin existiert nicht mehr</string>
     <string name="alarm_log_history">Verlauf</string>
     <string name="alarm_log_history_title">Profil: %1$s · letzte %2$s</string>
+    <string name="settings_vibration_disabled_summary">Vibration ist in den Geräteeinstellungen ausgeschaltet</string>
+    <string name="settings_tab_animation_title">Animation beim Wechseln der Tabs</string>
+    <string name="tab_animation_cube">Würfel</string>
+    <string name="tab_animation_depth">Tiefe</string>
+    <string name="tab_animation_flip">Umblättern</string>
+    <string name="tab_animation_gate">Tor</string>
+    <string name="tab_animation_zoom_out">Herauszoomen</string>
+    <string name="timer_label_default"><xliff:g example="30s" id="TIMER_LABEL_DEFAULT">%s</xliff:g>-Timer</string>
+    <string name="timer_end_time_label">Endet um: <xliff:g example="8:30" id="END_TIME">^1</xliff:g></string>
+    <string name="invert_timer_button_positions_title">Position der Timer-Tasten tauschen</string>
+    <string name="display_timer_end_time_title">Endzeit des Timers anzeigen</string>
+    <string name="timer_missed_channel">Verpasste Timer</string>
 </resources>

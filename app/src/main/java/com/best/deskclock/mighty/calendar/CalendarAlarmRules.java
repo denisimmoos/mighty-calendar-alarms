@@ -27,7 +27,13 @@ public final class CalendarAlarmRules {
             return null;
         }
         final CalendarAlarmEvent event = CalendarAlarmEvent.getEventForAlarm(cr, alarmId);
-        return event == null ? null : CalendarProfile.getProfile(cr, event.profileId);
+        if (event == null) {
+            return null;
+        }
+        // Rings with the next matching profile because its own one's Wi-Fi was not near.
+        final CalendarProfile instead = CalendarAlarmFallback.profileFor(
+            com.best.deskclock.DeskClockApplication.getAppContext(), alarmId, event);
+        return instead != null ? instead : CalendarProfile.getProfile(cr, event.profileId);
     }
 
     /**

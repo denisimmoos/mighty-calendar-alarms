@@ -82,6 +82,25 @@ public class CalendarAlarmSyncTest {
                 return calendars;
             }
             if (uri.getPathSegments().get(0).equals("events") && uri.getPathSegments().size() == 2
+                && CalendarContract.Events.OWNER_ACCOUNT.equals(projection[0])) {
+                // The calendar's owner, and whether the event is a changed occurrence.
+                final MatrixCursor owner = new MatrixCursor(projection);
+                owner.addRow(java.util.Arrays.copyOf(new Object[]{OWNER, null}, projection.length));
+                return owner;
+            }
+            if (uri.getPathSegments().get(0).equals("attendees")) {
+                // The owner is always an attendee; guests come on top.
+                final MatrixCursor attendees = new MatrixCursor(projection);
+                attendees.addRow(new Object[]{OWNER});
+                final List<String> guests = GUESTS.get(Long.parseLong(args[0]));
+                if (guests != null) {
+                    for (String guest : guests) {
+                        attendees.addRow(new Object[]{guest});
+                    }
+                }
+                return attendees;
+            }
+            if (uri.getPathSegments().get(0).equals("events") && uri.getPathSegments().size() == 2
                 && CalendarContract.Events.RRULE.equals(projection[0])) {
                 // Whether the event repeats.
                 final MatrixCursor rule = new MatrixCursor(projection);
@@ -253,6 +272,9 @@ public class CalendarAlarmSyncTest {
     static final java.util.Set<Long> REFUSED = new java.util.HashSet<>();
     /** End times that differ from the usual one hour, by event id. */
     static final java.util.Map<Long, Long> ENDS = new java.util.HashMap<>();
+    /** Guests of an event (besides the owner), by event id. */
+    static final java.util.Map<Long, List<String>> GUESTS = new java.util.HashMap<>();
+    static final String OWNER = "me@example.com";
 
     static long endOf(FakeEvent event) {
         final Long end = ENDS.get(event.id());
@@ -268,6 +290,7 @@ public class CalendarAlarmSyncTest {
         INSTANCE_QUERIES = 0;
         CHANGES_DURING_QUERY = 0;
         EVENTS.clear();
+        GUESTS.clear();
         EVENT_DETAILS.clear();
         DELETED_IDS.clear();
         RECURRING.clear();
@@ -1662,6 +1685,95 @@ public class CalendarAlarmSyncTest {
         for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(mContext, mProfile.id)) {
             assertTrue(entry.type, !entry.type.contains("EXTENDED"));
         }
+    }
+
+    private CalendarProfile secondProfile(String name, String regex) {
+        final CalendarProfile other = new CalendarProfile();
+        other.name = name;
+        other.calendarId = CALENDAR_ID;
+        other.calendarName = "Work";
+        other.accountName = "someone@example.com";
+        other.titleRegex = regex;
+        other.vibrateOnly = true;
+        other.snoozeDuration = 7;
+        other.addProfile(mCr);
+        return other;
+    }
+
+    /** The profile higher in the list rings; dragging another one up makes that one ring. */
+    @Test
+    public void profileOrderDecidesWhichProfileRings() {
+        final CalendarProfile important = secondProfile("Important", "Important");
+        final long start = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(3);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, start, "Alarm: Important Meeting"));
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(1, events().size());
+        assertTrue(CalendarAlarmEvent.getEventsForProfile(mCr, important.id).isEmpty());
+        // The new profile shows the event as ringing with the first one.
+        final List<CalendarProfileEventsActivity.OtherProfileEvent> shown =
+            CalendarProfileEventsActivity.eventsOfOtherProfiles(mContext,
+                CalendarProfile.getProfile(mCr, important.id), new java.util.HashSet<>(), System.currentTimeMillis());
+        assertEquals(1, shown.size());
+        assertEquals("Work", shown.get(0).profileName());
+
+        CalendarProfile.saveOrder(mCr, java.util.Arrays.asList(important.id, mProfile.id));
+        assertEquals(important.id, CalendarProfile.getProfiles(mCr).get(0).id);
+        CalendarAlarmSync.syncAll(mContext);
+        assertTrue(events().isEmpty());
+        final List<CalendarAlarmEvent> rows = CalendarAlarmEvent.getEventsForProfile(mCr, important.id);
+        assertEquals(1, rows.size());
+        assertTrue(com.best.deskclock.provider.Alarm.getAlarm(mCr, rows.get(0).alarmId) != null);
+
+        // Editing a profile later doesn't put its old place back, and a new one goes last.
+        mProfile.name = "Work 2";
+        mProfile.updateProfile(mCr);
+        assertEquals(important.id, CalendarProfile.getProfiles(mCr).get(0).id);
+        final CalendarProfile third = secondProfile("Third", "nothing");
+        final List<CalendarProfile> order = CalendarProfile.getProfiles(mCr);
+        assertEquals(third.id, order.get(order.size() - 1).id);
+    }
+
+    /** Its own profile's Wi-Fi keeps the alarm quiet: the next matching profile rings instead. */
+    @Test
+    public void nextMatchingProfileRingsWhenWifiKeepsTheFirstOneQuiet() {
+        final CalendarProfile important = secondProfile("Important", "Important");
+        final long start = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(3);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, start, "Alarm: Important Meeting"));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        final AlarmInstance instance = AlarmInstance.getInstancesByAlarmId(mCr, row.alarmId).get(0);
+
+        final CalendarProfile instead = CalendarAlarmFallback.takeOver(mContext, instance);
+        assertNotNull(instead);
+        assertEquals(important.id, instead.id);
+        assertEquals(7, AlarmInstance.getInstance(mCr, instance.mId).mSnoozeDuration);
+        assertEquals(important.id, CalendarAlarmRules.getProfileForAlarm(mCr, row.alarmId).id);
+
+        // A profile switched off, or one that doesn't match, never takes over.
+        important.enabled = false;
+        important.updateProfile(mCr);
+        assertTrue(CalendarAlarmFallback.find(mContext, row) == null);
+    }
+
+    /** An event with guests is extended too: the calendar then notifies them (Denis wants that). */
+    @Test
+    public void snoozeOfTheEndAlarmExtendsAnEventWithGuests() throws Exception {
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);
+        mProfile.ringAtEnd = true;
+        mProfile.extendOnSnooze = true;
+        mProfile.updateProfile(mCr);
+        final long now = System.currentTimeMillis();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, now - TimeUnit.MINUTES.toMillis(30), "Alarm: Meeting"));
+        ENDS.put(1L, now + TimeUnit.MINUTES.toMillis(2));
+        GUESTS.put(1L, java.util.Collections.singletonList("colleague@example.com"));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        final AlarmInstance end = AlarmInstance.getInstancesByAlarmId(mCr, row.endAlarmId).get(0);
+        end.mAlarmState = AlarmInstance.FIRED_STATE;
+        end.updateInstance(mCr);
+        com.best.deskclock.alarms.AlarmStateManager.setSnoozeState(mContext, end, false, 10);
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get(10, TimeUnit.SECONDS);
+        assertFalse(CHANGES.toString(), CHANGES.isEmpty());
     }
 
     /** A snooze by the user does extend it, through the same path as on the phone. */

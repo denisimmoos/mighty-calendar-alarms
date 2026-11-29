@@ -302,7 +302,7 @@ public final class CalendarEventExtender {
     private static final String EXTENDED_PREFS = "calendar_event_extended";
 
     private static android.content.SharedPreferences extendedPrefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(EXTENDED_PREFS, Context.MODE_PRIVATE);
+        return com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, EXTENDED_PREFS);
     }
 
     /** Remembers the new end of an event its snoozed alarm at the end just extended. */

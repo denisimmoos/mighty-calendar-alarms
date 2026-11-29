@@ -32,7 +32,7 @@ public final class GlobalMuteController {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, PREFS_NAME);
     }
 
     /**

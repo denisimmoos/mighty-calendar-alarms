@@ -152,6 +152,7 @@ public final class CalendarAlarmSync {
         CalendarProfileTester.removeFinished(appContext);
         pruneProfileChecks(appContext, profileIds);
         CalendarAlarmTimes.prune(appContext);
+        CalendarAlarmFallback.prune(appContext);
 
         // A Wi-Fi condition switched on or changed doesn't touch the alarms themselves, so plan
         // the scan before the next such alarm here too.
@@ -499,7 +500,7 @@ public final class CalendarAlarmSync {
 
     private static long getProfileCheck(Context context, long profileId) {
         try {
-            return context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE)
+            return com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, STATE_PREFS)
                 .getLong(PROFILE_CHECK_PREFIX + profileId, 0);
         } catch (Exception e) {
             return 0;
@@ -508,7 +509,7 @@ public final class CalendarAlarmSync {
 
     private static void setProfileCheck(Context context, long profileId, long time) {
         try {
-            context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE).edit()
+            com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, STATE_PREFS).edit()
                 .putLong(PROFILE_CHECK_PREFIX + profileId, time).apply();
         } catch (Exception e) {
             LogUtils.e("CalendarAlarmSync: could not store the check of profile " + profileId, e);
@@ -519,7 +520,7 @@ public final class CalendarAlarmSync {
     private static void pruneProfileChecks(Context context, Set<Long> profileIds) {
         try {
             final android.content.SharedPreferences prefs =
-                context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE);
+                com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, STATE_PREFS);
             final android.content.SharedPreferences.Editor editor = prefs.edit();
             boolean changed = false;
             for (String key : prefs.getAll().keySet()) {
@@ -599,7 +600,7 @@ public final class CalendarAlarmSync {
     /**
      * @return {@code true} if the profile leaves out this event because of the user's answer to it.
      */
-    private static boolean isSkipped(CalendarProfile profile, DeviceCalendars.EventInstance instance) {
+    static boolean isSkipped(CalendarProfile profile, DeviceCalendars.EventInstance instance) {
         return (profile.skipDeclined
             && instance.selfAttendeeStatus == android.provider.CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED)
             || (profile.skipTentative
@@ -976,7 +977,7 @@ public final class CalendarAlarmSync {
         return ESCALATION_SECONDS;
     }
 
-    static void applyProfile(Context context, CalendarProfile profile, CalendarAlarmEvent event, Alarm alarm) {
+    public static void applyProfile(Context context, CalendarProfile profile, CalendarAlarmEvent event, Alarm alarm) {
         alarm.label = event.title;
         alarm.daysOfWeek = Weekdays.NONE;
         if (profile.flashOnly) {

@@ -134,7 +134,7 @@ public class CalendarReviewFixesTest {
 
     /** Makes the profile look checked a while ago, as on a phone that has been running. */
     private void lastCheckedMinutesAgo(int minutes) {
-        mContext.getSharedPreferences("calendar_alarm_sync_state", android.content.Context.MODE_PRIVATE).edit()
+        com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(mContext, "calendar_alarm_sync_state").edit()
             .putLong("p" + mProfile.id, System.currentTimeMillis() - TimeUnit.MINUTES.toMillis(minutes)).commit();
     }
 
@@ -627,7 +627,7 @@ public class CalendarReviewFixesTest {
         CalendarAlarmSyncTest.clearEvents();
         CalendarAlarmSync.syncAll(mContext);
         assertNull(AlarmInstance.getInstance(mCr, instanceId));
-        assertTrue(mContext.getSharedPreferences("calendar_alarm_times", android.content.Context.MODE_PRIVATE)
+        assertTrue(com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(mContext, "calendar_alarm_times")
             .getAll().isEmpty());
     }
 }

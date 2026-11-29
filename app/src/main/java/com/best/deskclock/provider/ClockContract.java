@@ -756,6 +756,14 @@ public final class ClockContract {
         String SNOOZE_MINUTES_3 = "snooze_minutes_3";
 
         /**
+         * Place of the profile in the list, set by dragging it. When several profiles match an
+         * event, the one higher up rings. 0 for profiles never moved, which keep the order they
+         * were created in.
+         * <p>Type: INTEGER</p>
+         */
+        String SORT_ORDER = "sort_order";
+
+        /**
          * Volume of the profile's alarms in percent of the alarm volume set in the app (10 to 100,
          * in steps of 10). Replaces {@link #ALARM_VOLUME}, which held absolute volume steps.
          * <p>Type: INTEGER</p>

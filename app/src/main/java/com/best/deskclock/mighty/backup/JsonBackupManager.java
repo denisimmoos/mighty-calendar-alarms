@@ -56,7 +56,7 @@ public final class JsonBackupManager {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, PREFS_NAME);
     }
 
     public static void setTreeUri(Context context, Uri treeUri) {

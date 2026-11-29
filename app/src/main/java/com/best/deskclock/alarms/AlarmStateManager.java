@@ -499,6 +499,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         // A snoozed early or start alarm still rings once after its event has ended: it was
         // snoozed on purpose. The alarm screen then says when the event ended.
         final boolean wasFiring = instance.mAlarmState == AlarmInstance.FIRED_STATE;
+        String fallbackName = null;
         if (!wasFiring) {
             // The clock time can be an hour early in the repeated hour of autumn: wait for the
             // real moment.
@@ -512,7 +513,12 @@ public final class AlarmStateManager extends BroadcastReceiver {
         if (!wasFiring) {
             final com.best.deskclock.mighty.calendar.CalendarWifi.Result skip =
                 com.best.deskclock.mighty.calendar.CalendarWifiGate.shouldSkip(context, instance);
-            if (skip != null) {
+            // Another profile further down that matches the event may ring instead.
+            final com.best.deskclock.provider.CalendarProfile instead = skip == null ? null
+                : com.best.deskclock.mighty.calendar.CalendarAlarmFallback.takeOver(context, instance);
+            if (instead != null) {
+                fallbackName = instead.name.isEmpty() ? instead.calendarName : instead.name;
+            } else if (skip != null) {
                 LogUtils.i("Calendar alarm instance " + instance.mId + " stays quiet: " + skip);
                 com.best.deskclock.mighty.calendar.CalendarWifiGate.notifySkipped(context, instance, skip);
                 // Like a dismissed alarm: the one-time calendar alarm is used up.
@@ -534,7 +540,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
             // Rang late if the phone could not wake the app in time, for example in deep sleep.
             final long lateMillis = System.currentTimeMillis() - realAlarmTime(context, instance).getTimeInMillis();
             final int lateMinutes = lateMillis >= LATE_AFTER_MS ? (int) (lateMillis / 60000L) : 0;
-            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG, lateMinutes, null);
+            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG, lateMinutes,
+                fallbackName == null ? null : com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG_FALLBACK_PREFIX + fallbackName);
         }
 
         // Update alarm state in db

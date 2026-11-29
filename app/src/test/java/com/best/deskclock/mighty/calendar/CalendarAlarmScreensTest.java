@@ -147,4 +147,65 @@ public class CalendarAlarmScreensTest {
             org.junit.Assert.assertTrue(pref.isVisible());
         }
     }
+
+    /** Holding the drag handle starts a drag and never opens Clone/Test; a long press on the row opens them and never drags. */
+    @Test
+    public void dragHandleAndLongPressDoNotGetInTheWayOfEachOther() throws Exception {
+        final Application context = ApplicationProvider.getApplicationContext();
+        org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.READ_CALENDAR);
+        for (String name : new String[] {"First", "Second"}) {
+            final CalendarProfile profile = new CalendarProfile();
+            profile.name = name;
+            profile.calendarId = 3;
+            profile.addProfile(context.getContentResolver());
+        }
+        try (ActivityController<androidx.appcompat.app.AppCompatActivity> controller =
+                 Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class)) {
+            controller.get().setTheme(R.style.Theme_DeskClock);
+            controller.setup();
+            final CalendarAlarmFragment fragment = new CalendarAlarmFragment();
+            controller.get().getSupportFragmentManager().beginTransaction()
+                .add(android.R.id.content, fragment).commitNow();
+            for (int i = 0; i < 5; i++) {
+                CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+                com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+                ShadowLooper.idleMainLooper();
+            }
+            final androidx.recyclerview.widget.RecyclerView list =
+                fragment.requireView().findViewById(R.id.profiles_list);
+            list.measure(android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(1920, android.view.View.MeasureSpec.EXACTLY));
+            list.layout(0, 0, 1080, 1920);
+            assertEquals(2, list.getAdapter().getItemCount());
+            final android.view.View row = list.getChildAt(0);
+            final android.view.View handle = row.findViewById(R.id.profile_drag_handle);
+            assertEquals(android.view.View.VISIBLE, handle.getVisibility());
+
+            // Hold the handle well past the long-press time: a drag starts, no Clone/Test bubbles.
+            final long down = android.os.SystemClock.uptimeMillis();
+            final android.view.MotionEvent press = android.view.MotionEvent.obtain(down, down,
+                android.view.MotionEvent.ACTION_DOWN, handle.getWidth() / 2f, handle.getHeight() / 2f, 0);
+            org.junit.Assert.assertTrue("the handle keeps its touch", handle.dispatchTouchEvent(press));
+            ShadowLooper.idleMainLooper();
+            ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+            org.junit.Assert.assertTrue("holding the handle drags", fragment.isDraggingProfile());
+            org.junit.Assert.assertFalse("holding the handle opens no bubbles", fragment.isShowingProfileActions());
+            org.junit.Assert.assertFalse("the row saw no long press", row.isPressed());
+            press.recycle();
+            final android.view.MotionEvent up = android.view.MotionEvent.obtain(down, down + 2000,
+                android.view.MotionEvent.ACTION_UP, handle.getWidth() / 2f, handle.getHeight() / 2f, 0);
+            list.dispatchTouchEvent(up);
+            up.recycle();
+            for (int i = 0; i < 3; i++) {
+                CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+                ShadowLooper.idleMainLooper();
+            }
+
+            // A long press on the row opens Clone/Test and starts no drag.
+            org.junit.Assert.assertTrue(list.getChildAt(0).performLongClick());
+            ShadowLooper.idleMainLooper();
+            org.junit.Assert.assertTrue("long press opens Clone/Test", fragment.isShowingProfileActions());
+            org.junit.Assert.assertFalse("long press does not drag", fragment.isDraggingProfile());
+        }
+    }
 }

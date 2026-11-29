@@ -49,6 +49,11 @@ An invalid filter is shown as an error in the editor and never rings.
 
 Each profile has its own filter, so you can use several profiles with different filters, sounds and settings on the same calendar.
 
+### When several profiles match the same event
+An event rings only once, with the **first matching profile in the list**. Change the order by dragging a profile by its **≡ handle** on the Calendar tab: the profile on top wins.
+The other profiles still show the event in their upcoming alarms, grayed out, with **Rings with profile X**.
+If the winning profile has a Wi‑Fi condition and you are not near that network, the event falls through to the next matching profile, and the alarm log notes which profile rang instead.
+
 ### Calendar tab
 All your profiles at a glance. Each card shows the profile name, how many alarms it has in the next days, the next alarm, and which calendar and title filter it uses. The switch turns a profile on or off, the gear opens its settings, and **+** creates a new profile.
 
@@ -64,6 +69,27 @@ The floating **History** button at the bottom of the profile screen opens what h
 The whole profile editor from top to bottom: name and calendar, title filter and look-ahead, which events ring, timing, the Wi‑Fi condition, sound and vibration, maximum ring time, the three snooze lengths and the lock screen.
 
 <img src="docs/screenshots/edit-profile-full.jpg" width="320" alt="All profile options" />
+
+# 🤫 Hidden functions
+
+Some functions have no button of their own. They are reached by a long press or a drag:
+
+| Where | Do this | What happens |
+|---|---|---|
+| Calendar tab, **+** button | Long press | Opens your calendar app with a new event, so you can add an alarm event right away. A short tap still creates a new profile. |
+| Calendar tab, a profile | Long press | Shows **Clone profile** (a copy with all settings, to change only the filter or the sound) and **Test profile** (rings right now with that profile's sound, vibration and alarm screen). |
+| Calendar tab, **≡** handle of a profile | Drag up or down | Sets the order of the profiles. When several profiles match one event, the top one rings. Only the handle starts a drag, so a long press on the profile always opens Clone/Test. |
+| Next alarm widget | Tap | Opens a menu for that alarm: edit the event in your calendar app, disable just this alarm, delete the event (only this occurrence of a repeating event), edit or disable the profile, or open the app. |
+| App icon | Long press | **Create new profile**, **New timer**, **Start stopwatch**. |
+| Clock tab, a city | Long press | Adds a note to the city. A short tap turns the globe to it. |
+| Timer, the **+1:00** button | Long press | Changes how much time this button adds. |
+| Stopwatch, a stopwatch name | Long press | Rename or delete that stopwatch. |
+| Sound picker, **+** button | Long press | Adds all sounds of a folder at once, instead of a single file. |
+| Any icon button | Long press | Shows what the button does. |
+
+<img src="docs/screenshots/hidden-profile-actions.jpg" width="300" alt="Long press on a profile: Clone and Test, with the drag handles on the left" />
+<img src="docs/screenshots/hidden-rings-with-other-profile.jpg" width="300" alt="An event that rings with another profile is shown grayed out" />
+<img src="docs/screenshots/hidden-widget-menu.jpg" width="260" alt="Menu after tapping the next alarm widget" />
 
 # 🌍 Clock
 
@@ -89,7 +115,7 @@ A simple timer: type the duration on the keypad and start it. Next to it are the
 * **Sync button** on the Calendar tab, next to the settings button: syncs your calendars right away. It spins while a calendar sync runs, also one started by Android or another app.
 * **Calendar sync interval** (Settings > Calendar sync interval): how often the app asks Android to fetch calendar changes made by other people or on your other devices, from 5 minutes to 24 hours, 1 hour by default. Shorter intervals use more battery; events you create on the phone itself are picked up within about two minutes anyway.
 * **Alarm log** (Settings > Alarm log): one log of all calendar alarms of all profiles, newest first, with the profile of each entry. A profile's History is the same log filtered to that profile, so renaming a profile keeps its history; entries of a deleted profile stay with its name. Calendar checks that add, change or remove alarms are listed too, with why they ran (or every check, if you switch that on). Entries are kept 30 days by default (1 to 365 days, one setting for both views). Entries are only written when something happens.
-* Backup and restore of profiles and settings (including the calendar sync interval, the alarm log and its keep time), optionally on a schedule (older backups still import)
+* Backup and restore of everything: profiles and their order, all settings (including the calendar sync interval, the alarm log and its keep time), stopwatches and the statistics, optionally on a schedule (older backups still import)
 * App shortcuts: Create new profile, New timer, Start stopwatch
 * Widgets that show the next calendar alarm, quick settings tiles
 * Light, dark or system theme, AMOLED mode, accent colors (Blue by default)
@@ -108,7 +134,7 @@ profile, and at the calendar sync interval in Settings, 1 hour by default).
 | Permission | What it is used for |
 | --- | --- |
 | Calendar (read) | Find the events that match your profiles. Required for calendar alarms. |
-| Calendar (write) | Only for **Snoozing the end alarm extends the event**: the app moves the end of that one event. Asked for only when you switch the option on. |
+| Calendar (write) | Only for **Snoozing the end alarm extends the event** (the app moves the end of that one event) and for **Delete event** in the widget menu. Asked for only when you use one of them. If the event has guests, your calendar notifies them of the change, as it does when you edit the event yourself. |
 | Location, "Allow all the time" | Only for the **Wi‑Fi condition**. Android shows Wi‑Fi names and MAC addresses only to apps with location access, and the check runs just before an alarm rings, in the background. No location is read or stored. |
 | Sync statistics | Only to show whether a calendar sync is running (the spinning sync button). Granted without asking. |
 | Notifications, full screen, alarms, battery | Show the alarm on time, also on the lock screen. |
@@ -118,7 +144,7 @@ entry appears there once a profile uses the Wi‑Fi condition.
 
 # 📥 Install
 
-There are no store builds yet. Build the app from this branch with Android Studio, or install an APK built from it.
+There are no store builds yet. Download the signed APK (`MightyCalendarAlarms-v<version>.apk`) from [GitHub Releases](https://github.com/denisimmoos/mighty-calendar-alarms/releases) and open it on your phone; updates install over the previous version and keep your profiles. You can also build the app from this branch with Android Studio.
 
 Application ID: `redpantyhose.claude.mightycalendaralarm` (debug builds add `.debug`). The app installs side by side with the original Clock app.
 

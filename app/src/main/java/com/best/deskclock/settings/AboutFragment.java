@@ -426,7 +426,10 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
         mAboutFeaturesPref.setOnPreferenceClickListener(this);
         mViewOnGitHubPref.setOnPreferenceClickListener(this);
         mReadLicencePref.setOnPreferenceClickListener(this);
-        mKeepAndroidOpenPref.setOnPreferenceClickListener(this);
+        // The upstream "Keep Android Open" page is not part of this app's About screen.
+        if (mKeepAndroidOpenPref != null) {
+            mKeepAndroidOpenPref.setOnPreferenceClickListener(this);
+        }
 
         mDebugCategoryPref.setVisible(SettingsDAO.isDebugSettingsDisplayed(mPrefs));
         mEnableLocalLoggingPref.setVisible(SettingsDAO.isDebugSettingsDisplayed(mPrefs));

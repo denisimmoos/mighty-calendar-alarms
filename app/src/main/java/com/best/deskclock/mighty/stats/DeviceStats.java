@@ -20,7 +20,7 @@ public final class DeviceStats {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, PREFS_NAME);
     }
 
     private static void ensureStatsSince(SharedPreferences prefs) {
@@ -53,6 +53,31 @@ public final class DeviceStats {
         final SharedPreferences prefs = prefs(context);
         ensureStatsSince(prefs);
         return prefs.getLong(KEY_STATS_SINCE, System.currentTimeMillis());
+    }
+
+    /** The counters for the main backup. */
+    public static org.json.JSONObject exportForBackup(Context context) throws org.json.JSONException {
+        final SharedPreferences prefs = prefs(context);
+        final org.json.JSONObject json = new org.json.JSONObject();
+        json.put(KEY_TOTAL_RING_COUNT, prefs.getInt(KEY_TOTAL_RING_COUNT, 0));
+        json.put(KEY_TOTAL_SNOOZE_COUNT, prefs.getInt(KEY_TOTAL_SNOOZE_COUNT, 0));
+        if (prefs.contains(KEY_STATS_SINCE)) {
+            json.put(KEY_STATS_SINCE, prefs.getLong(KEY_STATS_SINCE, 0));
+        }
+        return json;
+    }
+
+    /** Puts back the counters of a backup. Backups made before they were included change nothing. */
+    public static void restoreFromBackup(Context context, org.json.JSONObject json) {
+        if (json == null) {
+            return;
+        }
+        final SharedPreferences.Editor editor = prefs(context).edit().clear();
+        editor.putInt(KEY_TOTAL_RING_COUNT, Math.max(0, json.optInt(KEY_TOTAL_RING_COUNT, 0)));
+        editor.putInt(KEY_TOTAL_SNOOZE_COUNT, Math.max(0, json.optInt(KEY_TOTAL_SNOOZE_COUNT, 0)));
+        final long since = json.optLong(KEY_STATS_SINCE, 0);
+        editor.putLong(KEY_STATS_SINCE, since > 0 ? since : System.currentTimeMillis());
+        editor.apply();
     }
 
     /**

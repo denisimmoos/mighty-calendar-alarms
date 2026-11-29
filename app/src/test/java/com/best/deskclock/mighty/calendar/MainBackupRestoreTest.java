@@ -64,6 +64,59 @@ public class MainBackupRestoreTest {
         com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
     }
 
+    /** The order set by dragging decides which profile rings, so it must survive a restore. */
+    @Test(timeout = 120000)
+    public void profileOrderSurvivesBackupAndRestore() throws Exception {
+        final Application context = ApplicationProvider.getApplicationContext();
+        final SharedPreferences prefs = DeskClockApplication.getDefaultSharedPreferences(context);
+        final android.content.ContentResolver cr = context.getContentResolver();
+        final CalendarProfile first = new CalendarProfile();
+        first.name = "First";
+        first.addProfile(cr);
+        final CalendarProfile second = new CalendarProfile();
+        second.name = "Second";
+        second.addProfile(cr);
+        final CalendarProfile third = new CalendarProfile();
+        third.name = "Third";
+        third.addProfile(cr);
+        // Dragged: Third on top, then First, then Second.
+        CalendarProfile.saveOrder(cr, java.util.Arrays.asList(third.id, first.id, second.id));
+
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        BackupAndRestoreUtils.settingsToJsonStream(context, prefs, prefs.getAll(), out);
+        for (CalendarProfile profile : CalendarProfile.getProfiles(cr)) {
+            CalendarProfile.deleteProfile(cr, profile.id);
+        }
+        BackupAndRestoreUtils.readJson(context, prefs, new ByteArrayInputStream(out.toByteArray()));
+        com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+
+        final List<CalendarProfile> profiles = CalendarProfile.getProfiles(cr);
+        assertEquals(3, profiles.size());
+        assertEquals("Third", profiles.get(0).name);
+        assertEquals("First", profiles.get(1).name);
+        assertEquals("Second", profiles.get(2).name);
+    }
+
+    @Test(timeout = 120000)
+    public void statisticsSurviveBackupAndRestore() throws Exception {
+        final Application context = ApplicationProvider.getApplicationContext();
+        final SharedPreferences prefs = DeskClockApplication.getDefaultSharedPreferences(context);
+        com.best.deskclock.mighty.stats.DeviceStats.onAlarmFired(context);
+        com.best.deskclock.mighty.stats.DeviceStats.onAlarmFired(context);
+        com.best.deskclock.mighty.stats.DeviceStats.onAlarmSnoozed(context);
+        final long since = com.best.deskclock.mighty.stats.DeviceStats.getStatsSince(context);
+
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        BackupAndRestoreUtils.settingsToJsonStream(context, prefs, prefs.getAll(), out);
+        com.best.deskclock.mighty.stats.DeviceStats.reset(context);
+        BackupAndRestoreUtils.readJson(context, prefs, new ByteArrayInputStream(out.toByteArray()));
+        com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+
+        assertEquals(2, com.best.deskclock.mighty.stats.DeviceStats.getTotalRingCount(context));
+        assertEquals(1, com.best.deskclock.mighty.stats.DeviceStats.getTotalSnoozeCount(context));
+        assertEquals(since, com.best.deskclock.mighty.stats.DeviceStats.getStatsSince(context));
+    }
+
     @Test(timeout = 120000)
     public void oldMainBackupKeepsExistingProfiles() throws Exception {
         final Application context = ApplicationProvider.getApplicationContext();

@@ -174,6 +174,42 @@ public class DeskClockApplication extends Application implements Application.Act
         return sInstance;
     }
 
+    /** Names of the small preference files already moved to device storage in this process. */
+    private static final java.util.Set<String> sMovedPreferences =
+        java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    /**
+     * Returns a named {@link SharedPreferences} file in the device protected storage, the storage
+     * Android allows before the phone is unlocked for the first time after a restart. Alarms ring
+     * then too, so everything they read must live there: the normal storage throws until the
+     * first unlock. A file kept in the normal storage by an older version is moved over once,
+     * as soon as the phone is unlocked.
+     */
+    public static SharedPreferences getDeviceSharedPreferences(Context context, String name) {
+        final Context appContext = context.getApplicationContext();
+        if (!SdkUtils.isAtLeastAndroid7()) {
+            return appContext.getSharedPreferences(name, Context.MODE_PRIVATE);
+        }
+        final Context storageContext = appContext.createDeviceProtectedStorageContext();
+        if (!sMovedPreferences.contains(name)) {
+            try {
+                if (com.best.deskclock.utils.DeviceUtils.isUserUnlocked(appContext)) {
+                    final File target = new File(storageContext.getDataDir(), "shared_prefs/" + name + ".xml");
+                    if (!target.exists()) {
+                        final File source = new File(appContext.getDataDir(), "shared_prefs/" + name + ".xml");
+                        if (source.exists() && !storageContext.moveSharedPreferencesFrom(appContext, name)) {
+                            LogUtils.w("Could not move preferences " + name + " to device storage");
+                        }
+                    }
+                    sMovedPreferences.add(name);
+                }
+            } catch (RuntimeException e) {
+                LogUtils.w("Could not move preferences " + name + " to device storage: " + e);
+            }
+        }
+        return storageContext.getSharedPreferences(name, Context.MODE_PRIVATE);
+    }
+
     /**
      * Returns the default {@link SharedPreferences} instance from the underlying storage context.
      */

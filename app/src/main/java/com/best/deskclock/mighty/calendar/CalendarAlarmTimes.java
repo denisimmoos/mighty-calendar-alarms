@@ -40,7 +40,7 @@ public final class CalendarAlarmTimes {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return context.getApplicationContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
+        return com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, PREFS_NAME);
     }
 
     /** Remembers the real moment the instance rings. */

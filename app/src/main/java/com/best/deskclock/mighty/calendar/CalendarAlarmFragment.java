@@ -45,8 +45,25 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
 
     private CalendarAlarmFragmentBinding mBinding;
     private ProfileAdapter mAdapter;
+    /** Moves profiles by their drag handle. */
+    private androidx.recyclerview.widget.ItemTouchHelper mDragHelper;
+    /** While a profile is dragged, reloads wait, so the list doesn't jump under the finger. */
+    private boolean mDragging;
+    private boolean mReloadAfterDrag;
     /** The Clone / Test bubbles of a long-pressed profile, while they are shown. */
     private android.widget.PopupWindow mActionBubbles;
+
+    /** @return whether the Clone/Test bubbles of a profile are showing */
+    @androidx.annotation.VisibleForTesting
+    boolean isShowingProfileActions() {
+        return mActionBubbles != null && mActionBubbles.isShowing();
+    }
+
+    /** @return whether a profile is being dragged by its handle */
+    @androidx.annotation.VisibleForTesting
+    boolean isDraggingProfile() {
+        return mDragging;
+    }
 
     private final Handler mHandler = new Handler(Looper.getMainLooper());
 
@@ -102,6 +119,8 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         mAdapter = new ProfileAdapter();
         mBinding.profilesList.setLayoutManager(new LinearLayoutManager(requireContext()));
         mBinding.profilesList.setAdapter(mAdapter);
+        mDragHelper = new androidx.recyclerview.widget.ItemTouchHelper(new DragCallback());
+        mDragHelper.attachToRecyclerView(mBinding.profilesList);
 
         mBinding.permissionButton.setOnClickListener(v ->
             mPermissionLauncher.launch(Manifest.permission.READ_CALENDAR));
@@ -227,6 +246,10 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                 if (mBinding == null) {
                     return;
                 }
+                if (mDragging) {
+                    mReloadAfterDrag = true;
+                    return;
+                }
                 mAdapter.setRows(rows);
                 updateStatus();
                 mBinding.emptyView.setVisibility(rows.isEmpty() ? VISIBLE : GONE);
@@ -315,9 +338,86 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         return true;
     }
 
+    /**
+     * Drag a profile by its handle to change the order: when several profiles match an event,
+     * the one higher up rings (Denis 2026-11-29). Long press stays with Clone and Test.
+     */
+    private final class DragCallback extends androidx.recyclerview.widget.ItemTouchHelper.Callback {
+
+        @Override
+        public int getMovementFlags(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder holder) {
+            return makeMovementFlags(androidx.recyclerview.widget.ItemTouchHelper.UP
+                | androidx.recyclerview.widget.ItemTouchHelper.DOWN, 0);
+        }
+
+        @Override
+        public boolean isLongPressDragEnabled() {
+            // Only the handle starts a drag: a long press belongs to the Clone/Test bubbles.
+            return false;
+        }
+
+        @Override
+        public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder from,
+                              @NonNull RecyclerView.ViewHolder to) {
+            mAdapter.move(from.getBindingAdapterPosition(), to.getBindingAdapterPosition());
+            return true;
+        }
+
+        @Override
+        public void onSwiped(@NonNull RecyclerView.ViewHolder holder, int direction) {
+        }
+
+        @Override
+        public void onSelectedChanged(RecyclerView.ViewHolder holder, int actionState) {
+            super.onSelectedChanged(holder, actionState);
+            if (actionState == androidx.recyclerview.widget.ItemTouchHelper.ACTION_STATE_DRAG) {
+                mDragging = true;
+                dismissActionBubbles();
+                if (holder != null) {
+                    holder.itemView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                }
+            }
+        }
+
+        @Override
+        public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder holder) {
+            super.clearView(recyclerView, holder);
+            mDragging = false;
+            saveOrder();
+        }
+    }
+
+    /** Saves the order on screen and checks the calendar again, as another profile may now ring. */
+    private void saveOrder() {
+        final List<Long> ids = mAdapter.profileIds();
+        final android.content.Context appContext = requireContext().getApplicationContext();
+        mReloadAfterDrag = false;
+        CalendarAlarmSync.EXECUTOR.execute(() -> {
+            CalendarAlarmSync.runExclusive(() -> CalendarProfile.saveOrder(appContext.getContentResolver(), ids));
+            CalendarAlarmSync.syncAll(appContext);
+            AppExecutors.getMainThread().post(this::reload);
+        });
+    }
+
     private final class ProfileAdapter extends RecyclerView.Adapter<ProfileViewHolder> {
 
         private final List<ProfileRow> mRows = new ArrayList<>();
+
+        void move(int from, int to) {
+            if (from < 0 || to < 0 || from >= mRows.size() || to >= mRows.size() || from == to) {
+                return;
+            }
+            mRows.add(to, mRows.remove(from));
+            notifyItemMoved(from, to);
+        }
+
+        List<Long> profileIds() {
+            final List<Long> ids = new ArrayList<>();
+            for (ProfileRow row : mRows) {
+                ids.add(row.profile().id);
+            }
+            return ids;
+        }
 
         @android.annotation.SuppressLint("NotifyDataSetChanged")
         void setRows(List<ProfileRow> rows) {
@@ -353,6 +453,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             mItem = binding;
         }
 
+        @android.annotation.SuppressLint("ClickableViewAccessibility")
         void bind(ProfileRow row) {
             final CalendarProfile profile = row.profile();
             final android.content.Context context = itemView.getContext();
@@ -398,6 +499,18 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                 mActionBubbles = ProfileActionBubbles.show(v,
                     () -> startActivity(CalendarProfileEditActivity.createCloneIntent(context, profile.id)),
                     () -> CalendarProfileTester.start(context, profile.id));
+                return true;
+            });
+
+            // The order only matters with several profiles.
+            mItem.profileDragHandle.setVisibility(mAdapter.getItemCount() > 1 ? VISIBLE : INVISIBLE);
+            // Only a touch on the handle starts a drag. The handle keeps that touch to itself, so
+            // holding it never opens the Clone/Test bubbles of the row. A long press anywhere else
+            // on the row opens them and never starts a drag (long-press drag is turned off).
+            mItem.profileDragHandle.setOnTouchListener((v, event) -> {
+                if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                    mDragHelper.startDrag(this);
+                }
                 return true;
             });
 

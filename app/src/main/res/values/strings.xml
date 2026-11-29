@@ -1420,6 +1420,8 @@
     <string name="calendar_alarm_no_profiles">No profiles yet. Tap + to create one and choose which calendar events should ring as alarms.</string>
     <string name="calendar_alarm_add_profile">Add profile</string>
     <string name="calendar_alarm_edit_profile">Edit profile</string>
+    <string name="calendar_alarm_profile_drag">Drag to change the order. When several profiles match an event, the upper one rings.</string>
+    <string name="calendar_alarm_rings_with_other_profile">Rings with profile %s</string>
     <string name="calendar_alarm_new_profile">New profile</string>
     <plurals name="calendar_alarm_event_count">
         <item quantity="one">%1$d alarm in the next %2$d days</item>
@@ -1618,6 +1620,7 @@
     <string name="alarm_log_profile_unknown">Unknown profile</string>
     <string name="alarm_log_rang">Rang</string>
     <string name="alarm_log_rang_late">Rang %d min late</string>
+    <string name="alarm_log_rang_fallback">with profile %s, because the Wi-Fi of this profile was not near</string>
     <string name="alarm_log_rang_after_other">Rang after another alarm</string>
     <string name="alarm_log_rang_late_after_other">Rang %d min late, after another alarm</string>
     <string name="alarm_log_dismissed">Dismissed</string>
@@ -1673,7 +1676,8 @@
     </plurals>
     <string name="alarm_log_trigger_interval">Regular sync</string>
     <string name="alarm_log_trigger_change">Calendar changed</string>
-    <string name="alarm_log_trigger_boot">After restart or time change</string>
+    <string name="alarm_log_trigger_boot">After restart</string>
+    <string name="alarm_log_trigger_time">After a change of time or time zone</string>
     <string name="alarm_log_trigger_app">App opened</string>
     <string name="alarm_log_trigger_manual">Synced by you</string>
     <string name="alarm_log_trigger_other">Profile or settings changed</string>

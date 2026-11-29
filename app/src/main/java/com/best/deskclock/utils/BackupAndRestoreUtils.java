@@ -68,6 +68,14 @@ public class BackupAndRestoreUtils {
     private static final String KEY_CUSTOM_RINGTONES = "Custom ringtones";
     /** The default alarm sound and the timer sound when they are custom sounds. */
     private static final String KEY_CUSTOM_SOUNDS = "Custom sounds";
+    /** List settings other than the visible tabs and timer ids. */
+    private static final String KEY_STRING_SET_SETTINGS = "String set settings";
+    /** Decimal settings. */
+    private static final String KEY_FLOAT_SETTINGS = "Float settings";
+    // Stopwatch keys, see StopwatchDAO.
+    private static final String STOPWATCH_STATE = "sw_state_";
+    private static final String STOPWATCH_START_TIME = "sw_start_time_";
+    private static final String STOPWATCH_WALL_CLOCK_TIME = "sw_wall_clock_time_";
     /** Folder of the custom sounds' audio files in the ZIP archive. */
     public static final String RINGTONES_ZIP_DIR = "ringtones/";
 
@@ -162,6 +170,10 @@ public class BackupAndRestoreUtils {
         Set<String> timerIds = prefs.getStringSet(TIMER_IDS, Collections.emptySet());
         Set<String> visibleTabs = SettingsDAO.getVisibleTabs(prefs);
         Map<String, String> customSounds = new HashMap<>();
+        // Every other list or decimal setting, so a new setting of these types is never left out
+        // (the named stopwatches were, before).
+        Map<String, Set<String>> stringSets = new HashMap<>();
+        Map<String, Float> floats = new HashMap<>();
 
         for (Map.Entry<String, ?> entry : settings.entrySet()) {
             if (entry.getKey() != null) {
@@ -209,10 +221,31 @@ public class BackupAndRestoreUtils {
                     if (key.startsWith(STATE)) {
                         value = Timer.State.RESET.getValue();
                     }
+                    // A running stopwatch is saved paused, with the time it had before its last start.
+                    if (key.startsWith(STOPWATCH_STATE)
+                        && value == com.best.deskclock.data.Stopwatch.State.RUNNING.ordinal()) {
+                        value = com.best.deskclock.data.Stopwatch.State.PAUSED.ordinal();
+                    }
 
                     ints.put(entry.getKey(), value);
                 } else if (entry.getValue() instanceof Long) {
+                    // A running stopwatch is saved paused (below); its start times only make
+                    // sense on this phone, until its next restart.
+                    if (key.startsWith(STOPWATCH_START_TIME) || key.startsWith(STOPWATCH_WALL_CLOCK_TIME)) {
+                        continue;
+                    }
                     longs.put(entry.getKey(), prefs.getLong(entry.getKey(), (Long) entry.getValue()));
+                } else if (entry.getValue() instanceof Float) {
+                    floats.put(key, (Float) entry.getValue());
+                } else if (entry.getValue() instanceof Set<?> set) {
+                    // Visible tabs and timer ids have their own entries, kept for older versions.
+                    if (!key.equals(KEY_VISIBLE_TABS) && !key.equals(TIMER_IDS)) {
+                        final Set<String> items = new java.util.HashSet<>();
+                        for (Object item : set) {
+                            items.add(String.valueOf(item));
+                        }
+                        stringSets.put(key, items);
+                    }
                 }
             }
         }
@@ -247,12 +280,25 @@ public class BackupAndRestoreUtils {
         // Convert the Map of timers IDs to a JSONArray
         jsonObject.put("Timers IDs", new JSONArray(timerIds));
 
+        // All other list settings (for example the named stopwatches) and decimal settings.
+        final JSONObject sets = new JSONObject();
+        for (Map.Entry<String, Set<String>> entry : stringSets.entrySet()) {
+            sets.put(entry.getKey(), new JSONArray(entry.getValue()));
+        }
+        jsonObject.put(KEY_STRING_SET_SETTINGS, sets);
+        final JSONObject decimals = new JSONObject();
+        for (Map.Entry<String, Float> entry : floats.entrySet()) {
+            decimals.put(entry.getKey(), entry.getValue().doubleValue());
+        }
+        jsonObject.put(KEY_FLOAT_SETTINGS, decimals);
+
         // Normal alarms were removed from the app: alarms come only from calendar profiles, which
         // are saved below and rebuilt from the calendar after a restore.
 
         // Mighty settings kept outside the main settings: automatic backup.
         final JSONObject mighty = new JSONObject();
         mighty.put("backup", com.best.deskclock.mighty.backup.JsonBackupManager.exportSettings(context));
+        mighty.put("stats", com.best.deskclock.mighty.stats.DeviceStats.exportForBackup(context));
         jsonObject.put(KEY_MIGHTY_SETTINGS, mighty);
 
         // Calendar alarm profiles; their alarms are rebuilt from the calendar after a restore.
@@ -429,6 +475,32 @@ public class BackupAndRestoreUtils {
             editor.putStringSet(TIMER_IDS, timerIds);
         }
 
+        final JSONObject sets = jsonObject.optJSONObject(KEY_STRING_SET_SETTINGS);
+        if (sets != null) {
+            for (Iterator<String> it = sets.keys(); it.hasNext(); ) {
+                final String key = it.next();
+                final JSONArray array = sets.optJSONArray(key);
+                if (array == null || REMOVED_NORMAL_ALARM_SETTINGS.contains(key) || key.equals(RINGTONE_IDS)) {
+                    continue;
+                }
+                final Set<String> values = new HashSet<>();
+                for (int i = 0; i < array.length(); i++) {
+                    values.add(array.getString(i));
+                }
+                editor.putStringSet(key, values);
+            }
+        }
+
+        final JSONObject decimals = jsonObject.optJSONObject(KEY_FLOAT_SETTINGS);
+        if (decimals != null) {
+            for (Iterator<String> it = decimals.keys(); it.hasNext(); ) {
+                final String key = it.next();
+                if (!REMOVED_NORMAL_ALARM_SETTINGS.contains(key)) {
+                    editor.putFloat(key, (float) decimals.getDouble(key));
+                }
+            }
+        }
+
         final JSONObject customSounds = jsonObject.optJSONObject(KEY_CUSTOM_SOUNDS);
         if (customSounds != null) {
             for (Iterator<String> it = customSounds.keys(); it.hasNext(); ) {
@@ -467,6 +539,11 @@ public class BackupAndRestoreUtils {
                 com.best.deskclock.mighty.backup.JsonBackupManager.restoreSettings(context, mighty.optJSONObject("backup"));
             } catch (Throwable e) {
                 LogUtils.e("Could not restore the automatic backup settings", e);
+            }
+            try {
+                com.best.deskclock.mighty.stats.DeviceStats.restoreFromBackup(context, mighty.optJSONObject("stats"));
+            } catch (Throwable e) {
+                LogUtils.e("Could not restore the statistics", e);
             }
         }
 

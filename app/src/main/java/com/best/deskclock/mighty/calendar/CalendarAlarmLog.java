@@ -82,6 +82,7 @@ public final class CalendarAlarmLog {
     public static final String TRIGGER_INTERVAL = "interval";
     public static final String TRIGGER_CHANGE = "change";
     public static final String TRIGGER_BOOT = "boot";
+    public static final String TRIGGER_TIME_CHANGE = "time";
     public static final String TRIGGER_APP = "app";
     public static final String TRIGGER_MANUAL = "manual";
     public static final String TRIGGER_OTHER = "other";
@@ -104,6 +105,8 @@ public final class CalendarAlarmLog {
 
     /** Details of a "rang" entry: it waited until another alarm that rang at the same time stopped. */
     public static final String RANG_AFTER_OTHER = "after_other";
+    /** Followed by the name of the profile it rang with, because its own profile's Wi-Fi was not near. */
+    public static final String RANG_FALLBACK_PREFIX = "fallback:";
 
     /** Which alarm of the event an entry is about. */
     public static final int SLOT_UNKNOWN = 0;
@@ -420,6 +423,7 @@ public final class CalendarAlarmLog {
             case TRIGGER_INTERVAL -> R.string.alarm_log_trigger_interval;
             case TRIGGER_CHANGE -> R.string.alarm_log_trigger_change;
             case TRIGGER_BOOT -> R.string.alarm_log_trigger_boot;
+            case TRIGGER_TIME_CHANGE -> R.string.alarm_log_trigger_time;
             case TRIGGER_APP -> R.string.alarm_log_trigger_app;
             case TRIGGER_MANUAL -> R.string.alarm_log_trigger_manual;
             default -> R.string.alarm_log_trigger_other;
@@ -724,9 +728,13 @@ public final class CalendarAlarmLog {
                 ? (entry.minutes > 0
                     ? context.getString(R.string.alarm_log_rang_late_after_other, entry.minutes)
                     : context.getString(R.string.alarm_log_rang_after_other))
-                : entry.minutes > 0
+                : (entry.minutes > 0
                     ? context.getString(R.string.alarm_log_rang_late, entry.minutes)
-                    : context.getString(R.string.alarm_log_rang);
+                    : context.getString(R.string.alarm_log_rang))
+                    + (entry.details != null && entry.details.startsWith(RANG_FALLBACK_PREFIX)
+                    ? " · " + context.getString(R.string.alarm_log_rang_fallback,
+                        entry.details.substring(RANG_FALLBACK_PREFIX.length()))
+                    : "");
             case DISMISSED -> describeDismissed(context, entry);
             case DISMISSED_EARLY -> context.getString(R.string.alarm_log_dismissed_early);
             case SNOOZED -> entry.rangSeconds > 0
