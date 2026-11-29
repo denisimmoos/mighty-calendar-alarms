@@ -180,8 +180,8 @@ public class CalendarProfileTesterTest {
     }
 
     @Test
-    public void aNewProfileStopsRingingAfter30MinutesByDefault() {
-        assertEquals(30 * 60, new CalendarProfile().autoSilenceDuration);
+    public void aNewProfileStopsRingingAfter20MinutesByDefault() {
+        assertEquals(20 * 60, new CalendarProfile().autoSilenceDuration);
     }
 
     @Test

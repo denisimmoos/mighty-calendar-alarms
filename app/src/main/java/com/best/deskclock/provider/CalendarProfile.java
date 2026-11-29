@@ -28,8 +28,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     /** Auto silence value meaning "ring until the user dismisses the alarm". */
     public static final int RING_UNTIL_DISMISSED = -1;
 
-    /** Maximum ring time of a new profile in seconds: 30 minutes. Can be emptied to ring until dismissed. */
-    public static final int DEFAULT_MAX_RING_SECONDS = 30 * 60;
+    /** Maximum ring time of a new profile in seconds: 20 minutes. Can be emptied to ring until dismissed. */
+    public static final int DEFAULT_MAX_RING_SECONDS = 20 * 60;
 
     /** Snooze duration value meaning "snooze is disabled". */
     public static final int SNOOZE_DISABLED = -1;
