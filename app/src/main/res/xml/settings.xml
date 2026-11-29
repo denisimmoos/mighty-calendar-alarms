@@ -17,19 +17,10 @@
         app:singleLineTitle="false" />
 
     <Preference
-        android:key="key_interface_customization"
+        android:key="key_alarm_log_settings"
         android:layout="@layout/settings_preference_layout"
-        android:title="@string/interface_customization_settings"
-        android:summary="@string/interface_customization_summary"
-        android:icon="@drawable/ic_palette"
-        app:singleLineTitle="false" />
-
-    <Preference
-        android:key="key_clock_settings"
-        android:layout="@layout/settings_preference_layout"
-        android:title="@string/clock_settings"
-        android:summary="@string/clock_settings_summary"
-        android:icon="@drawable/ic_tab_clock_static"
+        android:title="@string/alarm_log_title"
+        android:icon="@drawable/ic_history"
         app:singleLineTitle="false" />
 
     <Preference
@@ -41,6 +32,14 @@
         app:singleLineTitle="false" />
 
     <Preference
+        android:key="key_backup_restore_preferences"
+        android:layout="@layout/settings_preference_layout"
+        android:title="@string/backup_restore_title"
+        android:summary="@string/backup_restore_summary"
+        android:icon="@drawable/ic_backup_restore"
+        app:singleLineTitle="false" />
+
+    <Preference
         android:key="key_calendar_sync_settings"
         android:layout="@layout/settings_preference_layout"
         android:title="@string/calendar_sync_interval_title"
@@ -48,35 +47,19 @@
         app:singleLineTitle="false" />
 
     <Preference
-        android:key="key_alarm_log_settings"
+        android:key="key_clock_settings"
         android:layout="@layout/settings_preference_layout"
-        android:title="@string/alarm_log_title"
-        android:icon="@drawable/ic_history"
+        android:title="@string/clock_settings"
+        android:summary="@string/clock_settings_summary"
+        android:icon="@drawable/ic_tab_clock_static"
         app:singleLineTitle="false" />
 
     <Preference
-        android:key="key_timer_settings"
+        android:key="key_interface_customization"
         android:layout="@layout/settings_preference_layout"
-        android:title="@string/timer_settings"
-        android:summary="@string/timer_settings_summary"
-        android:icon="@drawable/ic_tab_timer_static"
-        app:singleLineTitle="false" />
-
-    <Preference
-        android:key="key_stopwatch_settings"
-        android:layout="@layout/settings_preference_layout"
-        android:title="@string/menu_stopwatch"
-        android:summary="@string/sw_settings_summary"
-        android:icon="@drawable/ic_tab_stopwatch_static"
-        app:singleLineTitle="false" />
-
-
-    <Preference
-        android:key="key_widgets_settings"
-        android:layout="@layout/settings_preference_layout"
-        android:title="@string/widgets_settings"
-        android:summary="@string/widgets_settings_summary"
-        android:icon="@drawable/ic_widget"
+        android:title="@string/interface_customization_settings"
+        android:summary="@string/interface_customization_summary"
+        android:icon="@drawable/ic_palette"
         app:singleLineTitle="false" />
 
     <Preference
@@ -88,11 +71,27 @@
         app:singleLineTitle="false" />
 
     <Preference
-        android:key="key_backup_restore_preferences"
+        android:key="key_stopwatch_settings"
         android:layout="@layout/settings_preference_layout"
-        android:title="@string/backup_restore_title"
-        android:summary="@string/backup_restore_summary"
-        android:icon="@drawable/ic_backup_restore"
+        android:title="@string/menu_stopwatch"
+        android:summary="@string/sw_settings_summary"
+        android:icon="@drawable/ic_tab_stopwatch_static"
+        app:singleLineTitle="false" />
+
+    <Preference
+        android:key="key_timer_settings"
+        android:layout="@layout/settings_preference_layout"
+        android:title="@string/timer_settings"
+        android:summary="@string/timer_settings_summary"
+        android:icon="@drawable/ic_tab_timer_static"
+        app:singleLineTitle="false" />
+
+    <Preference
+        android:key="key_widgets_settings"
+        android:layout="@layout/settings_preference_layout"
+        android:title="@string/widgets_settings"
+        android:summary="@string/widgets_settings_summary"
+        android:icon="@drawable/ic_widget"
         app:singleLineTitle="false" />
 
     <Preference
