@@ -346,8 +346,14 @@ public class CalendarSnoozeTest {
         final AlarmInstance after = AlarmInstance.getInstance(mCr, instanceId);
         assertNotNull(after);
         assertEquals(AlarmInstance.FIRED_STATE, after.mAlarmState);
-        // ... and it ends at the earliest after the snooze length plus the maximum ring time.
-        assertTrue(scheduledNear(before + TimeUnit.MINUTES.toMillis(SNOOZE_MINUTES + 30)));
+        // ... and each press moves its end later by the first snooze length (Denis 2026-11-29:
+        // stop at 8:40, a press makes it 8:45, a second press 8:50).
+        final long normalEnd = after.getTimeout(mContext).getTimeInMillis();
+        assertTrue(scheduledNear(normalEnd + TimeUnit.MINUTES.toMillis(SNOOZE_MINUTES)));
+        AlarmStateManager.setSnoozeState(mContext, AlarmInstance.getInstance(mCr, instanceId), true);
+        assertEquals(AlarmInstance.FIRED_STATE, AlarmInstance.getInstance(mCr, instanceId).mAlarmState);
+        assertTrue(scheduledNear(normalEnd + TimeUnit.MINUTES.toMillis(2 * SNOOZE_MINUTES)));
+        assertTrue(before < normalEnd);
         // Nothing was dismissed.
         for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(mContext, mProfile.id)) {
             assertTrue(entry.type, !CalendarAlarmLog.DISMISSED.equals(entry.type));
@@ -366,7 +372,9 @@ public class CalendarSnoozeTest {
         final long before = System.currentTimeMillis();
         AlarmStateManager.setSnoozeState(mContext, AlarmInstance.getInstance(mCr, instance.mId), true);
         assertEquals(AlarmInstance.FIRED_STATE, AlarmInstance.getInstance(mCr, instance.mId).mAlarmState);
-        // No snooze length: it may ring the full maximum ring time again.
-        assertTrue(scheduledNear(before + TimeUnit.MINUTES.toMillis(30)));
+        // No snooze length: each press adds 5 minutes to its end.
+        final long normalEnd = instance.getTimeout(mContext).getTimeInMillis();
+        assertTrue(scheduledNear(normalEnd + TimeUnit.MINUTES.toMillis(5)));
+        assertTrue(before < normalEnd);
     }
 }

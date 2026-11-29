@@ -352,7 +352,17 @@ public class ClockProvider extends ContentProvider {
         long rowId;
         SQLiteDatabase db = mOpenHelper.getWritableDatabase();
         rowId = switch (sURIMatcher.match(uri)) {
-            case ALARMS -> mOpenHelper.fixAlarmInsert(initialValues);
+            case ALARMS -> {
+                final long id = mOpenHelper.fixAlarmInsert(initialValues);
+                // SQLite gives a new alarm the number of the last deleted one. An instance of
+                // that alarm may still be there (a missed alarm stays a while after its alarm was
+                // deleted), and would belong to the new alarm: once it expired it deleted the new
+                // alarm with it. A new alarm has no instances yet.
+                if (id >= 0) {
+                    db.delete(INSTANCES_TABLE_NAME, InstancesColumns.ALARM_ID + "=" + id, null);
+                }
+                yield id;
+            }
             case INSTANCES -> db.insert(INSTANCES_TABLE_NAME, null, initialValues);
             case EVENT_LOG -> db.insert(EVENT_LOG_TABLE_NAME, null, initialValues);
             case CALENDAR_PROFILES -> db.insert(CALENDAR_PROFILES_TABLE_NAME, null, initialValues);

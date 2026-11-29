@@ -727,7 +727,7 @@
     <string name="calendar_alarm_vibration_strength_unsupported">Dieses Telefon kann die Vibrationsstärke nicht ändern und vibriert immer gleich stark.</string>
     <string name="calendar_alarm_no_calendar_app">Keine Kalender-App zum Öffnen dieses Termins gefunden</string>
     <string name="calendar_alarm_max_duration">Maximale Klingeldauer (Minuten)</string>
-    <string name="calendar_alarm_max_duration_help">Gilt pro Klingeln. Standard 20 Min.; leer lassen, damit der Wecker klingelt, bis du ihn beendest.\n• Nach jedem Schlummern klingelt er wieder die volle Zeit, die Gesamtdauer ist also nicht begrenzt.\n• Der Wecker endet nur von selbst, wenn ein Klingeln ohne Schlummern und ohne Beenden abläuft (Protokoll: „Durch Zeitüberschreitung stummgeschaltet“).\n• Sind keine Schlummer mehr übrig (Max. Schlummern erreicht oder Schlummern aus), klingelt er bei Schlummern per Lautstärke-, Ein/Aus-Taste, Umdrehen oder Schütteln weiter: sein Ende verschiebt sich um die Schlummerdauer plus diese Zeit.</string>
+    <string name="calendar_alarm_max_duration_help">Wie lange der Wecker jedes Mal klingelt, wenn du nicht reagierst. Jedes Klingeln bekommt die volle Zeit, auch das nach dem Schlummern. Leer = klingelt, bis du ihn beendest. Sind keine Schlummer mehr übrig, schlummert eine Schlummertaste (Lautstärke, Ein/Aus, Umdrehen oder Schütteln) nicht: jeder Druck lässt ihn um die erste Schlummerzeit länger klingeln.\n\nBeispiele: max. Klingeldauer 20 Min., Schlummerzeiten 5/10/20 Min., Wecker um 8:00.\n\nSchlummern:\n\nUm 8:03 schlummerst du 5 Min. Er ist still bis 8:08, dann klingelt er wieder, höchstens bis 8:28.\n\nKeine Reaktion:\n\nEr klingelt von 8:00 bis 8:20 und hört dann endgültig auf (Protokoll: „Durch Zeitüberschreitung stummgeschaltet“). Der Termin wird nicht verlängert.\n\nKeine Schlummer mehr:\n\nEr klingelt um 8:20 wieder und würde um 8:40 aufhören. Ein Druck um 8:25 verschiebt das Ende auf 8:45, ein zweiter auf 8:50.</string>
     <string name="calendar_alarm_section_snooze">Klingeln und Schlummern</string>
     <string name="calendar_alarm_allow_snooze">Schlummern erlauben</string>
     <string name="calendar_alarm_snooze_choices_help">Drei Schlummerzeiten in Minuten, als Tasten im Alarm. Jede muss länger sein als die vorherige.</string>
@@ -827,6 +827,8 @@
     <string name="alarm_log_duration_hours">%d Std.</string>
     <string name="alarm_log_duration_hours_minutes">%1$d Std. %2$d Min.</string>
     <string name="alarm_log_total">insgesamt %s</string>
+    <string name="alarm_log_extended">Termin um %1$d Min. verlängert, bis %2$s</string>
+    <string name="alarm_log_extend_failed">Termin nicht verlängert: der Kalender hat die Änderung nicht übernommen</string>
     <string name="alarm_log_auto_snoozed">Nicht beantwortet, klingelt in %d Min. wieder</string>
     <string name="alarm_log_not_answered">Durch Zeitüberschreitung stummgeschaltet (maximale Klingeldauer erreicht)</string>
     <string name="alarm_log_timeout_after">Durch Zeitüberschreitung stummgeschaltet nach %s Klingeln</string>

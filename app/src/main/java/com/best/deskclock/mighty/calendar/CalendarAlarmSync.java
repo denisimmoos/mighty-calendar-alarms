@@ -407,6 +407,10 @@ public final class CalendarAlarmSync {
         }
 
         // Remove stale rows first, so one failing event can never leave an old alarm behind.
+        final Set<Long> matchedEventIds = new HashSet<>();
+        for (DeviceCalendars.EventInstance instance : matched) {
+            matchedEventIds.add(instance.eventId);
+        }
         for (CalendarAlarmEvent event : existing) {
             if (matchedKeys.contains(event.eventKey)) {
                 continue;
@@ -421,6 +425,12 @@ public final class CalendarAlarmSync {
                     && !alarmExists(cr, event.endAlarmId))) {
                     logSwitchedOff(context, profile, event);
                     removeEvent(context, event, false);
+                } else if (!matchedEventIds.contains(event.eventId)
+                    && CalendarEventExtender.keepsExtendedEnd(context, event, now)) {
+                    // Its snoozed alarm at the end extended it, and the calendar doesn't list
+                    // it with the new end yet: it stays, with its alarm, until the calendar
+                    // catches up or the alarm is done.
+                    continue;
                 } else if (event.end > now) {
                     // A running event. The calendar still lists running events, so if this one is
                     // missing it was moved, deleted or no longer matches: its old row and alarm at
@@ -449,6 +459,11 @@ public final class CalendarAlarmSync {
                     event.title = instance.title;
                 }
                 event.end = instance.end;
+                if (CalendarEventExtender.keepsExtendedEnd(context, event, now)) {
+                    // Extended by its snoozed alarm at the end; the calendar still says the old
+                    // end. The list and the alarm keep the new one.
+                    event.end = CalendarEventExtender.extendedEnd(context, event.eventKey);
+                }
 
                 final boolean armed = profile.enabled && event.userEnabled;
                 final boolean arrivedLate = before == null && armed && previousCheck > 0

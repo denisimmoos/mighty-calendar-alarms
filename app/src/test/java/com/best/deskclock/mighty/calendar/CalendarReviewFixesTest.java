@@ -461,9 +461,10 @@ public class CalendarReviewFixesTest {
         CalendarAlarmSync.syncAll(mContext);
         final long instanceId = instanceOf(row().alarmId).mId;
         AlarmStateManager.setFiredState(mContext, AlarmInstance.getInstance(mCr, instanceId));
-        final long pressed = System.currentTimeMillis();
+        final long normalEnd = AlarmInstance.getInstance(mCr, instanceId).getTimeout(mContext).getTimeInMillis();
         AlarmStateManager.setSnoozeState(mContext, AlarmInstance.getInstance(mCr, instanceId), true);
-        final long keptEnd = pressed + TimeUnit.SECONDS.toMillis(RING_SECONDS);
+        // Snoozing off: the press lets it ring 5 minutes longer.
+        final long keptEnd = normalEnd + TimeUnit.MINUTES.toMillis(CalendarProfile.DEFAULT_SNOOZE_MINUTES);
         assertTrue(scheduledNear(keptEnd));
 
         // A change of time or language registers every alarm again.

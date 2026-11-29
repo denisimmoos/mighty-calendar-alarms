@@ -599,8 +599,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
     /**
      * A snooze asked for by a button or gesture (volume, power, flip, shake) on a ringing calendar
      * alarm that may not be snoozed: the profile has snoozing off or its snooze limit is reached.
-     * The alarm keeps ringing, and its end moves to now + the snooze length + the maximum ring
-     * time, so the press never ends it. Only Dismiss, or a full ring without an answer, does.
+     * The alarm keeps ringing, and each press moves its end later by the first snooze length
+     * (Denis 2026-11-29: stop at 8:40, a press makes it 8:45, another 8:50), so the press never
+     * ends it. Only Dismiss, or a full ring without an answer, does.
      *
      * @return {@code true} if the instance is such an alarm and keeps ringing
      */
@@ -618,10 +619,13 @@ public final class AlarmStateManager extends BroadcastReceiver {
             return false;
         }
         if (stored.mAutoSilenceDuration > 0) {
-            final int snoozeMinutes = Math.max(0, profile.snoozeDuration);
-            final Calendar end = getCurrentTime();
+            // Each press lets it ring longer by the first snooze length (5 minutes when the
+            // profile doesn't snooze), counted from when it would stop now.
+            final int snoozeMinutes = profile.snoozeDuration > 0
+                ? profile.snoozeDuration : com.best.deskclock.provider.CalendarProfile.DEFAULT_SNOOZE_MINUTES;
+            final Calendar current = timeoutOf(context, stored);
+            final Calendar end = current != null ? (Calendar) current.clone() : getCurrentTime();
             end.add(Calendar.MINUTE, snoozeMinutes);
-            end.add(Calendar.SECOND, stored.mAutoSilenceDuration);
             LogUtils.i("Calendar alarm instance " + stored.mId + " may not be snoozed: keeps ringing until "
                 + end.getTime());
             // Kept, so a re-registration (time or language change) doesn't fall back to the old end.
@@ -718,8 +722,12 @@ public final class AlarmStateManager extends BroadcastReceiver {
         if (logType != null) {
             com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, logType, snoozeMinutes, null);
         }
-        com.best.deskclock.mighty.calendar.CalendarEventExtender.onSnoozed(context, instance,
-            realAlarmTime(context, instance).getTimeInMillis());
+        // Only a snooze by the user extends the event. An alarm that stopped after its maximum
+        // ring time without an answer (or did not ring at all) leaves the event as it is.
+        if (com.best.deskclock.mighty.calendar.CalendarAlarmLog.SNOOZED.equals(logType)) {
+            com.best.deskclock.mighty.calendar.CalendarEventExtender.onSnoozed(context, instance,
+                realAlarmTime(context, instance).getTimeInMillis());
+        }
         DeviceStats.onAlarmSnoozed(context);
 
         // Setup instance notification and scheduling timers

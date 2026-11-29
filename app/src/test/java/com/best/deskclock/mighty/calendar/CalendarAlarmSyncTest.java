@@ -86,7 +86,14 @@ public class CalendarAlarmSyncTest {
                 // Whether the event repeats.
                 final MatrixCursor rule = new MatrixCursor(projection);
                 final long id = Long.parseLong(uri.getLastPathSegment());
-                rule.addRow(new Object[]{RECURRING.contains(id) ? "FREQ=WEEKLY" : null, null});
+                Long dtstart = null;
+                for (FakeEvent event : EVENTS) {
+                    if (event.id() == id) {
+                        dtstart = event.begin();
+                    }
+                }
+                final Object[] values = {RECURRING.contains(id) ? "FREQ=WEEKLY" : null, null, dtstart};
+                rule.addRow(java.util.Arrays.copyOf(values, projection.length));
                 return rule;
             }
             if (uri.getPathSegments().get(0).equals("events") && uri.getPathSegments().size() == 2
@@ -166,6 +173,10 @@ public class CalendarAlarmSyncTest {
         public Uri insert(@NonNull Uri uri, ContentValues values) {
             // A changed occurrence of a repeating event becomes a new event.
             CHANGES.add(uri + " " + values);
+            if (values.containsKey(CalendarContract.Events.DTEND)) {
+                // Like Android's calendar (found on a test phone, 2026-11-29).
+                throw new IllegalArgumentException("Exceptions can't overwrite dtend");
+            }
             // Like some calendars, the new occurrence gets the length of the repeating event, and
             // stores it as a length.
             if (values.containsKey(CalendarContract.Events.DTSTART)) {
@@ -1546,6 +1557,166 @@ public class CalendarAlarmSyncTest {
         assertEquals(CalendarEventExtender.Result.FAILED,
             CalendarEventExtender.extend(mContext, row.endAlarmId, row.end + 60_000));
         assertEquals(row.end, events().get(0).end);
+    }
+
+    /**
+     * Denis 2026-11-29: the event got the new end, but calendar apps kept showing the old one
+     * until a Google refresh. Android only rebuilds an event's occurrences when the start is part
+     * of the change, so the unchanged start goes along with the new end.
+     */
+    @Test
+    public void extendingSendsTheStartAlongSoCalendarAppsShowTheNewEnd() {
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);
+        mProfile.ringAtEnd = true;
+        mProfile.extendOnSnooze = true;
+        mProfile.updateProfile(mCr);
+        final long begin = inHours(3);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, begin, "Alarm: Meeting"));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        final long newEnd = row.end + TimeUnit.MINUTES.toMillis(5);
+        assertEquals(CalendarEventExtender.Result.EXTENDED,
+            CalendarEventExtender.extend(mContext, row.endAlarmId, newEnd));
+        final String change = CHANGES.get(CHANGES.size() - 1);
+        assertTrue(change, change.contains("dtstart=" + begin) && change.contains("dtend=" + newEnd));
+    }
+
+    /**
+     * Denis 2026-11-29: after the snooze the event left the profile's list, because the calendar
+     * still said it had ended. While its alarm at the end is snoozed, the list keeps the new end.
+     */
+    @Test
+    public void extendedEventStaysListedWhileTheCalendarLagsBehind() {
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);
+        mProfile.ringAtEnd = true;
+        mProfile.extendOnSnooze = true;
+        mProfile.updateProfile(mCr);
+        final long now = System.currentTimeMillis();
+        final long begin = now - TimeUnit.MINUTES.toMillis(30);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, begin, "Alarm: Meeting"));
+        ENDS.put(1L, now + TimeUnit.MINUTES.toMillis(2));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        final AlarmInstance end = AlarmInstance.getInstancesByAlarmId(mCr, row.endAlarmId).get(0);
+        end.mAlarmState = AlarmInstance.SNOOZE_STATE;
+        end.updateInstance(mCr);
+        final long newEnd = now + TimeUnit.MINUTES.toMillis(10);
+        assertEquals(CalendarEventExtender.Result.EXTENDED,
+            CalendarEventExtender.extend(mContext, row.endAlarmId, newEnd));
+
+        // The calendar still lists the old end.
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(1, events().size());
+        assertEquals(newEnd, events().get(0).end);
+        assertTrue(events().get(0).isUpcoming(System.currentTimeMillis()));
+        assertNotNull(Alarm.getAlarm(mCr, row.endAlarmId));
+
+        // The calendar says it has ended (its old end passed): still listed, alarm kept.
+        ENDS.put(1L, now - TimeUnit.MINUTES.toMillis(1));
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(1, events().size());
+        assertEquals(newEnd, events().get(0).end);
+        assertEquals(AlarmInstance.SNOOZE_STATE,
+            AlarmInstance.getInstancesByAlarmId(mCr, row.endAlarmId).get(0).mAlarmState);
+
+        // The calendar caught up.
+        ENDS.put(1L, newEnd);
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(newEnd, events().get(0).end);
+    }
+
+    /** Without an extension, a snoozed alarm at the end still follows the calendar's end. */
+    @Test
+    public void snoozedEndAlarmWithoutExtensionFollowsTheCalendar() {
+        mProfile.ringAtEnd = true;
+        mProfile.updateProfile(mCr);
+        final long now = System.currentTimeMillis();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, now - TimeUnit.MINUTES.toMillis(30), "Alarm: Meeting"));
+        ENDS.put(1L, now + TimeUnit.MINUTES.toMillis(20));
+        CalendarAlarmSync.syncAll(mContext);
+        ENDS.put(1L, now + TimeUnit.MINUTES.toMillis(25));
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(now + TimeUnit.MINUTES.toMillis(25), events().get(0).end);
+    }
+
+    /** Denis 2026-11-29: an alarm at the end that stops after its maximum ring time leaves the event. */
+    @Test
+    public void timeoutOfTheEndAlarmDoesNotExtendTheEvent() throws Exception {
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);
+        mProfile.ringAtEnd = true;
+        mProfile.extendOnSnooze = true;
+        mProfile.autoSilenceDuration = 60;
+        mProfile.updateProfile(mCr);
+        final long now = System.currentTimeMillis();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, now - TimeUnit.MINUTES.toMillis(30), "Alarm: Meeting"));
+        ENDS.put(1L, now + TimeUnit.MINUTES.toMillis(2));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        final AlarmInstance end = AlarmInstance.getInstancesByAlarmId(mCr, row.endAlarmId).get(0);
+        end.mAlarmState = AlarmInstance.FIRED_STATE;
+        end.updateInstance(mCr);
+        com.best.deskclock.alarms.AlarmStateManager.setMissedState(mContext, end);
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get(10, TimeUnit.SECONDS);
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        assertTrue(CHANGES.toString(), CHANGES.isEmpty());
+        for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(mContext, mProfile.id)) {
+            assertTrue(entry.type, !entry.type.contains("EXTENDED"));
+        }
+    }
+
+    /** A snooze by the user does extend it, through the same path as on the phone. */
+    @Test
+    public void snoozeOfTheEndAlarmExtendsTheEvent() throws Exception {
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);
+        mProfile.ringAtEnd = true;
+        mProfile.extendOnSnooze = true;
+        mProfile.updateProfile(mCr);
+        final long now = System.currentTimeMillis();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, now - TimeUnit.MINUTES.toMillis(30), "Alarm: Meeting"));
+        ENDS.put(1L, now + TimeUnit.MINUTES.toMillis(2));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        final AlarmInstance end = AlarmInstance.getInstancesByAlarmId(mCr, row.endAlarmId).get(0);
+        end.mAlarmState = AlarmInstance.FIRED_STATE;
+        end.updateInstance(mCr);
+        com.best.deskclock.alarms.AlarmStateManager.setSnoozeState(mContext, end, false, 10);
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get(10, TimeUnit.SECONDS);
+        assertEquals(CHANGES.toString(), 1, CHANGES.size());
+        assertTrue(CHANGES.get(0), CHANGES.get(0).contains("dtend="));
+        assertTrue(events().get(0).end >= now + TimeUnit.MINUTES.toMillis(9));
+        // Denis 2026-11-29: the alarm log says so, at the snooze of the alarm at the end.
+        CalendarAlarmLog.Entry extended = null;
+        for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(mContext, mProfile.id)) {
+            if (CalendarAlarmLog.EXTENDED.equals(entry.type)) {
+                extended = entry;
+            }
+        }
+        assertNotNull(extended);
+        assertEquals(String.valueOf(events().get(0).end), extended.details);
+        assertTrue(String.valueOf(extended.minutes), extended.minutes >= 7 && extended.minutes <= 9);
+        final String text = CalendarAlarmLog.describeOutcome(mContext, extended);
+        assertTrue(text, text.startsWith("Event extended by " + extended.minutes + " min, until ")
+            && text.endsWith("(at the end)"));
+    }
+
+    /**
+     * Found on a test phone 2026-11-29: a missed alarm's instance outlives its deleted alarm, and
+     * SQLite gives the next new alarm the same number. The new alarm must not inherit it (when it
+     * expired, it deleted the new alarm).
+     */
+    @Test
+    public void newAlarmDoesNotInheritTheInstanceOfADeletedOne() {
+        final Alarm old = new Alarm(2030, 0, 1, 8, 0);
+        old.addAlarm(mCr);
+        final AlarmInstance missed = old.createInstanceAfter(Calendar.getInstance());
+        missed.mAlarmState = AlarmInstance.MISSED_STATE;
+        missed.addInstance(mCr);
+        Alarm.deleteAlarm(mCr, old.id);
+        assertEquals(1, AlarmInstance.getInstancesByAlarmId(mCr, old.id).size());
+
+        final Alarm fresh = new Alarm(2030, 0, 2, 9, 0);
+        fresh.addAlarm(mCr);
+        assertTrue(AlarmInstance.getInstancesByAlarmId(mCr, fresh.id).isEmpty());
     }
 
     @Test

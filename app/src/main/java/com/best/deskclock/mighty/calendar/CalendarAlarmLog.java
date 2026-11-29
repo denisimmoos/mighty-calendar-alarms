@@ -69,6 +69,14 @@ public final class CalendarAlarmLog {
 
     /** A calendar check. Details: why it ran and what it changed, see {@link #recordCheck}. */
     public static final String CHECK = "CAL_CHECK";
+    /** Snoozing the alarm at the end extended the event; minutes = by how much, details = new end. */
+    public static final String EXTENDED = "CAL_EXTENDED";
+    /** The event could not be extended, or the calendar put the old end back; details = why. */
+    public static final String NOT_EXTENDED = "CAL_NOT_EXTENDED";
+    public static final String NOT_EXTENDED_FAILED = "failed";
+    public static final String NOT_EXTENDED_NO_PERMISSION = "no_permission";
+    /** Followed by ":" and the end the calendar put back. */
+    public static final String NOT_EXTENDED_UNDONE = "undone";
 
     /** Why a calendar check ran. */
     public static final String TRIGGER_INTERVAL = "interval";
@@ -732,6 +740,9 @@ public final class CalendarAlarmLog {
             case MISSED -> context.getString(R.string.alarm_log_missed);
             case REPLACED -> context.getString(R.string.alarm_log_replaced);
             case CHECK -> describeCheck(context, entry.details);
+            case EXTENDED -> context.getString(R.string.alarm_log_extended, entry.minutes,
+                formatTime(context, parseLong(entry.details)));
+            case NOT_EXTENDED -> describeNotExtended(context, entry.details);
             case SKIPPED -> context.getString(R.string.alarm_log_skipped, describeSkip(context, entry.details));
             default -> type;
         };
@@ -742,6 +753,41 @@ public final class CalendarAlarmLog {
             text = context.getString(R.string.alarm_log_at_start, text);
         }
         return text;
+    }
+
+    private static String describeNotExtended(Context context, @Nullable String details) {
+        if (NOT_EXTENDED_NO_PERMISSION.equals(details)) {
+            return context.getString(R.string.calendar_alarm_extend_no_permission);
+        }
+        if (details != null && details.startsWith(NOT_EXTENDED_UNDONE + ":")) {
+            return context.getString(R.string.calendar_alarm_extend_reverted,
+                formatTime(context, parseLong(details.substring(NOT_EXTENDED_UNDONE.length() + 1))));
+        }
+        return context.getString(R.string.alarm_log_extend_failed);
+    }
+
+    private static String formatTime(Context context, long millis) {
+        return millis <= 0 ? "?" : android.text.format.DateFormat.getTimeFormat(context).format(new java.util.Date(millis));
+    }
+
+    private static long parseLong(@Nullable String text) {
+        try {
+            return text == null ? -1 : Long.parseLong(text.trim());
+        } catch (NumberFormatException e) {
+            return -1;
+        }
+    }
+
+    /**
+     * Writes an entry about the event of a calendar alarm (its extension) without an alarm
+     * instance at hand. Never throws.
+     */
+    static void recordForAlarm(Context context, long alarmId, String type, int minutes, @Nullable String details) {
+        final java.util.List<AlarmInstance> instances =
+            AlarmInstance.getInstancesByAlarmId(context.getContentResolver(), alarmId);
+        final AlarmInstance instance = instances.isEmpty()
+            ? new AlarmInstance(java.util.Calendar.getInstance(), alarmId) : instances.get(0);
+        record(context, instance, type, minutes, details);
     }
 
     /** @return for example "Dismissed after 1 min 23 s · snoozed 2×" */

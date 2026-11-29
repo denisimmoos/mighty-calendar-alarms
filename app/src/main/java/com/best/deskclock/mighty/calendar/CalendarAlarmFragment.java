@@ -32,7 +32,6 @@ import com.best.deskclock.databinding.CalendarAlarmFragmentBinding;
 import com.best.deskclock.databinding.CalendarProfileItemBinding;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
-import com.best.deskclock.uicomponents.CustomTooltip;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 
 import java.util.ArrayList;
@@ -270,10 +269,21 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         fab.setVisibility(VISIBLE);
         fab.setImageResource(R.drawable.ic_add);
         fab.setContentDescription(getString(R.string.calendar_alarm_add_profile));
+        // Long press: a new event in the calendar app (Denis 2026-11-29).
         fab.setOnLongClickListener(v -> {
-            CustomTooltip.showAbove(v, fab.getContentDescription().toString(), true);
+            openNewCalendarEvent();
             return true;
         });
+    }
+
+    /** Opens the calendar app to create a new event. */
+    private void openNewCalendarEvent() {
+        final Intent insert = new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI);
+        try {
+            startActivity(insert);
+        } catch (android.content.ActivityNotFoundException e) {
+            CustomToast.showLong(requireContext(), getString(R.string.calendar_alarm_no_calendar_app));
+        }
     }
 
     @Override
