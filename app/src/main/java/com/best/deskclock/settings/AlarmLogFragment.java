@@ -15,6 +15,7 @@ import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
 import com.best.deskclock.mighty.calendar.CalendarAlarmLogKeepPreference;
+import com.best.deskclock.mighty.calendar.CalendarLogEventOpener;
 import com.best.deskclock.mighty.calendar.CalendarProfileEventsActivity;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.provider.EventLogStore;
@@ -123,7 +124,13 @@ public class AlarmLogFragment extends ScreenFragment {
                 row.setSummary(line);
             }
             final long profileId = entry.profileId;
-            if (names.containsKey(profileId)) {
+            if (CalendarLogEventOpener.canOpen(entry)) {
+                // Opens the calendar entry of that occurrence, whatever happened to the alarm.
+                row.setOnPreferenceClickListener(pref -> {
+                    CalendarLogEventOpener.open(context, entry);
+                    return true;
+                });
+            } else if (names.containsKey(profileId)) {
                 row.setOnPreferenceClickListener(pref -> {
                     startActivity(CalendarProfileEventsActivity.createHistoryIntent(context, profileId));
                     return true;

@@ -1610,7 +1610,7 @@
     <string name="alarm_log_empty_title">No entries yet</string>
     <string name="alarm_log_empty">Each time a calendar alarm rings, is snoozed, dismissed or skipped, it is listed here.</string>
     <string name="alarm_log_info_title">About the log</string>
-    <string name="alarm_log_info">All profiles share this one log. A profile\'s History button (tap the profile in the Calendar tab) shows only its entries. Renaming a profile keeps its history; entries of a deleted profile stay here with its name. The log is part of the backup. Calendar checks are listed too. Entries are only written when something happens, so the log uses no extra battery.</string>
+    <string name="alarm_log_info">All profiles share this one log. A profile\'s History button (tap the profile in the Calendar tab) shows only its entries. Renaming a profile keeps its history; entries of a deleted profile stay here with its name. The log is part of the backup. Tap an entry to open its calendar event. Calendar checks are listed too. Entries are only written when something happens, so the log uses no extra battery.</string>
     <string name="alarm_log_profile_deleted">%s (deleted)</string>
     <string name="alarm_log_profile_unknown">Unknown profile</string>
     <string name="alarm_log_rang">Rang</string>
@@ -1659,6 +1659,7 @@
         <item quantity="other">History · %d entries</item>
     </plurals>
     <string name="alarm_log_history_empty">Nothing has happened to this profile\'s alarms yet.</string>
+    <string name="alarm_log_event_gone">This calendar event no longer exists</string>
     <string name="alarm_log_history">History</string>
     <string name="alarm_log_history_title">Profile: %1$s · last %2$s</string>
 </resources>

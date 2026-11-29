@@ -299,6 +299,7 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                 CalendarWifiGate.showStatus(mBinding.eventsWifi, wifiStatus, wifi);
                 mBinding.eventsHistoryButton.setText(getResources().getQuantityString(
                     R.plurals.alarm_log_history_button, history.size(), history.size()));
+                setHistoryButtonEnabled(!history.isEmpty());
                 mAdapter.setItems(events, profile);
                 mBinding.eventsEmpty.setText(getString(R.string.calendar_alarm_no_events,
                     CalendarProfile.clampLookaheadDays(profile.lookaheadDays)));
@@ -384,6 +385,35 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         }
     }
 
+    /**
+     * Grays the History bubble out while the profile has no entries. The bubble floats over the
+     * list, so its disabled colors are opaque rather than the theme's see-through ones.
+     */
+    private void setHistoryButtonEnabled(boolean enabled) {
+        final com.google.android.material.button.MaterialButton button = mBinding.eventsHistoryButton;
+        if (mHistoryButtonColors == null) {
+            mHistoryButtonColors = new android.content.res.ColorStateList[]{
+                button.getBackgroundTintList(), button.getTextColors(), button.getIconTint()};
+        }
+        button.setEnabled(enabled);
+        if (enabled) {
+            button.setBackgroundTintList(mHistoryButtonColors[0]);
+            button.setTextColor(mHistoryButtonColors[1]);
+            button.setIconTint(mHistoryButtonColors[2]);
+            return;
+        }
+        final int background = com.google.android.material.color.MaterialColors.getColor(button,
+            com.google.android.material.R.attr.colorSurfaceContainerHighest);
+        final int content = androidx.core.graphics.ColorUtils.setAlphaComponent(
+            com.google.android.material.color.MaterialColors.getColor(button,
+                com.google.android.material.R.attr.colorOnSurface), 0x80);
+        button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(background));
+        button.setTextColor(content);
+        button.setIconTint(android.content.res.ColorStateList.valueOf(content));
+    }
+
+    private android.content.res.ColorStateList[] mHistoryButtonColors;
+
     /** One entry of the history, in the same card as an upcoming alarm, without a switch. */
     private static final class HistoryViewHolder extends RecyclerView.ViewHolder {
 
@@ -405,8 +435,13 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                     : com.google.android.material.R.attr.colorOnSurfaceVariant);
             mItem.eventDate.setTextColor(color);
             mItem.eventSwitch.setVisibility(GONE);
-            itemView.setOnClickListener(null);
-            itemView.setClickable(false);
+            if (CalendarLogEventOpener.canOpen(entry)) {
+                // Opens the calendar entry of that occurrence, whatever happened to the alarm.
+                itemView.setOnClickListener(v -> CalendarLogEventOpener.open(context, entry));
+            } else {
+                itemView.setOnClickListener(null);
+                itemView.setClickable(false);
+            }
         }
     }
 
