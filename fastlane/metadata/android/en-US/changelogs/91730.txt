@@ -1,0 +1,1 @@
+• The main Settings menu and the Widgets submenu are now sorted alphabetically, with "More settings" always last.

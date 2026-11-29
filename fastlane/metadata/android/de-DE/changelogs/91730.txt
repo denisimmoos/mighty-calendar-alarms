@@ -1,0 +1,1 @@
+• Das Einstellungsmenü und das Widgets-Untermenü sind jetzt alphabetisch sortiert (nach den englischen Namen), „Weitere Einstellungen“ steht immer am Ende.
