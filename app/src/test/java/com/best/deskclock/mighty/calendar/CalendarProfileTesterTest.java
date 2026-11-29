@@ -180,6 +180,11 @@ public class CalendarProfileTesterTest {
     }
 
     @Test
+    public void aNewProfileStopsRingingAfter30MinutesByDefault() {
+        assertEquals(30 * 60, new CalendarProfile().autoSilenceDuration);
+    }
+
+    @Test
     public void aDeletedProfileCannotBeTested() {
         final long id = mProfile.id;
         CalendarAlarmSync.deleteProfile(mContext, id);

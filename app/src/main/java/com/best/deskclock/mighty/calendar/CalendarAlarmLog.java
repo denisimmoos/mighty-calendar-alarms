@@ -278,10 +278,10 @@ public final class CalendarAlarmLog {
                     entry.profileName = profile == null ? null : displayName(profile);
                 }
             }
-            if (DISMISSED.equals(type) || SNOOZED.equals(type)) {
+            if (DISMISSED.equals(type) || SNOOZED.equals(type) || NOT_ANSWERED.equals(type)) {
                 entry.rangSeconds = secondsRinging(cr, entry);
             }
-            if (DISMISSED.equals(type)) {
+            if (DISMISSED.equals(type) || NOT_ANSWERED.equals(type)) {
                 entry.snoozeCount = Math.max(0, instance.mSnoozeCount);
                 if (entry.snoozeCount > 0) {
                     entry.snoozes = snoozesByLength(cr, entry);
@@ -656,7 +656,9 @@ public final class CalendarAlarmLog {
                     describeDuration(context, entry.rangSeconds))
                 : context.getString(R.string.alarm_log_snoozed, entry.minutes);
             case AUTO_SNOOZED -> context.getString(R.string.alarm_log_auto_snoozed, entry.minutes);
-            case NOT_ANSWERED -> context.getString(R.string.alarm_log_not_answered);
+            case NOT_ANSWERED -> withTotalAndSnoozes(context, entry, entry.rangSeconds > 0
+                ? context.getString(R.string.alarm_log_timeout_after, describeDuration(context, entry.rangSeconds))
+                : context.getString(R.string.alarm_log_not_answered));
             case MISSED -> context.getString(R.string.alarm_log_missed);
             case REPLACED -> context.getString(R.string.alarm_log_replaced);
             case CHECK -> describeCheck(context, entry.details);
@@ -682,6 +684,11 @@ public final class CalendarAlarmLog {
         } else {
             text = context.getString(R.string.alarm_log_dismissed);
         }
+        return withTotalAndSnoozes(context, entry, text);
+    }
+
+    /** @return the text, then the total time and the snoozes, if the alarm was snoozed */
+    private static String withTotalAndSnoozes(Context context, Entry entry, String text) {
         if (entry.totalSeconds > 0 && entry.snoozeCount > 0) {
             text = context.getString(R.string.alarm_log_with_snoozes, text,
                 context.getString(R.string.alarm_log_total, describeDuration(context, entry.totalSeconds)));

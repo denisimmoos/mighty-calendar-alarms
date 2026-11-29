@@ -825,7 +825,8 @@
     <string name="alarm_log_duration_hours_minutes">%1$d Std. %2$d Min.</string>
     <string name="alarm_log_total">insgesamt %s</string>
     <string name="alarm_log_auto_snoozed">Nicht beantwortet, klingelt in %d Min. wieder</string>
-    <string name="alarm_log_not_answered">Nicht beantwortet, nach der maximalen Klingeldauer gestoppt</string>
+    <string name="alarm_log_not_answered">Durch Zeitüberschreitung stummgeschaltet (maximale Klingeldauer erreicht)</string>
+    <string name="alarm_log_timeout_after">Durch Zeitüberschreitung stummgeschaltet nach %s Klingeln</string>
     <string name="alarm_log_missed">Verpasst: hat nicht rechtzeitig geklingelt (Telefon aus oder im Tiefschlaf)</string>
     <string name="alarm_log_replaced">Schlummern beendet: der nächste Alarm des Termins hat übernommen</string>
     <string name="alarm_log_skipped">Übersprungen: %s</string>

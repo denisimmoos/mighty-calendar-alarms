@@ -1637,7 +1637,8 @@
     <string name="alarm_log_duration_hours_minutes">%1$d h %2$d min</string>
     <string name="alarm_log_total">%s in total</string>
     <string name="alarm_log_auto_snoozed">Not answered, rings again in %d min</string>
-    <string name="alarm_log_not_answered">Not answered, stopped after the maximum ring time</string>
+    <string name="alarm_log_not_answered">Silenced by timeout (maximum ring time reached)</string>
+    <string name="alarm_log_timeout_after">Silenced by timeout after %s of ringing</string>
     <string name="alarm_log_missed">Missed: did not ring on time (phone off or asleep)</string>
     <string name="alarm_log_replaced">Snooze ended: the next alarm of the event took over</string>
     <string name="alarm_log_skipped">Skipped: %s</string>

@@ -170,11 +170,43 @@ public class CalendarAlarmLogTest {
         // Old entries have none of it.
         dismissed.snoozeCount = 0;
         assertEquals("Dismissed", CalendarAlarmLog.describeOutcome(mContext, dismissed));
+        // Stopped by the profile's maximum ring time.
+        final CalendarAlarmLog.Entry timeout = new CalendarAlarmLog.Entry();
+        timeout.type = CalendarAlarmLog.NOT_ANSWERED;
+        timeout.rangSeconds = 180;
+        timeout.totalSeconds = 25 * 60;
+        timeout.snoozeCount = 2;
+        timeout.snoozes = "10:2";
+        assertEquals("Silenced by timeout after 3 min of ringing · 25 min in total · snoozed 2 times (2× 10 min)",
+            CalendarAlarmLog.describeOutcome(mContext, timeout));
+        assertTrue(CalendarAlarmLog.isProblem(timeout));
+        timeout.rangSeconds = 0;
+        timeout.snoozeCount = 0;
+        assertEquals("Silenced by timeout (maximum ring time reached)", CalendarAlarmLog.describeOutcome(mContext, timeout));
         snoozed.rangSeconds = 45;
         snoozed.slot = CalendarAlarmLog.SLOT_UNKNOWN;
         assertEquals("Snoozed for 5 min after 45 s of ringing", CalendarAlarmLog.describeOutcome(mContext, snoozed));
         snoozed.rangSeconds = 120;
         assertEquals("Snoozed for 5 min after 2 min of ringing", CalendarAlarmLog.describeOutcome(mContext, snoozed));
+    }
+
+    @Test(timeout = 120000)
+    public void timeoutAfterTheMaximumRingTimeSaysHowLongItRang() {
+        final AlarmInstance instance = instanceOf(mProfile);
+        AlarmStateManager.setFiredState(mContext, instance);
+        AlarmStateManager.setSnoozeState(mContext, AlarmInstance.getInstance(mCr, instance.mId), false);
+        AlarmStateManager.setFiredState(mContext, AlarmInstance.getInstance(mCr, instance.mId));
+        // A profile with a maximum ring time of 3 min.
+        final AlarmInstance ringing = AlarmInstance.getInstance(mCr, instance.mId);
+        ringing.mAutoSilenceDuration = 3;
+        ringing.mMissedAlarmRepeatLimit = 0;
+        AlarmStateManager.setMissedState(mContext, ringing);
+        final CalendarAlarmLog.Entry timeout = CalendarAlarmLog.getEntries(mContext, mProfile.id).get(0);
+        assertEquals(CalendarAlarmLog.NOT_ANSWERED, timeout.type);
+        assertTrue(timeout.rangSeconds >= 1);
+        assertEquals(1, timeout.snoozeCount);
+        assertEquals("5:1", timeout.snoozes);
+        assertTrue(timeout.totalSeconds >= timeout.rangSeconds);
     }
 
     @Test(timeout = 120000)
