@@ -553,8 +553,8 @@
 
 
 
-    <string name="mighty_features_title">Mighty-Funktionen</string>
-    <string name="mighty_features_summary">Globaler Stummmodus, WLAN-Regeln, Backup, Austausch, Statistiken und mehr</string>
+    <string name="mighty_features_title">Weitere Einstellungen</string>
+    <string name="mighty_features_summary">Statistiken, globaler Stummmodus, automatisches Backup und Globus</string>
 
     <string name="mighty_category_stats">Statistiken</string>
     <string name="mighty_device_stats_title">Gerätestatistik</string>

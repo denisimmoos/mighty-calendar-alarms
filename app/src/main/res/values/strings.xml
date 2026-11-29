@@ -1331,10 +1331,10 @@
     <!-- Filter chip label: only show one-shot (non-repeating) alarms -->
     <!-- Chip that clears active list filters and tag selection (sort order is kept) -->
 
-    <!-- Title of the "Mighty features" settings entry -->
-    <string name="mighty_features_title">Mighty features</string>
-    <!-- Summary of the "Mighty features" settings entry -->
-    <string name="mighty_features_summary">Global mute, Wi-Fi rules, backup, exchange, stats and more</string>
+    <!-- Title of the "More settings" settings entry -->
+    <string name="mighty_features_title">More settings</string>
+    <!-- Summary of the "More settings" settings entry -->
+    <string name="mighty_features_summary">Statistics, global mute, automatic backup and globe</string>
 
     <string name="mighty_category_stats">Statistics</string>
     <!-- Title of the device statistics preference -->
