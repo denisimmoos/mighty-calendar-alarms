@@ -45,6 +45,16 @@ import java.util.regex.Pattern;
  */
 public final class CalendarAlarmSync {
 
+    /**
+     * An event that shows up in the calendar only after its start (it was added late, or its
+     * account synced late) still rings if it started at most this long ago.
+     */
+    static final long LATE_ARRIVAL_GRACE_MS = TimeUnit.MINUTES.toMillis(10);
+
+    /** Device state of the checks, not settings: when each profile was last checked while on. */
+    private static final String STATE_PREFS = "calendar_alarm_sync_state";
+    private static final String PROFILE_CHECK_PREFIX = "p";
+
     /** How long rows of past events are kept, so a missed alarm notification stays visible. */
     private static final long PAST_EVENT_RETENTION_MS = TimeUnit.HOURS.toMillis(12);
 
@@ -140,6 +150,8 @@ public final class CalendarAlarmSync {
             }
         }
         CalendarProfileTester.removeFinished(appContext);
+        pruneProfileChecks(appContext, profileIds);
+        CalendarAlarmTimes.prune(appContext);
 
         // A Wi-Fi condition switched on or changed doesn't touch the alarms themselves, so plan
         // the scan before the next such alarm here too.
@@ -328,6 +340,9 @@ public final class CalendarAlarmSync {
         for (CalendarAlarmEvent event : existing) {
             existingByKey.put(event.eventKey, event);
         }
+        // When this profile was last checked while on: an event that started after that and
+        // shows up only now arrived late.
+        final long previousCheck = getProfileCheck(context, profile.id);
 
         final Pattern pattern = profile.compileTitlePattern();
         final long until = now + TimeUnit.DAYS.toMillis(CalendarProfile.clampLookaheadDays(profile.lookaheadDays));
@@ -435,11 +450,23 @@ public final class CalendarAlarmSync {
                 }
                 event.end = instance.end;
 
-                reconcileAlarms(context, profile, event, profile.enabled && event.userEnabled, false, false);
+                final boolean armed = profile.enabled && event.userEnabled;
+                final boolean arrivedLate = before == null && armed && previousCheck > 0
+                    && instance.begin > previousCheck && instance.begin <= now
+                    && !CalendarAlarmLog.hasEntryForEvent(cr, profile.id, key);
+                final boolean ringsLate = arrivedLate && now - instance.begin <= LATE_ARRIVAL_GRACE_MS;
+                reconcileAlarms(context, profile, event, armed, false, false, ringsLate);
                 // Most checks change nothing: write only what changed, which also spares the
                 // screens that follow the table a reload.
                 if (before == null || !before.equals(event.createContentValues())) {
+                    if (before != null) {
+                        keepConsumedFromDatabase(cr, event, before);
+                    }
                     event.save(cr);
+                }
+                if (arrivedLate && !ringsLate) {
+                    CalendarAlarmLog.recordSkippedIfNothingLogged(context, profile, event,
+                        CalendarAlarmLog.SKIP_ARRIVED_LATE);
                 }
                 if (profile.enabled) {
                     // Also when the user switched this alarm off: it stays off, and no later
@@ -449,6 +476,82 @@ public final class CalendarAlarmSync {
             } catch (Throwable e) {
                 LogUtils.e("CalendarAlarmSync: failed to update event " + instance.eventId, e);
             }
+        }
+        if (profile.enabled) {
+            setProfileCheck(context, profile.id, now);
+        }
+    }
+
+    private static long getProfileCheck(Context context, long profileId) {
+        try {
+            return context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE)
+                .getLong(PROFILE_CHECK_PREFIX + profileId, 0);
+        } catch (Exception e) {
+            return 0;
+        }
+    }
+
+    private static void setProfileCheck(Context context, long profileId, long time) {
+        try {
+            context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE).edit()
+                .putLong(PROFILE_CHECK_PREFIX + profileId, time).apply();
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmSync: could not store the check of profile " + profileId, e);
+        }
+    }
+
+    /** Forgets the check times of profiles that no longer exist (their ids can come back). */
+    private static void pruneProfileChecks(Context context, Set<Long> profileIds) {
+        try {
+            final android.content.SharedPreferences prefs =
+                context.getSharedPreferences(STATE_PREFS, Context.MODE_PRIVATE);
+            final android.content.SharedPreferences.Editor editor = prefs.edit();
+            boolean changed = false;
+            for (String key : prefs.getAll().keySet()) {
+                long id;
+                try {
+                    id = Long.parseLong(key.substring(PROFILE_CHECK_PREFIX.length()));
+                } catch (RuntimeException e) {
+                    id = Long.MIN_VALUE;
+                }
+                if (!profileIds.contains(id)) {
+                    editor.remove(key);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                editor.apply();
+            }
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmSync: could not clean up the check times", e);
+        }
+    }
+
+    /**
+     * An alarm of the event can be dismissed while the check runs, which marks it used up in the
+     * table. The check's copy of the row is older: it must not bring back the old alarm id, which
+     * a new alarm can get.
+     */
+    @androidx.annotation.VisibleForTesting
+    static void keepConsumedFromDatabase(ContentResolver cr, CalendarAlarmEvent event, ContentValues before) {
+        if (event.id < 0) {
+            return;
+        }
+        final CalendarAlarmEvent stored = CalendarAlarmEvent.getEvent(cr, event.id);
+        if (stored == null) {
+            return;
+        }
+        if (stored.alarmId == CalendarAlarmEvent.ALARM_CONSUMED
+            && Long.valueOf(event.alarmId).equals(before.getAsLong(CalendarAlarmEvent.ALARM_ID))) {
+            event.alarmId = CalendarAlarmEvent.ALARM_CONSUMED;
+        }
+        if (stored.startAlarmId == CalendarAlarmEvent.ALARM_CONSUMED
+            && Long.valueOf(event.startAlarmId).equals(before.getAsLong(CalendarAlarmEvent.START_ALARM_ID))) {
+            event.startAlarmId = CalendarAlarmEvent.ALARM_CONSUMED;
+        }
+        if (stored.endAlarmId == CalendarAlarmEvent.ALARM_CONSUMED
+            && Long.valueOf(event.endAlarmId).equals(before.getAsLong(CalendarAlarmEvent.END_ALARM_ID))) {
+            event.endAlarmId = CalendarAlarmEvent.ALARM_CONSUMED;
         }
     }
 
@@ -546,9 +649,31 @@ public final class CalendarAlarmSync {
      */
     private static void reconcileAlarms(Context context, CalendarProfile profile, CalendarAlarmEvent event,
                                         boolean shouldBeArmed, boolean rearmConsumed, boolean stopRinging) {
+        reconcileAlarms(context, profile, event, shouldBeArmed, rearmConsumed, stopRinging, false);
+    }
+
+    /**
+     * @param arrivedLate {@code true} for a new event that started a moment ago and was not in the
+     *                    calendar at the last check: its alarm rings at the next minute
+     */
+    private static void reconcileAlarms(Context context, CalendarProfile profile, CalendarAlarmEvent event,
+                                        boolean shouldBeArmed, boolean rearmConsumed, boolean stopRinging,
+                                        boolean arrivedLate) {
         final long now = System.currentTimeMillis();
-        final long ringTime = ringTimeFor(profile, event.begin, now);
         final long startTime = alarmTimeFor(event.begin, now);
+        if (arrivedLate && shouldBeArmed) {
+            // Its start has passed, so it rings once, now, as its alarm at the ring time.
+            final long nextMinute = alarmTimeFor(now, now);
+            event.alarmId = reconcileAlarm(context, profile, event, event.alarmId, nextMinute, nextMinute,
+                true, rearmConsumed, stopRinging);
+            event.startAlarmId = reconcileAlarm(context, profile, event, event.startAlarmId, startTime, event.begin,
+                false, rearmConsumed, stopRinging);
+            final boolean ringsAtEnd = ringsAtEnd(profile, event, now);
+            event.endAlarmId = reconcileAlarm(context, profile, event, event.endAlarmId,
+                alarmTimeFor(event.end, now), event.end, ringsAtEnd, rearmConsumed, stopRinging);
+            return;
+        }
+        final long ringTime = ringTimeFor(profile, event.begin, now);
         final boolean[] armed = planAlarms(profile, event.begin, now, rearmConsumed);
         event.alarmId = reconcileAlarm(context, profile, event, event.alarmId, ringTime, event.begin,
             shouldBeArmed && armed[0], rearmConsumed, stopRinging);
@@ -647,7 +772,7 @@ public final class CalendarAlarmSync {
             alarm.enabled = true;
             alarm.addAlarm(cr);
             touch(alarm.id);
-            scheduleInstance(context, alarm);
+            scheduleInstance(context, alarm, ringTime);
             LogUtils.i("CalendarAlarmSync: created alarm " + alarm.id + " for " + event);
             return alarm.id;
         }
@@ -666,7 +791,7 @@ public final class CalendarAlarmSync {
             touch(alarm.id);
             alarm.updateAlarm(cr);
             AlarmStateManager.deleteAllInstances(context, alarm.id);
-            scheduleInstance(context, alarm);
+            scheduleInstance(context, alarm, ringTime);
             LogUtils.i("CalendarAlarmSync: updated alarm " + alarm.id + " for " + event);
         }
         return alarm.id;
@@ -883,9 +1008,13 @@ public final class CalendarAlarmSync {
             || a.deleteAfterUse != b.deleteAfterUse;
     }
 
-    private static void scheduleInstance(Context context, Alarm alarm) {
+    private static void scheduleInstance(Context context, Alarm alarm, long ringTime) {
         final AlarmInstance instance = alarm.createInstanceAfter(Calendar.getInstance());
         instance.addInstance(context.getContentResolver());
+        // The real moment, which the clock time can't tell in the repeated hour of autumn or
+        // after a change of time zone.
+        final long minute = TimeUnit.MINUTES.toMillis(1);
+        CalendarAlarmTimes.setRealTime(context, instance.mId, ringTime - Math.floorMod(ringTime, minute));
         AlarmStateManager.registerInstance(context, instance, true);
     }
 

@@ -497,6 +497,17 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             }
 
             File outputFile = new File(context.getFilesDir(), fileName);
+            // Only files inside the app's folder, such as the custom sounds in their own folder.
+            final String base = context.getFilesDir().getCanonicalPath() + File.separator;
+            if (!outputFile.getCanonicalPath().startsWith(base)) {
+                LogUtils.w("Backup entry outside the app's folder ignored: " + fileName);
+                return;
+            }
+            final File parent = outputFile.getParentFile();
+            if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+                LogUtils.e("Could not create the folder for " + fileName);
+                return;
+            }
 
             try (FileOutputStream fos = new FileOutputStream(outputFile)) {
                 byte[] buffer = new byte[4096];

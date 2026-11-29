@@ -90,6 +90,7 @@ public final class CalendarProfileTester {
                 final AlarmInstance instance = alarm.createInstanceAfter(time);
                 instance.setAlarmTime(time);
                 instance.addInstance(cr);
+                CalendarAlarmTimes.setRealTime(context, instance.mId, time.getTimeInMillis());
                 result[0] = instance;
                 LogUtils.i("CalendarProfileTester: test alarm " + alarm.id + " for profile " + profileId);
             } catch (Throwable e) {

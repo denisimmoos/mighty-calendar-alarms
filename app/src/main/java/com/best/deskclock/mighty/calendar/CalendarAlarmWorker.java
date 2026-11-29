@@ -49,8 +49,9 @@ public final class CalendarAlarmWorker extends Worker {
     @Override
     public Result doWork() {
         try {
-            CalendarAlarmSync.syncAll(getApplicationContext(), getTags().contains(TAG_CHANGE_TRIGGER)
-                ? CalendarAlarmLog.TRIGGER_CHANGE : CalendarAlarmLog.TRIGGER_OTHER);
+            final boolean onChange = getTags().contains(TAG_CHANGE_TRIGGER);
+            syncWhileWatching(getApplicationContext(),
+                onChange ? CalendarAlarmLog.TRIGGER_CHANGE : CalendarAlarmLog.TRIGGER_OTHER, onChange);
             return Result.success();
         } catch (Throwable e) {
             LogUtils.e("CalendarAlarmWorker: sync failed", e);
@@ -60,6 +61,47 @@ public final class CalendarAlarmWorker extends Worker {
                 // A content trigger fires once, so watch the calendar again. This work is still
                 // running, so the new request is chained after it instead of replacing it.
                 scheduleOnCalendarChange(getApplicationContext(), ExistingWorkPolicy.APPEND_OR_REPLACE);
+            }
+        }
+    }
+
+    /** How often a check runs again at most, for changes made in the calendar while it ran. */
+    static final int MAX_REPEATS = 2;
+
+    /**
+     * Runs a calendar check. For a check started by a calendar change, a change made while it runs
+     * is not seen by the change watch, which is only set up again afterwards: the check runs again
+     * for it.
+     */
+    static void syncWhileWatching(Context context, String trigger, boolean watch) {
+        if (!watch) {
+            CalendarAlarmSync.syncAll(context, trigger);
+            return;
+        }
+        final java.util.concurrent.atomic.AtomicBoolean changed = new java.util.concurrent.atomic.AtomicBoolean();
+        final android.database.ContentObserver observer = new android.database.ContentObserver(null) {
+            @Override
+            public void onChange(boolean selfChange) {
+                changed.set(true);
+            }
+        };
+        boolean registered = false;
+        try {
+            context.getContentResolver().registerContentObserver(CalendarContract.CONTENT_URI, true, observer);
+            registered = true;
+        } catch (RuntimeException e) {
+            LogUtils.e("CalendarAlarmWorker: could not watch the calendar during the check", e);
+        }
+        try {
+            int runs = 0;
+            do {
+                changed.set(false);
+                CalendarAlarmSync.syncAll(context, trigger);
+                runs++;
+            } while (registered && changed.get() && runs <= MAX_REPEATS);
+        } finally {
+            if (registered) {
+                context.getContentResolver().unregisterContentObserver(observer);
             }
         }
     }

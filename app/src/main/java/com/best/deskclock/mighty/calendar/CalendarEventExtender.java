@@ -209,10 +209,13 @@ public final class CalendarEventExtender {
             }
             // Keep the snoozed alarm linked to the changed occurrence, so the next check
             // doesn't add a second alarm for it.
+            final String oldKey = event.eventKey;
             event.eventId = newId;
             event.eventKey = CalendarAlarmEvent.buildKey(newId, event.begin);
             changedId = newId;
             event.save(cr);
+            // Its log entries so far move along, so its history stays one piece.
+            CalendarAlarmLog.renameEventKey(cr, event.profileId, oldKey, event.eventKey);
         }
         // Set the end on the event itself, also on a new occurrence: the calendar may have given
         // it the length of the repeating event. An event can't have both an end and a length, so

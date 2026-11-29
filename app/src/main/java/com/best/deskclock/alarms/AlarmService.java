@@ -403,7 +403,9 @@ public class AlarmService extends Service {
                 if (alarmState == AlarmInstance.FIRED_STATE) {
                     final ContentResolver cr = this.getContentResolver();
                     final AlarmInstance instance = AlarmInstance.getInstance(cr, instanceId);
-                    if (instance == null) {
+                    if (instance == null || instance.mAlarmState != AlarmInstance.FIRED_STATE) {
+                        // Gone, or it waits: a calendar alarm whose clock time came before its
+                        // real moment (the repeated hour in autumn) is scheduled again for it.
                         LogUtils.e("No instance found to start alarm: %d", instanceId);
                         if (mCurrentAlarm != null) {
                             // Only release lock if we are not firing alarm
@@ -489,6 +491,8 @@ public class AlarmService extends Service {
             LogUtils.i("Alarm already firing (instance %d); queueing instance %d instead of marking it missed",
                 mCurrentAlarm.mId, instance.mId);
             AlarmFireQueue.enqueue(this, instance.mId);
+            // Its maximum ring time must not run out while it waits, and it hasn't rung yet.
+            AlarmStateManager.onQueuedBehindAnotherAlarm(this, instance);
             return;
         }
 
@@ -542,6 +546,8 @@ public class AlarmService extends Service {
             AlarmInstance next = AlarmInstance.getInstance(getContentResolver(), nextId);
             if (next != null && next.mAlarmState == AlarmInstance.FIRED_STATE) {
                 LogUtils.i("Starting queued alarm instance %d (%d remaining in queue)", nextId, AlarmFireQueue.size(this));
+                // Rings now, for its full ring time.
+                AlarmStateManager.onQueuedAlarmStarts(this, next);
                 startAlarm(next);
                 return true;
             }

@@ -1495,6 +1495,7 @@
     <string name="calendar_alarm_wifi_location_off">Location is switched off. Wi-Fi can only be checked with location on.</string>
     <string name="calendar_alarm_wifi_skipped_title">Skipped: %s</string>
     <string name="calendar_alarm_wifi_skipped_away">Your Wi-Fi was not found.</string>
+    <string name="calendar_alarm_wifi_skipped_no_scan">Your Wi-Fi was not found. Android refused a fresh Wi-Fi scan, so older scan results were used.</string>
     <string name="calendar_alarm_wifi_skipped_unknown">Wi-Fi could not be checked. Allow location “All the time” and turn location on.</string>
     <string name="calendar_alarm_offset">Ring before the event starts</string>
     <string name="calendar_alarm_offset_minutes">Minutes</string>
@@ -1617,6 +1618,8 @@
     <string name="alarm_log_profile_unknown">Unknown profile</string>
     <string name="alarm_log_rang">Rang</string>
     <string name="alarm_log_rang_late">Rang %d min late</string>
+    <string name="alarm_log_rang_after_other">Rang after another alarm</string>
+    <string name="alarm_log_rang_late_after_other">Rang %d min late, after another alarm</string>
     <string name="alarm_log_dismissed">Dismissed</string>
     <string name="alarm_log_dismissed_snooze_limit">Dismissed: snooze limit reached</string>
     <string name="alarm_log_dismissed_early">Dismissed before it rang</string>
@@ -1647,6 +1650,8 @@
     <string name="alarm_log_skip_wifi_off">Wi-Fi was off</string>
     <string name="alarm_log_skip_alarm_off">this alarm was switched off</string>
     <string name="alarm_log_skip_profile_off">the profile was switched off</string>
+    <string name="alarm_log_skip_arrived_late">the event arrived after its start</string>
+    <string name="alarm_log_skip_wifi_no_scan">not near the chosen Wi-Fi as far as known, Android refused a fresh Wi-Fi scan</string>
     <string name="alarm_log_at_end">%s (at the end)</string>
     <string name="alarm_log_at_start">%s (at the start)</string>
     <string name="alarm_log_check_title">Calendar check</string>

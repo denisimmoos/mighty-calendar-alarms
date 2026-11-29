@@ -355,17 +355,79 @@ public class NextAlarmMenuActivity extends BaseActivity {
         try {
             if (recurring) {
                 final ContentValues values = new ContentValues();
-                values.put(CalendarContract.Events.ORIGINAL_INSTANCE_TIME, event.begin);
+                // The occurrence's own start as the calendar stores it. For an all-day event that
+                // is midnight UTC, not the time it rings.
+                final long[] original = findOccurrence(cr, event);
+                values.put(CalendarContract.Events.ORIGINAL_INSTANCE_TIME, original[0]);
+                if (original[1] != 0) {
+                    values.put(CalendarContract.Events.ORIGINAL_ALL_DAY, 1);
+                }
                 values.put(CalendarContract.Events.STATUS, CalendarContract.Events.STATUS_CANCELED);
                 final Uri uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_EXCEPTION_URI, event.eventId);
                 return cr.insert(uri, values) != null;
             }
-            return cr.delete(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.eventId),
-                null, null) > 0;
+            final Uri eventUri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.eventId);
+            if (isChangedOccurrence(cr, event.eventId)) {
+                // One changed occurrence of a repeating event. Deleting it would bring back the
+                // occurrence as it was before the change: cancel it instead.
+                final ContentValues values = new ContentValues();
+                values.put(CalendarContract.Events.STATUS, CalendarContract.Events.STATUS_CANCELED);
+                return cr.update(eventUri, values, null, null) > 0;
+            }
+            return cr.delete(eventUri, null, null) > 0;
         } catch (RuntimeException e) {
             LogUtils.e("NextAlarmMenu: could not delete event " + event.eventId, e);
             return false;
         }
+    }
+
+    /** @return {@code true} for an event that is a changed occurrence of a repeating event */
+    @VisibleForTesting
+    static boolean isChangedOccurrence(ContentResolver cr, long eventId) {
+        try (Cursor c = cr.query(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId),
+            new String[]{CalendarContract.Events.ORIGINAL_ID}, null, null, null)) {
+            return c != null && c.moveToFirst() && !c.isNull(0) && !TextUtils.isEmpty(c.getString(0));
+        } catch (RuntimeException e) {
+            LogUtils.e("NextAlarmMenu: could not read event " + eventId, e);
+            return false;
+        }
+    }
+
+    /**
+     * @return {start, allDay} of the event's occurrence as the calendar lists it. The event's
+     * begin in this app is the time it rings, which for an all-day event is a time of day on its
+     * local date, while the calendar stores midnight UTC. Falls back to the begin itself.
+     */
+    @VisibleForTesting
+    static long[] findOccurrence(ContentResolver cr, CalendarAlarmEvent event) {
+        final long window = java.util.concurrent.TimeUnit.DAYS.toMillis(2);
+        final Uri.Builder builder = CalendarContract.Instances.CONTENT_URI.buildUpon();
+        ContentUris.appendId(builder, event.begin - window);
+        ContentUris.appendId(builder, event.begin + window);
+        final java.util.Calendar local = java.util.Calendar.getInstance();
+        local.setTimeInMillis(event.begin);
+        final java.util.Calendar utc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        try (Cursor c = cr.query(builder.build(),
+            new String[]{CalendarContract.Instances.BEGIN, CalendarContract.Instances.ALL_DAY},
+            CalendarContract.Instances.EVENT_ID + "=?", new String[]{String.valueOf(event.eventId)}, null)) {
+            while (c != null && c.moveToNext()) {
+                final long begin = c.getLong(0);
+                final boolean allDay = c.getInt(1) != 0;
+                if (!allDay && begin == event.begin) {
+                    return new long[]{begin, 0};
+                }
+                if (allDay) {
+                    utc.setTimeInMillis(begin);
+                    if (utc.get(java.util.Calendar.YEAR) == local.get(java.util.Calendar.YEAR)
+                        && utc.get(java.util.Calendar.DAY_OF_YEAR) == local.get(java.util.Calendar.DAY_OF_YEAR)) {
+                        return new long[]{begin, 1};
+                    }
+                }
+            }
+        } catch (RuntimeException e) {
+            LogUtils.e("NextAlarmMenu: could not find the occurrence of event " + event.eventId, e);
+        }
+        return new long[]{event.begin, 0};
     }
 
     private void openApp() {

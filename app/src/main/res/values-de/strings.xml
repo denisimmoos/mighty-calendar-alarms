@@ -684,6 +684,7 @@
     <string name="calendar_alarm_wifi_location_off">Der Standort ist ausgeschaltet. Das WLAN kann nur mit eingeschaltetem Standort geprüft werden.</string>
     <string name="calendar_alarm_wifi_skipped_title">Übersprungen: %s</string>
     <string name="calendar_alarm_wifi_skipped_away">Dein WLAN wurde nicht gefunden.</string>
+    <string name="calendar_alarm_wifi_skipped_no_scan">Dein WLAN wurde nicht gefunden. Android hat eine neue WLAN-Suche verweigert, daher wurden ältere Suchergebnisse verwendet.</string>
     <string name="calendar_alarm_wifi_skipped_unknown">WLAN nicht prüfbar. Standort „Immer erlauben“ und Standort einschalten.</string>
     <string name="calendar_alarm_offset">Vor Terminbeginn klingeln</string>
     <string name="calendar_alarm_offset_minutes">Minuten</string>
@@ -805,6 +806,8 @@
     <string name="alarm_log_profile_unknown">Unbekanntes Profil</string>
     <string name="alarm_log_rang">Hat geklingelt</string>
     <string name="alarm_log_rang_late">Hat %d Min. zu spät geklingelt</string>
+    <string name="alarm_log_rang_after_other">Hat nach einem anderen Alarm geklingelt</string>
+    <string name="alarm_log_rang_late_after_other">Hat %d Min. zu spät geklingelt, nach einem anderen Alarm</string>
     <string name="alarm_log_dismissed">Verworfen</string>
     <string name="alarm_log_dismissed_snooze_limit">Verworfen: Schlummer-Grenze erreicht</string>
     <string name="alarm_log_dismissed_early">Vor dem Klingeln verworfen</string>
@@ -835,6 +838,8 @@
     <string name="alarm_log_skip_wifi_off">WLAN war aus</string>
     <string name="alarm_log_skip_alarm_off">dieser Alarm war ausgeschaltet</string>
     <string name="alarm_log_skip_profile_off">das Profil war ausgeschaltet</string>
+    <string name="alarm_log_skip_arrived_late">der Termin kam erst nach seinem Beginn</string>
+    <string name="alarm_log_skip_wifi_no_scan">soweit bekannt nicht in der Nähe des gewählten WLANs, Android hat eine neue WLAN-Suche verweigert</string>
     <string name="alarm_log_at_end">%s (am Ende)</string>
     <string name="alarm_log_at_start">%s (am Anfang)</string>
     <string name="alarm_log_check_title">Kalenderprüfung</string>

@@ -112,10 +112,47 @@ public final class CalendarWifiPrescan extends BroadcastReceiver {
         try {
             final WifiManager wifi = context.getSystemService(WifiManager.class);
             if (wifi != null && wifi.isWifiEnabled()) {
-                LogUtils.i("CalendarWifiPrescan: scanning before a calendar alarm: " + wifi.startScan());
+                final boolean started = wifi.startScan();
+                LogUtils.i("CalendarWifiPrescan: scanning before a calendar alarm: " + started);
+                recordScanResult(context, started, System.currentTimeMillis());
             }
         } catch (Exception e) {
             LogUtils.e("CalendarWifiPrescan: could not start a Wi-Fi scan", e);
+        }
+    }
+
+    private static final String SCAN_PREFS = "calendar_wifi_scan";
+    private static final String KEY_REFUSED_AT = "refused_at";
+    /** A refused scan this long before an alarm explains why its Wi-Fi was not found. */
+    static final long REFUSAL_RELEVANT_MS = TimeUnit.MINUTES.toMillis(10);
+
+    /**
+     * Remembers whether Android started the scan. It can refuse one, for example in deep sleep or
+     * because the app scanned too often; the alarm then decides with older scan results.
+     */
+    static void recordScanResult(Context context, boolean started, long now) {
+        try {
+            final android.content.SharedPreferences prefs =
+                context.getApplicationContext().getSharedPreferences(SCAN_PREFS, Context.MODE_PRIVATE);
+            if (started) {
+                prefs.edit().remove(KEY_REFUSED_AT).apply();
+            } else {
+                LogUtils.w("CalendarWifiPrescan: Android refused the Wi-Fi scan");
+                prefs.edit().putLong(KEY_REFUSED_AT, now).apply();
+            }
+        } catch (Exception e) {
+            LogUtils.e("CalendarWifiPrescan: could not store the scan result", e);
+        }
+    }
+
+    /** @return {@code true} if Android refused the last scan before an alarm, a short while ago */
+    static boolean scanWasRefused(Context context, long now) {
+        try {
+            final long at = context.getApplicationContext().getSharedPreferences(SCAN_PREFS, Context.MODE_PRIVATE)
+                .getLong(KEY_REFUSED_AT, 0);
+            return at > 0 && now - at >= 0 && now - at <= REFUSAL_RELEVANT_MS;
+        } catch (Exception e) {
+            return false;
         }
     }
 

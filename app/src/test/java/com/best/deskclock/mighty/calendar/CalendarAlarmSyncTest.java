@@ -90,6 +90,14 @@ public class CalendarAlarmSyncTest {
                 return rule;
             }
             if (uri.getPathSegments().get(0).equals("events") && uri.getPathSegments().size() == 2
+                && CalendarContract.Events.ORIGINAL_ID.equals(projection[0])) {
+                // Whether the event is a changed occurrence of a repeating event.
+                final MatrixCursor original = new MatrixCursor(projection);
+                final long id = Long.parseLong(uri.getLastPathSegment());
+                original.addRow(new Object[]{CHANGED_OCCURRENCES.contains(id) ? 1L : null});
+                return original;
+            }
+            if (uri.getPathSegments().get(0).equals("events") && uri.getPathSegments().size() == 2
                 && CalendarContract.Events.DTEND.equals(projection[0])) {
                 // The stored end of one event.
                 final MatrixCursor end = new MatrixCursor(projection);
@@ -115,14 +123,21 @@ public class CalendarAlarmSyncTest {
                 return deleted;
             }
             INSTANCE_QUERIES++;
+            if (CHANGES_DURING_QUERY > 0) {
+                CHANGES_DURING_QUERY--;
+                getContext().getContentResolver().notifyChange(CalendarContract.CONTENT_URI, null);
+            }
             final List<String> segments = uri.getPathSegments();
             final long from = Long.parseLong(segments.get(segments.size() - 2));
             final long to = Long.parseLong(segments.get(segments.size() - 1));
+            // Either the instances of a calendar, or of one event.
+            final boolean byEvent = selection != null && selection.startsWith(CalendarContract.Instances.EVENT_ID + "=");
             final long calendarId = Long.parseLong(args[0]);
             final MatrixCursor cursor = new MatrixCursor(projection);
             for (FakeEvent event : EVENTS) {
                 // Like the real provider: every instance that overlaps the window.
-                if (event.calendarId() == calendarId && endOf(event) > from && event.begin() <= to) {
+                if ((byEvent ? event.id() == calendarId : event.calendarId() == calendarId)
+                    && endOf(event) > from && event.begin() <= to) {
                     final Object[] row = new Object[projection.length];
                     for (int i = 0; i < projection.length; i++) {
                         switch (projection[i]) {
@@ -217,6 +232,8 @@ public class CalendarAlarmSyncTest {
     static final java.util.Set<Long> RECURRING = new java.util.HashSet<>();
     static final List<String> CHANGES = new ArrayList<>();
     static final long EXCEPTION_ID = 99;
+    /** Events that are a changed occurrence of a repeating event, by event id. */
+    static final java.util.Set<Long> CHANGED_OCCURRENCES = new java.util.HashSet<>();
     /** Events that store a length instead of an end, by event id. */
     static final java.util.Set<Long> WITH_DURATION = new java.util.HashSet<>();
     /** The end stored by the fake calendar for changed events, by event id. */
@@ -238,6 +255,7 @@ public class CalendarAlarmSyncTest {
 
     static void clearEvents() {
         INSTANCE_QUERIES = 0;
+        CHANGES_DURING_QUERY = 0;
         EVENTS.clear();
         EVENT_DETAILS.clear();
         DELETED_IDS.clear();
@@ -247,6 +265,7 @@ public class CalendarAlarmSyncTest {
         WITH_DURATION.clear();
         DTENDS.clear();
         REFUSED.clear();
+        CHANGED_OCCURRENCES.clear();
         CALENDARS.clear();
         CALENDARS.put(CALENDAR_ID, "someone@example.com");
         CALENDARS.put(OTHER_CALENDAR_ID, "someone@example.com");
@@ -263,6 +282,14 @@ public class CalendarAlarmSyncTest {
     static void addEvent(long id, long calendarId, long begin, String title) {
         EVENTS.add(new FakeEvent(id, calendarId, begin, title));
     }
+
+    /** An all-day event; {@code begin} is midnight UTC of its day, as the calendar stores it. */
+    static void addAllDayEvent(long id, long calendarId, long begin, String title) {
+        EVENTS.add(new FakeEvent(id, calendarId, begin, title, 1, CalendarContract.Attendees.ATTENDEE_STATUS_NONE));
+    }
+
+    /** Calendar changes the fake reports while it is asked for instances, one per query. */
+    static int CHANGES_DURING_QUERY;
 
     private List<CalendarAlarmEvent> events() {
         return CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id);

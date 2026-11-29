@@ -155,10 +155,13 @@ public final class CalendarWifiGate {
      * Tells the user that an alarm was skipped and why.
      */
     public static void notifySkipped(Context context, AlarmInstance instance, CalendarWifi.Result reason) {
+        // Away by older scan results only, because Android refused a fresh scan before the alarm.
+        final boolean noScan = reason != CalendarWifi.Result.UNKNOWN && reason != CalendarWifi.Result.WIFI_OFF
+            && CalendarWifiPrescan.scanWasRefused(context, System.currentTimeMillis());
         CalendarAlarmLog.record(context, instance, CalendarAlarmLog.SKIPPED, 0, switch (reason) {
             case UNKNOWN -> CalendarAlarmLog.SKIP_WIFI_UNKNOWN;
             case WIFI_OFF -> CalendarAlarmLog.SKIP_WIFI_OFF;
-            default -> CalendarAlarmLog.SKIP_WIFI_AWAY;
+            default -> noScan ? CalendarAlarmLog.SKIP_WIFI_NO_SCAN : CalendarAlarmLog.SKIP_WIFI_AWAY;
         });
         try {
             if (SdkUtils.isAtLeastAndroid13() && ContextCompat.checkSelfPermission(context,
@@ -173,7 +176,8 @@ public final class CalendarWifiGate {
             final String text = context.getString(switch (reason) {
                 case UNKNOWN -> R.string.calendar_alarm_wifi_skipped_unknown;
                 case WIFI_OFF -> R.string.calendar_alarm_wifi_skipped_off;
-                default -> R.string.calendar_alarm_wifi_skipped_away;
+                default -> noScan ? R.string.calendar_alarm_wifi_skipped_no_scan
+                    : R.string.calendar_alarm_wifi_skipped_away;
             });
             final String label = instance.mLabel == null || instance.mLabel.isEmpty()
                 ? context.getString(R.string.calendar_alarm_hidden_title) : instance.mLabel;

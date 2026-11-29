@@ -468,6 +468,9 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
             LogUtils.clearSavedLocalLogs(appContext);
 
             com.best.deskclock.mighty.calendar.CalendarAlarmSync.deleteAllProfiles(appContext);
+            // A reset starts a clean log too: new profiles get the old ids again and must not
+            // show the history of the deleted ones.
+            com.best.deskclock.mighty.calendar.CalendarAlarmLog.clearAll(appContext);
             com.best.deskclock.mighty.calendar.CalendarAlarmWorker.ensureScheduled(appContext);
 
             final List<Alarm> alarms = Alarm.getAlarms(appContext.getContentResolver(), null);

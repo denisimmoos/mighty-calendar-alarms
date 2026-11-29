@@ -64,7 +64,20 @@ public final class CalendarAlarmWakeReceiver extends BroadcastReceiver {
         if (isPlanned(next, now, CalendarSyncInterval.getMillis(context)) && findPendingIntent(context) != null) {
             return;
         }
+        if (next > 0 && next <= now) {
+            // The planned check is overdue and got lost, for example after a restart: run it
+            // soon instead of a whole interval later.
+            scheduleAt(context, nextCheckAfterOverdue(now));
+            return;
+        }
         scheduleNext(context);
+    }
+
+    /** How soon an overdue check runs. */
+    static final long OVERDUE_DELAY_MS = 60L * 1000;
+
+    static long nextCheckAfterOverdue(long now) {
+        return now + OVERDUE_DELAY_MS;
     }
 
     /**
@@ -97,8 +110,11 @@ public final class CalendarAlarmWakeReceiver extends BroadcastReceiver {
      * Plans the next check one interval from now, replacing one already planned.
      */
     private static void scheduleNext(Context context) {
+        scheduleAt(context, System.currentTimeMillis() + CalendarSyncInterval.getMillis(context));
+    }
+
+    private static void scheduleAt(Context context, long next) {
         try {
-            final long next = System.currentTimeMillis() + CalendarSyncInterval.getMillis(context);
             final AlarmManager am = context.getSystemService(AlarmManager.class);
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, createPendingIntent(context));
             DeskClockApplication.getDefaultSharedPreferences(context).edit().putLong(KEY_NEXT_CHECK, next).apply();

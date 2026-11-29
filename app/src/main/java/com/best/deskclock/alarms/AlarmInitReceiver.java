@@ -137,6 +137,7 @@ public class AlarmInitReceiver extends BroadcastReceiver {
                             alarmInstance.setAlarmTime(c);
                             alarmInstance.mAlarmState = AlarmInstance.SNOOZE_STATE;
                             alarmInstance.updateInstance(cr);
+                            com.best.deskclock.mighty.calendar.CalendarAlarmTimes.setRealTime(context, alarmInstance);
                         }
                     }
                 }
@@ -145,6 +146,14 @@ public class AlarmInitReceiver extends BroadcastReceiver {
 
         AppExecutors.getDiskIO().execute(() -> {
             try {
+                // An alarm instance keeps its time as clock time. After a change of time zone
+                // (also while the phone was off), calendar alarms go back to their real moment
+                // first: otherwise one can look past and count as missed, or ring hours late.
+                if (Intent.ACTION_TIMEZONE_CHANGED.equals(action)
+                    || ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_BOOT_COMPLETED.equals(action)) {
+                    com.best.deskclock.mighty.calendar.CalendarAlarmTimes.restoreAfterZoneChange(context);
+                }
+
                 // Update all the alarm instances
                 AlarmStateManager.fixAlarmInstances(context);
 

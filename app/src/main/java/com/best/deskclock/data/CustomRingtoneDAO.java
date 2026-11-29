@@ -97,6 +97,16 @@ public final class CustomRingtoneDAO {
         return ringtones;
     }
 
+    /** @return the custom ringtones, for the backup */
+    public static List<CustomRingtone> getCustomRingtonesForBackup(SharedPreferences prefs) {
+        return getCustomRingtones(prefs);
+    }
+
+    /** Adds a custom ringtone restored from a backup. */
+    public static CustomRingtone addRestoredRingtone(SharedPreferences prefs, Uri uri, String title) {
+        return addCustomRingtone(prefs, uri, title);
+    }
+
     private static Set<String> getRingtoneIds(SharedPreferences prefs) {
         return new HashSet<>(prefs.getStringSet(RINGTONE_IDS, Collections.emptySet()));
     }

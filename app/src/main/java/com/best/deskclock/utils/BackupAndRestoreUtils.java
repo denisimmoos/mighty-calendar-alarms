@@ -64,6 +64,12 @@ public class BackupAndRestoreUtils {
     private static final String KEY_MIGHTY_SETTINGS = "Mighty settings";
     /** Key of the calendar alarm log in the backup's settings.json. */
     private static final String KEY_CALENDAR_ALARM_LOG = "Calendar alarm log";
+    /** The custom sounds: title, URI on the old phone, and the audio file in the ZIP archive. */
+    private static final String KEY_CUSTOM_RINGTONES = "Custom ringtones";
+    /** The default alarm sound and the timer sound when they are custom sounds. */
+    private static final String KEY_CUSTOM_SOUNDS = "Custom sounds";
+    /** Folder of the custom sounds' audio files in the ZIP archive. */
+    public static final String RINGTONES_ZIP_DIR = "ringtones/";
 
     public static boolean appNeedsRestart = false;
 
@@ -155,6 +161,7 @@ public class BackupAndRestoreUtils {
         Map<String, Long> longs = new HashMap<>();
         Set<String> timerIds = prefs.getStringSet(TIMER_IDS, Collections.emptySet());
         Set<String> visibleTabs = SettingsDAO.getVisibleTabs(prefs);
+        Map<String, String> customSounds = new HashMap<>();
 
         for (Map.Entry<String, ?> entry : settings.entrySet()) {
             if (entry.getKey() != null) {
@@ -189,6 +196,8 @@ public class BackupAndRestoreUtils {
                         String value = prefs.getString(key, (String) entry.getValue());
                         Uri uri = Uri.parse(value);
                         if (!RingtoneUtils.isSystemRingtone(uri)) {
+                            // A custom sound: saved with the custom sounds below.
+                            customSounds.put(key, value);
                             continue;
                         }
                     }
@@ -249,6 +258,20 @@ public class BackupAndRestoreUtils {
         // Calendar alarm profiles; their alarms are rebuilt from the calendar after a restore.
         jsonObject.put(KEY_CALENDAR_ALARM_PROFILES,
             com.best.deskclock.mighty.calendar.CalendarProfileRestore.exportProfiles(context.getContentResolver()));
+
+        // Custom sounds, with their audio files in the ZIP archive, so they come back on a new phone.
+        final JSONArray ringtones = new JSONArray();
+        for (com.best.deskclock.data.CustomRingtone ringtone
+            : com.best.deskclock.data.CustomRingtoneDAO.getCustomRingtonesForBackup(prefs)) {
+            final JSONObject item = new JSONObject();
+            item.put("id", ringtone.getId());
+            item.put("title", ringtone.getTitle());
+            item.put("uri", String.valueOf(ringtone.getUri()));
+            item.put("file", RINGTONES_ZIP_DIR + ringtone.getId());
+            ringtones.put(item);
+        }
+        jsonObject.put(KEY_CUSTOM_RINGTONES, ringtones);
+        jsonObject.put(KEY_CUSTOM_SOUNDS, convertMapToJsonObject(customSounds));
 
         // The alarm log, linked to the profiles above by their id.
         jsonObject.put(KEY_CALENDAR_ALARM_LOG,
@@ -330,6 +353,11 @@ public class BackupAndRestoreUtils {
 
         JSONObject jsonObject = new JSONObject(jsonBuilder.toString());
 
+        // Custom sounds first: they get new URIs on this phone, which the settings and profiles
+        // below are moved to.
+        final Map<String, String> newSoundUris = restoreCustomRingtones(context, prefs,
+            jsonObject.optJSONArray(KEY_CUSTOM_RINGTONES));
+
         JSONObject booleans = jsonObject.getJSONObject("Boolean settings");
         for (Iterator<String> it = booleans.keys(); it.hasNext(); ) {
             String key = it.next();
@@ -401,6 +429,21 @@ public class BackupAndRestoreUtils {
             editor.putStringSet(TIMER_IDS, timerIds);
         }
 
+        final JSONObject customSounds = jsonObject.optJSONObject(KEY_CUSTOM_SOUNDS);
+        if (customSounds != null) {
+            for (Iterator<String> it = customSounds.keys(); it.hasNext(); ) {
+                final String key = it.next();
+                if (!isRingtoneKey(key)) {
+                    continue;
+                }
+                final String old = customSounds.optString(key, null);
+                final String value = old == null ? null : newSoundUris.getOrDefault(old, old);
+                if (value != null && isRingtoneAvailable(context, value)) {
+                    editor.putString(key, value);
+                }
+            }
+        }
+
         // These describe the calendar checks on the phone the backup came from, not this one.
         com.best.deskclock.mighty.calendar.CalendarAlarmStatus.clearDeviceState(editor);
 
@@ -429,8 +472,10 @@ public class BackupAndRestoreUtils {
 
         // Calendar alarm profiles. Backups made before they were included leave them as they are.
         try {
+            final JSONArray profiles = jsonObject.optJSONArray(KEY_CALENDAR_ALARM_PROFILES);
+            moveProfileSounds(profiles, newSoundUris);
             com.best.deskclock.mighty.calendar.CalendarProfileRestore.replaceAll(context,
-                jsonObject.optJSONArray(KEY_CALENDAR_ALARM_PROFILES),
+                profiles,
                 jsonObject.optJSONArray(KEY_CALENDAR_ALARM_LOG));
         } catch (Throwable e) {
             // Never let the profiles stop the rest of the restore.
@@ -438,6 +483,129 @@ public class BackupAndRestoreUtils {
         }
 
         AlarmStateManager.updateNextAlarm(context);
+    }
+
+    /**
+     * Adds the custom sounds of a backup. Each one's audio file comes from the ZIP archive
+     * (restored before the settings), or else from its old URI if this phone can still read it.
+     * A sound that is already here with the same title and size is used as it is.
+     *
+     * @return the sounds' URIs in the backup mapped to their URIs on this phone
+     */
+    @androidx.annotation.VisibleForTesting
+    public static Map<String, String> restoreCustomRingtones(Context context, SharedPreferences prefs,
+                                                             JSONArray ringtones) {
+        final Map<String, String> newUris = new HashMap<>();
+        if (ringtones == null) {
+            return newUris;
+        }
+        final File restoredDir = new File(context.getFilesDir(), RINGTONES_ZIP_DIR);
+        final File soundDir = Utils.getSafeStorageContext(context).getFilesDir();
+        for (int i = 0; i < ringtones.length(); i++) {
+            final JSONObject item = ringtones.optJSONObject(i);
+            if (item == null) {
+                continue;
+            }
+            final String title = item.optString("title", "");
+            final String oldUri = item.optString("uri", null);
+            final String fileName = item.optString("file", null);
+            try {
+                final File restored = fileName == null ? null
+                    : new File(restoredDir, new File(fileName).getName());
+                String newUri = null;
+                if (restored != null && restored.isFile()) {
+                    final String existing = findCustomRingtone(prefs, title, restored.length());
+                    if (existing != null) {
+                        newUri = existing;
+                    } else {
+                        final String safeTitle = title.replaceAll("[^a-zA-Z0-9.\\-]", "_");
+                        final File dest = new File(soundDir, safeTitle + "_" + java.util.UUID.randomUUID());
+                        copyFile(restored, dest);
+                        newUri = Uri.fromFile(dest).toString();
+                        com.best.deskclock.data.CustomRingtoneDAO.addRestoredRingtone(prefs, Uri.fromFile(dest), title);
+                    }
+                } else if (oldUri != null && isRingtoneAvailable(context, oldUri)) {
+                    // Same phone: the sound is still there.
+                    newUri = findCustomRingtoneByUri(prefs, oldUri) ? oldUri : null;
+                    if (newUri == null) {
+                        com.best.deskclock.data.CustomRingtoneDAO.addRestoredRingtone(prefs, Uri.parse(oldUri), title);
+                        newUri = oldUri;
+                    }
+                }
+                if (oldUri != null && newUri != null) {
+                    newUris.put(oldUri, newUri);
+                }
+            } catch (Exception e) {
+                LogUtils.e("Could not restore the custom sound " + title, e);
+            }
+        }
+        // The copies from the ZIP archive are not needed any more.
+        final File[] left = restoredDir.listFiles();
+        if (left != null) {
+            for (File file : left) {
+                //noinspection ResultOfMethodCallIgnored
+                file.delete();
+            }
+        }
+        //noinspection ResultOfMethodCallIgnored
+        restoredDir.delete();
+        return newUris;
+    }
+
+    /** @return the URI of a custom sound with this title and file size, or {@code null} */
+    private static String findCustomRingtone(SharedPreferences prefs, String title, long size) {
+        for (com.best.deskclock.data.CustomRingtone ringtone
+            : com.best.deskclock.data.CustomRingtoneDAO.getCustomRingtonesForBackup(prefs)) {
+            final Uri uri = ringtone.getUri();
+            if (title.equals(ringtone.getTitle()) && uri != null && "file".equals(uri.getScheme())
+                && uri.getPath() != null && new File(uri.getPath()).length() == size) {
+                return uri.toString();
+            }
+        }
+        return null;
+    }
+
+    private static boolean findCustomRingtoneByUri(SharedPreferences prefs, String uri) {
+        for (com.best.deskclock.data.CustomRingtone ringtone
+            : com.best.deskclock.data.CustomRingtoneDAO.getCustomRingtonesForBackup(prefs)) {
+            if (uri.equals(String.valueOf(ringtone.getUri()))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static void copyFile(File from, File to) throws IOException {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(from);
+             java.io.FileOutputStream out = new java.io.FileOutputStream(to)) {
+            final byte[] buffer = new byte[8192];
+            int length;
+            while ((length = in.read(buffer)) > 0) {
+                out.write(buffer, 0, length);
+            }
+        }
+    }
+
+    /** Points the profiles' sounds to the custom sounds' URIs on this phone. */
+    private static void moveProfileSounds(JSONArray profiles, Map<String, String> newUris) {
+        if (profiles == null || newUris.isEmpty()) {
+            return;
+        }
+        final String key = com.best.deskclock.provider.CalendarProfile.RINGTONE;
+        for (int i = 0; i < profiles.length(); i++) {
+            final JSONObject profile = profiles.optJSONObject(i);
+            if (profile == null || profile.isNull(key)) {
+                continue;
+            }
+            final String newUri = newUris.get(profile.optString(key));
+            if (newUri != null) {
+                try {
+                    profile.put(key, newUri);
+                } catch (JSONException e) {
+                    LogUtils.e("Could not move the sound of a profile", e);
+                }
+            }
+        }
     }
 
     /**
@@ -498,6 +666,13 @@ public class BackupAndRestoreUtils {
     public static void writeFullBackup(Context context, SharedPreferences prefs, OutputStream outputStream)
         throws IOException, JSONException {
         try (java.util.zip.ZipOutputStream zip = new java.util.zip.ZipOutputStream(outputStream)) {
+            // The custom sounds' audio first: the restore reads the settings as soon as it meets
+            // them, and then needs the sounds.
+            for (com.best.deskclock.data.CustomRingtone ringtone
+                : com.best.deskclock.data.CustomRingtoneDAO.getCustomRingtonesForBackup(prefs)) {
+                appendUriToZip(context, zip, ringtone.getUri(), RINGTONES_ZIP_DIR + ringtone.getId());
+            }
+
             zip.putNextEntry(new java.util.zip.ZipEntry(BACKUP_JSON_FILE_NAME));
             settingsToJsonStream(context, prefs, prefs.getAll(), zip);
             zip.closeEntry();
@@ -509,6 +684,36 @@ public class BackupAndRestoreUtils {
             appendFileToZip(zip, prefs.getString(KEY_TIMER_BACKGROUND_IMAGE, null));
             appendFileToZip(zip, prefs.getString(KEY_SW_FONT, null));
             appendFileToZip(zip, prefs.getString(KEY_DIGITAL_CLOCK_FONT, null));
+        }
+    }
+
+    private static void appendUriToZip(Context context, java.util.zip.ZipOutputStream zip, Uri uri, String name) {
+        if (uri == null) {
+            return;
+        }
+        // Read it all first, so a sound that can't be read leaves no broken entry behind.
+        final byte[] data;
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                return;
+            }
+            final java.io.ByteArrayOutputStream bytes = new java.io.ByteArrayOutputStream();
+            final byte[] buffer = new byte[8192];
+            int length;
+            while ((length = in.read(buffer)) > 0) {
+                bytes.write(buffer, 0, length);
+            }
+            data = bytes.toByteArray();
+        } catch (Exception e) {
+            LogUtils.w("Custom sound not readable, not in the backup: " + uri);
+            return;
+        }
+        try {
+            zip.putNextEntry(new java.util.zip.ZipEntry(name));
+            zip.write(data);
+            zip.closeEntry();
+        } catch (IOException e) {
+            LogUtils.e("Could not save the custom sound " + uri, e);
         }
     }
 

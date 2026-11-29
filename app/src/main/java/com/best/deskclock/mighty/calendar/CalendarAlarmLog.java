@@ -89,6 +89,13 @@ public final class CalendarAlarmLog {
     public static final String SKIP_WIFI_OFF = "wifi_off";
     public static final String SKIP_ALARM_OFF = "alarm_off";
     public static final String SKIP_PROFILE_OFF = "profile_off";
+    /** The event was added to the calendar too long after its start for its alarm to ring. */
+    public static final String SKIP_ARRIVED_LATE = "arrived_late";
+    /** Not near the chosen Wi-Fi as far as known, but Android refused a fresh Wi-Fi scan before. */
+    public static final String SKIP_WIFI_NO_SCAN = "wifi_no_scan";
+
+    /** Details of a "rang" entry: it waited until another alarm that rang at the same time stopped. */
+    public static final String RANG_AFTER_OTHER = "after_other";
 
     /** Which alarm of the event an entry is about. */
     public static final int SLOT_UNKNOWN = 0;
@@ -416,6 +423,65 @@ public final class CalendarAlarmLog {
         prune(context);
     }
 
+    /**
+     * Removes the "rang" entry just written for the instance: it did not ring after all, it waits
+     * for another alarm that is ringing.
+     */
+    public static void forgetLastRang(Context context, AlarmInstance instance) {
+        try {
+            if (instance.mAlarmId == null) {
+                return;
+            }
+            final ContentResolver cr = context.getContentResolver();
+            final CalendarAlarmEvent event = CalendarAlarmEvent.getEventForAlarm(cr, instance.mAlarmId);
+            if (event == null) {
+                return;
+            }
+            final int slot = slotOf(event, instance.mAlarmId);
+            final long since = System.currentTimeMillis() - TimeUnit.MINUTES.toMillis(5);
+            try (Cursor c = cr.query(EventLogStore.CONTENT_URI, new String[]{EventLogStore._ID, EventLogStore.EVENT_TYPE},
+                EventLogStore.PROFILE_ID + "=? AND " + EventLogStore.EVENT_KEY + "=? AND " + EventLogStore.SLOT
+                    + "=? AND " + EventLogStore.TIMESTAMP + ">=?",
+                new String[]{String.valueOf(event.profileId), event.eventKey, String.valueOf(slot), String.valueOf(since)},
+                EventLogStore.TIMESTAMP + " DESC, " + EventLogStore._ID + " DESC LIMIT 1")) {
+                if (c != null && c.moveToFirst() && RANG.equals(c.getString(1))) {
+                    cr.delete(EventLogStore.CONTENT_URI, EventLogStore._ID + "=?",
+                        new String[]{String.valueOf(c.getLong(0))});
+                }
+            }
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not take back a rang entry", e);
+        }
+    }
+
+    /**
+     * The event of a profile got a new key (a repeating event's occurrence became its own event
+     * when it was extended): its entries move along, so its history stays in one piece.
+     */
+    static void renameEventKey(ContentResolver cr, long profileId, String oldKey, String newKey) {
+        if (oldKey == null || newKey == null || oldKey.equals(newKey)) {
+            return;
+        }
+        try {
+            final ContentValues values = new ContentValues();
+            values.put(EventLogStore.EVENT_KEY, newKey);
+            cr.update(EventLogStore.CONTENT_URI, values,
+                EventLogStore.PROFILE_ID + "=? AND " + EventLogStore.EVENT_KEY + "=?",
+                new String[]{String.valueOf(profileId), oldKey});
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not move the entries of " + oldKey, e);
+        }
+    }
+
+    /** Removes every entry, for a reset of the app. */
+    public static void clearAll(Context context) {
+        try {
+            context.getContentResolver().delete(EventLogStore.CONTENT_URI, null, null);
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not clear the log", e);
+        }
+    }
+
     static boolean hasEntryForEvent(ContentResolver cr, long profileId, String eventKey) {
         try (Cursor c = cr.query(EventLogStore.CONTENT_URI,
             new String[]{EventLogStore._ID},
@@ -646,9 +712,13 @@ public final class CalendarAlarmLog {
     public static String describeOutcome(Context context, Entry entry) {
         final String type = entry.type == null ? "" : entry.type;
         String text = switch (type) {
-            case RANG -> entry.minutes > 0
-                ? context.getString(R.string.alarm_log_rang_late, entry.minutes)
-                : context.getString(R.string.alarm_log_rang);
+            case RANG -> RANG_AFTER_OTHER.equals(entry.details)
+                ? (entry.minutes > 0
+                    ? context.getString(R.string.alarm_log_rang_late_after_other, entry.minutes)
+                    : context.getString(R.string.alarm_log_rang_after_other))
+                : entry.minutes > 0
+                    ? context.getString(R.string.alarm_log_rang_late, entry.minutes)
+                    : context.getString(R.string.alarm_log_rang);
             case DISMISSED -> describeDismissed(context, entry);
             case DISMISSED_EARLY -> context.getString(R.string.alarm_log_dismissed_early);
             case SNOOZED -> entry.rangSeconds > 0
@@ -759,6 +829,8 @@ public final class CalendarAlarmLog {
             case SKIP_WIFI_OFF -> context.getString(R.string.alarm_log_skip_wifi_off);
             case SKIP_ALARM_OFF -> context.getString(R.string.alarm_log_skip_alarm_off);
             case SKIP_PROFILE_OFF -> context.getString(R.string.alarm_log_skip_profile_off);
+            case SKIP_ARRIVED_LATE -> context.getString(R.string.alarm_log_skip_arrived_late);
+            case SKIP_WIFI_NO_SCAN -> context.getString(R.string.alarm_log_skip_wifi_no_scan);
             default -> reason;
         };
     }
