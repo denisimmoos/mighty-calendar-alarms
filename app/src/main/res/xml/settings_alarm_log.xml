@@ -20,6 +20,15 @@
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
+        <SwitchPreferenceCompat
+            android:key="key_alarm_log_all_checks"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/alarm_log_all_checks_title"
+            android:summary="@string/alarm_log_all_checks_summary"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
     </PreferenceCategory>
 
     <PreferenceCategory

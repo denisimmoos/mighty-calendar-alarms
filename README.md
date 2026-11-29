@@ -87,7 +87,7 @@ A simple timer: type the duration on the keypad and start it. Next to it are the
 # ⚙️ More
 
 * **Calendar sync interval** (Settings > Calendar sync interval): how often the app asks Android to fetch calendar changes made by other people or on your other devices, from 5 minutes to 24 hours, 1 hour by default. Shorter intervals use more battery; events you create on the phone itself are picked up within about two minutes anyway.
-* **Alarm log** (Settings > Alarm log): one log of all calendar alarms of all profiles, newest first, with the profile of each entry. A profile's History is the same log filtered to that profile, so renaming a profile keeps its history; entries of a deleted profile stay with its name. Entries are kept 30 days by default (1 to 365 days, one setting for both views). Entries are only written when something happens to an alarm.
+* **Alarm log** (Settings > Alarm log): one log of all calendar alarms of all profiles, newest first, with the profile of each entry. A profile's History is the same log filtered to that profile, so renaming a profile keeps its history; entries of a deleted profile stay with its name. Calendar checks that add, change or remove alarms are listed too, with why they ran (or every check, if you switch that on). Entries are kept 30 days by default (1 to 365 days, one setting for both views). Entries are only written when something happens.
 * Backup and restore of profiles and settings (including the calendar sync interval, the alarm log and its keep time), optionally on a schedule (older backups still import)
 * App shortcuts: Create new profile, New timer, Start stopwatch
 * Widgets that show the next calendar alarm, quick settings tiles

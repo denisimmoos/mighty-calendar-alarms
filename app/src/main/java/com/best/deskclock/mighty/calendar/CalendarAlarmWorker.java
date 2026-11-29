@@ -49,7 +49,8 @@ public final class CalendarAlarmWorker extends Worker {
     @Override
     public Result doWork() {
         try {
-            CalendarAlarmSync.syncAll(getApplicationContext());
+            CalendarAlarmSync.syncAll(getApplicationContext(), getTags().contains(TAG_CHANGE_TRIGGER)
+                ? CalendarAlarmLog.TRIGGER_CHANGE : CalendarAlarmLog.TRIGGER_OTHER);
             return Result.success();
         } catch (Throwable e) {
             LogUtils.e("CalendarAlarmWorker: sync failed", e);

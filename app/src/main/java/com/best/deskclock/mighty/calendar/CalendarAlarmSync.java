@@ -81,9 +81,18 @@ public final class CalendarAlarmSync {
      * Never throws: a failure is logged so a background sync can never crash the app.
      */
     public static void syncAll(Context context) {
+        syncAll(context, CalendarAlarmLog.TRIGGER_OTHER);
+    }
+
+    /**
+     * Same, and says in the alarm log why the check ran.
+     *
+     * @param trigger one of the TRIGGER_ constants of {@link CalendarAlarmLog}
+     */
+    public static void syncAll(Context context, String trigger) {
         synchronized (LOCK) {
             try {
-                syncAllLocked(context.getApplicationContext());
+                syncAllLocked(context.getApplicationContext(), trigger);
             } catch (Throwable e) {
                 LogUtils.e("CalendarAlarmSync: sync failed", e);
             }
@@ -91,6 +100,10 @@ public final class CalendarAlarmSync {
     }
 
     private static void syncAllLocked(Context appContext) {
+        syncAllLocked(appContext, CalendarAlarmLog.TRIGGER_OTHER);
+    }
+
+    private static void syncAllLocked(Context appContext, String trigger) {
         final ContentResolver cr = appContext.getContentResolver();
         final long now = System.currentTimeMillis();
         final boolean canReadCalendar = DeviceCalendars.hasPermission(appContext);
@@ -103,6 +116,8 @@ public final class CalendarAlarmSync {
         // profile that looks furthest.
         final CalendarReader reader = new CalendarReader(appContext, now, profiles);
         sSnapshot = Snapshot.load(cr);
+        // The alarms before the check, to tell the alarm log what it changed.
+        final Map<Long, Alarm> before = sSnapshot == null ? null : new HashMap<>(sSnapshot.mAlarms);
         try {
             for (CalendarProfile profile : profiles) {
                 profileIds.add(profile.id);
@@ -128,6 +143,37 @@ public final class CalendarAlarmSync {
         // A Wi-Fi condition switched on or changed doesn't touch the alarms themselves, so plan
         // the scan before the next such alarm here too.
         CalendarWifiPrescan.schedule(appContext);
+
+        if (before != null) {
+            logChanges(appContext, trigger, before, canReadCalendar, !profiles.isEmpty());
+        }
+    }
+
+    /**
+     * Writes a calendar check to the alarm log if it added, changed or removed alarms, or if it
+     * could not read the calendars; every check if the user asked for that.
+     */
+    private static void logChanges(Context context, String trigger, Map<Long, Alarm> before,
+                                   boolean canReadCalendar, boolean hasProfiles) {
+        try {
+            int added = 0;
+            int changed = 0;
+            final Set<Long> left = new HashSet<>(before.keySet());
+            for (Alarm alarm : Alarm.getAlarms(context.getContentResolver(), null)) {
+                final Alarm old = before.get(alarm.id);
+                left.remove(alarm.id);
+                if (old == null) {
+                    added++;
+                } else if (old.enabled != alarm.enabled || old.year != alarm.year || old.month != alarm.month
+                    || old.day != alarm.day || old.hour != alarm.hour || old.minutes != alarm.minutes) {
+                    changed++;
+                }
+            }
+            CalendarAlarmLog.recordCheck(context, trigger, added, changed, left.size(),
+                hasProfiles && !canReadCalendar);
+        } catch (Throwable e) {
+            LogUtils.e("CalendarAlarmSync: could not log the check", e);
+        }
     }
 
     /**

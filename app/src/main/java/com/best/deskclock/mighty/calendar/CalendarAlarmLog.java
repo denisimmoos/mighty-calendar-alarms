@@ -66,6 +66,20 @@ public final class CalendarAlarmLog {
     /** A snoozed alarm that a later alarm of the same event took over. */
     public static final String REPLACED = "CAL_REPLACED";
 
+    /** A calendar check. Details: why it ran and what it changed, see {@link #recordCheck}. */
+    public static final String CHECK = "CAL_CHECK";
+
+    /** Why a calendar check ran. */
+    public static final String TRIGGER_INTERVAL = "interval";
+    public static final String TRIGGER_CHANGE = "change";
+    public static final String TRIGGER_BOOT = "boot";
+    public static final String TRIGGER_APP = "app";
+    public static final String TRIGGER_MANUAL = "manual";
+    public static final String TRIGGER_OTHER = "other";
+
+    /** Also log calendar checks that changed nothing. Off by default. In settings and backups. */
+    public static final String KEY_LOG_ALL_CHECKS = "key_alarm_log_all_checks";
+
     public static final String DISMISSED_BY_USER = "user";
     public static final String DISMISSED_SNOOZE_LIMIT = "snooze_limit";
 
@@ -272,6 +286,95 @@ public final class CalendarAlarmLog {
         }
     }
 
+    /**
+     * Writes a calendar check if it added, changed or removed alarms, could not read the
+     * calendars, or was started by the user; every check if {@link #KEY_LOG_ALL_CHECKS} is on.
+     * Details hold "trigger;added;changed;removed;unreadable".
+     */
+    public static void recordCheck(Context context, String trigger, int added, int changed, int removed,
+                                   boolean unreadable) {
+        try {
+            final boolean all = DeskClockApplication.getDefaultSharedPreferences(context)
+                .getBoolean(KEY_LOG_ALL_CHECKS, false);
+            if (!all && added == 0 && changed == 0 && removed == 0 && !unreadable
+                && !TRIGGER_MANUAL.equals(trigger)) {
+                return;
+            }
+            if (!all && unreadable && added == 0 && changed == 0 && removed == 0
+                && !TRIGGER_MANUAL.equals(trigger) && lastCheckWasUnreadable(context)) {
+                // Said once until the calendars can be read again.
+                return;
+            }
+            final Entry entry = new Entry();
+            entry.time = System.currentTimeMillis();
+            entry.type = CHECK;
+            entry.title = "";
+            entry.details = trigger + ";" + added + ";" + changed + ";" + removed + ";" + (unreadable ? 1 : 0);
+            insert(context, entry);
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not write a calendar check", e);
+        }
+    }
+
+    private static boolean lastCheckWasUnreadable(Context context) {
+        try (Cursor c = context.getContentResolver().query(EventLogStore.CONTENT_URI,
+            new String[]{EventLogStore.DETAILS}, EventLogStore.EVENT_TYPE + "=?", new String[]{CHECK},
+            EventLogStore.TIMESTAMP + " DESC LIMIT 1")) {
+            return c != null && c.moveToFirst() && !c.isNull(0) && c.getString(0).endsWith(";1");
+        }
+    }
+
+    private static String describeCheck(Context context, @Nullable String details) {
+        final String[] parts = details == null ? new String[0] : details.split(";");
+        final int added = parts.length > 1 ? parseInt(parts[1]) : 0;
+        final int changed = parts.length > 2 ? parseInt(parts[2]) : 0;
+        final int removed = parts.length > 3 ? parseInt(parts[3]) : 0;
+        final boolean unreadable = parts.length > 4 && "1".equals(parts[4]);
+        final List<String> what = new ArrayList<>();
+        if (unreadable) {
+            what.add(context.getString(R.string.alarm_log_check_unreadable));
+        }
+        if (added > 0) {
+            what.add(context.getResources().getQuantityString(R.plurals.alarm_log_check_added, added, added));
+        }
+        if (changed > 0) {
+            what.add(context.getResources().getQuantityString(R.plurals.alarm_log_check_changed, changed, changed));
+        }
+        if (removed > 0) {
+            what.add(context.getResources().getQuantityString(R.plurals.alarm_log_check_removed, removed, removed));
+        }
+        if (what.isEmpty()) {
+            what.add(context.getString(R.string.alarm_log_check_no_changes));
+        }
+        return android.text.TextUtils.join(", ", what);
+    }
+
+    private static int parseInt(String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
+    /** @return {@code true} for a calendar check rather than an alarm. */
+    public static boolean isCheck(Entry entry) {
+        return CHECK.equals(entry.type);
+    }
+
+    /** @return why a calendar check ran, for example "Regular check" */
+    private static String describeTrigger(Context context, @Nullable String details) {
+        final String trigger = details == null ? "" : details.split(";")[0];
+        return context.getString(switch (trigger) {
+            case TRIGGER_INTERVAL -> R.string.alarm_log_trigger_interval;
+            case TRIGGER_CHANGE -> R.string.alarm_log_trigger_change;
+            case TRIGGER_BOOT -> R.string.alarm_log_trigger_boot;
+            case TRIGGER_APP -> R.string.alarm_log_trigger_app;
+            case TRIGGER_MANUAL -> R.string.alarm_log_trigger_manual;
+            default -> R.string.alarm_log_trigger_other;
+        });
+    }
+
     private static void insert(Context context, Entry entry) {
         context.getContentResolver().insert(EventLogStore.CONTENT_URI, entry.toValues());
         prune(context);
@@ -372,6 +475,9 @@ public final class CalendarAlarmLog {
     /** @return the event title of the entry, or a placeholder for an event without one */
     @NonNull
     public static String title(Context context, Entry entry) {
+        if (isCheck(entry)) {
+            return context.getString(R.string.alarm_log_check_title);
+        }
         return entry.title == null || entry.title.isEmpty()
             ? context.getString(R.string.calendar_alarm_hidden_title) : entry.title;
     }
@@ -389,7 +495,10 @@ public final class CalendarAlarmLog {
                 | android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_MONTH
                 | (withProfile ? android.text.format.DateUtils.FORMAT_SHOW_TIME : 0));
         final StringBuilder line = new StringBuilder(when);
-        if (withProfile) {
+        if (isCheck(entry)) {
+            // All profiles: says why the check ran instead.
+            line.append(" · ").append(describeTrigger(context, entry.details));
+        } else if (withProfile) {
             line.append(" · ").append(profileLabel(context, entry, names));
         }
         line.append(" · ").append(describeOutcome(context, entry));
@@ -428,6 +537,7 @@ public final class CalendarAlarmLog {
             case NOT_ANSWERED -> context.getString(R.string.alarm_log_not_answered);
             case MISSED -> context.getString(R.string.alarm_log_missed);
             case REPLACED -> context.getString(R.string.alarm_log_replaced);
+            case CHECK -> describeCheck(context, entry.details);
             case SKIPPED -> context.getString(R.string.alarm_log_skipped, describeSkip(context, entry.details));
             default -> type;
         };
@@ -456,6 +566,9 @@ public final class CalendarAlarmLog {
 
     /** @return {@code true} for entries that mean the alarm did not ring or was not answered. */
     public static boolean isProblem(Entry entry) {
+        if (isCheck(entry)) {
+            return entry.details != null && entry.details.endsWith(";1");
+        }
         return SKIPPED.equals(entry.type) || MISSED.equals(entry.type) || NOT_ANSWERED.equals(entry.type)
             || (RANG.equals(entry.type) && entry.minutes > 0);
     }

@@ -32,7 +32,7 @@ public final class CalendarAlarmWakeReceiver extends BroadcastReceiver {
                 // Fetch changes others made in shared calendars at the set interval; when they
                 // arrive, the calendar change check picks them up.
                 DeviceCalendars.requestSyncForProfiles(appContext);
-                CalendarAlarmSync.syncAll(appContext);
+                CalendarAlarmSync.syncAll(appContext, CalendarAlarmLog.TRIGGER_INTERVAL);
             } catch (Throwable e) {
                 LogUtils.e("CalendarAlarmWakeReceiver: calendar check failed", e);
             } finally {

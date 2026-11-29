@@ -180,7 +180,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         CalendarAlarmSync.EXECUTOR.execute(() -> {
             // Also fetch the latest changes others made (shared calendars).
             DeviceCalendars.requestSyncForProfiles(appContext);
-            CalendarAlarmSync.syncAll(appContext);
+            CalendarAlarmSync.syncAll(appContext, CalendarAlarmLog.TRIGGER_APP);
         });
     }
 

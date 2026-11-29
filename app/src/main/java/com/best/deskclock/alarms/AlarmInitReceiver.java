@@ -157,7 +157,8 @@ public class AlarmInitReceiver extends BroadcastReceiver {
                     || ACTION_TIME_CHANGED.equals(action)
                     || Intent.ACTION_TIMEZONE_CHANGED.equals(action))
                     && com.best.deskclock.utils.DeviceUtils.isUserUnlocked(context)) {
-                    com.best.deskclock.mighty.calendar.CalendarAlarmSync.syncAll(context);
+                    com.best.deskclock.mighty.calendar.CalendarAlarmSync.syncAll(context,
+                        com.best.deskclock.mighty.calendar.CalendarAlarmLog.TRIGGER_BOOT);
                     com.best.deskclock.mighty.calendar.CalendarAlarmWorker.ensureScheduled(context);
                 }
             } finally {

@@ -793,7 +793,7 @@
     <!-- Alarm log -->
     <string name="alarm_log_title">Alarm-Protokoll</string>
     <string name="alarm_log_entry_summary">Sieh nach, was mit jedem Kalender-Alarm passiert ist (Einträge bleiben %s)</string>
-    <string name="alarm_log_keep_category_title">Einträge aufbewahren</string>
+    <string name="alarm_log_keep_category_title">Einstellungen</string>
     <string name="alarm_log_keep_slider_title">Aufbewahren für</string>
     <string name="alarm_log_keep_shorter">1 Tag kürzer</string>
     <string name="alarm_log_keep_longer">1 Tag länger</string>
@@ -805,7 +805,7 @@
     <string name="alarm_log_empty_title">Noch keine Einträge</string>
     <string name="alarm_log_empty">Jedes Mal, wenn ein Kalender-Alarm klingelt, geschlummert, verworfen oder übersprungen wird, steht es hier.</string>
     <string name="alarm_log_info_title">Über das Protokoll</string>
-    <string name="alarm_log_info">Alle Profile teilen sich dieses eine Protokoll. Tippst du im Kalender-Tab auf ein Profil, siehst du unter Verlauf nur seine Einträge. Benennst du ein Profil um, bleibt sein Verlauf erhalten; Einträge eines gelöschten Profils bleiben hier mit seinem Namen. Das Protokoll ist Teil der Sicherung. Einträge werden nur geschrieben, wenn mit einem Alarm etwas passiert, daher braucht das Protokoll keinen zusätzlichen Akku.</string>
+    <string name="alarm_log_info">Alle Profile teilen sich dieses eine Protokoll. Tippst du im Kalender-Tab auf ein Profil, siehst du unter Verlauf nur seine Einträge. Benennst du ein Profil um, bleibt sein Verlauf erhalten; Einträge eines gelöschten Profils bleiben hier mit seinem Namen. Das Protokoll ist Teil der Sicherung. Auch Kalenderprüfungen stehen hier. Einträge werden nur geschrieben, wenn etwas passiert, daher braucht das Protokoll keinen zusätzlichen Akku.</string>
     <string name="alarm_log_history_title">Verlauf (letzte %s)</string>
     <string name="alarm_log_profile_deleted">%s (gelöscht)</string>
     <string name="alarm_log_profile_unknown">Unbekanntes Profil</string>
@@ -827,4 +827,27 @@
     <string name="alarm_log_skip_profile_off">das Profil war ausgeschaltet</string>
     <string name="alarm_log_at_end">%s (am Ende)</string>
     <string name="alarm_log_at_start">%s (am Anfang)</string>
+    <string name="alarm_log_check_title">Kalenderprüfung</string>
+    <string name="alarm_log_check_no_changes">Keine Änderungen</string>
+    <string name="alarm_log_check_unreadable">Kalender konnten nicht gelesen werden</string>
+    <plurals name="alarm_log_check_added">
+        <item quantity="one">%d Alarm hinzugefügt</item>
+        <item quantity="other">%d Alarme hinzugefügt</item>
+    </plurals>
+    <plurals name="alarm_log_check_changed">
+        <item quantity="one">%d Alarm geändert</item>
+        <item quantity="other">%d Alarme geändert</item>
+    </plurals>
+    <plurals name="alarm_log_check_removed">
+        <item quantity="one">%d Alarm entfernt</item>
+        <item quantity="other">%d Alarme entfernt</item>
+    </plurals>
+    <string name="alarm_log_trigger_interval">Regelmäßige Synchronisierung</string>
+    <string name="alarm_log_trigger_change">Kalender geändert</string>
+    <string name="alarm_log_trigger_boot">Nach Neustart oder Zeitänderung</string>
+    <string name="alarm_log_trigger_app">App geöffnet</string>
+    <string name="alarm_log_trigger_manual">Von dir synchronisiert</string>
+    <string name="alarm_log_trigger_other">Profil oder Einstellungen geändert</string>
+    <string name="alarm_log_all_checks_title">Jede Kalenderprüfung protokollieren</string>
+    <string name="alarm_log_all_checks_summary">Kalenderprüfungen werden protokolliert, wenn sie Alarme hinzufügen, ändern oder entfernen, wenn die Kalender nicht gelesen werden können oder wenn du selbst synchronisierst. Schalte dies ein, um auch Prüfungen ohne Neuigkeiten zu protokollieren.</string>
 </resources>

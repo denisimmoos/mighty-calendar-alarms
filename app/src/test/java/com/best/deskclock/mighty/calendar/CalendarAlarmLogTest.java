@@ -122,11 +122,11 @@ public class CalendarAlarmLogTest {
         assertEquals(CalendarAlarmLog.SLOT_EARLY, work.get(0).slot);
 
         assertEquals(0, CalendarAlarmLog.getEntries(mContext, mOther.id).size());
-        assertEquals(4, CalendarAlarmLog.getEntries(mContext, CalendarProfile.INVALID_ID).size());
+        assertEquals(4, alarmEntries().size());
 
         // Removing the alarm after it was dismissed adds nothing more.
         CalendarAlarmSync.syncAll(mContext);
-        assertEquals(4, CalendarAlarmLog.getEntries(mContext, CalendarProfile.INVALID_ID).size());
+        assertEquals(4, alarmEntries().size());
     }
 
     @Test(timeout = 120000)
@@ -153,7 +153,7 @@ public class CalendarAlarmLogTest {
         ringSnoozeRingDismiss(mProfile);
         CalendarAlarmSync.deleteProfile(mContext, mProfile.id, false);
 
-        final List<CalendarAlarmLog.Entry> all = CalendarAlarmLog.getEntries(mContext, CalendarProfile.INVALID_ID);
+        final List<CalendarAlarmLog.Entry> all = alarmEntries();
         assertEquals(4, all.size());
         assertEquals(CalendarProfile.INVALID_ID, all.get(0).profileId);
         assertEquals("Work (deleted)", CalendarAlarmLog.profileLabel(mContext, all.get(0),
@@ -246,7 +246,7 @@ public class CalendarAlarmLogTest {
         }
         // The restored profile has a new id, and its history moved with it.
         assertEquals(4, CalendarAlarmLog.getEntries(mContext, work.id).size());
-        assertEquals(4, CalendarAlarmLog.getEntries(mContext, CalendarProfile.INVALID_ID).size());
+        assertEquals(4, alarmEntries().size());
     }
 
     @Test(timeout = 120000)
@@ -270,5 +270,70 @@ public class CalendarAlarmLogTest {
             }
         }
         assertEquals(4, CalendarAlarmLog.getEntries(mContext, work.id).size());
+    }
+
+    /** All entries except calendar checks. */
+    private List<CalendarAlarmLog.Entry> alarmEntries() {
+        final List<CalendarAlarmLog.Entry> entries = new java.util.ArrayList<>();
+        for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(mContext, CalendarProfile.INVALID_ID)) {
+            if (!CalendarAlarmLog.isCheck(entry)) {
+                entries.add(entry);
+            }
+        }
+        return entries;
+    }
+
+    private List<CalendarAlarmLog.Entry> checks() {
+        final List<CalendarAlarmLog.Entry> checks = new java.util.ArrayList<>();
+        for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(mContext, CalendarProfile.INVALID_ID)) {
+            if (CalendarAlarmLog.isCheck(entry)) {
+                checks.add(entry);
+            }
+        }
+        return checks;
+    }
+
+    @Test(timeout = 120000)
+    public void calendarChecksAreLoggedOnlyWhenTheyChangeSomething() {
+        // The first check in setUp added both alarms.
+        assertEquals(1, checks().size());
+        assertEquals("other;2;0;0;0", checks().get(0).details);
+        assertEquals(0, CalendarAlarmLog.getEntries(mContext, mProfile.id).size());
+
+        // Nothing new: not logged.
+        CalendarAlarmSync.syncAll(mContext, CalendarAlarmLog.TRIGGER_INTERVAL);
+        assertEquals(1, checks().size());
+
+        // A new event.
+        final Calendar c = Calendar.getInstance();
+        c.add(Calendar.HOUR_OF_DAY, 5);
+        CalendarAlarmSyncTest.addEvent(3, 7, c.getTimeInMillis() - c.getTimeInMillis() % 60000, "Alarm: Lunch");
+        CalendarAlarmSync.syncAll(mContext, CalendarAlarmLog.TRIGGER_CHANGE);
+        assertEquals(2, checks().size());
+        assertEquals("change;1;0;0;0", checks().get(0).details);
+        assertEquals("Calendar changed · 1 alarm added",
+            CalendarAlarmLog.describeLine(mContext, checks().get(0), new HashMap<>(), true)
+                .replaceFirst("^.*? · Calendar", "Calendar"));
+
+        // Synced by the user: always logged.
+        CalendarAlarmSync.syncAll(mContext, CalendarAlarmLog.TRIGGER_MANUAL);
+        assertEquals(3, checks().size());
+
+        // Every check, if switched on.
+        DeskClockApplication.getDefaultSharedPreferences(mContext).edit()
+            .putBoolean(CalendarAlarmLog.KEY_LOG_ALL_CHECKS, true).commit();
+        CalendarAlarmSync.syncAll(mContext, CalendarAlarmLog.TRIGGER_INTERVAL);
+        assertEquals(4, checks().size());
+        DeskClockApplication.getDefaultSharedPreferences(mContext).edit()
+            .remove(CalendarAlarmLog.KEY_LOG_ALL_CHECKS).commit();
+    }
+
+    @Test(timeout = 120000)
+    public void unreadableCalendarsAreLoggedOnce() {
+        Shadows.shadowOf(mContext).denyPermissions(Manifest.permission.READ_CALENDAR);
+        CalendarAlarmSync.syncAll(mContext, CalendarAlarmLog.TRIGGER_INTERVAL);
+        CalendarAlarmSync.syncAll(mContext, CalendarAlarmLog.TRIGGER_INTERVAL);
+        assertEquals(2, checks().size());
+        assertTrue(CalendarAlarmLog.isProblem(checks().get(0)));
     }
 }
