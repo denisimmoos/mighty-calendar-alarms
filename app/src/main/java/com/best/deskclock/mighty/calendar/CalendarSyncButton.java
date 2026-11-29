@@ -48,6 +48,8 @@ public final class CalendarSyncButton {
     static final long PENDING_GRACE_MS = 60_000L;
     /** Looks again now and then, in case Android doesn't report the end of a sync. */
     private static final long POLL_MS = 2_000L;
+    /** About 60 pictures a second while the icon turns. */
+    private static final long FRAME_MS = 16L;
 
     private final Context mAppContext;
     private final Handler mHandler = new Handler(Looper.getMainLooper());
@@ -76,7 +78,7 @@ public final class CalendarSyncButton {
                 return;
             }
             view.setRotation(360f * (elapsed % TURN_MS) / TURN_MS);
-            view.postOnAnimation(this);
+            view.postDelayed(this, FRAME_MS);
         }
     };
     /** The turn during which a stop was asked for. */
@@ -110,7 +112,7 @@ public final class CalendarSyncButton {
         }
         mView = view;
         if (mSpinStart != 0) {
-            view.postOnAnimation(mTurn);
+            view.postDelayed(mTurn, FRAME_MS);
         }
         applyState(mSpinning);
     }
@@ -146,6 +148,9 @@ public final class CalendarSyncButton {
             mListenerHandle = null;
         }
         mHandler.removeCallbacksAndMessages(null);
+        // The end of a running check may have been among the removed messages: forget it, so
+        // the button can't stay locked. The next start reads the state again.
+        mCheckRunning = false;
         stopTurning();
     }
 
@@ -162,6 +167,9 @@ public final class CalendarSyncButton {
         if (mSpinning) {
             return;
         }
+        // A tap means the button is on screen: make sure its state is followed, so the spin
+        // always ends.
+        start();
         mTapAt = SystemClock.uptimeMillis();
         mCheckRunning = true;
         applyState(true);
@@ -247,7 +255,7 @@ public final class CalendarSyncButton {
             if (mSpinStart == 0) {
                 mSpinStart = SystemClock.uptimeMillis();
                 view.removeCallbacks(mTurn);
-                view.postOnAnimation(mTurn);
+                view.postDelayed(mTurn, FRAME_MS);
             }
         } else if (mSpinStart != 0 && !mStopAtTurnEnd) {
             // Finish the current turn, so the icon stops upright.
