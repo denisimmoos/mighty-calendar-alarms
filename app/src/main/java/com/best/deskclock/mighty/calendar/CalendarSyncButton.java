@@ -3,9 +3,6 @@
 package com.best.deskclock.mighty.calendar;
 
 import android.accounts.Account;
-import android.animation.Animator;
-import android.animation.AnimatorListenerAdapter;
-import android.animation.ObjectAnimator;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.database.Cursor;
@@ -16,8 +13,6 @@ import android.provider.CalendarContract;
 import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
-import android.view.View;
-import android.view.animation.LinearInterpolator;
 import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
@@ -58,7 +53,34 @@ public final class CalendarSyncButton {
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final Runnable mRefresh = this::refresh;
     private ImageView mView;
-    private ObjectAnimator mAnimator;
+    /** Uptime at which the current spin began, 0 while the icon stands still. */
+    private long mSpinStart;
+    /** The spin should end at the next upright position. */
+    private boolean mStopAtTurnEnd;
+    /**
+     * Turns the icon frame by frame. Driven by hand instead of an animator, so it also spins
+     * when the phone's animations are switched off or slowed down (developer options, battery
+     * saver, or "Remove animations"); an animator would then jump to its end at once.
+     */
+    private final Runnable mTurn = new Runnable() {
+        @Override
+        public void run() {
+            final ImageView view = mView;
+            if (view == null || mSpinStart == 0) {
+                return;
+            }
+            final long elapsed = SystemClock.uptimeMillis() - mSpinStart;
+            if (mStopAtTurnEnd && elapsed / TURN_MS > mStopTurn) {
+                // The turn in which the stop was asked for is complete: stand upright.
+                stopTurning();
+                return;
+            }
+            view.setRotation(360f * (elapsed % TURN_MS) / TURN_MS);
+            view.postOnAnimation(this);
+        }
+    };
+    /** The turn during which a stop was asked for. */
+    private long mStopTurn;
     private Object mListenerHandle;
     private boolean mStarted;
 
@@ -83,11 +105,13 @@ public final class CalendarSyncButton {
             return true;
         });
         item.setActionView(view);
-        if (mAnimator != null) {
-            mAnimator.cancel();
-            mAnimator = null;
+        if (mView != null) {
+            mView.removeCallbacks(mTurn);
         }
         mView = view;
+        if (mSpinStart != 0) {
+            view.postOnAnimation(mTurn);
+        }
         applyState(mSpinning);
     }
 
@@ -122,11 +146,14 @@ public final class CalendarSyncButton {
             mListenerHandle = null;
         }
         mHandler.removeCallbacksAndMessages(null);
-        if (mAnimator != null) {
-            mAnimator.cancel();
-            mAnimator = null;
-        }
+        stopTurning();
+    }
+
+    private void stopTurning() {
+        mSpinStart = 0;
+        mStopAtTurnEnd = false;
         if (mView != null) {
+            mView.removeCallbacks(mTurn);
             mView.setRotation(0f);
         }
     }
@@ -216,32 +243,16 @@ public final class CalendarSyncButton {
         view.setContentDescription(view.getContext().getString(
             spin ? R.string.calendar_sync_running : R.string.calendar_sync_now));
         if (spin) {
-            if (mAnimator == null) {
-                mAnimator = ObjectAnimator.ofFloat(view, View.ROTATION, 0f, 360f);
-                mAnimator.setDuration(TURN_MS);
-                mAnimator.setInterpolator(new LinearInterpolator());
-                mAnimator.setRepeatCount(ObjectAnimator.INFINITE);
-                mAnimator.start();
-            } else {
-                // Keep turning, also if a stop at the end of this turn was planned.
-                mAnimator.removeAllListeners();
-                mAnimator.setRepeatCount(ObjectAnimator.INFINITE);
+            mStopAtTurnEnd = false;
+            if (mSpinStart == 0) {
+                mSpinStart = SystemClock.uptimeMillis();
+                view.removeCallbacks(mTurn);
+                view.postOnAnimation(mTurn);
             }
-        } else if (mAnimator != null) {
+        } else if (mSpinStart != 0 && !mStopAtTurnEnd) {
             // Finish the current turn, so the icon stops upright.
-            final ObjectAnimator animator = mAnimator;
-            animator.removeAllListeners();
-            animator.addListener(new AnimatorListenerAdapter() {
-                @Override
-                public void onAnimationRepeat(Animator animation) {
-                    animation.removeAllListeners();
-                    animation.cancel();
-                    view.setRotation(0f);
-                    if (mAnimator == animation) {
-                        mAnimator = null;
-                    }
-                }
-            });
+            mStopAtTurnEnd = true;
+            mStopTurn = (SystemClock.uptimeMillis() - mSpinStart) / TURN_MS;
         }
     }
 

@@ -281,6 +281,12 @@ public class DeskClock extends BaseActivity implements FabContainer {
     protected void onResume() {
         super.onResume();
 
+        // Follow the sync state again after the app was in the background.
+        if (mCalendarSyncButton != null
+            && UiDataModel.getUiDataModel().getSelectedTab() == UiDataModel.Tab.CALENDAR_ALARM) {
+            mCalendarSyncButton.start();
+        }
+
         // Remember the current tab
         UiDataModel.Tab oldTab = UiDataModel.getUiDataModel().getSelectedTab();
 
