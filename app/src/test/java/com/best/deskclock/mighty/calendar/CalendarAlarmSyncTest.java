@@ -1326,6 +1326,56 @@ public class CalendarAlarmSyncTest {
         assertEquals(2, Alarm.getAlarms(mCr, null).size());
     }
 
+    /**
+     * Denis 2026-11-29: the alarm at the end was snoozed (the event extended to 11:40), then the
+     * start was changed to 11:25 and the end to 11:35: the old entry with its snoozed alarm stayed.
+     */
+    @Test
+    public void runningEventMovedWhileItsEndAlarmIsSnoozedKeepsOnlyTheNewEntry() {
+        mProfile.ringAtEnd = true;
+        mProfile.updateProfile(mCr);
+        final long first = inHours(0) - TimeUnit.MINUTES.toMillis(10);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, first, "Alarm: Test"));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent oldRow = events().get(0);
+        final AlarmInstance end = AlarmInstance.getInstancesByAlarmId(mCr, oldRow.endAlarmId).get(0);
+        end.mAlarmState = AlarmInstance.SNOOZE_STATE;
+        end.updateInstance(mCr);
+
+        EVENTS.clear();
+        final long moved = first + TimeUnit.MINUTES.toMillis(5);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, moved, "Alarm: Test"));
+        CalendarAlarmSync.syncAll(mContext);
+
+        final List<CalendarAlarmEvent> rows = events();
+        assertEquals(1, rows.size());
+        assertEquals(moved, rows.get(0).begin);
+        // Only the moved event's alarm at the end is left, not the snoozed one of the old time.
+        assertEquals(1, Alarm.getAlarms(mCr, null).size());
+        assertEquals(rows.get(0).endAlarmId, Alarm.getAlarms(mCr, null).get(0).id);
+        for (AlarmInstance instance : AlarmInstance.getInstances(mCr, null)) {
+            assertTrue(instance.mAlarmState != AlarmInstance.SNOOZE_STATE);
+        }
+    }
+
+    @Test
+    public void ringingAlarmOfAMovedEventIsLeftUntilDismissed() {
+        mProfile.ringAtEnd = true;
+        mProfile.updateProfile(mCr);
+        final long first = inHours(0) - TimeUnit.MINUTES.toMillis(10);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, first, "Alarm: Test"));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent oldRow = events().get(0);
+        final AlarmInstance end = AlarmInstance.getInstancesByAlarmId(mCr, oldRow.endAlarmId).get(0);
+        end.mAlarmState = AlarmInstance.FIRED_STATE;
+        end.updateInstance(mCr);
+
+        EVENTS.clear();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, first + TimeUnit.MINUTES.toMillis(5), "Alarm: Test"));
+        CalendarAlarmSync.syncAll(mContext);
+        assertNotNull(Alarm.getAlarm(mCr, oldRow.endAlarmId));
+    }
+
     @Test
     public void deletedRunningEventLosesItsAlarmAtTheEnd() {
         mProfile.ringAtEnd = true;

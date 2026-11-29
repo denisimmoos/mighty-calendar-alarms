@@ -393,7 +393,7 @@ public final class CalendarAlarmSync {
                 if (event.begin > now) {
                     // The event was deleted, moved, renamed so it no longer matches, or the profile
                     // now points to another calendar or regex.
-                    removeEvent(context, event, false);
+                    removeChangedEvent(context, event);
                 } else if (Math.max(event.begin, event.end) < now - PAST_EVENT_RETENTION_MS
                     || (!alarmExists(cr, event.alarmId) && !alarmExists(cr, event.startAlarmId)
                     && !alarmExists(cr, event.endAlarmId))) {
@@ -403,9 +403,8 @@ public final class CalendarAlarmSync {
                     // A running event. The calendar still lists running events, so if this one is
                     // missing it was moved, deleted or no longer matches: its old row and alarm at
                     // the end go (a moved event gets a new row). Before, they stayed, so a moved
-                    // event showed up several times and rang at each old end time. A ringing or
-                    // snoozed alarm is left alone.
-                    removeEvent(context, event, false);
+                    // event showed up several times and rang at each old end time.
+                    removeChangedEvent(context, event);
                 }
             } catch (Throwable e) {
                 LogUtils.e("CalendarAlarmSync: failed to remove " + event, e);
@@ -881,6 +880,38 @@ public final class CalendarAlarmSync {
         final AlarmInstance instance = alarm.createInstanceAfter(Calendar.getInstance());
         instance.addInstance(context.getContentResolver());
         AlarmStateManager.registerInstance(context, instance, true);
+    }
+
+    /**
+     * Removes the row and alarms of an event that was moved, deleted or no longer matches. A
+     * snoozed alarm of it goes too: it belongs to the old time (for example the old end of an
+     * event whose start was then changed), and the changed event gets its own alarms. Only an
+     * alarm that is ringing right now is left alone; it deletes itself once dismissed, and the
+     * row follows at a later check.
+     */
+    private static void removeChangedEvent(Context context, CalendarAlarmEvent event) {
+        final ContentResolver cr = context.getContentResolver();
+        final long[] alarmIds = {event.alarmId, event.startAlarmId, event.endAlarmId};
+        for (long alarmId : alarmIds) {
+            if (alarmExists(cr, alarmId) && isRinging(cr, alarmId)) {
+                return;
+            }
+        }
+        for (long alarmId : alarmIds) {
+            if (alarmExists(cr, alarmId)) {
+                deleteAlarm(context, alarmId);
+            }
+        }
+        event.delete(cr);
+    }
+
+    private static boolean isRinging(ContentResolver cr, long alarmId) {
+        for (AlarmInstance instance : AlarmInstance.getInstancesByAlarmId(cr, alarmId)) {
+            if (instance.mAlarmState == AlarmInstance.FIRED_STATE) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private static void removeEvent(Context context, CalendarAlarmEvent event, boolean force) {
