@@ -6,7 +6,6 @@ import android.content.Context;
 import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.util.AttributeSet;
-import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -16,9 +15,10 @@ import androidx.core.widget.TextViewCompat;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceViewHolder;
 
+import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
 import com.best.deskclock.data.SettingsDAO;
-import com.best.deskclock.databinding.SettingsPreferenceCalendarSyncLayoutBinding;
+import com.best.deskclock.databinding.SettingsPreferenceSliderLayoutBinding;
 import com.best.deskclock.utils.ThemeUtils;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.slider.Slider;
@@ -26,15 +26,25 @@ import com.google.android.material.slider.Slider;
 /**
  * Settings slider for how often the app asks Android to fetch calendar changes made elsewhere
  * (for example by others in a shared calendar), from 5 minutes to 24 hours in 5-minute steps.
- * Shows a battery warning and when such frequent syncing is needed.
+ * Uses the app's usual slider row; the battery hint below it gets stronger for short intervals.
  */
 public class CalendarSyncIntervalPreference extends Preference {
 
-    private SettingsPreferenceCalendarSyncLayoutBinding mBinding;
+    /** The battery hint on the same screen, updated with the slider. */
+    static final String KEY_BATTERY_HINT = "key_calendar_sync_battery_hint";
+
+    private SettingsPreferenceSliderLayoutBinding mBinding;
 
     public CalendarSyncIntervalPreference(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
-        setLayoutResource(R.layout.settings_preference_calendar_sync_layout);
+    }
+
+    @Override
+    public void onAttached() {
+        super.onAttached();
+        final int minutes = CalendarSyncInterval.getMinutes(getContext());
+        setSummary(CalendarSyncInterval.describe(getContext(), minutes));
+        updateBatteryHint(minutes);
     }
 
     @Override
@@ -43,17 +53,18 @@ public class CalendarSyncIntervalPreference extends Preference {
         if (holder.itemView.isInEditMode()) {
             return;
         }
-        mBinding = SettingsPreferenceCalendarSyncLayoutBinding.bind(holder.itemView);
+        mBinding = SettingsPreferenceSliderLayoutBinding.bind(holder.itemView);
         holder.itemView.setClickable(false);
 
         final Slider slider = mBinding.slider;
         slider.clearOnChangeListeners();
         slider.clearOnSliderTouchListeners();
         // Widen first, so a recycled slider's old value never falls outside the bounds.
-        slider.setValueFrom(0);
-        slider.setValueTo(CalendarSyncInterval.MAX_MINUTES);
         slider.setStepSize(0);
+        slider.setValueFrom(0);
+        slider.setValueTo(Math.max(slider.getValueTo(), CalendarSyncInterval.MAX_MINUTES));
         slider.setValue(CalendarSyncInterval.getMinutes(getContext()));
+        slider.setValueTo(CalendarSyncInterval.MAX_MINUTES);
         slider.setValueFrom(CalendarSyncInterval.MIN_MINUTES);
         slider.setStepSize(CalendarSyncInterval.STEP_MINUTES);
         // 287 steps would draw a row of dots.
@@ -67,7 +78,7 @@ public class CalendarSyncIntervalPreference extends Preference {
         mBinding.sliderPlusIcon.setOnClickListener(v -> step(CalendarSyncInterval.STEP_MINUTES));
 
         mBinding.resetSliderValue.setTypeface(ThemeUtils.boldTypeface(
-            SettingsDAO.getGeneralFont(com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(getContext()))));
+            SettingsDAO.getGeneralFont(DeskClockApplication.getDefaultSharedPreferences(getContext()))));
         mBinding.resetSliderValue.setOnClickListener(v -> {
             slider.setValue(CalendarSyncInterval.DEFAULT_MINUTES);
             save(CalendarSyncInterval.DEFAULT_MINUTES);
@@ -75,7 +86,7 @@ public class CalendarSyncIntervalPreference extends Preference {
 
         slider.addOnChangeListener((s, value, fromUser) -> {
             if (fromUser) {
-                updateTexts((int) value);
+                showValue((int) value);
             }
         });
         slider.addOnSliderTouchListener(new Slider.OnSliderTouchListener() {
@@ -89,7 +100,7 @@ public class CalendarSyncIntervalPreference extends Preference {
             }
         });
 
-        updateTexts((int) slider.getValue());
+        updateButtons((int) slider.getValue());
     }
 
     private void step(int delta) {
@@ -100,20 +111,28 @@ public class CalendarSyncIntervalPreference extends Preference {
 
     private void save(int minutes) {
         CalendarSyncInterval.setMinutes(getContext(), minutes);
-        updateTexts(minutes);
+        setSummary(CalendarSyncInterval.describe(getContext(), minutes));
+        showValue(minutes);
+        updateBatteryHint(minutes);
     }
 
-    private void updateTexts(int minutes) {
-        final Context context = getContext();
-        final TextView summary = mBinding.getRoot().findViewById(android.R.id.summary);
-        summary.setText(CalendarSyncInterval.describe(context, minutes));
-        // The preference has no summary of its own, so Android hides this line: show it.
-        summary.setVisibility(android.view.View.VISIBLE);
-        mBinding.syncWarning.setText(context.getString(minutes < CalendarSyncInterval.SHORT_MINUTES
-            ? R.string.calendar_sync_interval_warning_short
-            : R.string.calendar_sync_interval_warning));
-        mBinding.syncInfo.setText(R.string.calendar_sync_interval_info);
+    /** While dragging: the value line and the buttons follow without rebinding the row. */
+    private void showValue(int minutes) {
+        mBinding.summary.setText(CalendarSyncInterval.describe(getContext(), minutes));
+        updateButtons(minutes);
+    }
 
+    private void updateBatteryHint(int minutes) {
+        final Preference hint = findPreferenceInHierarchy(KEY_BATTERY_HINT);
+        if (hint != null) {
+            hint.setSummary(minutes < CalendarSyncInterval.SHORT_MINUTES
+                ? R.string.calendar_sync_interval_warning_short
+                : R.string.calendar_sync_interval_warning);
+        }
+    }
+
+    private void updateButtons(int minutes) {
+        final Context context = getContext();
         ThemeUtils.updateSliderButtonEnabledState(context, mBinding.sliderMinusIcon,
             minutes > CalendarSyncInterval.MIN_MINUTES);
         ThemeUtils.updateSliderButtonEnabledState(context, mBinding.sliderPlusIcon,

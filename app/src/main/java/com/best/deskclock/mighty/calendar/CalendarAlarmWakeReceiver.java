@@ -33,13 +33,21 @@ public final class CalendarAlarmWakeReceiver extends BroadcastReceiver {
                 // arrive, the calendar change check picks them up.
                 DeviceCalendars.requestSyncForProfiles(appContext);
                 CalendarAlarmSync.syncAll(appContext);
-                // With all profiles switched off there is nothing to check until one is on again.
-                if (CalendarAlarmWorker.hasEnabledProfile(appContext)) {
-                    scheduleNext(appContext);
-                } else {
-                    cancel(appContext);
-                }
+            } catch (Throwable e) {
+                LogUtils.e("CalendarAlarmWakeReceiver: calendar check failed", e);
             } finally {
+                // Always plan the next check, also after a failure, so the checks never stop.
+                try {
+                    // With all profiles switched off there is nothing to check until one is on again.
+                    if (CalendarAlarmWorker.hasEnabledProfile(appContext)) {
+                        scheduleNext(appContext);
+                    } else {
+                        cancel(appContext);
+                    }
+                } catch (Throwable e) {
+                    LogUtils.e("CalendarAlarmWakeReceiver: could not plan the next check", e);
+                    scheduleNext(appContext);
+                }
                 result.finish();
             }
         });
@@ -60,11 +68,17 @@ public final class CalendarAlarmWakeReceiver extends BroadcastReceiver {
     }
 
     /**
-     * @return {@code true} if a check planned for {@code next} is still to come, at most one
-     * interval away.
+     * How late a planned check may be and still count as planned. While the phone sleeps, Android
+     * delivers it late on purpose; planning it anew then would push it back by a whole interval.
+     */
+    static final long LATE_GRACE_MS = 30L * 60 * 1000;
+
+    /**
+     * @return {@code true} if a check planned for {@code next} is still to come (at most one
+     * interval away), or is due and only held back a little by Android.
      */
     static boolean isPlanned(long next, long now, long intervalMs) {
-        return next > now && next <= now + intervalMs;
+        return next > 0 && next > now - LATE_GRACE_MS && next <= now + intervalMs;
     }
 
     /**

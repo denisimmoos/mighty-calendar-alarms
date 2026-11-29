@@ -85,7 +85,8 @@ A simple timer: type the duration on the keypad and start it. Next to it are the
 
 # ⚙️ More
 
-* Backup and restore of profiles and settings, optionally on a schedule (older backups still import)
+* **Calendar sync interval** (Settings > Calendar sync interval): how often the app asks Android to fetch calendar changes made by other people or on your other devices, from 5 minutes to 24 hours, 1 hour by default. Shorter intervals use more battery; events you create on the phone itself are picked up within about two minutes anyway.
+* Backup and restore of profiles and settings (including the calendar sync interval), optionally on a schedule (older backups still import)
 * App shortcuts: Create new profile, New timer, Start stopwatch
 * Widgets that show the next calendar alarm, quick settings tiles
 * Light, dark or system theme, AMOLED mode, accent colors (Blue by default)
@@ -122,6 +123,7 @@ See [Privacy and permissions](#-privacy-and-permissions) for what the app asks f
 # 🐞 Common issues
 
 * Disable battery optimization for the app, otherwise some phones delay the calendar check or the alarm.
+* Changes made by others in a shared calendar arrive at the next calendar sync. If they arrive too late, set a shorter **Calendar sync interval** in Settings. While the phone is in deep sleep, Android may still hold a sync back for a while.
 * On Android 14 and newer some phones (for example with HyperOS) revoke the "Full screen notification" permission. Allow it again in the app's permission settings.
 
 # 📜 License

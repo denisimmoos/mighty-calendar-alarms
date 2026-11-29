@@ -254,4 +254,40 @@ public class MainBackupRestoreTest {
         }
         return buffer.toByteArray();
     }
+
+    /** The calendar sync interval is part of the backup and comes back on restore. */
+    @Test(timeout = 120000)
+    public void syncIntervalIsBackedUpAndRestored() throws Exception {
+        final Application context = ApplicationProvider.getApplicationContext();
+        final SharedPreferences prefs = DeskClockApplication.getDefaultSharedPreferences(context);
+        prefs.edit().putInt(CalendarSyncInterval.KEY, 25)
+            .putLong(CalendarAlarmWakeReceiver.KEY_NEXT_CHECK, 123L).commit();
+
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        BackupAndRestoreUtils.settingsToJsonStream(context, prefs, prefs.getAll(), out);
+        prefs.edit().putInt(CalendarSyncInterval.KEY, 60).commit();
+
+        BackupAndRestoreUtils.readJson(context, prefs, new ByteArrayInputStream(out.toByteArray()));
+
+        assertEquals(25, CalendarSyncInterval.getMinutes(context));
+        // When this phone plans its next check is not taken over from the backup.
+        assertTrue(!prefs.contains(CalendarAlarmWakeReceiver.KEY_NEXT_CHECK));
+        com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+    }
+
+    /** A backup from before the setting existed restores the default of 1 hour. */
+    @Test(timeout = 120000)
+    public void oldBackupWithoutSyncIntervalUsesOneHour() throws Exception {
+        final Application context = ApplicationProvider.getApplicationContext();
+        final SharedPreferences prefs = DeskClockApplication.getDefaultSharedPreferences(context);
+        prefs.edit().remove(CalendarSyncInterval.KEY).commit();
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        BackupAndRestoreUtils.settingsToJsonStream(context, prefs, prefs.getAll(), out);
+        prefs.edit().putInt(CalendarSyncInterval.KEY, 5).commit();
+
+        BackupAndRestoreUtils.readJson(context, prefs, new ByteArrayInputStream(out.toByteArray()));
+
+        assertEquals(60, CalendarSyncInterval.getMinutes(context));
+        com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+    }
 }

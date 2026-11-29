@@ -1619,10 +1619,16 @@ public class CalendarAlarmSyncTest {
 
     @Test
     public void hourlyCheckPlannedOnlyWithinTheNextHour() {
-        final long now = 1_000_000L;
+        final long now = TimeUnit.DAYS.toMillis(1000);
         assertTrue(CalendarAlarmWakeReceiver.isPlanned(now + 1, now, TimeUnit.HOURS.toMillis(1)));
         assertTrue(CalendarAlarmWakeReceiver.isPlanned(now + TimeUnit.HOURS.toMillis(1), now, TimeUnit.HOURS.toMillis(1)));
-        assertFalse(CalendarAlarmWakeReceiver.isPlanned(now, now, TimeUnit.HOURS.toMillis(1)));
+        // Due but held back by Android while the phone sleeps: still planned, not pushed back.
+        assertTrue(CalendarAlarmWakeReceiver.isPlanned(now, now, TimeUnit.HOURS.toMillis(1)));
+        assertTrue(CalendarAlarmWakeReceiver.isPlanned(now - TimeUnit.MINUTES.toMillis(20), now,
+            TimeUnit.HOURS.toMillis(1)));
+        // Long overdue: it did not happen, so it is planned again.
+        assertFalse(CalendarAlarmWakeReceiver.isPlanned(now - TimeUnit.MINUTES.toMillis(31), now,
+            TimeUnit.HOURS.toMillis(1)));
         assertFalse(CalendarAlarmWakeReceiver.isPlanned(0, now, TimeUnit.HOURS.toMillis(1)));
         assertFalse(CalendarAlarmWakeReceiver.isPlanned(now + TimeUnit.HOURS.toMillis(2), now, TimeUnit.HOURS.toMillis(1)));
     }
