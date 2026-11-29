@@ -102,6 +102,16 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         mBinding.eventsList.setLayoutManager(new LinearLayoutManager(this));
         mBinding.eventsList.setAdapter(mAdapter);
 
+        // The History bubble floats at the bottom of the screen, above the list. The list itself
+        // scrolls with the large title, so the bubble belongs to the screen, not to the list.
+        final android.view.View history = mBinding.eventsHistoryButton;
+        ((ViewGroup) history.getParent()).removeView(history);
+        final androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams params =
+            new androidx.coordinatorlayout.widget.CoordinatorLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, history.getLayoutParams().height);
+        params.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
+        params.bottomMargin = Math.round(24 * getResources().getDisplayMetrics().density);
+        mBaseBinding.coordinatorLayout.addView(history, params);
         if (mHistory) {
             mBinding.eventsHistoryButton.setVisibility(GONE);
         } else {

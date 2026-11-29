@@ -30,21 +30,6 @@
         android:visibility="gone"
         app:drawableStartCompat="@drawable/ic_calendar_wifi" />
 
-    <!-- Opens the profile's history, a bubble like the other buttons of the calendar alarms. -->
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/events_history_button"
-        android:layout_width="wrap_content"
-        android:layout_height="48dp"
-        android:layout_marginStart="16dp"
-        android:layout_marginBottom="8dp"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:paddingHorizontal="20dp"
-        android:textSize="16sp"
-        app:cornerRadius="24dp"
-        app:icon="@drawable/ic_history"
-        app:iconPadding="8dp" />
-
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"
@@ -67,6 +52,22 @@
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="16sp"
             android:visibility="gone" />
+
+        <!-- Opens the profile's history: a bubble like the other buttons of the calendar alarms.
+             Moved to the bottom of the screen in code, so it stays visible while the alarms
+             scroll beneath it; the list's bottom padding keeps the last alarm clear of it. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/events_history_button"
+            android:layout_width="wrap_content"
+            android:layout_height="56dp"
+            android:elevation="6dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:paddingHorizontal="24dp"
+            android:textSize="16sp"
+            app:cornerRadius="28dp"
+            app:icon="@drawable/ic_history"
+            app:iconPadding="8dp" />
     </FrameLayout>
 
 </LinearLayout>
