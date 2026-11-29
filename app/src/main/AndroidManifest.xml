@@ -10,6 +10,8 @@
 
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.READ_CALENDAR" />
+    <!-- Only to show whether a calendar sync is running (the spinning sync button). -->
+    <uses-permission android:name="android.permission.READ_SYNC_STATS" />
     <!-- Only for calendar profiles that extend an event when its end alarm is snoozed; asked for
          when that option is switched on. -->
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />

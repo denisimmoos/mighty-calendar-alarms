@@ -115,6 +115,9 @@ public class DeskClock extends BaseActivity implements FabContainer {
     private DeskClockBinding mBinding;
 
     private SharedPreferences mPrefs;
+
+    /** The round sync button in the toolbar of the Calendar tab. */
+    private com.best.deskclock.mighty.calendar.CalendarSyncButton mCalendarSyncButton;
     private Typeface mRegularTypeface;
     private String mFontPath;
     private boolean mIsToolBarDisplayed;
@@ -313,6 +316,10 @@ public class DeskClock extends BaseActivity implements FabContainer {
     protected void onPause() {
         super.onPause();
 
+        if (mCalendarSyncButton != null) {
+            mCalendarSyncButton.stop();
+        }
+
         UiDataModel.getUiDataModel().removeTabListener(mTabChangeWatcher);
     }
 
@@ -333,7 +340,16 @@ public class DeskClock extends BaseActivity implements FabContainer {
     @SuppressLint("AlwaysShowAction")
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
-        menu.add(0, Menu.NONE, 1, R.string.settings).setIcon(R.drawable.ic_settings).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        // The sync button stands in front of the settings button, on the Calendar tab only.
+        final MenuItem syncItem = menu.add(0, MENU_CALENDAR_SYNC, 1, R.string.calendar_sync_now)
+            .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        if (mCalendarSyncButton == null) {
+            mCalendarSyncButton = new com.best.deskclock.mighty.calendar.CalendarSyncButton(this);
+        }
+        mCalendarSyncButton.attach(syncItem, getLayoutInflater());
+        updateCalendarSyncButton(menu);
+
+        menu.add(0, Menu.NONE, 2, R.string.settings).setIcon(R.drawable.ic_settings).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
 
         if (PermissionUtils.areEssentialPermissionsNotGranted(this)) {
             final Drawable warningIcon = AppCompatResources.getDrawable(this, R.drawable.ic_error);
@@ -346,6 +362,29 @@ public class DeskClock extends BaseActivity implements FabContainer {
         mBinding.toolbar.post(() -> ThemeUtils.applyToolbarTooltips(mBinding.toolbar));
 
         return true;
+    }
+
+    private static final int MENU_CALENDAR_SYNC = 2;
+
+    /** Shows the sync button only on the Calendar tab, and follows the sync state only there. */
+    private void updateCalendarSyncButton(Menu menu) {
+        final MenuItem item = menu.findItem(MENU_CALENDAR_SYNC);
+        if (item == null || mCalendarSyncButton == null) {
+            return;
+        }
+        final boolean show = UiDataModel.getUiDataModel().getSelectedTab() == UiDataModel.Tab.CALENDAR_ALARM;
+        item.setVisible(show);
+        if (show && getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+            mCalendarSyncButton.start();
+        } else if (!show) {
+            mCalendarSyncButton.stop();
+        }
+    }
+
+    @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        updateCalendarSyncButton(menu);
+        return super.onPrepareOptionsMenu(menu);
     }
 
     @Override
@@ -935,6 +974,9 @@ public class DeskClock extends BaseActivity implements FabContainer {
             // 'false' disables the scroll animation during recreation
             mBinding.deskClockPager.setCurrentItem(targetIndex, false);
         }
+
+        // Show or hide the calendar sync button.
+        invalidateOptionsMenu();
 
         if (mIsToolBarDisplayed) {
             mBinding.toolbar.setTitle(selectedTab.getLabelResId());

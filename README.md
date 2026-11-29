@@ -86,6 +86,7 @@ A simple timer: type the duration on the keypad and start it. Next to it are the
 
 # ⚙️ More
 
+* **Sync button** on the Calendar tab, next to the settings button: syncs your calendars right away. It spins while a calendar sync runs, also one started by Android or another app.
 * **Calendar sync interval** (Settings > Calendar sync interval): how often the app asks Android to fetch calendar changes made by other people or on your other devices, from 5 minutes to 24 hours, 1 hour by default. Shorter intervals use more battery; events you create on the phone itself are picked up within about two minutes anyway.
 * **Alarm log** (Settings > Alarm log): one log of all calendar alarms of all profiles, newest first, with the profile of each entry. A profile's History is the same log filtered to that profile, so renaming a profile keeps its history; entries of a deleted profile stay with its name. Calendar checks that add, change or remove alarms are listed too, with why they ran (or every check, if you switch that on). Entries are kept 30 days by default (1 to 365 days, one setting for both views). Entries are only written when something happens.
 * Backup and restore of profiles and settings (including the calendar sync interval, the alarm log and its keep time), optionally on a schedule (older backups still import)
@@ -109,6 +110,7 @@ profile, and at the calendar sync interval in Settings, 1 hour by default).
 | Calendar (read) | Find the events that match your profiles. Required for calendar alarms. |
 | Calendar (write) | Only for **Snoozing the end alarm extends the event**: the app moves the end of that one event. Asked for only when you switch the option on. |
 | Location, "Allow all the time" | Only for the **Wi‑Fi condition**. Android shows Wi‑Fi names and MAC addresses only to apps with location access, and the check runs just before an alarm rings, in the background. No location is read or stored. |
+| Sync statistics | Only to show whether a calendar sync is running (the spinning sync button). Granted without asking. |
 | Notifications, full screen, alarms, battery | Show the alarm on time, also on the lock screen. |
 
 All of them can be checked and changed under **Settings > Permissions management** in the app. The location
@@ -125,7 +127,7 @@ See [Privacy and permissions](#-privacy-and-permissions) for what the app asks f
 # 🐞 Common issues
 
 * Disable battery optimization for the app, otherwise some phones delay the calendar check or the alarm.
-* Changes made by others in a shared calendar arrive at the next calendar sync. If they arrive too late, set a shorter **Calendar sync interval** in Settings. While the phone is in deep sleep, Android may still hold a sync back for a while.
+* Changes made by others in a shared calendar arrive at the next calendar sync. If you need them now, tap the sync button on the Calendar tab. If they often arrive too late, set a shorter **Calendar sync interval** in Settings. While the phone is in deep sleep, Android may still hold a sync back for a while.
 * On Android 14 and newer some phones (for example with HyperOS) revoke the "Full screen notification" permission. Allow it again in the app's permission settings.
 
 # 📜 License

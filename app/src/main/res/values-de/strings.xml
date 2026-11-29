@@ -765,6 +765,8 @@
     <string name="next_alarm_menu_profile_disabled">Profil ausgeschaltet. Seine Termine klingeln nicht mehr.</string>
     <string name="next_alarm_menu_profile_enabled">Profil eingeschaltet</string>
     <string name="calendar_sync_interval_title">Kalender-Synchronisierungsintervall</string>
+    <string name="calendar_sync_now">Kalender jetzt synchronisieren</string>
+    <string name="calendar_sync_running">Kalender werden synchronisiert…</string>
     <string name="calendar_sync_interval_slider_title">Intervall</string>
     <string name="calendar_sync_interval_entry_summary">Festlegen, wie oft deine Kalender synchronisiert werden (zurzeit alle %s)</string>
     <string name="calendar_sync_category_title">Synchronisierung</string>

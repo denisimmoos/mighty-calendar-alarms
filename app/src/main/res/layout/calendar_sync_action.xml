@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Round "Sync calendars now" button in the toolbar of the Calendar tab, next to the settings button. -->
+<ImageView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/calendar_sync_button"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:background="?attr/actionBarItemBackground"
+    android:contentDescription="@string/calendar_sync_now"
+    android:focusable="true"
+    android:clickable="true"
+    android:scaleType="center"
+    android:src="@drawable/ic_calendar_sync" />

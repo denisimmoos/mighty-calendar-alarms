@@ -362,6 +362,10 @@ public class ThemeUtils {
             if (child instanceof ActionMenuView actionMenuView) {
                 for (int j = 0; j < actionMenuView.getChildCount(); j++) {
                     View itemView = actionMenuView.getChildAt(j);
+                    if (!(itemView instanceof ActionMenuItemView)) {
+                        // An action view, for example the calendar sync button, has its own tooltip.
+                        continue;
+                    }
 
                     // Disable the system tooltip
                     ViewCompat.setTooltipText(itemView, null);
