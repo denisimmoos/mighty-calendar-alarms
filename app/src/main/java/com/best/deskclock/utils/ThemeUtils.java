@@ -355,6 +355,7 @@ public class ThemeUtils {
      *
      * @param toolbar the Toolbar whose action items should receive custom tooltips
      */
+    @SuppressLint("RestrictedApi")
     public static void applyToolbarTooltips(Toolbar toolbar) {
         for (int i = 0; i < toolbar.getChildCount(); i++) {
             View child = toolbar.getChildAt(i);
