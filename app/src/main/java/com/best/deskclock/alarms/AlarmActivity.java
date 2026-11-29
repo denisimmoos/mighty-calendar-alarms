@@ -393,6 +393,8 @@ public class AlarmActivity extends BaseActivity {
     private int[] mCalendarSnoozeChoices = new int[0];
     /** The profile keeps the event title, description and place off the lock screen. */
     private boolean mHideCalendarDetailsLocked;
+    /** The alarm was created by a calendar profile. */
+    private boolean mIsCalendarAlarm;
 
     /**
      * Applies the snooze lengths, snooze limit and lock screen privacy of the calendar profile
@@ -407,6 +409,7 @@ public class AlarmActivity extends BaseActivity {
         if (profile == null) {
             return;
         }
+        mIsCalendarAlarm = true;
 
         mHideCalendarDetailsLocked = !profile.showDetailsLocked;
 
@@ -834,6 +837,16 @@ public class AlarmActivity extends BaseActivity {
      * otherwise, send snooze intent.
      */
     private void snooze() {
+        if (mIsCalendarAlarm && isSnoozeDisabledForAlarmInstance()) {
+            // A button or gesture asked for a snooze, but this calendar alarm may not be snoozed
+            // (any more): it keeps ringing, and its end moves by the snooze length and the
+            // maximum ring time. Only Dismiss ends it.
+            final android.content.Context appContext = getApplicationContext();
+            final AlarmInstance instance = mAlarmInstance;
+            com.best.deskclock.base.AppExecutors.getDiskIO().execute(() ->
+                AlarmStateManager.keepRingingInsteadOfSnooze(appContext, instance));
+            return;
+        }
         mAlarmHandled = true;
         LOGGER.v("Snoozed: %s", mAlarmInstance);
 

@@ -318,4 +318,55 @@ public class CalendarSnoozeTest {
         // The event itself still has its alarm at the end.
         assertTrue(row().endAlarmId >= 0);
     }
+
+    /** @return whether Android is asked to wake the app about at the given time */
+    private boolean scheduledNear(long time) {
+        final ShadowAlarmManager alarms = Shadows.shadowOf(mContext.getSystemService(AlarmManager.class));
+        for (ShadowAlarmManager.ScheduledAlarm alarm : alarms.getScheduledAlarms()) {
+            if (Math.abs(alarm.getTriggerAtMs() - time) < TimeUnit.SECONDS.toMillis(5)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    @Test
+    public void snoozeButtonAfterTheSnoozeLimitKeepsItRingingLonger() throws Exception {
+        mProfile.maxSnoozeCount = 1;
+        mProfile.autoSilenceDuration = 30 * 60;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        final long alarmId = row().alarmId;
+        ringSnoozeAndRingAgain(alarmId);
+        final long instanceId = AlarmInstance.getInstancesByAlarmId(mCr, alarmId).get(0).mId;
+
+        // The limit is reached: a volume, power, flip or shake "snooze" keeps it ringing ...
+        final long before = System.currentTimeMillis();
+        AlarmStateManager.setSnoozeState(mContext, AlarmInstance.getInstance(mCr, instanceId), true);
+        final AlarmInstance after = AlarmInstance.getInstance(mCr, instanceId);
+        assertNotNull(after);
+        assertEquals(AlarmInstance.FIRED_STATE, after.mAlarmState);
+        // ... and it ends at the earliest after the snooze length plus the maximum ring time.
+        assertTrue(scheduledNear(before + TimeUnit.MINUTES.toMillis(SNOOZE_MINUTES + 30)));
+        // Nothing was dismissed.
+        for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(mContext, mProfile.id)) {
+            assertTrue(entry.type, !CalendarAlarmLog.DISMISSED.equals(entry.type));
+        }
+    }
+
+    @Test
+    public void snoozeButtonWithSnoozingOffKeepsItRinging() {
+        mProfile.snoozeDuration = CalendarProfile.SNOOZE_DISABLED;
+        mProfile.autoSilenceDuration = 30 * 60;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        final AlarmInstance instance = AlarmInstance.getInstancesByAlarmId(mCr, row().alarmId).get(0);
+        AlarmStateManager.setFiredState(mContext, instance);
+
+        final long before = System.currentTimeMillis();
+        AlarmStateManager.setSnoozeState(mContext, AlarmInstance.getInstance(mCr, instance.mId), true);
+        assertEquals(AlarmInstance.FIRED_STATE, AlarmInstance.getInstance(mCr, instance.mId).mAlarmState);
+        // No snooze length: it may ring the full maximum ring time again.
+        assertTrue(scheduledNear(before + TimeUnit.MINUTES.toMillis(30)));
+    }
 }

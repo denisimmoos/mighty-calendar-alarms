@@ -493,6 +493,41 @@ public final class AlarmStateManager extends BroadcastReceiver {
     }
 
     /**
+     * A snooze asked for by a button or gesture (volume, power, flip, shake) on a ringing calendar
+     * alarm that may not be snoozed: the profile has snoozing off or its snooze limit is reached.
+     * The alarm keeps ringing, and its end moves to now + the snooze length + the maximum ring
+     * time, so the press never ends it. Only Dismiss, or a full ring without an answer, does.
+     *
+     * @return {@code true} if the instance is such an alarm and keeps ringing
+     */
+    public static boolean keepRingingInsteadOfSnooze(Context context, AlarmInstance instance) {
+        if (instance == null || instance.mAlarmState != AlarmInstance.FIRED_STATE) {
+            return false;
+        }
+        final com.best.deskclock.provider.CalendarProfile profile =
+            CalendarAlarmRules.getProfileForAlarm(context.getContentResolver(), instance.mAlarmId);
+        if (profile == null) {
+            return false;
+        }
+        final AlarmInstance stored = AlarmInstance.getInstance(context.getContentResolver(), instance.mId);
+        if (stored == null || stored.mAlarmState != AlarmInstance.FIRED_STATE) {
+            return false;
+        }
+        if (stored.mAutoSilenceDuration > 0) {
+            final int snoozeMinutes = Math.max(0, profile.snoozeDuration);
+            final Calendar end = getCurrentTime();
+            end.add(Calendar.MINUTE, snoozeMinutes);
+            end.add(Calendar.SECOND, stored.mAutoSilenceDuration);
+            LogUtils.i("Calendar alarm instance " + stored.mId + " may not be snoozed: keeps ringing until "
+                + end.getTime());
+            scheduleInstanceStateChange(context, end, stored, AlarmInstance.MISSED_STATE);
+        } else {
+            LogUtils.i("Calendar alarm instance " + stored.mId + " may not be snoozed: keeps ringing");
+        }
+        return true;
+    }
+
+    /**
      * @param logType what the calendar alarm log says about this snooze, or {@code null} for nothing
      */
     private static void setSnoozeState(final Context context, AlarmInstance instance, boolean showToast,
@@ -502,6 +537,15 @@ public final class AlarmStateManager extends BroadcastReceiver {
         final Alarm alarm = instance.mAlarmId != null ? Alarm.getAlarm(contentResolver, instance.mAlarmId) : null;
 
         final int baseSnoozeMinutes = instance.mSnoozeDuration;
+        // A calendar alarm that may not be snoozed (any more) keeps ringing when a button or
+        // gesture asks for a snooze; only Dismiss or its maximum ring time ends it.
+        if ((explicitDurationMinutes == null && baseSnoozeMinutes == ALARM_SNOOZE_DURATION_DISABLED)
+            || CalendarAlarmRules.isSnoozeLimitReached(contentResolver, instance)) {
+            if (keepRingingInsteadOfSnooze(context, instance)) {
+                return;
+            }
+        }
+
         // If the "Snooze duration" setting has been set to "None" simply dismiss the alarm,
         // unless the user explicitly requested a specific snooze duration.
         if (explicitDurationMinutes == null && baseSnoozeMinutes == ALARM_SNOOZE_DURATION_DISABLED) {
