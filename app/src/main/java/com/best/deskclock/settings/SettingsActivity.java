@@ -126,6 +126,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
         Preference mClockSettingsPref;
         Preference mAlarmSettingsPref;
         Preference mCalendarSyncPref;
+        Preference mAlarmLogPref;
         Preference mTimerSettingsPref;
         Preference mStopwatchSettingsPref;
         Preference mWidgetsSettings;
@@ -242,6 +243,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mClockSettingsPref = findPreference(KEY_CLOCK_SETTINGS);
             mAlarmSettingsPref = findPreference(KEY_ALARM_SETTINGS);
             mCalendarSyncPref = findPreference(KEY_CALENDAR_SYNC_SETTINGS);
+            mAlarmLogPref = findPreference(KEY_ALARM_LOG_SETTINGS);
             mTimerSettingsPref = findPreference(KEY_TIMER_SETTINGS);
             mStopwatchSettingsPref = findPreference(KEY_STOPWATCH_SETTINGS);
             mWidgetsSettings = findPreference(KEY_WIDGETS_SETTINGS);
@@ -315,7 +317,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
 
         @Override
         public void onDestroy() {
-            nullifyPreferenceListeners(mInterfaceCustomizationPref, mClockSettingsPref, mAlarmSettingsPref, mCalendarSyncPref,
+            nullifyPreferenceListeners(mInterfaceCustomizationPref, mClockSettingsPref, mAlarmSettingsPref, mCalendarSyncPref, mAlarmLogPref,
                 mTimerSettingsPref,
                 mStopwatchSettingsPref, mWidgetsSettings, mPermissionsManagement, mPermissionMessage,
                 mBackupRestorePref, mMightyFeaturesPref);
@@ -339,6 +341,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                 case KEY_STOPWATCH_SETTINGS -> animateAndShowFragment(new StopwatchSettingsFragment());
 
                 case KEY_CALENDAR_SYNC_SETTINGS -> animateAndShowFragment(new CalendarSyncSettingsFragment());
+
+                case KEY_ALARM_LOG_SETTINGS -> animateAndShowFragment(new AlarmLogFragment());
 
 
                 case KEY_WIDGETS_SETTINGS -> animateAndShowFragment(new WidgetSettingsFragment());
@@ -365,6 +369,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
 
             mCalendarSyncPref.setOnPreferenceClickListener(this);
 
+            mAlarmLogPref.setOnPreferenceClickListener(this);
+
             mTimerSettingsPref.setOnPreferenceClickListener(this);
 
             mStopwatchSettingsPref.setOnPreferenceClickListener(this);
@@ -386,6 +392,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             // Shows the chosen interval, also after coming back from its screen.
             mCalendarSyncPref.setSummary(com.best.deskclock.mighty.calendar.CalendarSyncInterval.describeShort(
                 requireContext(), com.best.deskclock.mighty.calendar.CalendarSyncInterval.getMinutes(requireContext())));
+            mAlarmLogPref.setSummary(com.best.deskclock.mighty.calendar.CalendarAlarmLog.describeKeep(
+                requireContext(), com.best.deskclock.mighty.calendar.CalendarAlarmLog.getKeepDays(requireContext())));
         }
 
         private void displayWarningIfEssentialPermissionAreNotGranted() {
@@ -540,6 +548,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mClockSettingsPref = null;
             mAlarmSettingsPref = null;
             mCalendarSyncPref = null;
+            mAlarmLogPref = null;
             mTimerSettingsPref = null;
             mStopwatchSettingsPref = null;
             mWidgetsSettings = null;

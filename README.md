@@ -56,6 +56,7 @@ All your profiles at a glance. Each card shows the profile name, how many alarms
 
 ### Upcoming alarms of a profile
 Tapping a profile lists every event that will ring, with time, title and date. Each alarm can be switched off on its own, for example to skip one day.
+Below the upcoming alarms, **History** shows what happened to the profile's alarms: rang (or rang late), snoozed and for how long, dismissed, not answered, missed, or skipped and why (Wi-Fi condition not met, alarm or profile switched off). Alarms that did not ring or were not answered are shown in red.
 
 <img src="docs/screenshots/silent-profile-alarms.jpg" width="300" alt="Upcoming alarms of a profile" />
 
@@ -86,7 +87,8 @@ A simple timer: type the duration on the keypad and start it. Next to it are the
 # ⚙️ More
 
 * **Calendar sync interval** (Settings > Calendar sync interval): how often the app asks Android to fetch calendar changes made by other people or on your other devices, from 5 minutes to 24 hours, 1 hour by default. Shorter intervals use more battery; events you create on the phone itself are picked up within about two minutes anyway.
-* Backup and restore of profiles and settings (including the calendar sync interval), optionally on a schedule (older backups still import)
+* **Alarm log** (Settings > Alarm log): one log of all calendar alarms of all profiles, newest first, with the profile of each entry. A profile's History is the same log filtered to that profile, so renaming a profile keeps its history; entries of a deleted profile stay with its name. Entries are kept 30 days by default (1 to 365 days, one setting for both views). Entries are only written when something happens to an alarm.
+* Backup and restore of profiles and settings (including the calendar sync interval, the alarm log and its keep time), optionally on a schedule (older backups still import)
 * App shortcuts: Create new profile, New timer, Start stopwatch
 * Widgets that show the next calendar alarm, quick settings tiles
 * Light, dark or system theme, AMOLED mode, accent colors (Blue by default)

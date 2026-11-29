@@ -124,6 +124,16 @@ public final class CalendarProfileRestore {
      *                 profiles were included; existing profiles are then kept.
      */
     public static void replaceAll(Context context, @Nullable JSONArray profiles) {
+        replaceAll(context, profiles, null);
+    }
+
+    /**
+     * Same, and also replaces the alarm log with the backup's.
+     *
+     * @param log the alarm log from the backup, or {@code null} for a backup made before the log
+     *            was included; the log on the phone is then kept
+     */
+    public static void replaceAll(Context context, @Nullable JSONArray profiles, @Nullable JSONArray log) {
         if (profiles == null) {
             return;
         }
@@ -135,7 +145,8 @@ public final class CalendarProfileRestore {
                 // ids, and a restored event row would otherwise replace one that still has an alarm.
                 CalendarAlarmSync.deleteProfile(context, profile.id, false);
             }
-            insertAll(context, profiles);
+            final java.util.Map<Long, Long> newIds = insertAll(context, profiles);
+            CalendarAlarmLog.restore(context, log, newIds);
             CalendarAlarmSync.syncAll(context);
         });
         CalendarAlarmWorker.ensureScheduled(context);
@@ -143,8 +154,11 @@ public final class CalendarProfileRestore {
 
     /**
      * Adds the profiles of a backup. Does not start a calendar check.
+     *
+     * @return the profile ids in the backup mapped to the ids of the added profiles
      */
-    private static void insertAll(Context context, JSONArray profiles) {
+    private static java.util.Map<Long, Long> insertAll(Context context, JSONArray profiles) {
+        final java.util.Map<Long, Long> newIds = new java.util.HashMap<>();
         final ContentResolver cr = context.getContentResolver();
         final List<DeviceCalendars.CalendarInfo> calendars = DeviceCalendars.hasPermission(context)
             ? DeviceCalendars.getCalendars(context) : null;
@@ -208,12 +222,16 @@ public final class CalendarProfileRestore {
             }
             // Read back and save once more so out-of-range numbers are brought into range.
             final long profileId = ContentUris.parseId(uri);
+            if (json.has("id")) {
+                newIds.put(json.optLong("id"), profileId);
+            }
             final CalendarProfile profile = CalendarProfile.getProfile(cr, profileId);
             if (profile != null) {
                 profile.updateProfile(cr);
             }
             restoreHandledEvents(cr, profileId, json.optJSONArray(KEY_HANDLED_EVENTS));
         }
+        return newIds;
     }
 
     @Nullable

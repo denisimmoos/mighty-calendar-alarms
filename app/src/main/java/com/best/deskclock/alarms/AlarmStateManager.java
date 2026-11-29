@@ -36,7 +36,6 @@ import com.best.deskclock.mighty.calendar.CalendarAlarmRules;
 import com.best.deskclock.mighty.stats.DeviceStats;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
-import com.best.deskclock.provider.EventLogStore;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.DeviceUtils;
@@ -102,6 +101,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
     // Extra key to indicate the state change was launched from a notification.
     public static final String FROM_NOTIFICATION_EXTRA = "intent.extra.from.notification";
+    /** An alarm that rings this much after its time is logged as late. */
+    private static final long LATE_AFTER_MS = 2 * 60 * 1000L;
+
     /** Snooze length in minutes picked in the notification of a calendar alarm. */
     public static final String SNOOZE_MINUTES_EXTRA = "intent.extra.snooze.minutes";
 
@@ -402,14 +404,15 @@ public final class AlarmStateManager extends BroadcastReceiver {
         // about to ring, not again while it is already ringing.
         // A snoozed early or start alarm still rings once after its event has ended: it was
         // snoozed on purpose. The alarm screen then says when the event ended.
-        if (instance.mAlarmState != AlarmInstance.FIRED_STATE) {
+        final boolean wasFiring = instance.mAlarmState == AlarmInstance.FIRED_STATE;
+        if (!wasFiring) {
             final com.best.deskclock.mighty.calendar.CalendarWifi.Result skip =
                 com.best.deskclock.mighty.calendar.CalendarWifiGate.shouldSkip(context, instance);
             if (skip != null) {
                 LogUtils.i("Calendar alarm instance " + instance.mId + " stays quiet: " + skip);
                 com.best.deskclock.mighty.calendar.CalendarWifiGate.notifySkipped(context, instance, skip);
                 // Like a dismissed alarm: the one-time calendar alarm is used up.
-                deleteInstanceAndUpdateParent(context, instance, false);
+                deleteInstanceAndUpdateParent(context, instance, false, false);
                 return;
             }
         }
@@ -419,7 +422,15 @@ public final class AlarmStateManager extends BroadcastReceiver {
         for (AlarmInstance replaced
             : com.best.deskclock.mighty.calendar.CalendarAlarmSlots.getReplacedSnoozes(context, instance)) {
             LogUtils.i("Calendar alarm instance " + replaced.mId + " replaced by " + instance.mId);
-            deleteInstanceAndUpdateParent(context, replaced, false);
+            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, replaced, com.best.deskclock.mighty.calendar.CalendarAlarmLog.REPLACED, 0, null);
+            deleteInstanceAndUpdateParent(context, replaced, false, false);
+        }
+
+        if (!wasFiring) {
+            // Rang late if the phone could not wake the app in time, for example in deep sleep.
+            final long lateMillis = System.currentTimeMillis() - instance.getAlarmTime().getTimeInMillis();
+            final int lateMinutes = lateMillis >= LATE_AFTER_MS ? (int) (lateMillis / 60000L) : 0;
+            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG, lateMinutes, null);
         }
 
         // Update alarm state in db
@@ -478,6 +489,14 @@ public final class AlarmStateManager extends BroadcastReceiver {
      */
     public static void setSnoozeState(final Context context, AlarmInstance instance, boolean showToast,
                                       Integer explicitDurationMinutes) {
+        setSnoozeState(context, instance, showToast, explicitDurationMinutes, com.best.deskclock.mighty.calendar.CalendarAlarmLog.SNOOZED);
+    }
+
+    /**
+     * @param logType what the calendar alarm log says about this snooze, or {@code null} for nothing
+     */
+    private static void setSnoozeState(final Context context, AlarmInstance instance, boolean showToast,
+                                       Integer explicitDurationMinutes, String logType) {
         final SharedPreferences prefs = getDefaultSharedPreferences(context);
         final ContentResolver contentResolver = context.getContentResolver();
         final Alarm alarm = instance.mAlarmId != null ? Alarm.getAlarm(contentResolver, instance.mAlarmId) : null;
@@ -494,7 +513,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
         // snoozing dismisses the alarm instead.
         if (CalendarAlarmRules.isSnoozeLimitReached(contentResolver, instance)) {
             LogUtils.i("Snooze limit reached for calendar alarm instance " + instance.mId + ", dismissing");
-            deleteInstanceAndUpdateParent(context, instance, true);
+            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.DISMISSED, 0,
+                com.best.deskclock.mighty.calendar.CalendarAlarmLog.DISMISSED_SNOOZE_LIMIT);
+            deleteInstanceAndUpdateParent(context, instance, true, false);
             return;
         }
 
@@ -543,9 +564,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
         com.best.deskclock.mighty.calendar.CalendarEventExtender.onSnoozed(context, instance,
             instance.getAlarmTime().getTimeInMillis());
 
-        EventLogStore.logEvent(contentResolver, EventLogStore.EVENT_ALARM_SNOOZED,
-            alarm != null ? alarm.stableUuid : null, instance.mLabel,
-            "snoozeMinutes=" + snoozeMinutes + ", snoozeCount=" + instance.mSnoozeCount);
+        if (logType != null) {
+            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, logType, snoozeMinutes, null);
+        }
         DeviceStats.onAlarmSnoozed(context);
 
         // Setup instance notification and scheduling timers
@@ -648,6 +669,16 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         final int maxMissedAlarmRepeatCount = instance.mMissedAlarmRepeatLimit;
 
+        // Rang without an answer until its maximum ring time, or did not ring at all at its time,
+        // for example because the phone was off.
+        final boolean rang = instance.mAlarmState == AlarmInstance.FIRED_STATE;
+        if (!rang) {
+            final long lateMillis = System.currentTimeMillis() - instance.getAlarmTime().getTimeInMillis();
+            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.MISSED,
+                (int) Math.max(0, lateMillis / 60000L), null);
+        }
+        final String snoozeLogType = rang ? com.best.deskclock.mighty.calendar.CalendarAlarmLog.AUTO_SNOOZED : null;
+
         if (instance.mSnoozeDuration != ALARM_SNOOZE_DURATION_DISABLED) {
             // If the "Silence after" or the "Repeat missed alarms" feature has been set to "Never"
             // in Settings or in the alarm editing panel, the alarm is snoozed instead of marked as missed.
@@ -655,7 +686,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
                 || maxMissedAlarmRepeatCount == Integer.parseInt(DEFAULT_MISSED_ALARM_REPEAT_LIMIT)) {
 
                 LogUtils.i("Alarm auto-silenced. Snoozing");
-                setSnoozeState(context, instance, true);
+                setSnoozeState(context, instance, true, null, snoozeLogType);
                 return;
             }
 
@@ -664,12 +695,17 @@ public final class AlarmStateManager extends BroadcastReceiver {
             // Snooze the alarm until the missed alarm repeat limit is reached.
             if (instance.mMissedAlarmCurrentCount < maxMissedAlarmRepeatCount + 1) {
                 LogUtils.i("Alarm auto-silenced. Snoozing (missedAlarmCurrentCount = " + instance.mMissedAlarmCurrentCount + ")");
-                setSnoozeState(context, instance, true);
+                setSnoozeState(context, instance, true, null, snoozeLogType);
                 return;
             }
         }
 
         LogUtils.i("Max count reached. Marking instance as MISSED: " + instance.mId);
+
+        if (rang) {
+            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance,
+                com.best.deskclock.mighty.calendar.CalendarAlarmLog.NOT_ANSWERED, 0, null);
+        }
 
         // Stop alarm if this instance is firing it
         AlarmService.stopAlarm(context, instance);
@@ -679,9 +715,6 @@ public final class AlarmStateManager extends BroadcastReceiver {
             updateParentAlarm(context, instance);
         }
 
-        final Alarm missedAlarm = instance.mAlarmId != null ? Alarm.getAlarm(contentResolver, instance.mAlarmId) : null;
-        EventLogStore.logEvent(contentResolver, EventLogStore.EVENT_ALARM_MISSED,
-            missedAlarm != null ? missedAlarm.stableUuid : null, instance.mLabel, "instanceId=" + instance.mId);
 
         // Update alarm state
         instance.mAlarmState = AlarmInstance.MISSED_STATE;
@@ -706,6 +739,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
     public static void setPreDismissState(Context context, AlarmInstance instance, boolean showToast) {
         LogUtils.i("Setting pre-dismissed state to instance " + instance.mId);
         final boolean alreadyPreDismissed = instance.mAlarmState == AlarmInstance.PREDISMISSED_STATE;
+        if (!alreadyPreDismissed) {
+            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.DISMISSED_EARLY, 0, null);
+        }
 
         // Stop alarm if this instance is firing it; a single vibration will be performed if enabled in settings
         // to indicate that the alarm is correctly dismissed.
@@ -776,6 +812,20 @@ public final class AlarmStateManager extends BroadcastReceiver {
      * @param instance to set state to
      */
     public static void deleteInstanceAndUpdateParent(Context context, AlarmInstance instance, boolean showToast) {
+        deleteInstanceAndUpdateParent(context, instance, showToast, true);
+    }
+
+    /**
+     * @param byUser {@code true} if the user stopped the alarm: a ringing or snoozed calendar
+     *               alarm is then logged as dismissed
+     */
+    private static void deleteInstanceAndUpdateParent(Context context, AlarmInstance instance, boolean showToast,
+                                                      boolean byUser) {
+        if (byUser && (instance.mAlarmState == AlarmInstance.FIRED_STATE
+            || instance.mAlarmState == AlarmInstance.SNOOZE_STATE)) {
+            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.DISMISSED, 0,
+                com.best.deskclock.mighty.calendar.CalendarAlarmLog.DISMISSED_BY_USER);
+        }
         final boolean wasPreDismissed = instance.mAlarmState == AlarmInstance.PREDISMISSED_STATE;
         LogUtils.i("Deleting instance " + instance.mId
             + (wasPreDismissed ? " without updating parent alarm." : " and updating parent alarm."));
@@ -794,9 +844,6 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         final ContentResolver contentResolver = context.getContentResolver();
         Alarm alarm = Alarm.getAlarm(contentResolver, instance.mAlarmId);
-
-        EventLogStore.logEvent(contentResolver, EventLogStore.EVENT_ALARM_DISMISSED,
-            alarm != null ? alarm.stableUuid : null, instance.mLabel, "instanceId=" + instance.mId);
 
         // Display the alarm dismissal warning in a toast
         if (alarm != null && showToast && !wasPreDismissed) {
@@ -840,9 +887,6 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         alarm.enabled = false;
         alarm.updateAlarm(contentResolver);
-
-        EventLogStore.logEvent(contentResolver, EventLogStore.EVENT_ALARM_DISABLED,
-            alarm.stableUuid, instance.mLabel, "instanceId=" + instance.mId);
 
         if (showToast) {
             AppExecutors.getMainThread().post(() -> AlarmUtils.showDisableToast(context, alarm, instance));
@@ -914,7 +958,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         if (instance.mAlarmState == AlarmInstance.DISMISSED_STATE) {
             // This should never happen, but add a quick check here
             LogUtils.e("Alarm Instance is dismissed, but never deleted");
-            deleteInstanceAndUpdateParent(context, instance, false);
+            deleteInstanceAndUpdateParent(context, instance, false, false);
             return;
         } else if (instance.mAlarmState == AlarmInstance.FIRED_STATE) {
             // Keep alarm firing, unless it should be timed out
@@ -928,7 +972,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
                 if (instance.mAlarmId == null) {
                     LogUtils.i("Cannot restore missed instance for one-time alarm");
                     // This instance parent got deleted (i.e. deleteAfterUse), so we should not re-activate it.
-                    deleteInstanceAndUpdateParent(context, instance, false);
+                    deleteInstanceAndUpdateParent(context, instance, false, false);
                     return;
                 }
 
@@ -951,7 +995,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
             if (currentTime.before(alarmTime)) {
                 setPreDismissState(context, instance, false);
             } else {
-                deleteInstanceAndUpdateParent(context, instance, false);
+                deleteInstanceAndUpdateParent(context, instance, false, false);
             }
             return;
         }
@@ -959,7 +1003,11 @@ public final class AlarmStateManager extends BroadcastReceiver {
         // Fix states that are time-sensitive
         if (currentTime.after(missedTTL)) {
             // Alarm is so old, just dismiss it
-            deleteInstanceAndUpdateParent(context, instance, false);
+            if (instance.mAlarmState != AlarmInstance.MISSED_STATE) {
+                com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.MISSED,
+                    (int) Math.max(0, (currentTime.getTimeInMillis() - alarmTime.getTimeInMillis()) / 60000L), null);
+            }
+            deleteInstanceAndUpdateParent(context, instance, false, false);
         } else if (currentTime.after(alarmTime)) {
             // There is a chance that the TIME_SET occurred right when the alarm should go off, so
             // we need to add a check to see if we should fire the alarm instead of marking it missed.
@@ -1043,7 +1091,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
                 // The time change is so dramatic the AlarmInstance doesn't make any sense;
                 // remove it and schedule the new appropriate instance.
-                deleteInstanceAndUpdateParent(context, instance, false);
+                deleteInstanceAndUpdateParent(context, instance, false, false);
             } else {
                 registerInstance(context, instance, false);
             }
@@ -1138,7 +1186,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
             if (instanceId != -1) {
                 AlarmInstance instance = AlarmInstance.getInstance(context.getContentResolver(), instanceId);
                 if (instance != null) {
-                    deleteInstanceAndUpdateParent(context, instance, false);
+                    deleteInstanceAndUpdateParent(context, instance, false, false);
                 }
             }
         }

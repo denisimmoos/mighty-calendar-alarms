@@ -485,6 +485,39 @@ public final class ClockContract {
          * <p>Type: TEXT</p>
          */
         String DETAILS = "details";
+
+        /**
+         * Calendar alarm log: id of the profile the alarm belongs to, -1 if none or if the
+         * profile was deleted.
+         * <p>Type: INTEGER (long)</p>
+         */
+        String PROFILE_ID = "profile_id";
+
+        /**
+         * Calendar alarm log: name of the profile when the entry was written, shown once the
+         * profile is deleted.
+         * <p>Type: TEXT</p>
+         */
+        String PROFILE_NAME = "profile_name";
+
+        /**
+         * Calendar alarm log: key of the event occurrence (event id and start).
+         * <p>Type: TEXT</p>
+         */
+        String EVENT_KEY = "event_key";
+
+        /**
+         * Calendar alarm log: minutes that belong to the entry, for example the snooze length or
+         * how late the alarm rang.
+         * <p>Type: INTEGER</p>
+         */
+        String MINUTES = "minutes";
+
+        /**
+         * Calendar alarm log: which alarm of the event, see the SLOT_ constants of the log.
+         * <p>Type: INTEGER</p>
+         */
+        String SLOT = "slot";
     }
 
     /**

@@ -151,6 +151,8 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         super.onStart();
         getContentResolver().registerContentObserver(CalendarProfile.CONTENT_URI, true, mObserver);
         getContentResolver().registerContentObserver(CalendarAlarmEvent.CONTENT_URI, true, mObserver);
+        getContentResolver().registerContentObserver(
+            com.best.deskclock.provider.EventLogStore.CONTENT_URI, true, mObserver);
         androidx.core.content.ContextCompat.registerReceiver(this, mWifiReceiver, wifiFilter(),
             androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
     }
@@ -193,6 +195,8 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         AppExecutors.getDiskIO().execute(() -> {
             final CalendarProfile profile = CalendarProfile.getProfile(appContext.getContentResolver(), profileId);
             final List<CalendarAlarmEvent> events = new ArrayList<>();
+            // The profile's history: the alarm log filtered to this profile.
+            final List<CalendarAlarmLog.Entry> history = CalendarAlarmLog.getEntries(appContext, profileId);
             final CalendarWifiGate.Status wifiStatus = CalendarWifiGate.status(appContext, profile, false);
             if (profile != null) {
                 final long now = System.currentTimeMillis();
@@ -220,10 +224,12 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                     profile.titleRegex));
                 final String wifi = CalendarWifiGate.describe(this, wifiStatus);
                 CalendarWifiGate.showStatus(mBinding.eventsWifi, wifiStatus, wifi);
-                mAdapter.setEvents(events, profile);
-                mBinding.eventsEmpty.setText(getString(R.string.calendar_alarm_no_events,
-                    CalendarProfile.clampLookaheadDays(profile.lookaheadDays)));
-                mBinding.eventsEmpty.setVisibility(events.isEmpty() ? VISIBLE : GONE);
+                final String noEvents = getString(R.string.calendar_alarm_no_events,
+                    CalendarProfile.clampLookaheadDays(profile.lookaheadDays));
+                mAdapter.setEvents(events, history, profile, noEvents);
+                mBinding.eventsEmpty.setText(noEvents);
+                // With a history, the list says it has no upcoming alarms above the history.
+                mBinding.eventsEmpty.setVisibility(events.isEmpty() && history.isEmpty() ? VISIBLE : GONE);
             });
         });
     }
@@ -256,34 +262,129 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             && first.get(java.util.Calendar.DAY_OF_YEAR) == second.get(java.util.Calendar.DAY_OF_YEAR);
     }
 
-    private final class EventAdapter extends RecyclerView.Adapter<EventViewHolder> {
+    /** A heading or a line of text in the list. */
+    private static final class TextRow {
+        private final String mText;
+        private final boolean mHeader;
 
-        private final List<CalendarAlarmEvent> mEvents = new ArrayList<>();
+        TextRow(String text, boolean header) {
+            mText = text;
+            mHeader = header;
+        }
+
+        String text() {
+            return mText;
+        }
+
+        boolean header() {
+            return mHeader;
+        }
+    }
+
+    /**
+     * The upcoming alarms, then the profile's history: what happened to its alarms, newest first.
+     */
+    private final class EventAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder> {
+
+        private static final int TYPE_EVENT = 0;
+        private static final int TYPE_HISTORY = 1;
+        private static final int TYPE_TEXT = 2;
+
+        private final List<Object> mItems = new ArrayList<>();
         private CalendarProfile mProfile = new CalendarProfile();
 
         @android.annotation.SuppressLint("NotifyDataSetChanged")
-        void setEvents(List<CalendarAlarmEvent> events, CalendarProfile profile) {
-            mEvents.clear();
-            mEvents.addAll(events);
+        void setEvents(List<CalendarAlarmEvent> events, List<CalendarAlarmLog.Entry> history,
+                       CalendarProfile profile, String noEvents) {
+            mItems.clear();
+            mItems.addAll(events);
+            if (!history.isEmpty()) {
+                if (events.isEmpty()) {
+                    mItems.add(new TextRow(noEvents, false));
+                }
+                mItems.add(new TextRow(getString(R.string.alarm_log_history_title,
+                    CalendarAlarmLog.describeDays(CalendarProfileEventsActivity.this,
+                        CalendarAlarmLog.getKeepDays(CalendarProfileEventsActivity.this))), true));
+                mItems.addAll(history);
+            }
             mProfile = profile;
             notifyDataSetChanged();
         }
 
+        @Override
+        public int getItemViewType(int position) {
+            final Object item = mItems.get(position);
+            return item instanceof CalendarAlarmEvent ? TYPE_EVENT
+                : item instanceof CalendarAlarmLog.Entry ? TYPE_HISTORY : TYPE_TEXT;
+        }
+
         @NonNull
         @Override
-        public EventViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-            return new EventViewHolder(CalendarEventItemBinding.inflate(
-                LayoutInflater.from(parent.getContext()), parent, false));
+        public RecyclerView.ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
+            final LayoutInflater inflater = LayoutInflater.from(parent.getContext());
+            if (viewType == TYPE_TEXT) {
+                return new RecyclerView.ViewHolder(
+                    inflater.inflate(R.layout.calendar_history_header, parent, false)) {
+                };
+            }
+            final CalendarEventItemBinding binding = CalendarEventItemBinding.inflate(inflater, parent, false);
+            return viewType == TYPE_EVENT ? new EventViewHolder(binding) : new HistoryViewHolder(binding);
         }
 
         @Override
-        public void onBindViewHolder(@NonNull EventViewHolder holder, int position) {
-            holder.bind(mEvents.get(position), mProfile);
+        public void onBindViewHolder(@NonNull RecyclerView.ViewHolder holder, int position) {
+            final Object item = mItems.get(position);
+            if (holder instanceof EventViewHolder eventHolder) {
+                eventHolder.bind((CalendarAlarmEvent) item, mProfile);
+            } else if (holder instanceof HistoryViewHolder historyHolder) {
+                historyHolder.bind((CalendarAlarmLog.Entry) item);
+            } else {
+                final TextRow row = (TextRow) item;
+                final android.widget.TextView view = (android.widget.TextView) holder.itemView;
+                view.setText(row.text());
+                if (row.header()) {
+                    view.setTextColor(com.google.android.material.color.MaterialColors.getColor(view,
+                        androidx.appcompat.R.attr.colorPrimary));
+                    view.setTypeface(null, android.graphics.Typeface.BOLD);
+                    view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 14);
+                } else {
+                    view.setTextColor(com.google.android.material.color.MaterialColors.getColor(view,
+                        com.google.android.material.R.attr.colorOnSurfaceVariant));
+                    view.setTypeface(null, android.graphics.Typeface.NORMAL);
+                    view.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+                }
+            }
         }
 
         @Override
         public int getItemCount() {
-            return mEvents.size();
+            return mItems.size();
+        }
+    }
+
+    /** One entry of the history, in the same card as an upcoming alarm, without a switch. */
+    private static final class HistoryViewHolder extends RecyclerView.ViewHolder {
+
+        private final CalendarEventItemBinding mItem;
+
+        HistoryViewHolder(CalendarEventItemBinding binding) {
+            super(binding.getRoot());
+            mItem = binding;
+        }
+
+        void bind(CalendarAlarmLog.Entry entry) {
+            final Context context = itemView.getContext();
+            mItem.eventTime.setText(DateFormat.getTimeFormat(context).format(new java.util.Date(entry.time)));
+            mItem.eventTime.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 28);
+            mItem.eventTitle.setText(CalendarAlarmLog.title(context, entry));
+            mItem.eventDate.setText(CalendarAlarmLog.describeLine(context, entry, java.util.Collections.emptyMap(), false));
+            final int color = com.google.android.material.color.MaterialColors.getColor(mItem.eventDate,
+                CalendarAlarmLog.isProblem(entry) ? androidx.appcompat.R.attr.colorError
+                    : com.google.android.material.R.attr.colorOnSurfaceVariant);
+            mItem.eventDate.setTextColor(color);
+            mItem.eventSwitch.setVisibility(GONE);
+            itemView.setOnClickListener(null);
+            itemView.setClickable(false);
         }
     }
 

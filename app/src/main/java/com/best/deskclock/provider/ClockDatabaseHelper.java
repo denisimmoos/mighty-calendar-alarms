@@ -35,7 +35,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
     // Stored name from before the feature was called "Calendar Alarm"; kept so existing data still works.
     static final String CALENDAR_ALARM_EVENTS_TABLE_NAME = "calendar_alert_events";
 
-    private static final int DATABASE_VERSION = 44;
+    private static final int DATABASE_VERSION = 45;
     private static final int MINIMUM_SUPPORTED_VERSION = 15;
 
     /** Steps of the alarm stream on this phone, to turn old profile volumes into percent. */
@@ -203,6 +203,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
         createAlarmsTable(db, ALARMS_TABLE_NAME);
         createInstanceTable(db, INSTANCES_TABLE_NAME);
         createEventLogTable(db, EVENT_LOG_TABLE_NAME);
+        addEventLogColumnsIfMissing(db);
         createCalendarProfilesTable(db);
         createCalendarAlarmEventsTable(db);
     }
@@ -493,6 +494,41 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
         if (oldVersion >= 29 && oldVersion < 44) {
             volumeStepsToPercent(db, mMaxAlarmVolume);
         }
+
+        // Version 45: the event log also holds the calendar alarm log. Safe to run again.
+        addEventLogColumnsIfMissing(db);
+    }
+
+    /**
+     * Adds the calendar alarm log columns to the event log, and an index for the time order and
+     * the cleanup of old entries. Adds only what is missing.
+     */
+    static void addEventLogColumnsIfMissing(SQLiteDatabase db) {
+        final java.util.Set<String> columns = new java.util.HashSet<>();
+        try (Cursor c = db.rawQuery("PRAGMA table_info(" + EVENT_LOG_TABLE_NAME + ")", null)) {
+            while (c.moveToNext()) {
+                columns.add(c.getString(c.getColumnIndexOrThrow("name")));
+            }
+        }
+        if (columns.isEmpty()) {
+            createEventLogTable(db, EVENT_LOG_TABLE_NAME);
+        }
+        final String[][] added = {
+            {ClockContract.EventLogColumns.PROFILE_ID, "INTEGER NOT NULL DEFAULT -1"},
+            {ClockContract.EventLogColumns.PROFILE_NAME, "TEXT"},
+            {ClockContract.EventLogColumns.EVENT_KEY, "TEXT"},
+            {ClockContract.EventLogColumns.MINUTES, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.EventLogColumns.SLOT, "INTEGER NOT NULL DEFAULT 0"},
+        };
+        for (String[] column : added) {
+            if (!columns.contains(column[0])) {
+                db.execSQL("ALTER TABLE " + EVENT_LOG_TABLE_NAME + " ADD COLUMN " + column[0] + " " + column[1] + ";");
+            }
+        }
+        db.execSQL("CREATE INDEX IF NOT EXISTS event_log_timestamp ON " + EVENT_LOG_TABLE_NAME
+            + " (" + ClockContract.EventLogColumns.TIMESTAMP + ");");
+        db.execSQL("CREATE INDEX IF NOT EXISTS event_log_profile ON " + EVENT_LOG_TABLE_NAME
+            + " (" + ClockContract.EventLogColumns.PROFILE_ID + ", " + ClockContract.EventLogColumns.EVENT_KEY + ");");
     }
 
     /**

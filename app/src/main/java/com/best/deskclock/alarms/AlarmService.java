@@ -40,7 +40,6 @@ import com.best.deskclock.events.Events;
 import com.best.deskclock.mighty.stats.DeviceStats;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
-import com.best.deskclock.provider.EventLogStore;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.SdkUtils;
@@ -490,8 +489,6 @@ public class AlarmService extends Service {
             LogUtils.i("Alarm already firing (instance %d); queueing instance %d instead of marking it missed",
                 mCurrentAlarm.mId, instance.mId);
             AlarmFireQueue.enqueue(this, instance.mId);
-            EventLogStore.logEvent(getContentResolver(), EventLogStore.EVENT_ALARM_FIRED, null, instance.mLabel,
-                "queued behind instance " + mCurrentAlarm.mId + "; queue size=" + AlarmFireQueue.size(this));
             return;
         }
 
@@ -545,8 +542,6 @@ public class AlarmService extends Service {
             AlarmInstance next = AlarmInstance.getInstance(getContentResolver(), nextId);
             if (next != null && next.mAlarmState == AlarmInstance.FIRED_STATE) {
                 LogUtils.i("Starting queued alarm instance %d (%d remaining in queue)", nextId, AlarmFireQueue.size(this));
-                EventLogStore.logEvent(getContentResolver(), EventLogStore.EVENT_ALARM_FIRED, null, next.mLabel,
-                    "started from fire queue");
                 startAlarm(next);
                 return true;
             }
@@ -574,9 +569,6 @@ public class AlarmService extends Service {
                 if (alarm != null) {
                     alarm.ringCount++;
                     alarm.updateAlarm(cr);
-
-                    EventLogStore.logEvent(cr, EventLogStore.EVENT_ALARM_FIRED, alarm.stableUuid, alarm.label,
-                        "presented; ringCount=" + alarm.ringCount);
 
                     DeviceStats.onAlarmFired(appContext);
                 }

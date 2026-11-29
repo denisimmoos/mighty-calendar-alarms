@@ -288,6 +288,14 @@ public class MightyFeaturesFragment extends ScreenFragment
         if (eventType == null) {
             return "";
         }
+        if (eventType.startsWith("CAL_")) {
+            // An entry of the alarm log, also shown in Settings > Alarm log.
+            final com.best.deskclock.mighty.calendar.CalendarAlarmLog.Entry entry =
+                new com.best.deskclock.mighty.calendar.CalendarAlarmLog.Entry();
+            entry.type = eventType;
+            return getString(R.string.alarm_log_title) + ": "
+                + com.best.deskclock.mighty.calendar.CalendarAlarmLog.describeOutcome(requireContext(), entry);
+        }
         if (EventLogStore.EVENT_STOPWATCH_STOPPED.equals(eventType)) {
             return getString(R.string.mighty_event_log_stopwatch_stopped);
         }

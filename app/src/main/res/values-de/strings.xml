@@ -789,4 +789,42 @@
     <string name="calendar_sync_interval_warning">Kürzere Intervalle verbrauchen mehr Akku. Jede Synchronisierung weckt das Telefon und nutzt mobile Daten oder WLAN. 1&#160;Stunde ist ein guter Kompromiss.</string>
     <string name="calendar_sync_interval_warning_short">Kürzere Intervalle verbrauchen mehr Akku. Jede Synchronisierung weckt das Telefon und nutzt mobile Daten oder WLAN. 1&#160;Stunde ist ein guter Kompromiss. Unter 15 Minuten kann Android Synchronisierungen im Tiefschlaf trotzdem zurückhalten.</string>
     <string name="calendar_sync_interval_info">Häufiges Synchronisieren ist nur nötig, wenn andere Personen oder deine anderen Geräte deine Kalender ändern. Termine, die du auf diesem Telefon erstellst, werden ohnehin innerhalb von etwa zwei Minuten erkannt.</string>
+
+    <!-- Alarm log -->
+    <string name="alarm_log_title">Alarm-Protokoll</string>
+    <string name="alarm_log_entry_summary">Sieh nach, was mit jedem Kalender-Alarm passiert ist (Einträge bleiben %s)</string>
+    <string name="alarm_log_keep_category_title">Einträge aufbewahren</string>
+    <string name="alarm_log_keep_slider_title">Aufbewahren für</string>
+    <string name="alarm_log_keep_shorter">1 Tag kürzer</string>
+    <string name="alarm_log_keep_longer">1 Tag länger</string>
+    <plurals name="alarm_log_days">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <string name="alarm_log_entries_category_title">Einträge</string>
+    <string name="alarm_log_empty_title">Noch keine Einträge</string>
+    <string name="alarm_log_empty">Jedes Mal, wenn ein Kalender-Alarm klingelt, geschlummert, verworfen oder übersprungen wird, steht es hier.</string>
+    <string name="alarm_log_info_title">Über das Protokoll</string>
+    <string name="alarm_log_info">Alle Profile teilen sich dieses eine Protokoll. Tippst du im Kalender-Tab auf ein Profil, siehst du unter Verlauf nur seine Einträge. Benennst du ein Profil um, bleibt sein Verlauf erhalten; Einträge eines gelöschten Profils bleiben hier mit seinem Namen. Das Protokoll ist Teil der Sicherung. Einträge werden nur geschrieben, wenn mit einem Alarm etwas passiert, daher braucht das Protokoll keinen zusätzlichen Akku.</string>
+    <string name="alarm_log_history_title">Verlauf (letzte %s)</string>
+    <string name="alarm_log_profile_deleted">%s (gelöscht)</string>
+    <string name="alarm_log_profile_unknown">Unbekanntes Profil</string>
+    <string name="alarm_log_rang">Hat geklingelt</string>
+    <string name="alarm_log_rang_late">Hat %d Min. zu spät geklingelt</string>
+    <string name="alarm_log_dismissed">Verworfen</string>
+    <string name="alarm_log_dismissed_snooze_limit">Verworfen: Schlummer-Grenze erreicht</string>
+    <string name="alarm_log_dismissed_early">Vor dem Klingeln verworfen</string>
+    <string name="alarm_log_snoozed">Schlummern für %d Min.</string>
+    <string name="alarm_log_auto_snoozed">Nicht beantwortet, klingelt in %d Min. wieder</string>
+    <string name="alarm_log_not_answered">Nicht beantwortet, nach der maximalen Klingeldauer gestoppt</string>
+    <string name="alarm_log_missed">Verpasst: hat nicht rechtzeitig geklingelt (Telefon aus oder im Tiefschlaf)</string>
+    <string name="alarm_log_replaced">Schlummern beendet: der nächste Alarm des Termins hat übernommen</string>
+    <string name="alarm_log_skipped">Übersprungen: %s</string>
+    <string name="alarm_log_skip_wifi_away">nicht in der Nähe des gewählten WLANs</string>
+    <string name="alarm_log_skip_wifi_unknown">WLAN konnte nicht geprüft werden</string>
+    <string name="alarm_log_skip_wifi_off">WLAN war aus</string>
+    <string name="alarm_log_skip_alarm_off">dieser Alarm war ausgeschaltet</string>
+    <string name="alarm_log_skip_profile_off">das Profil war ausgeschaltet</string>
+    <string name="alarm_log_at_end">%s (am Ende)</string>
+    <string name="alarm_log_at_start">%s (am Anfang)</string>
 </resources>

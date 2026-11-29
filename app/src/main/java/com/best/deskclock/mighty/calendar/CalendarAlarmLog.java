@@ -1,0 +1,564 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.best.deskclock.mighty.calendar;
+
+import android.content.ContentResolver;
+import android.content.ContentValues;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.database.Cursor;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.best.deskclock.DeskClockApplication;
+import com.best.deskclock.R;
+import com.best.deskclock.provider.AlarmInstance;
+import com.best.deskclock.provider.CalendarAlarmEvent;
+import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.provider.EventLogStore;
+import com.best.deskclock.utils.LogUtils;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * What happened to each calendar alarm: rang, dismissed, snoozed, skipped and why, missed.
+ * <p>
+ * Kept in the app's event log table, which the app already had, next to its technical entries.
+ * One log for all profiles; a profile's history is the same log filtered by the profile's id, so
+ * renaming a profile keeps its history. A deleted profile's entries stay with the name it had.
+ * Entries are only written when something happens to an alarm, and entries older than the time
+ * set in Settings (30 days by default) are removed then.
+ */
+public final class CalendarAlarmLog {
+
+    /** How many days entries are kept. Stored in the settings, and so in backups. */
+    public static final String KEY_KEEP_DAYS = "key_alarm_log_keep_days";
+    public static final int MIN_KEEP_DAYS = 1;
+    public static final int MAX_KEEP_DAYS = 365;
+    public static final int DEFAULT_KEEP_DAYS = 30;
+
+    // Entry types. All start with TYPE_PREFIX, which tells them apart from technical entries.
+    static final String TYPE_PREFIX = "CAL_";
+    /** The alarm rang. Minutes: how late, 0 if on time. */
+    public static final String RANG = "CAL_RANG";
+    /** Stopped by the user while ringing or snoozed. Details: how, see the DISMISSED_ constants. */
+    public static final String DISMISSED = "CAL_DISMISSED";
+    /** Dismissed from the notification before it rang. */
+    public static final String DISMISSED_EARLY = "CAL_DISMISSED_EARLY";
+    /** Snoozed by the user. Minutes: snooze length. */
+    public static final String SNOOZED = "CAL_SNOOZED";
+    /** Rang until its maximum ring time without an answer and snoozes again. Minutes: snooze length. */
+    public static final String AUTO_SNOOZED = "CAL_AUTO_SNOOZED";
+    /** Rang until its maximum ring time without an answer and stopped. */
+    public static final String NOT_ANSWERED = "CAL_NOT_ANSWERED";
+    /** Did not ring at its time, for example because the phone was off. Minutes: how late it noticed. */
+    public static final String MISSED = "CAL_MISSED";
+    /** Stayed quiet on purpose. Details: why, see the SKIP_ constants. */
+    public static final String SKIPPED = "CAL_SKIPPED";
+    /** A snoozed alarm that a later alarm of the same event took over. */
+    public static final String REPLACED = "CAL_REPLACED";
+
+    public static final String DISMISSED_BY_USER = "user";
+    public static final String DISMISSED_SNOOZE_LIMIT = "snooze_limit";
+
+    public static final String SKIP_WIFI_AWAY = "wifi_away";
+    public static final String SKIP_WIFI_UNKNOWN = "wifi_unknown";
+    public static final String SKIP_WIFI_OFF = "wifi_off";
+    public static final String SKIP_ALARM_OFF = "alarm_off";
+    public static final String SKIP_PROFILE_OFF = "profile_off";
+
+    /** Which alarm of the event an entry is about. */
+    public static final int SLOT_UNKNOWN = 0;
+    /** The alarm at the ring time: the start, or the offset before it. */
+    public static final int SLOT_EARLY = 1;
+    /** The second alarm at the start, with an offset. */
+    public static final int SLOT_START = 2;
+    public static final int SLOT_END = 3;
+
+    /** Backup key of one entry's fields. */
+    private static final String JSON_TIME = "time";
+    private static final String JSON_TYPE = "type";
+    private static final String JSON_TITLE = "title";
+    private static final String JSON_DETAILS = "details";
+    private static final String JSON_PROFILE_ID = "profile_id";
+    private static final String JSON_PROFILE_NAME = "profile_name";
+    private static final String JSON_EVENT_KEY = "event_key";
+    private static final String JSON_MINUTES = "minutes";
+    private static final String JSON_SLOT = "slot";
+
+    private static final String[] COLUMNS = {
+        EventLogStore._ID,
+        EventLogStore.TIMESTAMP,
+        EventLogStore.EVENT_TYPE,
+        EventLogStore.ALARM_LABEL,
+        EventLogStore.DETAILS,
+        EventLogStore.PROFILE_ID,
+        EventLogStore.PROFILE_NAME,
+        EventLogStore.EVENT_KEY,
+        EventLogStore.MINUTES,
+        EventLogStore.SLOT,
+    };
+
+    private CalendarAlarmLog() {
+    }
+
+    /** One entry of the log. */
+    public static final class Entry {
+        public long id;
+        public long time;
+        public String type;
+        public String title;
+        @Nullable
+        public String details;
+        public long profileId = CalendarProfile.INVALID_ID;
+        @Nullable
+        public String profileName;
+        @Nullable
+        public String eventKey;
+        public int minutes;
+        public int slot;
+
+        ContentValues toValues() {
+            final ContentValues values = new ContentValues();
+            values.put(EventLogStore.TIMESTAMP, time);
+            values.put(EventLogStore.EVENT_TYPE, type);
+            values.putNull(EventLogStore.ALARM_UUID);
+            values.put(EventLogStore.ALARM_LABEL, title == null ? "" : title);
+            values.put(EventLogStore.DETAILS, details);
+            values.put(EventLogStore.PROFILE_ID, profileId);
+            values.put(EventLogStore.PROFILE_NAME, profileName);
+            values.put(EventLogStore.EVENT_KEY, eventKey);
+            values.put(EventLogStore.MINUTES, minutes);
+            values.put(EventLogStore.SLOT, slot);
+            return values;
+        }
+
+        static Entry from(Cursor c) {
+            final Entry entry = new Entry();
+            entry.id = c.getLong(0);
+            entry.time = c.getLong(1);
+            entry.type = c.getString(2);
+            entry.title = c.isNull(3) ? "" : c.getString(3);
+            entry.details = c.isNull(4) ? null : c.getString(4);
+            entry.profileId = c.getLong(5);
+            entry.profileName = c.isNull(6) ? null : c.getString(6);
+            entry.eventKey = c.isNull(7) ? null : c.getString(7);
+            entry.minutes = c.getInt(8);
+            entry.slot = c.getInt(9);
+            return entry;
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Keep time
+
+    public static int getKeepDays(Context context) {
+        final SharedPreferences prefs = DeskClockApplication.getDefaultSharedPreferences(context);
+        int days;
+        try {
+            days = prefs.getInt(KEY_KEEP_DAYS, DEFAULT_KEEP_DAYS);
+        } catch (ClassCastException e) {
+            // A value of another type, for example from a hand-edited backup.
+            days = DEFAULT_KEEP_DAYS;
+        }
+        return clampKeepDays(days);
+    }
+
+    /** Stores how many days entries are kept and removes older ones right away. */
+    public static void setKeepDays(Context context, int days) {
+        DeskClockApplication.getDefaultSharedPreferences(context).edit()
+            .putInt(KEY_KEEP_DAYS, clampKeepDays(days)).apply();
+        final Context appContext = context.getApplicationContext();
+        com.best.deskclock.base.AppExecutors.getDiskIO().execute(() -> prune(appContext));
+    }
+
+    /** @return for example "30 days" */
+    public static String describeDays(Context context, int days) {
+        return context.getResources().getQuantityString(R.plurals.alarm_log_days, days, days);
+    }
+
+    /** @return the summary of the entry in the main settings, for example "Entries are kept 30 days" */
+    public static String describeKeep(Context context, int days) {
+        return context.getString(R.string.alarm_log_entry_summary, describeDays(context, days));
+    }
+
+    public static int clampKeepDays(int days) {
+        return Math.max(MIN_KEEP_DAYS, Math.min(MAX_KEEP_DAYS, days));
+    }
+
+    /**
+     * Removes entries older than the keep time. This also covers the app's technical entries in
+     * the same table, which were never removed before.
+     */
+    public static void prune(Context context) {
+        try {
+            final long cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(getKeepDays(context));
+            context.getContentResolver().delete(EventLogStore.CONTENT_URI,
+                EventLogStore.TIMESTAMP + "<?", new String[]{String.valueOf(cutoff)});
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not remove old entries", e);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Writing
+
+    /**
+     * Writes an entry for a calendar alarm. Never throws: the log must not get in the way of an alarm.
+     */
+    public static void record(Context context, AlarmInstance instance, String type, int minutes,
+                              @Nullable String details) {
+        try {
+            final ContentResolver cr = context.getContentResolver();
+            final Entry entry = new Entry();
+            entry.time = System.currentTimeMillis();
+            entry.type = type;
+            entry.title = instance.mLabel == null ? "" : instance.mLabel;
+            entry.minutes = minutes;
+            entry.details = details;
+            if (instance.mAlarmId != null) {
+                final CalendarAlarmEvent event = CalendarAlarmEvent.getEventForAlarm(cr, instance.mAlarmId);
+                if (event != null) {
+                    entry.eventKey = event.eventKey;
+                    entry.slot = slotOf(event, instance.mAlarmId);
+                    if (event.title != null && !event.title.isEmpty()) {
+                        // The alarm's label may be hidden on the lock screen; the log has the title.
+                        entry.title = event.title;
+                    }
+                    final CalendarProfile profile = CalendarProfile.getProfile(cr, event.profileId);
+                    entry.profileId = event.profileId;
+                    entry.profileName = profile == null ? null : displayName(profile);
+                }
+            }
+            insert(context, entry);
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not write " + type, e);
+        }
+    }
+
+    /**
+     * Writes that the alarm of an event stayed quiet because it or its profile was switched off.
+     * Written once, when the event has started, and only if nothing else was written for it.
+     */
+    static void recordSkippedIfNothingLogged(Context context, CalendarProfile profile, CalendarAlarmEvent event,
+                                             String reason) {
+        try {
+            if (hasEntryForEvent(context.getContentResolver(), profile.id, event.eventKey)) {
+                return;
+            }
+            final Entry entry = new Entry();
+            final long minute = TimeUnit.MINUTES.toMillis(1);
+            final long ringTime = event.begin - profile.getOffsetMillis();
+            // When it would have rung, so the entry is in its place in the list.
+            entry.time = ringTime - Math.floorMod(ringTime, minute);
+            entry.type = SKIPPED;
+            entry.title = event.title;
+            entry.details = reason;
+            entry.profileId = profile.id;
+            entry.profileName = displayName(profile);
+            entry.eventKey = event.eventKey;
+            entry.slot = SLOT_EARLY;
+            insert(context, entry);
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not write a skipped alarm", e);
+        }
+    }
+
+    private static void insert(Context context, Entry entry) {
+        context.getContentResolver().insert(EventLogStore.CONTENT_URI, entry.toValues());
+        prune(context);
+    }
+
+    static boolean hasEntryForEvent(ContentResolver cr, long profileId, String eventKey) {
+        try (Cursor c = cr.query(EventLogStore.CONTENT_URI,
+            new String[]{EventLogStore._ID},
+            EventLogStore.PROFILE_ID + "=? AND " + EventLogStore.EVENT_KEY + "=?",
+            new String[]{String.valueOf(profileId), eventKey}, null)) {
+            return c != null && c.moveToFirst();
+        }
+    }
+
+    private static int slotOf(CalendarAlarmEvent event, long alarmId) {
+        if (alarmId == event.endAlarmId) {
+            return SLOT_END;
+        }
+        if (alarmId == event.startAlarmId) {
+            return SLOT_START;
+        }
+        if (alarmId == event.alarmId) {
+            // The alarm at the ring time: the start itself without an offset.
+            return SLOT_EARLY;
+        }
+        return SLOT_UNKNOWN;
+    }
+
+    static String displayName(CalendarProfile profile) {
+        return profile.name == null || profile.name.isEmpty() ? profile.calendarName : profile.name;
+    }
+
+    /**
+     * A deleted profile's entries stay in the log under the name the profile had, and no longer
+     * belong to an id that a new profile could get.
+     */
+    static void detachProfile(Context context, long profileId) {
+        try {
+            final ContentResolver cr = context.getContentResolver();
+            final CalendarProfile profile = CalendarProfile.getProfile(cr, profileId);
+            final ContentValues values = new ContentValues();
+            values.put(EventLogStore.PROFILE_ID, CalendarProfile.INVALID_ID);
+            if (profile != null) {
+                // The latest name, which is the one the user knows.
+                values.put(EventLogStore.PROFILE_NAME, displayName(profile));
+            }
+            cr.update(EventLogStore.CONTENT_URI, values,
+                EventLogStore.PROFILE_ID + "=?", new String[]{String.valueOf(profileId)});
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not keep the entries of profile " + profileId, e);
+        }
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Reading
+
+    /**
+     * @param profileId a profile's id for its history, or {@link CalendarProfile#INVALID_ID} for all
+     * @return the alarm entries within the keep time, newest first
+     */
+    @NonNull
+    public static List<Entry> getEntries(Context context, long profileId) {
+        final List<Entry> entries = new ArrayList<>();
+        final long cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(getKeepDays(context));
+        String selection = EventLogStore.EVENT_TYPE + " LIKE '" + TYPE_PREFIX + "%' AND "
+            + EventLogStore.TIMESTAMP + ">=?";
+        final List<String> args = new ArrayList<>();
+        args.add(String.valueOf(cutoff));
+        if (profileId != CalendarProfile.INVALID_ID) {
+            selection += " AND " + EventLogStore.PROFILE_ID + "=?";
+            args.add(String.valueOf(profileId));
+        }
+        try (Cursor c = context.getContentResolver().query(EventLogStore.CONTENT_URI, COLUMNS,
+            selection, args.toArray(new String[0]),
+            EventLogStore.TIMESTAMP + " DESC, " + EventLogStore._ID + " DESC")) {
+            while (c != null && c.moveToNext()) {
+                entries.add(Entry.from(c));
+            }
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not read the log", e);
+        }
+        return entries;
+    }
+
+    /**
+     * @return the current names of the profiles by id, to show entries with the name a profile
+     * has now
+     */
+    @NonNull
+    public static Map<Long, String> currentProfileNames(ContentResolver cr) {
+        final Map<Long, String> names = new HashMap<>();
+        for (CalendarProfile profile : CalendarProfile.getProfiles(cr)) {
+            names.put(profile.id, displayName(profile));
+        }
+        return names;
+    }
+
+    /** @return the event title of the entry, or a placeholder for an event without one */
+    @NonNull
+    public static String title(Context context, Entry entry) {
+        return entry.title == null || entry.title.isEmpty()
+            ? context.getString(R.string.calendar_alarm_hidden_title) : entry.title;
+    }
+
+    /**
+     * @return the line under the title, for example "Sun, 29 Nov, 07:00 · Work · Snoozed for 10 min"
+     * @param names       the current profile names, see {@link #currentProfileNames(ContentResolver)}
+     * @param withProfile {@code false} in a profile's own history, where the name is the title
+     */
+    @NonNull
+    public static String describeLine(Context context, Entry entry, Map<Long, String> names, boolean withProfile) {
+        // In a profile's history the time is shown large above, so the line only has the day.
+        final String when = android.text.format.DateUtils.formatDateTime(context, entry.time,
+            android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY | android.text.format.DateUtils.FORMAT_ABBREV_WEEKDAY
+                | android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_MONTH
+                | (withProfile ? android.text.format.DateUtils.FORMAT_SHOW_TIME : 0));
+        final StringBuilder line = new StringBuilder(when);
+        if (withProfile) {
+            line.append(" · ").append(profileLabel(context, entry, names));
+        }
+        line.append(" · ").append(describeOutcome(context, entry));
+        return line.toString();
+    }
+
+    /** @return the profile's current name, or the name it had if it was deleted */
+    @NonNull
+    public static String profileLabel(Context context, Entry entry, Map<Long, String> names) {
+        final String current = names.get(entry.profileId);
+        if (current != null) {
+            return current;
+        }
+        if (entry.profileName != null && !entry.profileName.isEmpty()) {
+            return context.getString(R.string.alarm_log_profile_deleted, entry.profileName);
+        }
+        return context.getString(R.string.alarm_log_profile_unknown);
+    }
+
+    /**
+     * @return what happened, for example "Snoozed for 10 min" or "Skipped: not near the Wi-Fi"
+     */
+    @NonNull
+    public static String describeOutcome(Context context, Entry entry) {
+        final String type = entry.type == null ? "" : entry.type;
+        String text = switch (type) {
+            case RANG -> entry.minutes > 0
+                ? context.getString(R.string.alarm_log_rang_late, entry.minutes)
+                : context.getString(R.string.alarm_log_rang);
+            case DISMISSED -> DISMISSED_SNOOZE_LIMIT.equals(entry.details)
+                ? context.getString(R.string.alarm_log_dismissed_snooze_limit)
+                : context.getString(R.string.alarm_log_dismissed);
+            case DISMISSED_EARLY -> context.getString(R.string.alarm_log_dismissed_early);
+            case SNOOZED -> context.getString(R.string.alarm_log_snoozed, entry.minutes);
+            case AUTO_SNOOZED -> context.getString(R.string.alarm_log_auto_snoozed, entry.minutes);
+            case NOT_ANSWERED -> context.getString(R.string.alarm_log_not_answered);
+            case MISSED -> context.getString(R.string.alarm_log_missed);
+            case REPLACED -> context.getString(R.string.alarm_log_replaced);
+            case SKIPPED -> context.getString(R.string.alarm_log_skipped, describeSkip(context, entry.details));
+            default -> type;
+        };
+        if (entry.slot == SLOT_END) {
+            text = context.getString(R.string.alarm_log_at_end, text);
+        } else if (entry.slot == SLOT_START) {
+            // The second alarm of an event that also rings before its start.
+            text = context.getString(R.string.alarm_log_at_start, text);
+        }
+        return text;
+    }
+
+    private static String describeSkip(Context context, @Nullable String reason) {
+        if (reason == null) {
+            return "";
+        }
+        return switch (reason) {
+            case SKIP_WIFI_AWAY -> context.getString(R.string.alarm_log_skip_wifi_away);
+            case SKIP_WIFI_UNKNOWN -> context.getString(R.string.alarm_log_skip_wifi_unknown);
+            case SKIP_WIFI_OFF -> context.getString(R.string.alarm_log_skip_wifi_off);
+            case SKIP_ALARM_OFF -> context.getString(R.string.alarm_log_skip_alarm_off);
+            case SKIP_PROFILE_OFF -> context.getString(R.string.alarm_log_skip_profile_off);
+            default -> reason;
+        };
+    }
+
+    /** @return {@code true} for entries that mean the alarm did not ring or was not answered. */
+    public static boolean isProblem(Entry entry) {
+        return SKIPPED.equals(entry.type) || MISSED.equals(entry.type) || NOT_ANSWERED.equals(entry.type)
+            || (RANG.equals(entry.type) && entry.minutes > 0);
+    }
+
+    // ---------------------------------------------------------------------------------------
+    // Backup
+
+    /** @return all alarm entries for the app's main backup. */
+    @NonNull
+    public static JSONArray export(Context context) {
+        final JSONArray array = new JSONArray();
+        try (Cursor c = context.getContentResolver().query(EventLogStore.CONTENT_URI, COLUMNS,
+            EventLogStore.EVENT_TYPE + " LIKE '" + TYPE_PREFIX + "%'", null,
+            EventLogStore.TIMESTAMP + " ASC")) {
+            while (c != null && c.moveToNext()) {
+                final Entry entry = Entry.from(c);
+                final JSONObject json = new JSONObject();
+                json.put(JSON_TIME, entry.time);
+                json.put(JSON_TYPE, entry.type);
+                json.put(JSON_TITLE, entry.title);
+                if (entry.details != null) {
+                    json.put(JSON_DETAILS, entry.details);
+                }
+                json.put(JSON_PROFILE_ID, entry.profileId);
+                if (entry.profileName != null) {
+                    json.put(JSON_PROFILE_NAME, entry.profileName);
+                }
+                if (entry.eventKey != null) {
+                    json.put(JSON_EVENT_KEY, entry.eventKey);
+                }
+                json.put(JSON_MINUTES, entry.minutes);
+                json.put(JSON_SLOT, entry.slot);
+                array.put(json);
+            }
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not export the log", e);
+        }
+        return array;
+    }
+
+    /**
+     * Replaces the alarm entries with the ones of a backup. Must run after the profiles were
+     * restored. Profiles get new ids when restored, so each entry is moved to the new id of its
+     * profile; entries of profiles that are not in the backup keep their name.
+     *
+     * @param entries      the backup's entries, or {@code null} for a backup made before the log
+     *                     was included: the entries on the phone are then kept and moved to the
+     *                     restored profile with the same name
+     * @param newProfileId the backup's profile ids mapped to the ids of the restored profiles
+     */
+    public static void restore(Context context, @Nullable JSONArray entries, Map<Long, Long> newProfileId) {
+        final ContentResolver cr = context.getContentResolver();
+        if (entries == null) {
+            reattachByName(context);
+            return;
+        }
+        cr.delete(EventLogStore.CONTENT_URI,
+            EventLogStore.EVENT_TYPE + " LIKE '" + TYPE_PREFIX + "%'", null);
+        for (int i = 0; i < entries.length(); i++) {
+            final JSONObject json = entries.optJSONObject(i);
+            if (json == null || !json.optString(JSON_TYPE).startsWith(TYPE_PREFIX)) {
+                continue;
+            }
+            final Entry entry = new Entry();
+            entry.time = json.optLong(JSON_TIME);
+            entry.type = json.optString(JSON_TYPE);
+            entry.title = json.optString(JSON_TITLE);
+            entry.details = json.has(JSON_DETAILS) ? json.optString(JSON_DETAILS) : null;
+            final long oldId = json.optLong(JSON_PROFILE_ID, CalendarProfile.INVALID_ID);
+            final Long newId = newProfileId.get(oldId);
+            entry.profileId = newId == null ? CalendarProfile.INVALID_ID : newId;
+            entry.profileName = json.has(JSON_PROFILE_NAME) ? json.optString(JSON_PROFILE_NAME) : null;
+            entry.eventKey = json.has(JSON_EVENT_KEY) ? json.optString(JSON_EVENT_KEY) : null;
+            entry.minutes = json.optInt(JSON_MINUTES);
+            entry.slot = json.optInt(JSON_SLOT);
+            cr.insert(EventLogStore.CONTENT_URI, entry.toValues());
+        }
+        prune(context);
+    }
+
+    /**
+     * After restoring a backup without a log, the entries on the phone belong to profiles that
+     * were replaced. Gives them to the restored profile with the same name, if there is exactly one.
+     */
+    private static void reattachByName(Context context) {
+        final ContentResolver cr = context.getContentResolver();
+        final Map<String, Long> idByName = new HashMap<>();
+        final java.util.Set<String> duplicates = new java.util.HashSet<>();
+        for (CalendarProfile profile : CalendarProfile.getProfiles(cr)) {
+            final String name = displayName(profile);
+            if (idByName.put(name, profile.id) != null) {
+                duplicates.add(name);
+            }
+        }
+        for (Map.Entry<String, Long> named : idByName.entrySet()) {
+            if (duplicates.contains(named.getKey())) {
+                continue;
+            }
+            final ContentValues values = new ContentValues();
+            values.put(EventLogStore.PROFILE_ID, named.getValue());
+            cr.update(EventLogStore.CONTENT_URI, values,
+                EventLogStore.PROFILE_ID + "=? AND " + EventLogStore.PROFILE_NAME + "=?",
+                new String[]{String.valueOf(CalendarProfile.INVALID_ID), named.getKey()});
+        }
+    }
+}

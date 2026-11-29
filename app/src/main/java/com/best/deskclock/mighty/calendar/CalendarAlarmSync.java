@@ -189,6 +189,8 @@ public final class CalendarAlarmSync {
             try {
                 final Context appContext = context.getApplicationContext();
                 final ContentResolver cr = appContext.getContentResolver();
+                // Its alarm log entries stay, under the profile's name.
+                CalendarAlarmLog.detachProfile(appContext, profileId);
                 // The profile goes first, so it is gone even if stopping an alarm fails.
                 CalendarProfile.deleteProfile(cr, profileId);
                 for (CalendarAlarmEvent event : CalendarAlarmEvent.getEventsForProfile(cr, profileId)) {
@@ -349,6 +351,7 @@ public final class CalendarAlarmSync {
                 } else if (Math.max(event.begin, event.end) < now - PAST_EVENT_RETENTION_MS
                     || (!alarmExists(cr, event.alarmId) && !alarmExists(cr, event.startAlarmId)
                     && !alarmExists(cr, event.endAlarmId))) {
+                    logSwitchedOff(context, profile, event);
                     removeEvent(context, event, false);
                 } else if (alarmExists(cr, event.endAlarmId) && event.end > now
                     && !(profile.enabled && event.userEnabled && profile.ringAtEnd)) {
@@ -394,6 +397,22 @@ public final class CalendarAlarmSync {
             } catch (Throwable e) {
                 LogUtils.e("CalendarAlarmSync: failed to update event " + instance.eventId, e);
             }
+        }
+    }
+
+    /**
+     * The event has started and is forgotten now. If its alarm stayed quiet because it or the
+     * profile was switched off, the alarm log says so, once.
+     */
+    private static void logSwitchedOff(Context context, CalendarProfile profile, CalendarAlarmEvent event) {
+        if (event.isDismissed()) {
+            // It rang.
+            return;
+        }
+        final String reason = !event.userEnabled ? CalendarAlarmLog.SKIP_ALARM_OFF
+            : !profile.enabled ? CalendarAlarmLog.SKIP_PROFILE_OFF : null;
+        if (reason != null) {
+            CalendarAlarmLog.recordSkippedIfNothingLogged(context, profile, event, reason);
         }
     }
 

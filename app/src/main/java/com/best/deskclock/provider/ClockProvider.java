@@ -321,6 +321,10 @@ public class ClockProvider extends ContentProvider {
                 alarmId = uri.getLastPathSegment();
                 count = db.update(EVENT_LOG_TABLE_NAME, values, ClockContract.EventLogColumns._ID + "=" + alarmId, null);
             }
+            case EVENT_LOG -> {
+                alarmId = null;
+                count = db.update(EVENT_LOG_TABLE_NAME, values, where, whereArgs);
+            }
             case CALENDAR_PROFILES_ID -> {
                 alarmId = uri.getLastPathSegment();
                 count = db.update(CALENDAR_PROFILES_TABLE_NAME, values,

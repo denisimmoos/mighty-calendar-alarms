@@ -17,7 +17,6 @@ import androidx.core.content.ContextCompat;
 import com.best.deskclock.R;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarProfile;
-import com.best.deskclock.provider.EventLogStore;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.SdkUtils;
 
@@ -150,12 +149,11 @@ public final class CalendarWifiGate {
      * Tells the user that an alarm was skipped and why.
      */
     public static void notifySkipped(Context context, AlarmInstance instance, CalendarWifi.Result reason) {
-        try {
-            EventLogStore.logEvent(context.getContentResolver(), "CALENDAR_WIFI_SKIPPED", null,
-                instance.mLabel, "reason=" + reason);
-        } catch (Exception e) {
-            LogUtils.e("CalendarWifiGate: could not log the skipped alarm", e);
-        }
+        CalendarAlarmLog.record(context, instance, CalendarAlarmLog.SKIPPED, 0, switch (reason) {
+            case UNKNOWN -> CalendarAlarmLog.SKIP_WIFI_UNKNOWN;
+            case WIFI_OFF -> CalendarAlarmLog.SKIP_WIFI_OFF;
+            default -> CalendarAlarmLog.SKIP_WIFI_AWAY;
+        });
         try {
             if (SdkUtils.isAtLeastAndroid13() && ContextCompat.checkSelfPermission(context,
                 Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {

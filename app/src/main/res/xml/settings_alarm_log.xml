@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        android:title="@string/alarm_log_keep_category_title"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false">
+
+        <com.best.deskclock.mighty.calendar.CalendarAlarmLogKeepPreference
+            android:key="key_alarm_log_keep_days"
+            android:layout="@layout/settings_preference_slider_layout"
+            android:title="@string/alarm_log_keep_slider_title"
+            android:persistent="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="key_alarm_log_entries"
+        android:title="@string/alarm_log_entries_category_title"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false" />
+
+    <PreferenceCategory
+        android:title="@string/calendar_sync_good_to_know_category_title"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false">
+
+        <Preference
+            android:key="key_alarm_log_info"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/alarm_log_info_title"
+            android:summary="@string/alarm_log_info"
+            app:iconSpaceReserved="false"
+            android:persistent="false"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

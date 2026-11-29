@@ -62,6 +62,8 @@ public class BackupAndRestoreUtils {
     // Name used in backup files, kept so backups made before the rename can still be restored.
     private static final String KEY_CALENDAR_ALARM_PROFILES = "Calendar alert profiles";
     private static final String KEY_MIGHTY_SETTINGS = "Mighty settings";
+    /** Key of the calendar alarm log in the backup's settings.json. */
+    private static final String KEY_CALENDAR_ALARM_LOG = "Calendar alarm log";
 
     public static boolean appNeedsRestart = false;
 
@@ -248,6 +250,10 @@ public class BackupAndRestoreUtils {
         jsonObject.put(KEY_CALENDAR_ALARM_PROFILES,
             com.best.deskclock.mighty.calendar.CalendarProfileRestore.exportProfiles(context.getContentResolver()));
 
+        // The alarm log, linked to the profiles above by their id.
+        jsonObject.put(KEY_CALENDAR_ALARM_LOG,
+            com.best.deskclock.mighty.calendar.CalendarAlarmLog.export(context));
+
         out.write(jsonObject.toString(4).getBytes(StandardCharsets.UTF_8));
 
         out.flush();
@@ -424,7 +430,8 @@ public class BackupAndRestoreUtils {
         // Calendar alarm profiles. Backups made before they were included leave them as they are.
         try {
             com.best.deskclock.mighty.calendar.CalendarProfileRestore.replaceAll(context,
-                jsonObject.optJSONArray(KEY_CALENDAR_ALARM_PROFILES));
+                jsonObject.optJSONArray(KEY_CALENDAR_ALARM_PROFILES),
+                jsonObject.optJSONArray(KEY_CALENDAR_ALARM_LOG));
         } catch (Throwable e) {
             // Never let the profiles stop the rest of the restore.
             LogUtils.e("Could not restore calendar alarm profiles", e);

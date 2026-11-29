@@ -1601,4 +1601,42 @@
     <string name="calendar_sync_interval_warning">Shorter intervals use more battery. Every sync wakes the phone and uses mobile data or Wi-Fi. 1&#160;hour is a good balance.</string>
     <string name="calendar_sync_interval_warning_short">Shorter intervals use more battery. Every sync wakes the phone and uses mobile data or Wi-Fi. 1&#160;hour is a good balance. Below 15 minutes, Android may still hold syncs back while the phone is in deep sleep.</string>
     <string name="calendar_sync_interval_info">Frequent syncing is only needed if other people or your other devices change your calendars. Events you create on this phone are picked up within about two minutes anyway.</string>
+
+    <!-- Alarm log -->
+    <string name="alarm_log_title">Alarm log</string>
+    <string name="alarm_log_entry_summary">See what happened to each calendar alarm (entries are kept %s)</string>
+    <string name="alarm_log_keep_category_title">Keep entries</string>
+    <string name="alarm_log_keep_slider_title">Keep for</string>
+    <string name="alarm_log_keep_shorter">1 day shorter</string>
+    <string name="alarm_log_keep_longer">1 day longer</string>
+    <plurals name="alarm_log_days">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <string name="alarm_log_entries_category_title">Entries</string>
+    <string name="alarm_log_empty_title">No entries yet</string>
+    <string name="alarm_log_empty">Each time a calendar alarm rings, is snoozed, dismissed or skipped, it is listed here.</string>
+    <string name="alarm_log_info_title">About the log</string>
+    <string name="alarm_log_info">All profiles share this one log. Tapping a profile in the Calendar tab shows its own entries under History. Renaming a profile keeps its history; entries of a deleted profile stay here with its name. The log is part of the backup. Entries are only written when something happens to an alarm, so the log uses no extra battery.</string>
+    <string name="alarm_log_history_title">History (last %s)</string>
+    <string name="alarm_log_profile_deleted">%s (deleted)</string>
+    <string name="alarm_log_profile_unknown">Unknown profile</string>
+    <string name="alarm_log_rang">Rang</string>
+    <string name="alarm_log_rang_late">Rang %d min late</string>
+    <string name="alarm_log_dismissed">Dismissed</string>
+    <string name="alarm_log_dismissed_snooze_limit">Dismissed: snooze limit reached</string>
+    <string name="alarm_log_dismissed_early">Dismissed before it rang</string>
+    <string name="alarm_log_snoozed">Snoozed for %d min</string>
+    <string name="alarm_log_auto_snoozed">Not answered, rings again in %d min</string>
+    <string name="alarm_log_not_answered">Not answered, stopped after the maximum ring time</string>
+    <string name="alarm_log_missed">Missed: did not ring on time (phone off or asleep)</string>
+    <string name="alarm_log_replaced">Snooze ended: the next alarm of the event took over</string>
+    <string name="alarm_log_skipped">Skipped: %s</string>
+    <string name="alarm_log_skip_wifi_away">not near the chosen Wi-Fi</string>
+    <string name="alarm_log_skip_wifi_unknown">Wi-Fi could not be checked</string>
+    <string name="alarm_log_skip_wifi_off">Wi-Fi was off</string>
+    <string name="alarm_log_skip_alarm_off">this alarm was switched off</string>
+    <string name="alarm_log_skip_profile_off">the profile was switched off</string>
+    <string name="alarm_log_at_end">%s (at the end)</string>
+    <string name="alarm_log_at_start">%s (at the start)</string>
 </resources>

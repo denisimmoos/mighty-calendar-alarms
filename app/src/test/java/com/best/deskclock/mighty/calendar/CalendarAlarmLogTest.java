@@ -1,0 +1,274 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.best.deskclock.mighty.calendar;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertTrue;
+
+import android.Manifest;
+import android.app.Application;
+import android.content.ContentResolver;
+import android.content.SharedPreferences;
+import android.provider.CalendarContract;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import com.best.deskclock.DeskClockApplication;
+import com.best.deskclock.alarms.AlarmStateManager;
+import com.best.deskclock.provider.AlarmInstance;
+import com.best.deskclock.provider.CalendarAlarmEvent;
+import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.utils.BackupAndRestoreUtils;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.util.Calendar;
+import java.util.HashMap;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * The alarm log: one log for all profiles, filtered for a profile's history, kept for the set
+ * number of days, part of the backup.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35)
+public class CalendarAlarmLogTest {
+
+    private Application mContext;
+    private ContentResolver mCr;
+    private CalendarProfile mProfile;
+    private CalendarProfile mOther;
+
+    @Before
+    public void setUp() {
+        mContext = ApplicationProvider.getApplicationContext();
+        mCr = mContext.getContentResolver();
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.READ_CALENDAR);
+        Robolectric.setupContentProvider(CalendarAlarmSyncTest.FakeCalendarProvider.class, CalendarContract.AUTHORITY);
+
+        mProfile = profile("Work", 7);
+        mOther = profile("Home", 8);
+
+        final Calendar c = Calendar.getInstance();
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        c.add(Calendar.HOUR_OF_DAY, 2);
+        CalendarAlarmSyncTest.clearEvents();
+        CalendarAlarmSyncTest.addEvent(1, 7, c.getTimeInMillis(), "Alarm: Meeting");
+        CalendarAlarmSyncTest.addEvent(2, 8, c.getTimeInMillis(), "Alarm: Dentist");
+        CalendarAlarmSync.syncAll(mContext);
+    }
+
+    private CalendarProfile profile(String name, long calendarId) {
+        final CalendarProfile profile = new CalendarProfile();
+        profile.name = name;
+        profile.calendarId = calendarId;
+        profile.calendarName = "Calendar " + calendarId;
+        profile.accountName = "someone@example.com";
+        profile.titleRegex = "^Alarm:";
+        profile.snoozeDuration = 5;
+        profile.addProfile(mContext.getContentResolver());
+        return profile;
+    }
+
+    @After
+    public void drain() throws Exception {
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+        com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+    }
+
+    private AlarmInstance instanceOf(CalendarProfile profile) {
+        final CalendarAlarmEvent event = CalendarAlarmEvent.getEventsForProfile(mCr, profile.id).get(0);
+        return AlarmInstance.getInstancesByAlarmId(mCr, event.alarmId).get(0);
+    }
+
+    private static String types(List<CalendarAlarmLog.Entry> entries) {
+        final StringBuilder sb = new StringBuilder();
+        for (CalendarAlarmLog.Entry entry : entries) {
+            sb.append(entry.type).append(entry.minutes > 0 ? "(" + entry.minutes + ")" : "").append(' ');
+        }
+        return sb.toString().trim();
+    }
+
+    private void ringSnoozeRingDismiss(CalendarProfile profile) {
+        final AlarmInstance instance = instanceOf(profile);
+        AlarmStateManager.setFiredState(mContext, instance);
+        AlarmStateManager.setSnoozeState(mContext, AlarmInstance.getInstance(mCr, instance.mId), false);
+        AlarmStateManager.setFiredState(mContext, AlarmInstance.getInstance(mCr, instance.mId));
+        AlarmStateManager.deleteInstanceAndUpdateParent(mContext, AlarmInstance.getInstance(mCr, instance.mId), false);
+    }
+
+    @Test(timeout = 120000)
+    public void ringSnoozeAndDismissAreLoggedPerProfile() {
+        ringSnoozeRingDismiss(mProfile);
+
+        final List<CalendarAlarmLog.Entry> work = CalendarAlarmLog.getEntries(mContext, mProfile.id);
+        // Newest first.
+        assertEquals("CAL_DISMISSED CAL_RANG CAL_SNOOZED(5) CAL_RANG", types(work));
+        assertEquals("Alarm: Meeting", work.get(0).title);
+        assertEquals("Work", work.get(0).profileName);
+        assertEquals(CalendarAlarmLog.SLOT_EARLY, work.get(0).slot);
+
+        assertEquals(0, CalendarAlarmLog.getEntries(mContext, mOther.id).size());
+        assertEquals(4, CalendarAlarmLog.getEntries(mContext, CalendarProfile.INVALID_ID).size());
+
+        // Removing the alarm after it was dismissed adds nothing more.
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(4, CalendarAlarmLog.getEntries(mContext, CalendarProfile.INVALID_ID).size());
+    }
+
+    @Test(timeout = 120000)
+    public void dismissingBeforeItRingsIsLoggedOnce() {
+        final AlarmInstance instance = instanceOf(mProfile);
+        AlarmStateManager.setPreDismissState(mContext, instance, false);
+        assertEquals("CAL_DISMISSED_EARLY", types(CalendarAlarmLog.getEntries(mContext, mProfile.id)));
+    }
+
+    @Test(timeout = 120000)
+    public void renamingAProfileKeepsItsHistory() {
+        ringSnoozeRingDismiss(mProfile);
+        mProfile.name = "Office";
+        mProfile.updateProfile(mCr);
+
+        final List<CalendarAlarmLog.Entry> history = CalendarAlarmLog.getEntries(mContext, mProfile.id);
+        assertEquals(4, history.size());
+        assertEquals("Office", CalendarAlarmLog.profileLabel(mContext, history.get(0),
+            CalendarAlarmLog.currentProfileNames(mCr)));
+    }
+
+    @Test(timeout = 120000)
+    public void deletedProfileEntriesStayWithItsName() {
+        ringSnoozeRingDismiss(mProfile);
+        CalendarAlarmSync.deleteProfile(mContext, mProfile.id, false);
+
+        final List<CalendarAlarmLog.Entry> all = CalendarAlarmLog.getEntries(mContext, CalendarProfile.INVALID_ID);
+        assertEquals(4, all.size());
+        assertEquals(CalendarProfile.INVALID_ID, all.get(0).profileId);
+        assertEquals("Work (deleted)", CalendarAlarmLog.profileLabel(mContext, all.get(0),
+            CalendarAlarmLog.currentProfileNames(mCr)));
+        // A new profile that gets the same id starts with an empty history.
+        assertEquals(0, CalendarAlarmLog.getEntries(mContext, mProfile.id).size());
+    }
+
+    @Test(timeout = 120000)
+    public void switchedOffAlarmIsLoggedAsSkippedWhenItsTimeHasPassed() {
+        final CalendarAlarmEvent event = CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).get(0);
+        CalendarAlarmSync.setEventEnabled(mContext, event.id, false);
+        assertEquals(0, CalendarAlarmLog.getEntries(mContext, mProfile.id).size());
+
+        // The event has started: the calendar no longer lists it as upcoming.
+        final CalendarAlarmEvent off = CalendarAlarmEvent.getEvent(mCr, event.id);
+        off.begin = System.currentTimeMillis() - TimeUnit.MINUTES.toMillis(1);
+        off.save(mCr);
+        CalendarAlarmSyncTest.clearEvents();
+        CalendarAlarmSync.syncAll(mContext);
+        CalendarAlarmSync.syncAll(mContext);
+
+        final List<CalendarAlarmLog.Entry> history = CalendarAlarmLog.getEntries(mContext, mProfile.id);
+        assertEquals("CAL_SKIPPED", types(history));
+        assertEquals(CalendarAlarmLog.SKIP_ALARM_OFF, history.get(0).details);
+    }
+
+    @Test(timeout = 120000)
+    public void lateAlarmIsLoggedAsLate() {
+        final AlarmInstance instance = instanceOf(mProfile);
+        final Calendar past = Calendar.getInstance();
+        past.add(Calendar.MINUTE, -7);
+        instance.setAlarmTime(past);
+        instance.updateInstance(mCr);
+        AlarmStateManager.setFiredState(mContext, AlarmInstance.getInstance(mCr, instance.mId));
+        final CalendarAlarmLog.Entry entry = CalendarAlarmLog.getEntries(mContext, mProfile.id).get(0);
+        assertEquals(CalendarAlarmLog.RANG, entry.type);
+        assertTrue("late minutes " + entry.minutes, entry.minutes >= 6 && entry.minutes <= 7);
+        assertTrue(CalendarAlarmLog.isProblem(entry));
+    }
+
+    @Test(timeout = 120000)
+    public void oldEntriesAreRemovedAfterTheKeepTime() throws Exception {
+        final JSONObject old = new JSONObject()
+            .put("time", System.currentTimeMillis() - TimeUnit.DAYS.toMillis(40))
+            .put("type", CalendarAlarmLog.RANG).put("title", "Old").put("profile_id", 99);
+        final JSONObject recent = new JSONObject()
+            .put("time", System.currentTimeMillis() - TimeUnit.DAYS.toMillis(20))
+            .put("type", CalendarAlarmLog.RANG).put("title", "Recent").put("profile_id", 99);
+        final HashMap<Long, Long> ids = new HashMap<>();
+        ids.put(99L, mProfile.id);
+        CalendarAlarmLog.restore(mContext, new JSONArray().put(old).put(recent), ids);
+
+        // Default 30 days.
+        List<CalendarAlarmLog.Entry> entries = CalendarAlarmLog.getEntries(mContext, mProfile.id);
+        assertEquals(1, entries.size());
+        assertEquals("Recent", entries.get(0).title);
+
+        DeskClockApplication.getDefaultSharedPreferences(mContext).edit()
+            .putInt(CalendarAlarmLog.KEY_KEEP_DAYS, 10).commit();
+        CalendarAlarmLog.prune(mContext);
+        assertEquals(0, CalendarAlarmLog.getEntries(mContext, CalendarProfile.INVALID_ID).size());
+        assertEquals(10, CalendarAlarmLog.getKeepDays(mContext));
+        DeskClockApplication.getDefaultSharedPreferences(mContext).edit()
+            .putInt(CalendarAlarmLog.KEY_KEEP_DAYS, 1000).commit();
+        assertEquals(CalendarAlarmLog.MAX_KEEP_DAYS, CalendarAlarmLog.getKeepDays(mContext));
+    }
+
+    @Test(timeout = 120000)
+    public void logAndKeepTimeAreBackedUpAndRestoredWithTheirProfiles() throws Exception {
+        final SharedPreferences prefs = DeskClockApplication.getDefaultSharedPreferences(mContext);
+        prefs.edit().putInt(CalendarAlarmLog.KEY_KEEP_DAYS, 90).commit();
+        ringSnoozeRingDismiss(mProfile);
+
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        BackupAndRestoreUtils.settingsToJsonStream(mContext, prefs, prefs.getAll(), out);
+
+        // Changed before restoring.
+        prefs.edit().putInt(CalendarAlarmLog.KEY_KEEP_DAYS, 5).commit();
+        ringSnoozeRingDismiss(mOther);
+
+        BackupAndRestoreUtils.readJson(mContext, prefs, new ByteArrayInputStream(out.toByteArray()));
+
+        assertEquals(90, CalendarAlarmLog.getKeepDays(mContext));
+        CalendarProfile work = null;
+        for (CalendarProfile profile : CalendarProfile.getProfiles(mCr)) {
+            if (profile.name.equals("Work")) {
+                work = profile;
+            }
+        }
+        // The restored profile has a new id, and its history moved with it.
+        assertEquals(4, CalendarAlarmLog.getEntries(mContext, work.id).size());
+        assertEquals(4, CalendarAlarmLog.getEntries(mContext, CalendarProfile.INVALID_ID).size());
+    }
+
+    @Test(timeout = 120000)
+    public void backupWithoutLogKeepsTheLogOnThePhone() throws Exception {
+        final SharedPreferences prefs = DeskClockApplication.getDefaultSharedPreferences(mContext);
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        BackupAndRestoreUtils.settingsToJsonStream(mContext, prefs, prefs.getAll(), out);
+        final JSONObject json = new JSONObject(out.toString("UTF-8"));
+        json.remove("Calendar alarm log");
+        json.remove("Integer settings");
+        json.put("Integer settings", new JSONObject());
+
+        ringSnoozeRingDismiss(mProfile);
+        BackupAndRestoreUtils.readJson(mContext, prefs, new ByteArrayInputStream(json.toString().getBytes("UTF-8")));
+
+        assertEquals(CalendarAlarmLog.DEFAULT_KEEP_DAYS, CalendarAlarmLog.getKeepDays(mContext));
+        CalendarProfile work = null;
+        for (CalendarProfile profile : CalendarProfile.getProfiles(mCr)) {
+            if (profile.name.equals("Work")) {
+                work = profile;
+            }
+        }
+        assertEquals(4, CalendarAlarmLog.getEntries(mContext, work.id).size());
+    }
+}
