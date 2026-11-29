@@ -239,8 +239,28 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                         }
                     }
                 }
+                // Matching events that a profile higher in the list takes: the user should
+                // change the title filter or move this profile up.
+                int taken = 0;
+                final java.util.LinkedHashSet<String> takenBy = new java.util.LinkedHashSet<>();
+                if (profile.enabled) {
+                    try {
+                        final java.util.Set<String> ownKeys = new java.util.HashSet<>();
+                        for (CalendarAlarmEvent event : CalendarAlarmEvent.getEventsForProfile(
+                            appContext.getContentResolver(), profile.id)) {
+                            ownKeys.add(event.eventKey);
+                        }
+                        for (CalendarProfileEventsActivity.OtherProfileEvent other
+                            : CalendarProfileEventsActivity.eventsOfOtherProfiles(appContext, profile, ownKeys, now)) {
+                            taken++;
+                            takenBy.add(other.profileName());
+                        }
+                    } catch (RuntimeException e) {
+                        com.best.deskclock.utils.LogUtils.e("Could not check overlapping profiles", e);
+                    }
+                }
                 rows.add(new ProfileRow(profile, count, next, isCalendarMissing(profile, calendars),
-                    CalendarWifiGate.status(appContext, profile, false)));
+                    CalendarWifiGate.status(appContext, profile, false), taken, String.join(", ", takenBy)));
             }
             AppExecutors.getMainThread().post(() -> {
                 if (mBinding == null) {
@@ -316,7 +336,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
     }
 
     private record ProfileRow(CalendarProfile profile, int upcomingCount, long nextBegin, boolean calendarMissing,
-                              CalendarWifiGate.Status wifiStatus) {
+                              CalendarWifiGate.Status wifiStatus, int takenCount, String takenBy) {
     }
 
     /**
@@ -487,6 +507,14 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
 
             final String wifi = CalendarWifiGate.describe(context, row.wifiStatus());
             CalendarWifiGate.showStatus(mItem.profileWifi, row.wifiStatus(), wifi);
+
+            if (row.takenCount() > 0) {
+                mItem.profileOverlap.setText(context.getResources().getQuantityString(
+                    R.plurals.calendar_alarm_profile_overlap, row.takenCount(), row.takenCount(), row.takenBy(), profile.titleRegex));
+                mItem.profileOverlap.setVisibility(VISIBLE);
+            } else {
+                mItem.profileOverlap.setVisibility(GONE);
+            }
 
             mItem.profileSwitch.setOnCheckedChangeListener(null);
             mItem.profileSwitch.setChecked(profile.enabled);

@@ -891,4 +891,8 @@
     <string name="invert_timer_button_positions_title">Position der Timer-Tasten tauschen</string>
     <string name="display_timer_end_time_title">Endzeit des Timers anzeigen</string>
     <string name="timer_missed_channel">Verpasste Timer</string>
+    <plurals name="calendar_alarm_profile_overlap">
+        <item quantity="one">%1$d passender Termin klingelt stattdessen mit „%2$s“, weil das erste passende Profil in der Liste gewinnt. Ändere die Regex „%3$s“ dieses Profils oder zieh das Profil mit ≡ über „%2$s“.</item>
+        <item quantity="other">%1$d passende Termine klingeln stattdessen mit „%2$s“, weil das erste passende Profil in der Liste gewinnt. Ändere die Regex „%3$s“ dieses Profils oder zieh das Profil mit ≡ über „%2$s“.</item>
+    </plurals>
 </resources>

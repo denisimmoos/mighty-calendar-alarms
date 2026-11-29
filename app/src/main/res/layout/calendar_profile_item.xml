@@ -113,6 +113,22 @@
             app:layout_constraintTop_toBottomOf="@id/profile_calendar"
             tools:text="Near a chosen Wi-Fi: alarms ring" />
 
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/profile_overlap"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="6dp"
+            android:drawablePadding="6dp"
+            android:textColor="?attr/colorError"
+            android:textSize="13sp"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_error"
+            app:drawableTint="?attr/colorError"
+            app:layout_constraintEnd_toStartOf="@id/profile_settings"
+            app:layout_constraintStart_toStartOf="@id/profile_name"
+            app:layout_constraintTop_toBottomOf="@id/profile_wifi"
+            tools:text="2 matching events ring with Work instead" />
+
         <ImageButton
             android:id="@+id/profile_settings"
             android:layout_width="48dp"

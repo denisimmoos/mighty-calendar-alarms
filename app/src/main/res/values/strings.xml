@@ -1691,4 +1691,9 @@
     <string name="alarm_log_event_gone">This calendar event no longer exists</string>
     <string name="alarm_log_history">History</string>
     <string name="alarm_log_history_title">Profile: %1$s · last %2$s</string>
+    <!-- Shown in red on a profile card when a profile higher in the list takes some of its events. -->
+    <plurals name="calendar_alarm_profile_overlap">
+        <item quantity="one">%1$d matching event rings with “%2$s” instead, because the first matching profile in the list wins. Change this profile\'s regex “%3$s”, or drag the profile above “%2$s” with ≡.</item>
+        <item quantity="other">%1$d matching events ring with “%2$s” instead, because the first matching profile in the list wins. Change this profile\'s regex “%3$s”, or drag the profile above “%2$s” with ≡.</item>
+    </plurals>
 </resources>

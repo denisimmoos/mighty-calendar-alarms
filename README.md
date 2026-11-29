@@ -54,6 +54,10 @@ An event rings only once, with the **first matching profile in the list**. Chang
 The other profiles still show the event in their upcoming alarms, grayed out, with **Rings with profile X**.
 If the winning profile has a Wi‑Fi condition and you are not near that network, the event falls through to the next matching profile, and the alarm log notes which profile rang instead.
 
+A profile that loses events this way shows a red note on its card, with how many events ring with which profile, and its regex. Change the regex or drag the profile higher; the note goes away by itself.
+
+<img src="docs/screenshots/profile-overlap-notice.jpg" width="300" alt="Red note on a profile whose events ring with a profile higher in the list" />
+
 ### Calendar tab
 All your profiles at a glance. Each card shows the profile name, how many alarms it has in the next days, the next alarm, and which calendar and title filter it uses. The switch turns a profile on or off, the gear opens its settings, and **+** creates a new profile.
 
