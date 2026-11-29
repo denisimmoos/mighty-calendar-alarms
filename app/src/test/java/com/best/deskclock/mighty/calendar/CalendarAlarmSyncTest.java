@@ -1620,10 +1620,40 @@ public class CalendarAlarmSyncTest {
     @Test
     public void hourlyCheckPlannedOnlyWithinTheNextHour() {
         final long now = 1_000_000L;
-        assertTrue(CalendarAlarmWakeReceiver.isPlanned(now + 1, now));
-        assertTrue(CalendarAlarmWakeReceiver.isPlanned(now + TimeUnit.HOURS.toMillis(1), now));
-        assertFalse(CalendarAlarmWakeReceiver.isPlanned(now, now));
-        assertFalse(CalendarAlarmWakeReceiver.isPlanned(0, now));
-        assertFalse(CalendarAlarmWakeReceiver.isPlanned(now + TimeUnit.HOURS.toMillis(2), now));
+        assertTrue(CalendarAlarmWakeReceiver.isPlanned(now + 1, now, TimeUnit.HOURS.toMillis(1)));
+        assertTrue(CalendarAlarmWakeReceiver.isPlanned(now + TimeUnit.HOURS.toMillis(1), now, TimeUnit.HOURS.toMillis(1)));
+        assertFalse(CalendarAlarmWakeReceiver.isPlanned(now, now, TimeUnit.HOURS.toMillis(1)));
+        assertFalse(CalendarAlarmWakeReceiver.isPlanned(0, now, TimeUnit.HOURS.toMillis(1)));
+        assertFalse(CalendarAlarmWakeReceiver.isPlanned(now + TimeUnit.HOURS.toMillis(2), now, TimeUnit.HOURS.toMillis(1)));
+    }
+
+    @Test
+    public void syncIntervalStaysWithinFiveMinutesAndOneDay() {
+        assertEquals(60, CalendarSyncInterval.getMinutes(mContext));
+        assertEquals(5, CalendarSyncInterval.clamp(1));
+        assertEquals(5, CalendarSyncInterval.clamp(-30));
+        assertEquals(10, CalendarSyncInterval.clamp(12));
+        assertEquals(15, CalendarSyncInterval.clamp(13));
+        assertEquals(24 * 60, CalendarSyncInterval.clamp(5000));
+        assertEquals("Every 1 h · 24 times a day", CalendarSyncInterval.describe(mContext, 60));
+        assertEquals("Set how often your calendars are synced (currently every 1 h 30 min)",
+            CalendarSyncInterval.describeShort(mContext, 90));
+        assertEquals("Every 5 min · 288 times a day", CalendarSyncInterval.describe(mContext, 5));
+        assertEquals("Every 1 h 30 min · 16 times a day", CalendarSyncInterval.describe(mContext, 90));
+        assertEquals("Every 24 h · 1 times a day", CalendarSyncInterval.describe(mContext, 24 * 60));
+    }
+
+    /** The check runs at the interval chosen in the settings. */
+    @Test
+    public void nextCheckFollowsTheChosenInterval() {
+        final android.app.AlarmManager am = mContext.getSystemService(android.app.AlarmManager.class);
+        com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(mContext).edit()
+            .putInt(CalendarSyncInterval.KEY, 5).commit();
+        CalendarAlarmWakeReceiver.cancel(mContext);
+        final long before = System.currentTimeMillis();
+        CalendarAlarmWakeReceiver.schedule(mContext);
+
+        final long planned = Shadows.shadowOf(am).peekNextScheduledAlarm().triggerAtTime;
+        assertEquals(before + TimeUnit.MINUTES.toMillis(5), planned, 1000);
     }
 }

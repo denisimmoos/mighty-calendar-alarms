@@ -99,7 +99,7 @@ It reads the calendars that are stored on your phone, through Android's calendar
 same one your calendar apps use). Your Google account keeps that storage in sync with Google
 Calendar, which is done by Android itself, not by this app. To pick up changes to shared
 calendars sooner, the app only asks Android to sync (when you open the Calendar tab or a
-profile, and about once an hour).
+profile, and at the calendar sync interval in Settings, 1 hour by default).
 
 | Permission | What it is used for |
 | --- | --- |

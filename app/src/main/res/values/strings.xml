@@ -1585,4 +1585,16 @@
     <string name="next_alarm_menu_enable_profile">Enable profile</string>
     <string name="next_alarm_menu_profile_disabled">Profile switched off. Its events no longer ring.</string>
     <string name="next_alarm_menu_profile_enabled">Profile switched on</string>
+    <string name="calendar_sync_interval_title">Calendar sync interval</string>
+    <string name="calendar_sync_interval_slider_title">Interval</string>
+    <string name="calendar_sync_interval_entry_summary">Set how often your calendars are synced (currently every %s)</string>
+    <string name="calendar_sync_interval_summary">Every %1$s · %2$d times a day</string>
+    <string name="calendar_sync_interval_minutes">%d min</string>
+    <string name="calendar_sync_interval_hours">%d h</string>
+    <string name="calendar_sync_interval_hours_minutes">%1$d h %2$d min</string>
+    <string name="calendar_sync_interval_shorter">5 minutes shorter</string>
+    <string name="calendar_sync_interval_longer">5 minutes longer</string>
+    <string name="calendar_sync_interval_warning">Shorter intervals use more battery. Every sync wakes the phone and uses mobile data or Wi-Fi. 1&#160;hour is a good balance.</string>
+    <string name="calendar_sync_interval_warning_short">Shorter intervals use more battery. Every sync wakes the phone and uses mobile data or Wi-Fi. 1&#160;hour is a good balance. Below 15 minutes, Android may still hold syncs back while the phone is in deep sleep.</string>
+    <string name="calendar_sync_interval_info">Frequent syncing is only needed if other people or your other devices change your calendars. Events you create on this phone are picked up within about two minutes anyway.</string>
 </resources>
