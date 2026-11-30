@@ -243,16 +243,6 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/timer_signal_chip"
-            style="@style/Widget.Material3.Chip.Assist"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
-            android:contentDescription="@string/timer_disk_vibration_row_description"
-            android:text="@string/timer_disk_signal_beep"
-            app:chipIcon="@drawable/ic_ringtone"
-            app:chipIconTint="?attr/colorOnSurfaceVariant" />
 
         <com.google.android.material.chip.Chip
             android:id="@+id/timer_vibrate_minute_chip"

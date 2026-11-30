@@ -13,7 +13,7 @@ import com.best.deskclock.data.SettingsDAO;
  * @param everyMinute  one short vibration each minute
  * @param everyFive    two short vibrations each 5 minutes
  * @param sinceStart   count minutes since the start instead of full minutes left
- * @param vibrate      vibrate instead of beeping
+ * @param vibrate      vibrate instead of beeping: always the setting in Settings > Timer > Timer view
  */
 public record TimerDiskVibrationChoice(boolean everyMinute, boolean everyFive, boolean sinceStart, boolean vibrate) {
 
@@ -28,8 +28,8 @@ public record TimerDiskVibrationChoice(boolean everyMinute, boolean everyFive, b
         if (stored != null) {
             final String[] parts = stored.split(",");
             if (parts.length >= 3) {
-                final boolean vibrate = parts.length >= 4
-                    ? "vibrate".equals(parts[3]) : SettingsDAO.isTimerDiskSignalVibrate(prefs);
+                // Beep or vibrate is not chosen per timer (Denis, 2026-11-30): the setting decides.
+                final boolean vibrate = SettingsDAO.isTimerDiskSignalVibrate(prefs);
                 return new TimerDiskVibrationChoice("1".equals(parts[0]), "1".equals(parts[1]),
                     "elapsed".equals(parts[2]), vibrate);
             }
@@ -46,7 +46,7 @@ public record TimerDiskVibrationChoice(boolean everyMinute, boolean everyFive, b
     public void save(SharedPreferences prefs, int timerId) {
         prefs.edit().putString(key(timerId),
             (everyMinute ? "1" : "0") + "," + (everyFive ? "1" : "0") + "," + (sinceStart ? "elapsed" : "left")
-            + "," + (vibrate ? "vibrate" : "beep")).apply();
+).apply();
     }
 
     public static void remove(SharedPreferences prefs, int timerId) {

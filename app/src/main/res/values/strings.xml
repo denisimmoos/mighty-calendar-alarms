@@ -1720,6 +1720,6 @@
     <string name="timer_disk_vibrate_count_title">Count the minutes</string>
     <string name="timer_disk_vibrate_count_left">Full minutes left (25:00, 24:00 …)</string>
     <string name="timer_disk_vibrate_count_elapsed">Minutes since the start (set 4:23: at 3:23, 2:23 …)</string>
-    <string name="timer_disk_vibration_defaults_note">These are the defaults for new timers. In the disk view each timer has its own switches below the disk.</string>
+    <string name="timer_disk_vibration_defaults_note">These are the defaults for new timers. In the disk view each timer has its own minute switches below the disk; the signal (beep or vibrate) applies to all timers.</string>
     <string name="timer_disk_description">Drag the handle to change the time. Long press the disk to reset the timer.</string>
 </resources>

@@ -919,6 +919,6 @@
     <string name="timer_disk_vibrate_count_title">Minuten zählen</string>
     <string name="timer_disk_vibrate_count_left">Volle Minuten Restzeit (25:00, 24:00 …)</string>
     <string name="timer_disk_vibrate_count_elapsed">Minuten seit dem Start (4:23 gestellt: bei 3:23, 2:23 …)</string>
-    <string name="timer_disk_vibration_defaults_note">Das sind die Standardwerte für neue Timer. In der Scheibenansicht hat jeder Timer eigene Schalter unter der Scheibe.</string>
+    <string name="timer_disk_vibration_defaults_note">Das sind die Standardwerte für neue Timer. In der Scheibenansicht hat jeder Timer eigene Minuten-Schalter unter der Scheibe; das Signal (Piepton oder Vibration) gilt für alle Timer.</string>
     <string name="timer_disk_description">Zieh den Griff, um die Zeit zu ändern. Lange auf die Scheibe drücken setzt den Timer zurück.</string>
 </resources>
