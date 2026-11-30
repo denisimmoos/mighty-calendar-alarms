@@ -32,6 +32,7 @@ public class PreferencesKeys {
     public static final String KEY_CALENDAR_SYNC_SETTINGS = "key_calendar_sync_settings";
     public static final String KEY_ALARM_LOG_SETTINGS = "key_alarm_log_settings";
     public static final String KEY_DELETED_PROFILES_SETTINGS = "key_deleted_profiles_settings";
+    public static final String KEY_DEFAULT_CALENDAR = "key_default_calendar";
     public static final String KEY_WIDGETS_SETTINGS = "key_widgets_settings";
     public static final String KEY_PERMISSIONS_MANAGEMENT = "key_permissions_management";
     public static final String KEY_BACKUP_RESTORE_PREFERENCES = "key_backup_restore_preferences";

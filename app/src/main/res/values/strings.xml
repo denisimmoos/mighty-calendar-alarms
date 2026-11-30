@@ -1930,6 +1930,9 @@
         <item quantity="one">Skipped dates count toward the %d time.</item>
         <item quantity="other">Skipped dates count toward the %d times, so fewer alarms ring.</item>
     </plurals>
+    <string name="default_calendar_title">Default calendar</string>
+    <string name="default_calendar_none_summary">None: choose it for each new profile</string>
+    <string name="default_calendar_none_button">None</string>
     <string name="series_no_date_there">No alarm on that day</string>
     <plurals name="series_skipped_count">
         <item quantity="one">%d date skipped</item>

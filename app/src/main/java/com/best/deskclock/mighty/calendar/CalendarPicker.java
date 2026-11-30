@@ -71,9 +71,20 @@ public final class CalendarPicker {
      */
     public static AlertDialog show(Context context, List<DeviceCalendars.CalendarInfo> calendars, long selectedId,
                                    boolean writableOnly, Consumer<DeviceCalendars.CalendarInfo> onChosen) {
+        return show(context, calendars, selectedId, writableOnly, onChosen, 0, null);
+    }
+
+    /**
+     * As above, with a title of its own (0 for the usual one) and a "None" button ({@code null}
+     * for none).
+     */
+    public static AlertDialog show(Context context, List<DeviceCalendars.CalendarInfo> calendars, long selectedId,
+                                   boolean writableOnly, Consumer<DeviceCalendars.CalendarInfo> onChosen,
+                                   int title, @androidx.annotation.Nullable Runnable onNone) {
         final ListAdapter adapter = adapter(context, calendars, selectedId, writableOnly);
         final MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(context)
-            .setTitle(writableOnly ? R.string.calendar_picker_title_writable : R.string.calendar_alarm_choose_calendar)
+            .setTitle(title != 0 ? title
+                : writableOnly ? R.string.calendar_picker_title_writable : R.string.calendar_alarm_choose_calendar)
             .setAdapter(adapter, (dialog, which) -> {
                 final Row row = (Row) adapter.getItem(which);
                 if (!row.header) {
@@ -81,6 +92,9 @@ public final class CalendarPicker {
                 }
             })
             .setNegativeButton(android.R.string.cancel, null);
+        if (onNone != null) {
+            builder.setNeutralButton(R.string.default_calendar_none_button, (dialog, which) -> onNone.run());
+        }
         return builder.show();
     }
 

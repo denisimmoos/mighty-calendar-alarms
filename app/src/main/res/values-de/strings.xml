@@ -1129,6 +1129,9 @@
         <item quantity="one">Ausgelassene Termine zählen zum %d-mal.</item>
         <item quantity="other">Ausgelassene Termine zählen zu den %d-mal, es klingeln also weniger Wecker.</item>
     </plurals>
+    <string name="default_calendar_title">Standardkalender</string>
+    <string name="default_calendar_none_summary">Keiner: für jedes neue Profil wählen</string>
+    <string name="default_calendar_none_button">Keiner</string>
     <string name="series_no_date_there">An diesem Tag gibt es keinen Wecker</string>
     <plurals name="series_skipped_count">
         <item quantity="one">%d Datum ausgelassen</item>

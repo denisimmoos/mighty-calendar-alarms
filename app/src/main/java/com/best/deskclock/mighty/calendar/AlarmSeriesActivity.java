@@ -628,12 +628,17 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
                 }
                 mCalendars = calendars;
                 mProfiles = profiles;
-                // The calendar used last, else the first one that can be written to.
+                // The default calendar of the settings, else the one used last, else the first
+                // one that can be written to.
                 mCalendar = null;
                 for (DeviceCalendars.CalendarInfo info : calendars) {
                     if (info.canWrite && (mCalendar == null || info.id == last)) {
                         mCalendar = info;
                     }
+                }
+                final DeviceCalendars.CalendarInfo standard = DefaultCalendar.find(appContext, calendars);
+                if (select < 0 && standard != null && standard.canWrite) {
+                    mCalendar = standard;
                 }
                 bindCalendar();
             });

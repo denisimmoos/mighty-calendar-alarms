@@ -187,6 +187,9 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mProfile = source;
         }
 
+        if (mIsNew && !cloning && savedInstanceState == null && DefaultCalendar.isSet(this)) {
+            applyDefaultCalendar();
+        }
         if (savedInstanceState != null) {
             mProfile.calendarId = savedInstanceState.getLong(STATE_CALENDAR_ID, mProfile.calendarId);
             mProfile.accountName = savedInstanceState.getString(STATE_ACCOUNT_NAME, mProfile.accountName);
@@ -825,6 +828,24 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mBinding.matchAllFields.setVisibility(filled > 1 ? VISIBLE : GONE);
         mBinding.matchAllHelp.setText(mBinding.matchAllSwitch.isChecked()
             ? R.string.calendar_alarm_match_all_help : R.string.calendar_alarm_match_any_help);
+    }
+
+    /** A new profile starts with the default calendar of the settings, when it still exists. */
+    private void applyDefaultCalendar() {
+        final Context appContext = getApplicationContext();
+        AppExecutors.getDiskIO().execute(() -> {
+            final DeviceCalendars.CalendarInfo info =
+                DefaultCalendar.find(appContext, DeviceCalendars.getCalendars(appContext));
+            AppExecutors.getMainThread().post(() -> {
+                if (mBinding == null || isFinishing() || info == null || mProfile.calendarId >= 0) {
+                    return;
+                }
+                mProfile.calendarId = info.id;
+                mProfile.accountName = info.accountName;
+                mProfile.calendarName = info.displayName;
+                bindCalendar();
+            });
+        });
     }
 
     private void chooseCalendar() {
