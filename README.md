@@ -42,13 +42,35 @@ If a calendar is missing from the list, check that its account or app syncs cale
 There are two ways. Use the first one if you can.
 
 **1. With the Outlook app (recommended)**
-1. Install [Microsoft Outlook](https://play.google.com/store/apps/details?id=com.microsoft.office.outlook) and sign in with your Outlook, Hotmail or Microsoft 365 (work or school) account.
-2. In Outlook, tap your profile picture at the top left, then the gear (Settings).
-3. Under **Mail accounts**, tap your account.
-4. Switch on **Sync calendars**.
-5. In Mighty Calendar Alarms, create a profile: the Outlook calendars now appear in the calendar list, under your Outlook account.
 
-Changes go both ways, so extending an event on snooze and deleting an event work. The Outlook app has to stay installed and signed in. Your company may switch calendar sync off for work accounts; then use way 2, or ask your IT.
+The Outlook app can copy your Outlook calendars into Android's calendar storage. Microsoft calls this **Sync calendars** ([Microsoft's help page](https://support.microsoft.com/en-us/outlook/how-do-i-sync-my-outlook-calendar-to-the-default-calendar-app-s)). Once it is on, Mighty Calendar Alarms sees the calendars like any other.
+
+*Set up Outlook*
+1. Install [Microsoft Outlook](https://play.google.com/store/apps/details?id=com.microsoft.office.outlook) from the Play Store.
+2. Open it and sign in with your Outlook.com, Hotmail or Microsoft 365 (work or school) account. Wait until your mail and calendar have loaded.
+
+*Find and switch on "Sync calendars"*
+
+3. Tap your **profile picture** (or the initials of your account) at the **top left**. A side panel opens.
+4. Tap the **gear** at the **bottom left** of that panel. This opens **Settings**.
+5. Scroll down to the **Calendar** section and tap it.
+6. Switch on **Sync calendars**. If you have several accounts in Outlook, switch it on for the account whose calendars should ring.
+7. Android asks whether Outlook may access your calendar. Tap **Allow**. Without this permission Outlook can't write the calendars to the phone.
+
+> [!TIP]
+> In older Outlook versions the switch is not under **Calendar**: in **Settings**, tap your account under **Mail accounts** and switch on **Sync calendars** there.
+
+*Check that it worked*
+
+8. Wait a minute, then open your phone's calendar app (for example Google Calendar or aCalendar). Your Outlook calendars appear there, under your Outlook account name. You may have to switch them on in that app's calendar list.
+9. In Mighty Calendar Alarms, open the **Calendar** tab, tap **+** (or the gear of an existing profile) and tap **Choose a calendar**. The Outlook calendars are listed with your Outlook account. Pick one, and enter a title filter as usual.
+10. Tap the **Sync** button on the Calendar tab. The profile's upcoming alarms now show the matching Outlook events.
+
+*Good to know*
+* Changes go both ways: events you add or change in Outlook reach the phone, and changes on the phone (for example **Snoozing the end alarm extends the event**, or **Delete event** in the widget menu) reach Outlook.
+* Keep the Outlook app installed and signed in. If you switch **Sync calendars** off again, the calendars disappear from the phone, and profiles using them stop ringing.
+* Put Outlook on **Unrestricted** battery use (Android Settings > Apps > Outlook > Battery). Otherwise some phones stop it in the background and calendar changes arrive late.
+* For work or school accounts, your IT can switch calendar sync off. If **Sync calendars** is missing or greyed out, ask them, or use way 2.
 
 **2. With an ICS link and ICSx⁵ (read-only)**
 1. Open [Outlook on the web](https://outlook.office.com/calendar/) (or outlook.live.com for personal accounts) and go to **Settings > Calendar > Shared calendars**.
