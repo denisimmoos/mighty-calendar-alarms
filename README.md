@@ -46,13 +46,13 @@ The app reads Android's own calendar storage, the same one your calendar apps sh
 | Calendar | How it gets onto the phone | Can the app change events? |
 |---|---|---|
 | Google Calendar | Your Google account in Android settings | Yes |
-| Outlook / Microsoft 365 / Outlook.com | The Outlook app with **Sync calendars** on (see [below](#using-outlook--microsoft-365-calendars)) | Yes |
-| Exchange (company server) | An Exchange account in Android settings or your phone's mail app | Yes |
+| Outlook / Microsoft 365 / Outlook.com | The Outlook app with **Sync calendars** on (see [below](#using-outlook--microsoft-365-calendars)) | Only **Delete event**, never extended |
+| Exchange (company server) | An Exchange account in Android settings or your phone's mail app | Only **Delete event**, never extended |
 | CalDAV (Nextcloud, iCloud, Fastmail, mailbox.org …) | [DAVx⁵](https://www.davx5.com/) | Yes |
 | ICS / iCal link (published or subscribed calendar) | [ICSx⁵](https://icsx5.bitfire.at/) | No, read-only |
 | Calendar only on the phone | Your calendar app | Yes |
 
-"Can the app change events?" matters only for **Snoozing the end alarm extends the event** and **Delete event** in the widget menu. Everything else works with every calendar.
+"Can the app change events?" matters only for **Snoozing the end alarm extends the event** and **Delete event** in the widget menu. Everything else works with every calendar. The app never extends Outlook, Microsoft 365 or Exchange events: for profiles on those calendars the option is grayed out, with a short note why.
 If a calendar is missing from the list, check that its account or app syncs calendars and that the calendar is switched on in your calendar app.
 
 ### Using Outlook / Microsoft 365 calendars
@@ -84,7 +84,8 @@ The Outlook app can copy your Outlook calendars into Android's calendar storage.
 10. Tap the **Sync** button on the Calendar tab. The profile's upcoming alarms now show the matching Outlook events.
 
 *Good to know*
-* Changes go both ways: events you add or change in Outlook reach the phone, and changes on the phone (for example **Snoozing the end alarm extends the event**, or **Delete event** in the widget menu) reach Outlook.
+* Changes go both ways: events you add or change in Outlook reach the phone, and **Delete event** in the widget menu reaches Outlook. The app never extends Outlook events: **Snoozing the end alarm extends the event** is grayed out for profiles on an Outlook calendar.
+* Meeting rooms come along: the room of an Outlook meeting is shown in the profile's upcoming alarms, on the next alarm widget, in the alarm notification and on the alarm screen.
 * Keep the Outlook app installed and signed in. If you switch **Sync calendars** off again, the calendars disappear from the phone, and profiles using them stop ringing.
 * Put Outlook on **Unrestricted** battery use (Android Settings > Apps > Outlook > Battery). Otherwise some phones stop it in the background and calendar changes arrive late.
 * For work or school accounts, your IT can switch calendar sync off. If **Sync calendars** is missing or greyed out, ask them, or use way 2.
@@ -109,6 +110,7 @@ The calendar is read-only: **Snoozing the end alarm extends the event** and **De
 * Optional Wi‑Fi condition: ring only near a chosen network
 * Volume as a share of the app's alarm volume, vibration, flashlight and escalation
 * Shows title, description and place on the lock screen (can be switched off)
+* Shows where the event takes place, for example the meeting room, in the upcoming alarms, on the next alarm widget and in the alarm notification
 
 ### The title filter (regular expressions)
 The title filter is a [regular expression](https://developer.android.com/reference/java/util/regex/Pattern), so it can be as simple or as precise as you like.
@@ -146,7 +148,7 @@ All your profiles at a glance. Each card shows the profile name, how many alarms
 <img src="docs/screenshots/calendar-tab.jpg" width="300" alt="Calendar tab" />
 
 ### Upcoming alarms of a profile
-Tapping a profile lists every event that will ring, with time, title and date. Each alarm can be switched off on its own, for example to skip one day.
+Tapping a profile lists every event that will ring, with time, title, date and, if the event has one, its place (📍, for example the meeting room). The place is the event's location; if that is empty, the rooms booked for the meeting are shown (Outlook and Exchange list them as room attendees). Each alarm can be switched off on its own, for example to skip one day.
 The floating **History** button at the bottom of the profile screen opens what happened to the profile's alarms: rang (or rang late), snoozed and for how long, dismissed, not answered, missed, or skipped and why (Wi-Fi condition not met, alarm or profile switched off). Alarms that did not ring or were not answered are shown in red.
 
 <img src="docs/screenshots/silent-profile-alarms.jpg" width="300" alt="Upcoming alarms of a profile" />
@@ -216,7 +218,7 @@ A colored disk on a 60-minute face shows the time left at a glance and shrinks b
 * **Alarm log** (Settings > Alarm log): one log of all calendar alarms of all profiles, newest first, with the profile of each entry. A profile's History is the same log filtered to that profile, so renaming a profile keeps its history; entries of a deleted profile stay with its name. Calendar checks that add, change or remove alarms are listed too, with why they ran (or every check, if you switch that on). Entries are kept 30 days by default (1 to 365 days, one setting for both views). Entries are only written when something happens.
 * Backup and restore of everything: profiles and their order, all settings (including the calendar sync interval, the alarm log and its keep time), stopwatches and the statistics, optionally on a schedule (older backups still import)
 * App shortcuts: Create new profile, New timer, Start stopwatch
-* Widgets that show the next calendar alarm, quick settings tiles
+* Widgets that show the next calendar alarm that will ring, with its place (for example the meeting room) on the next alarm widget. Alarms that stay quiet because you are away from the profile's Wi‑Fi are skipped, so the widget shows the next one that really rings; it updates when the Wi‑Fi changes, at the latest at the next calendar check. Quick settings tiles
 * Light, dark or system theme, AMOLED mode, accent colors (Blue by default)
 * English and German
 
@@ -234,7 +236,7 @@ profile, and at the calendar sync interval in Settings, 1 hour by default).
 | Permission | What it is used for |
 | --- | --- |
 | Calendar (read) | Find the events that match your profiles. Required for calendar alarms. |
-| Calendar (write) | Only for **Snoozing the end alarm extends the event** (the app moves the end of that one event) and for **Delete event** in the widget menu. Asked for only when you use one of them. If the event has guests, your calendar notifies them of the change, as it does when you edit the event yourself. |
+| Calendar (write) | Only for **Snoozing the end alarm extends the event** (the app moves the end of that one event; never for Outlook, Microsoft 365 or Exchange calendars) and for **Delete event** in the widget menu. Asked for only when you use one of them. If the event has guests, your calendar notifies them of the change, as it does when you edit the event yourself. |
 | Location, "Allow all the time" | Only for the **Wi‑Fi condition**. Android shows Wi‑Fi names and MAC addresses only to apps with location access, and the check runs just before an alarm rings, in the background. No location is read or stored. |
 | Sync statistics | Only to show whether a calendar sync is running (the spinning sync button). Granted without asking. |
 | Notifications, full screen, alarms, battery | Show the alarm on time, also on the lock screen. |
