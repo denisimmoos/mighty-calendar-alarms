@@ -47,18 +47,18 @@
         app:singleLineTitle="false" />
 
     <Preference
+        android:key="key_calendars_series_settings"
+        android:layout="@layout/settings_preference_layout"
+        android:title="@string/calendars_series_title"
+        android:icon="@drawable/ic_tab_calendar_alarm"
+        app:singleLineTitle="false" />
+
+    <Preference
         android:key="key_clock_settings"
         android:layout="@layout/settings_preference_layout"
         android:title="@string/clock_settings"
         android:summary="@string/clock_settings_summary"
         android:icon="@drawable/ic_tab_clock_static"
-        app:singleLineTitle="false" />
-
-    <Preference
-        android:key="key_default_calendar"
-        android:layout="@layout/settings_preference_layout"
-        android:title="@string/default_calendar_title"
-        android:icon="@drawable/ic_tab_calendar_alarm"
         app:singleLineTitle="false" />
 
     <Preference

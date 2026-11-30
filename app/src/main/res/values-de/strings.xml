@@ -1138,6 +1138,16 @@
     <string name="series_untitled">(Ohne Titel)</string>
     <string name="series_cannot_edit_short">Das Wortbrett kann diese Regel nicht zeigen</string>
     <string name="series_ended_on">Beendet am %1$s</string>
+    <string name="calendars_series_title">Kalender &amp; Serien</string>
+    <string name="calendars_series_summary">Standardkalender: %1$s · beendete Serien: %2$s</string>
+    <string name="calendars_series_new_profiles_category">Neue Profile und Serien</string>
+    <string name="calendars_series_edit_category">Bestehende Serie bearbeiten</string>
+    <string name="finished_series_slider_title">Beendete Serien anzeigen für</string>
+    <string name="finished_series_none">nicht angezeigt</string>
+    <string name="finished_series_shorter">Weniger Tage anzeigen</string>
+    <string name="finished_series_longer">Mehr Tage anzeigen</string>
+    <string name="calendars_series_info">Neue Profile und neue Alarmserien starten mit dem Standardkalender; du kannst trotzdem einen anderen wählen. Ein schreibgeschützter Standardkalender (Feiertage, Geburtstage) gilt nur für Profile. Nach einer Wiederherstellung auf einem anderen Telefon wird der Standardkalender über Konto und Name wiedergefunden.\n\n„Bestehende Serie bearbeiten“ (+ lange drücken > Alarmserie) zeigt die Serien, die noch Termine haben. Beendete Serien bleiben ausgegraut mit ihrem Enddatum so viele Tage in der Liste wie hier eingestellt; 0 blendet sie sofort aus.</string>
+    <string name="calendars_series_info_title">Über Kalender und Serien</string>
     <string name="series_no_date_there">An diesem Tag gibt es keinen Wecker</string>
     <plurals name="series_skipped_count">
         <item quantity="one">%d Datum ausgelassen</item>

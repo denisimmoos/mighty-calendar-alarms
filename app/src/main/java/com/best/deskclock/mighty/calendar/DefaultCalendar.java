@@ -18,6 +18,8 @@ import java.util.List;
  */
 public final class DefaultCalendar {
 
+    /** The settings row (not stored). */
+    public static final String PREFERENCE_KEY = "key_default_calendar";
     public static final String KEY_ID = "key_default_calendar_id";
     public static final String KEY_ACCOUNT = "key_default_calendar_account";
     public static final String KEY_NAME = "key_default_calendar_name";
@@ -75,6 +77,13 @@ public final class DefaultCalendar {
             }
         }
         return null;
+    }
+
+    /** Only the name, or "none", for the main settings line. */
+    public static String describeName(Context context) {
+        final SharedPreferences prefs = prefs(context);
+        return prefs.contains(KEY_ID) ? prefs.getString(KEY_NAME, "")
+            : context.getString(com.best.deskclock.R.string.default_calendar_none_button);
     }
 
     /** The settings line: name and source, or that none is set. Needs no calendar query. */

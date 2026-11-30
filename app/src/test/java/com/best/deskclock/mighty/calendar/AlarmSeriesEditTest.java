@@ -248,4 +248,21 @@ public class AlarmSeriesEditTest {
         assertTrue(((android.widget.TextView) ended.findViewById(com.best.deskclock.R.id.picker_note))
             .getText().toString().startsWith("Ended on "));
     }
+
+    /** The days come from Settings > Calendars & series: 0 hides finished series, 365 keeps old ones. */
+    @Test
+    public void finishedSeriesFollowTheSetting() {
+        final long now = System.currentTimeMillis();
+        final long day = 86_400_000L;
+        AlarmSeriesTest.EXTRA_SERIES.add(new Object[]{44L, 1L, "Alarm: Old course", "FREQ=WEEKLY;BYDAY=TU;COUNT=4",
+            monday(-8), "PT60M", 0, "", "", null, now - 10 * day});
+        AlarmSeriesTest.EXTRA_SERIES.add(new Object[]{45L, 1L, "Alarm: Last year", "FREQ=WEEKLY;BYDAY=TU;COUNT=4",
+            monday(-60), "PT60M", 0, "", "", null, now - 300 * day});
+        final List<DeviceCalendars.CalendarInfo> calendars = List.of(
+            new DeviceCalendars.CalendarInfo(1, "name@gmail.com", "com.google", "Family", 0, true));
+        FinishedSeries.setDays(context(), 0);
+        assertEquals(1, AlarmSeriesActivity.loadSeriesEvents(context(), calendars, now).size());
+        FinishedSeries.setDays(context(), 365);
+        assertEquals(3, AlarmSeriesActivity.loadSeriesEvents(context(), calendars, now).size());
+    }
 }

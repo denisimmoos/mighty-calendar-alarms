@@ -918,8 +918,7 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         }
     }
 
-    /** Ended series stay in the list for this long (Denis 2026-11-30). */
-    static final long ENDED_SHOWN_MILLIS = 30L * 24 * 60 * 60 * 1000;
+
 
     /** The repeating events of the calendars that can be written to, by title. */
     @VisibleForTesting
@@ -927,7 +926,7 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         return loadSeriesEvents(context, calendars, System.currentTimeMillis());
     }
 
-    /** Current series, and those that ended in the last 30 days. */
+    /** Current series, and those that ended in the last days of the setting (30 by default). */
     @VisibleForTesting
     static List<SeriesEvent> loadSeriesEvents(Context context, List<DeviceCalendars.CalendarInfo> calendars,
                                               long now) {
@@ -941,6 +940,8 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         if (writable.isEmpty()) {
             return events;
         }
+        // Settings > Calendars & series: how long finished series stay in the list.
+        final long shownEnded = FinishedSeries.millis(context);
         final String[] projection = {
             CalendarContract.Events._ID, CalendarContract.Events.CALENDAR_ID, CalendarContract.Events.TITLE,
             CalendarContract.Events.RRULE, CalendarContract.Events.DTSTART, CalendarContract.Events.DURATION,
@@ -959,7 +960,7 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
                     c.getString(3), c.getLong(4), c.getString(5), c.getInt(6) == 1,
                     c.getString(7) == null ? "" : c.getString(7), c.getString(8) == null ? "" : c.getString(8),
                     c.getString(9), c.getColumnCount() > 10 && !c.isNull(10) ? c.getLong(10) : 0);
-                if (event.isCurrent(now) || event.lastDate() >= now - ENDED_SHOWN_MILLIS) {
+                if (event.isCurrent(now) || event.lastDate() >= now - shownEnded) {
                     events.add(event);
                 }
             }

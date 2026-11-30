@@ -1939,6 +1939,16 @@
     <string name="series_untitled">(No title)</string>
     <string name="series_cannot_edit_short">The board cannot show this rule</string>
     <string name="series_ended_on">Ended on %1$s</string>
+    <string name="calendars_series_title">Calendars &amp; series</string>
+    <string name="calendars_series_summary">Default calendar: %1$s · finished series: %2$s</string>
+    <string name="calendars_series_new_profiles_category">New profiles and series</string>
+    <string name="calendars_series_edit_category">Edit an existing series</string>
+    <string name="finished_series_slider_title">Show finished series for</string>
+    <string name="finished_series_none">not shown</string>
+    <string name="finished_series_shorter">Show for fewer days</string>
+    <string name="finished_series_longer">Show for more days</string>
+    <string name="calendars_series_info">New profiles and new alarm series start with the default calendar; you can still pick another one. A read-only default (holidays, birthdays) is used for profiles only. After a restore on another phone the default calendar is found again by its account and name.\n\n“Edit an existing series” (long press on + > Alarm series) lists the series that still have dates to come. Finished series stay in the list, grayed out with their end date, for the days set here; 0 hides them right away.</string>
+    <string name="calendars_series_info_title">About calendars and series</string>
     <string name="series_no_date_there">No alarm on that day</string>
     <plurals name="series_skipped_count">
         <item quantity="one">%d date skipped</item>

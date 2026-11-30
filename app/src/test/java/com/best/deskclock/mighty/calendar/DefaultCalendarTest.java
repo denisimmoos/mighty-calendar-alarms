@@ -193,9 +193,10 @@ public class DefaultCalendarTest {
         }
     }
 
-    /** The settings entry opens the grouped picker; a tap sets it, "None" clears it. */
+    /** Main settings: "Calendars & series" after "Calendar sync interval", with what is set. */
     @Test
-    public void settingsEntry() throws Exception {
+    public void mainSettingsEntry() throws Exception {
+        DefaultCalendar.set(mContext, FAMILY);
         try (ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             settle();
             SettingsActivity.SettingsFragment fragment = null;
@@ -205,11 +206,33 @@ public class DefaultCalendarTest {
                 }
             }
             assertNotNull(fragment);
+            final androidx.preference.Preference pref = fragment.findPreference("key_calendars_series_settings");
+            assertEquals("Calendars & series", pref.getTitle().toString());
+            assertEquals("Default calendar: Family · finished series: 30 days", pref.getSummary().toString());
+            final androidx.preference.PreferenceScreen screen = fragment.getPreferenceScreen();
+            final java.util.List<String> keys = new java.util.ArrayList<>();
+            for (int i = 0; i < screen.getPreferenceCount(); i++) {
+                keys.add(screen.getPreference(i).getKey());
+            }
+            assertEquals(keys.indexOf("key_calendar_sync_settings") + 1, keys.indexOf("key_calendars_series_settings"));
+            assertEquals(keys.indexOf("key_clock_settings") - 1, keys.indexOf("key_calendars_series_settings"));
+        }
+    }
+
+    /** The submenu's default calendar row opens the grouped picker; a tap sets it, "None" clears it. */
+    @Test
+    public void settingsEntry() throws Exception {
+        try (ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            settle();
+            final com.best.deskclock.settings.CalendarsSeriesSettingsFragment fragment =
+                new com.best.deskclock.settings.CalendarsSeriesSettingsFragment();
+            c.get().getSupportFragmentManager().beginTransaction().replace(R.id.content_frame, fragment).commitNow();
             settle();
             final androidx.preference.Preference pref = fragment.findPreference("key_default_calendar");
             assertNotNull(pref);
             assertEquals("Default calendar", pref.getTitle().toString());
             assertEquals("None: choose it for each new profile", pref.getSummary().toString());
+            assertNotNull(fragment.findPreference(FinishedSeries.KEY_DAYS));
 
             fragment.chooseDefaultCalendar();
             settle();
@@ -238,5 +261,24 @@ public class DefaultCalendarTest {
             assertFalse(DefaultCalendar.isSet(mContext));
             assertEquals("None: choose it for each new profile", pref.getSummary().toString());
         }
+    }
+
+    @Test
+    public void finishedSeriesDays() throws Exception {
+        assertEquals(30, FinishedSeries.getDays(mContext));
+        assertEquals("30 days", FinishedSeries.describe(mContext, 30));
+        assertEquals("not shown", FinishedSeries.describe(mContext, 0));
+        FinishedSeries.setDays(mContext, 500);
+        assertEquals(365, FinishedSeries.getDays(mContext));
+        FinishedSeries.setDays(mContext, 0);
+        assertEquals(0, FinishedSeries.getDays(mContext));
+        // In the backup.
+        final SharedPreferences prefs = DeskClockApplication.getDefaultSharedPreferences(mContext);
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        BackupAndRestoreUtils.settingsToJsonStream(mContext, prefs, prefs.getAll(), out);
+        prefs.edit().clear().commit();
+        BackupAndRestoreUtils.readJson(mContext, prefs, new ByteArrayInputStream(out.toByteArray()));
+        settle();
+        assertEquals(0, FinishedSeries.getDays(mContext));
     }
 }

@@ -347,6 +347,7 @@ public class AlarmSeriesScreenshotTest {
         final Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         final Canvas canvas = new Canvas(bmp);
         root.draw(canvas);
+        pixelateEmails(bmp, root, 0, 0);
         if (dialog != null) {
             canvas.drawColor(0x99000000);
             final int dw = Math.round(w * 0.88f);
@@ -360,8 +361,71 @@ public class AlarmSeriesScreenshotTest {
             canvas.translate((w - dw) / 2f, (h - dialog.getMeasuredHeight()) / 2f);
             dialog.draw(canvas);
             canvas.restore();
+            pixelateEmails(bmp, dialog, (w - dw) / 2f, (h - dialog.getMeasuredHeight()) / 2f);
         }
         return bmp;
+    }
+
+    private static final java.util.regex.Pattern EMAIL =
+        java.util.regex.Pattern.compile("[\\w.+…-]+@[\\w.-]+\\.[a-z]+");
+
+    /** Email addresses are always pixelated in screenshots (project rule), only the address itself. */
+    private static void pixelateEmails(Bitmap bmp, View view, float dx, float dy) {
+        if (view.getVisibility() != View.VISIBLE) {
+            return;
+        }
+        final int[] at = new int[2];
+        if (view instanceof android.widget.TextView text && text.getLayout() != null) {
+            final android.text.Layout layout = text.getLayout();
+            final String value = text.getLayout().getText().toString();
+            final java.util.regex.Matcher m = EMAIL.matcher(value);
+            while (m.find()) {
+                final int line = layout.getLineForOffset(m.start());
+                final float left = layout.getPrimaryHorizontal(m.start());
+                final float right = layout.getLineForOffset(m.end()) == line
+                    ? layout.getPrimaryHorizontal(m.end()) : layout.getLineRight(line);
+                final int[] origin = new int[2];
+                view.getRootView().getLocationInWindow(origin);
+                text.getLocationInWindow(at);
+                final float x = dx + at[0] - origin[0] + text.getTotalPaddingLeft() - text.getScrollX();
+                final float y = dy + at[1] - origin[1] + text.getTotalPaddingTop() - text.getScrollY();
+                // Only what is on screen: a row scrolled out of a list must not cover a button.
+                final android.graphics.Rect visible = new android.graphics.Rect();
+                if (!text.getGlobalVisibleRect(visible)) {
+                    continue;
+                }
+                final int top = Math.max(Math.round(y + layout.getLineTop(line)),
+                    Math.round(dy + visible.top - origin[1]));
+                final int bottom = Math.min(Math.round(y + layout.getLineBottom(line)),
+                    Math.round(dy + visible.bottom - origin[1]));
+                if (bottom > top) {
+                    pixelate(bmp, Math.round(x + left), top, Math.round(x + right), bottom);
+                }
+            }
+        }
+        if (view instanceof android.view.ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                pixelateEmails(bmp, group.getChildAt(i), dx, dy);
+            }
+        }
+    }
+
+    private static void pixelate(Bitmap bmp, int left, int top, int right, int bottom) {
+        left = Math.max(0, left);
+        top = Math.max(0, top);
+        right = Math.min(bmp.getWidth(), right);
+        bottom = Math.min(bmp.getHeight(), bottom);
+        final int block = 14;
+        for (int y = top; y < bottom; y += block) {
+            for (int x = left; x < right; x += block) {
+                final int color = bmp.getPixel(Math.min(x + block / 2, right - 1), Math.min(y + block / 2, bottom - 1));
+                for (int yy = y; yy < Math.min(y + block, bottom); yy++) {
+                    for (int xx = x; xx < Math.min(x + block, right); xx++) {
+                        bmp.setPixel(xx, yy, color);
+                    }
+                }
+            }
+        }
     }
 
     private static void save(Bitmap bmp, String name) throws Exception {
@@ -517,7 +581,11 @@ public class AlarmSeriesScreenshotTest {
             drain();
             final List<DeviceCalendars.CalendarInfo> calendars = DeviceCalendars.getCalendars(context);
             final long now = System.currentTimeMillis();
-            final long start = now - 200L * 86_400_000L;
+            final java.util.Calendar nine = java.util.Calendar.getInstance();
+            nine.add(java.util.Calendar.DAY_OF_YEAR, -200);
+            nine.set(java.util.Calendar.HOUR_OF_DAY, 9);
+            nine.set(java.util.Calendar.MINUTE, 0);
+            final long start = nine.getTimeInMillis();
             final List<AlarmSeriesActivity.SeriesEvent> events = List.of(
                 new AlarmSeriesActivity.SeriesEvent(1, 1, "Alarm: Team review", "FREQ=MONTHLY;BYDAY=-1WE", start,
                     "PT60M", false, "", "", null),
@@ -568,11 +636,13 @@ public class AlarmSeriesScreenshotTest {
             }
             View overlay = null;
             if (picker) {
-                for (androidx.fragment.app.Fragment f : c.get().getSupportFragmentManager().getFragments()) {
-                    if (f instanceof com.best.deskclock.settings.SettingsActivity.SettingsFragment settings) {
-                        settings.chooseDefaultCalendar();
-                    }
-                }
+                final com.best.deskclock.settings.CalendarsSeriesSettingsFragment fragment =
+                    new com.best.deskclock.settings.CalendarsSeriesSettingsFragment();
+                c.get().getSupportFragmentManager().beginTransaction().replace(R.id.content_frame, fragment)
+                    .commitNow();
+                drain();
+                save(drawFull(root, null, false), name.replace(".png", "-submenu.png"));
+                fragment.chooseDefaultCalendar();
                 drain();
                 overlay = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
             }
@@ -594,5 +664,11 @@ public class AlarmSeriesScreenshotTest {
     @Test
     public void defaultCalendarPickerEn() throws Exception {
         shootDefaultCalendar("13-default-calendar-picker.png", true);
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void defaultCalendarPickerDe() throws Exception {
+        shootDefaultCalendar("13-default-calendar-picker-de.png", true);
     }
 }

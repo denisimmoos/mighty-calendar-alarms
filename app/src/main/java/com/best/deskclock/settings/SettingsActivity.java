@@ -245,7 +245,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mClockSettingsPref = findPreference(KEY_CLOCK_SETTINGS);
             mAlarmSettingsPref = findPreference(KEY_ALARM_SETTINGS);
             mCalendarSyncPref = findPreference(KEY_CALENDAR_SYNC_SETTINGS);
-            mDefaultCalendarPref = findPreference(KEY_DEFAULT_CALENDAR);
+            mDefaultCalendarPref = findPreference(KEY_CALENDARS_SERIES_SETTINGS);
             mAlarmLogPref = findPreference(KEY_ALARM_LOG_SETTINGS);
             mDeletedProfilesPref = findPreference(KEY_DELETED_PROFILES_SETTINGS);
             mTimerSettingsPref = findPreference(KEY_TIMER_SETTINGS);
@@ -350,7 +350,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
 
                 case KEY_DELETED_PROFILES_SETTINGS -> animateAndShowFragment(new DeletedProfilesFragment());
 
-                case KEY_DEFAULT_CALENDAR -> chooseDefaultCalendar();
+                case KEY_CALENDARS_SERIES_SETTINGS -> animateAndShowFragment(new CalendarsSeriesSettingsFragment());
 
 
                 case KEY_WIDGETS_SETTINGS -> animateAndShowFragment(new WidgetSettingsFragment());
@@ -397,36 +397,6 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mMightyFeaturesPref.setOnPreferenceClickListener(this);
         }
 
-        /** The grouped calendar picker, with "None" to have no default. */
-        @androidx.annotation.VisibleForTesting
-        public void chooseDefaultCalendar() {
-            final android.content.Context appContext = requireContext().getApplicationContext();
-            com.best.deskclock.base.AppExecutors.getDiskIO().execute(() -> {
-                final java.util.List<com.best.deskclock.mighty.calendar.DeviceCalendars.CalendarInfo> calendars =
-                    com.best.deskclock.mighty.calendar.DeviceCalendars.getCalendars(appContext);
-                com.best.deskclock.base.AppExecutors.getMainThread().post(() -> {
-                    if (!isAdded() || mDefaultCalendarPref == null) {
-                        return;
-                    }
-                    if (calendars.isEmpty()) {
-                        com.best.deskclock.uicomponents.toast.CustomToast.showLong(requireContext(),
-                            getString(R.string.calendar_alarm_no_calendars));
-                        return;
-                    }
-                    final com.best.deskclock.mighty.calendar.DeviceCalendars.CalendarInfo current =
-                        com.best.deskclock.mighty.calendar.DefaultCalendar.find(appContext, calendars);
-                    com.best.deskclock.mighty.calendar.CalendarPicker.show(requireContext(), calendars,
-                        current == null ? -1 : current.id, false, info -> {
-                            com.best.deskclock.mighty.calendar.DefaultCalendar.set(appContext, info);
-                            updateSettingsVisibility();
-                        }, R.string.default_calendar_title, () -> {
-                            com.best.deskclock.mighty.calendar.DefaultCalendar.set(appContext, null);
-                            updateSettingsVisibility();
-                        });
-                });
-            });
-        }
-
         private void updateSettingsVisibility() {
             mClockSettingsPref.setVisible(SettingsDAO.isClockTabVisible(mPrefs));
             mTimerSettingsPref.setVisible(SettingsDAO.isTimerTabVisible(mPrefs));
@@ -434,7 +404,10 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             // Shows the chosen interval, also after coming back from its screen.
             mCalendarSyncPref.setSummary(com.best.deskclock.mighty.calendar.CalendarSyncInterval.describeShort(
                 requireContext(), com.best.deskclock.mighty.calendar.CalendarSyncInterval.getMinutes(requireContext())));
-            mDefaultCalendarPref.setSummary(com.best.deskclock.mighty.calendar.DefaultCalendar.describe(requireContext()));
+            mDefaultCalendarPref.setSummary(getString(R.string.calendars_series_summary,
+                com.best.deskclock.mighty.calendar.DefaultCalendar.describeName(requireContext()),
+                com.best.deskclock.mighty.calendar.FinishedSeries.describe(requireContext(),
+                    com.best.deskclock.mighty.calendar.FinishedSeries.getDays(requireContext()))));
             mAlarmLogPref.setSummary(com.best.deskclock.mighty.calendar.CalendarAlarmLog.describeKeep(
                 requireContext(), com.best.deskclock.mighty.calendar.CalendarAlarmLog.getKeepDays(requireContext())));
             final android.content.Context appContext = requireContext().getApplicationContext();
