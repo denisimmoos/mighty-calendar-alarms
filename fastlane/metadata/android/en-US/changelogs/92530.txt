@@ -1,0 +1,4 @@
+• Clearer calendar picker: calendars grouped by account with lines between them.
+• Each group shows its source (Google, Exchange / Outlook, DAVx⁵, on this phone) and the account.
+• Calendar colors, a check mark for the chosen one, read-only calendars marked.
+• With many calendars the list scrolls and Cancel stays on screen.

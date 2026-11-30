@@ -1818,4 +1818,11 @@
     <string name="deleted_profiles_restored">Profile restored, switched off</string>
     <string name="deleted_profiles_deleted">Profile deleted permanently</string>
     <string name="deleted_profiles_cleaned_up">Deleted profiles removed</string>
+    <string name="picker_source_google">Google</string>
+    <string name="picker_source_exchange">Exchange / Outlook</string>
+    <string name="picker_source_local">On this phone</string>
+    <string name="picker_source_davx">DAVx⁵ (CalDAV)</string>
+    <string name="picker_source_samsung">Samsung</string>
+    <string name="picker_read_only">Read only</string>
+    <string name="calendar_picker_title_writable">Choose a calendar you can write to</string>
 </resources>

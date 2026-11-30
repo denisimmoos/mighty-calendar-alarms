@@ -1,0 +1,4 @@
+• Übersichtlichere Kalenderauswahl: Kalender nach Konto gruppiert, mit Trennlinien.
+• Jede Gruppe zeigt ihre Quelle (Google, Exchange / Outlook, DAVx⁵, auf diesem Telefon) und das Konto.
+• Kalenderfarben, Häkchen beim gewählten Kalender, schreibgeschützte Kalender markiert.
+• Bei vielen Kalendern scrollt die Liste und Abbrechen bleibt sichtbar.

@@ -840,30 +840,13 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                     return;
                 }
 
-                final CharSequence[] labels = new CharSequence[calendars.size()];
-                int checked = -1;
-                for (int i = 0; i < calendars.size(); i++) {
-                    final DeviceCalendars.CalendarInfo info = calendars.get(i);
-                    labels[i] = info.accountName.isEmpty() || info.accountName.equals(info.displayName)
-                        ? info.displayName
-                        : info.displayName + " (" + info.accountName + ")";
-                    if (info.id == mProfile.calendarId) {
-                        checked = i;
-                    }
-                }
-
-                new MaterialAlertDialogBuilder(this)
-                    .setTitle(R.string.calendar_alarm_choose_calendar)
-                    .setSingleChoiceItems(labels, checked, (dialog, which) -> {
-                        final DeviceCalendars.CalendarInfo info = calendars.get(which);
-                        mProfile.calendarId = info.id;
-                        mProfile.accountName = info.accountName;
-                        mProfile.calendarName = info.displayName;
-                        bindCalendar();
-                        dialog.dismiss();
-                    })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+                // Grouped by account, with the source of each (Denis 2026-11-30).
+                CalendarPicker.show(this, calendars, mProfile.calendarId, false, info -> {
+                    mProfile.calendarId = info.id;
+                    mProfile.accountName = info.accountName;
+                    mProfile.calendarName = info.displayName;
+                    bindCalendar();
+                });
             });
         });
     }

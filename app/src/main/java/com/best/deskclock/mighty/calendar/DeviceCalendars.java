@@ -39,8 +39,16 @@ public final class DeviceCalendars {
         public final String accountType;
         public final String displayName;
         public final int color;
+        /** {@code false} for a read-only calendar, such as holidays or a subscribed calendar. */
+        public final boolean canWrite;
 
         CalendarInfo(long id, String accountName, String accountType, String displayName, int color) {
+            this(id, accountName, accountType, displayName, color, true);
+        }
+
+        public CalendarInfo(long id, String accountName, String accountType, String displayName, int color,
+                            boolean canWrite) {
+            this.canWrite = canWrite;
             this.id = id;
             this.accountName = accountName == null ? "" : accountName;
             this.accountType = accountType == null ? "" : accountType;
@@ -124,7 +132,8 @@ public final class DeviceCalendars {
             CalendarContract.Calendars.ACCOUNT_NAME,
             CalendarContract.Calendars.ACCOUNT_TYPE,
             CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
-            CalendarContract.Calendars.CALENDAR_COLOR
+            CalendarContract.Calendars.CALENDAR_COLOR,
+            CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL
         };
         final String sort = CalendarContract.Calendars.ACCOUNT_NAME + " ASC, "
             + CalendarContract.Calendars.CALENDAR_DISPLAY_NAME + " ASC";
@@ -136,8 +145,11 @@ public final class DeviceCalendars {
             }
             {
                 while (c.moveToNext()) {
+                    // Unknown access counts as writable.
+                    final boolean canWrite = c.isNull(5)
+                        || c.getInt(5) >= CalendarContract.Calendars.CAL_ACCESS_CONTRIBUTOR;
                     result.add(new CalendarInfo(c.getLong(0), c.getString(1), c.getString(2),
-                        c.getString(3), c.getInt(4)));
+                        c.getString(3), c.getInt(4), canWrite));
                 }
             }
         } catch (Exception e) {
