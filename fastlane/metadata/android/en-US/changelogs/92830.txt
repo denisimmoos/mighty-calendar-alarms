@@ -1,0 +1,1 @@
+• Disk timer: with the 1 min or 5 min signal on, it now beeps or vibrates once when the timer starts or resumes and when you let go of the handle on a running timer (two at a 5-minute mark, otherwise one). Nothing while dragging.

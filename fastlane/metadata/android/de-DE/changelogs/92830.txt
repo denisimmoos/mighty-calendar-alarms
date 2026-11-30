@@ -1,0 +1,1 @@
+• Scheiben-Timer: Mit 1-Min.- oder 5-Min.-Signal piept oder vibriert er jetzt einmal beim Start oder Fortsetzen und beim Loslassen des Griffs an einem laufenden Timer (zweimal auf einer 5-Minuten-Marke, sonst einmal). Nichts während des Ziehens.

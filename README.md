@@ -272,7 +272,7 @@ A colored disk on a 60-minute face shows the time left at a glance and shrinks b
 * **More than an hour:** the disk stays full until the last hour; the time in the middle shows the hours.
 * **Drag the handle** on the edge of the disk forwards or backwards to set the time, or to change the time left while the timer runs or is paused (1 to 60 minutes, in whole minutes, applied when you let go).
 * **Long press the disk** to reset the timer.
-* **Signals while the Timer tab is open:** under the disk, each timer has its own buttons: **1 min** (one beep each minute), **5 min** (two beeps every 5 minutes; with both on, every 5th minute gets two), and **Min. left / Since start** (count full minutes left, or minutes since you started: set 4:23 and it signals at 3:23, 2:23 …). The final alert at 0 is the timer's normal sound.
+* **Signals while the Timer tab is open:** under the disk, each timer has its own buttons: **1 min** (one beep each minute), **5 min** (two beeps every 5 minutes; with both on, every 5th minute gets two), and **Min. left / Since start** (count full minutes left, or minutes since you started: set 4:23 and it signals at 3:23, 2:23 …). The timer also signals once when it starts or resumes and when you let go of the handle on a running timer (two beeps on a 5-minute mark, otherwise one), never while you drag. The final alert at 0 is the timer's normal sound.
 * **Settings > Timer > Timer view** holds the defaults for new timers and whether the signals beep (default) or vibrate.
 * **The screen stays on** in the disk view while the Timer tab is open and a timer is running, paused or ringing, and for 5 more seconds after the last timer ended.
 
