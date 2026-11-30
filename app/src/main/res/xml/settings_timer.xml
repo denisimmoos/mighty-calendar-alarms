@@ -35,6 +35,17 @@
             android:selectable="false"
             app:singleLineTitle="false" />
 
+        <ListPreference
+            android:key="key_timer_disk_signal"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/timer_disk_signal_title"
+            android:defaultValue="beep"
+            android:entries="@array/timer_disk_signal_entries"
+            android:entryValues="@array/timer_disk_signal_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
         <SwitchPreferenceCompat
             android:key="key_timer_disk_vibrate_every_minute"
             android:layout="@layout/settings_preference_layout"

@@ -653,6 +653,11 @@ public final class SettingsDAO {
         return "elapsed".equals(prefs.getString(KEY_TIMER_DISK_VIBRATE_COUNT, "left"));
     }
 
+    /** Disk view: the minute signals vibrate instead of beeping (default beep). */
+    public static boolean isTimerDiskSignalVibrate(SharedPreferences prefs) {
+        return "vibrate".equals(prefs.getString(KEY_TIMER_DISK_SIGNAL, "beep"));
+    }
+
     /**
      * @return the timer view that follows {@code style}: ring, digital countdown, disk, ring...
      */

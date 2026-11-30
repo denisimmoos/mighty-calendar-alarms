@@ -60,7 +60,7 @@ public class TimerDiskScreenshotTest {
             Timer b = model.addTimer(45 * 60_000L, "Pasta", "60", false);
             Timer d = model.addTimer(90 * 60_000L, "Bread", "60", false);
             model.startTimer(a);
-            new TimerDiskVibrationChoice(true, true, true).save(
+            new TimerDiskVibrationChoice(true, true, true, true).save(
                 DeskClockApplication.getDefaultSharedPreferences(context), a.getId());
             ShadowLooper.idleMainLooper(7 * 60_000L + 18_000L, java.util.concurrent.TimeUnit.MILLISECONDS);
             model.pauseTimer(model.getTimer(a.getId()));

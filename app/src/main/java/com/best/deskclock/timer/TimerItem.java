@@ -230,23 +230,34 @@ public class TimerItem extends ConstraintLayout {
         mBinding.timerVibrateFiveChip.setChecked(c.everyFive());
         mBinding.timerVibrateCountChip.setText(c.sinceStart()
             ? R.string.timer_disk_count_elapsed : R.string.timer_disk_count_left);
+        showSignal(c.vibrate());
         final int id = mTimerId;
+        mBinding.timerSignalChip.setOnClickListener(v -> {
+            final TimerDiskVibrationChoice now = TimerDiskVibrationChoice.get(prefs, id);
+            new TimerDiskVibrationChoice(now.everyMinute(), now.everyFive(), now.sinceStart(), !now.vibrate()).save(prefs, id);
+            showSignal(!now.vibrate());
+        });
         mBinding.timerVibrateMinuteChip.setOnCheckedChangeListener((b, checked) -> {
             final TimerDiskVibrationChoice now = TimerDiskVibrationChoice.get(prefs, id);
-            new TimerDiskVibrationChoice(checked, now.everyFive(), now.sinceStart()).save(prefs, id);
+            new TimerDiskVibrationChoice(checked, now.everyFive(), now.sinceStart(), now.vibrate()).save(prefs, id);
         });
         mBinding.timerVibrateFiveChip.setOnCheckedChangeListener((b, checked) -> {
             final TimerDiskVibrationChoice now = TimerDiskVibrationChoice.get(prefs, id);
-            new TimerDiskVibrationChoice(now.everyMinute(), checked, now.sinceStart()).save(prefs, id);
+            new TimerDiskVibrationChoice(now.everyMinute(), checked, now.sinceStart(), now.vibrate()).save(prefs, id);
         });
         mBinding.timerVibrateCountChip.setOnClickListener(v -> {
             final TimerDiskVibrationChoice now = TimerDiskVibrationChoice.get(prefs, id);
             final TimerDiskVibrationChoice next =
-                new TimerDiskVibrationChoice(now.everyMinute(), now.everyFive(), !now.sinceStart());
+                new TimerDiskVibrationChoice(now.everyMinute(), now.everyFive(), !now.sinceStart(), now.vibrate());
             next.save(prefs, id);
             mBinding.timerVibrateCountChip.setText(next.sinceStart()
                 ? R.string.timer_disk_count_elapsed : R.string.timer_disk_count_left);
         });
+    }
+
+    private void showSignal(boolean vibrate) {
+        mBinding.timerSignalChip.setText(vibrate ? R.string.timer_disk_signal_vibrate : R.string.timer_disk_signal_beep);
+        mBinding.timerSignalChip.setChipIconResource(vibrate ? R.drawable.ic_vibration : R.drawable.ic_ringtone);
     }
 
     public void setOnViewSwitchListener(@androidx.annotation.Nullable OnClickListener listener) {

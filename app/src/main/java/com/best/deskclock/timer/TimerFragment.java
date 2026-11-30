@@ -120,6 +120,7 @@ public final class TimerFragment extends DeskClockFragment implements RunnableFr
                     id -> TimerDiskVibrationChoice.get(mPrefs, id));
             } else {
                 mDiskVibrations.clear();
+        mDiskVibrations.release();
             }
             mDiskVibrationHandler.postDelayed(this, 200);
         }

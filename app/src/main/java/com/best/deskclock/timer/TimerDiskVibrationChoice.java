@@ -13,8 +13,9 @@ import com.best.deskclock.data.SettingsDAO;
  * @param everyMinute  one short vibration each minute
  * @param everyFive    two short vibrations each 5 minutes
  * @param sinceStart   count minutes since the start instead of full minutes left
+ * @param vibrate      vibrate instead of beeping
  */
-public record TimerDiskVibrationChoice(boolean everyMinute, boolean everyFive, boolean sinceStart) {
+public record TimerDiskVibrationChoice(boolean everyMinute, boolean everyFive, boolean sinceStart, boolean vibrate) {
 
     static final String KEY_PREFIX = "timer_disk_vibration_";
 
@@ -26,8 +27,11 @@ public record TimerDiskVibrationChoice(boolean everyMinute, boolean everyFive, b
         final String stored = prefs.getString(key(timerId), null);
         if (stored != null) {
             final String[] parts = stored.split(",");
-            if (parts.length == 3) {
-                return new TimerDiskVibrationChoice("1".equals(parts[0]), "1".equals(parts[1]), "elapsed".equals(parts[2]));
+            if (parts.length >= 3) {
+                final boolean vibrate = parts.length >= 4
+                    ? "vibrate".equals(parts[3]) : SettingsDAO.isTimerDiskSignalVibrate(prefs);
+                return new TimerDiskVibrationChoice("1".equals(parts[0]), "1".equals(parts[1]),
+                    "elapsed".equals(parts[2]), vibrate);
             }
         }
         return defaults(prefs);
@@ -35,12 +39,14 @@ public record TimerDiskVibrationChoice(boolean everyMinute, boolean everyFive, b
 
     public static TimerDiskVibrationChoice defaults(SharedPreferences prefs) {
         return new TimerDiskVibrationChoice(SettingsDAO.isTimerDiskVibrateEveryMinute(prefs),
-            SettingsDAO.isTimerDiskVibrateEveryFiveMinutes(prefs), SettingsDAO.isTimerDiskVibrateSinceStart(prefs));
+            SettingsDAO.isTimerDiskVibrateEveryFiveMinutes(prefs), SettingsDAO.isTimerDiskVibrateSinceStart(prefs),
+            SettingsDAO.isTimerDiskSignalVibrate(prefs));
     }
 
     public void save(SharedPreferences prefs, int timerId) {
         prefs.edit().putString(key(timerId),
-            (everyMinute ? "1" : "0") + "," + (everyFive ? "1" : "0") + "," + (sinceStart ? "elapsed" : "left")).apply();
+            (everyMinute ? "1" : "0") + "," + (everyFive ? "1" : "0") + "," + (sinceStart ? "elapsed" : "left")
+            + "," + (vibrate ? "vibrate" : "beep")).apply();
     }
 
     public static void remove(SharedPreferences prefs, int timerId) {

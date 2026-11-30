@@ -62,6 +62,7 @@ public final class TimerDiskVibrations {
      */
     public int check(Context context, List<Timer> timers, java.util.function.IntFunction<TimerDiskVibrationChoice> choices) {
         int result = 0;
+        boolean vibrate = false;
         final SparseIntArray now = new SparseIntArray();
         for (Timer timer : timers) {
             if (!timer.isRunning()) {
@@ -81,7 +82,11 @@ public final class TimerDiskVibrations {
             now.put(timer.getId(), count);
             // Only when the time moved by exactly one step; not after a drag or "+1:00".
             if (last != Integer.MIN_VALUE && last == count + step && remaining > 0) {
-                result = Math.max(result, buzzes(count, choice.everyMinute(), choice.everyFive()));
+                final int n = buzzes(count, choice.everyMinute(), choice.everyFive());
+                if (n > result) {
+                    result = n;
+                    vibrate = choice.vibrate();
+                }
             }
         }
         mLastMinutes.clear();
@@ -89,13 +94,40 @@ public final class TimerDiskVibrations {
             mLastMinutes.put(now.keyAt(i), now.valueAt(i));
         }
         if (result > 0) {
-            vibrate(context, result == 2 ? TWO : ONE, result == 2 ? TWO_AMPLITUDES : ONE_AMPLITUDES);
+            if (vibrate) {
+                vibrate(context, result == 2 ? TWO : ONE, result == 2 ? TWO_AMPLITUDES : ONE_AMPLITUDES);
+            } else {
+                beep(result);
+            }
         }
         return result;
     }
 
     public void clear() {
         mLastMinutes.clear();
+    }
+
+    private android.media.ToneGenerator mTone;
+
+    /** One or two short beeps on the alarm stream, so they follow the alarm volume. */
+    private void beep(int count) {
+        try {
+            if (mTone == null) {
+                mTone = new android.media.ToneGenerator(android.media.AudioManager.STREAM_ALARM, 100);
+            }
+            mTone.startTone(count == 2 ? android.media.ToneGenerator.TONE_PROP_BEEP2
+                : android.media.ToneGenerator.TONE_PROP_BEEP, 400);
+        } catch (RuntimeException e) {
+            // No tone generator on this device; stay silent.
+        }
+    }
+
+    /** Frees the tone generator when the Timer tab is left. */
+    public void release() {
+        if (mTone != null) {
+            mTone.release();
+            mTone = null;
+        }
     }
 
     @SuppressWarnings("deprecation")
