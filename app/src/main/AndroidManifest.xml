@@ -143,6 +143,14 @@
             android:theme="@style/Theme.DeskClock" />
 
         <activity
+            android:name="com.best.deskclock.mighty.calendar.AlarmSeriesActivity"
+            android:excludeFromRecents="true"
+            android:parentActivityName=".DeskClock"
+            android:taskAffinity=""
+            android:theme="@style/Theme.DeskClock"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
             android:name="com.best.deskclock.mighty.calendar.NextAlarmMenuActivity"
             android:excludeFromRecents="true"
             android:exported="false"

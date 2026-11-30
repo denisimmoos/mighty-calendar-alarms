@@ -334,11 +334,23 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         fab.setVisibility(VISIBLE);
         fab.setImageResource(R.drawable.ic_add);
         fab.setContentDescription(getString(R.string.calendar_alarm_add_profile));
-        // Long press: a new event in the calendar app (Denis 2026-11-29).
+        // Long press: a new event in the calendar app (Denis 2026-11-29), or a new alarm series
+        // built on the word board (Denis 2026-11-30).
         fab.setOnLongClickListener(v -> {
-            openNewCalendarEvent();
+            mFabBubbles = ProfileActionBubbles.show(v,
+                R.string.series_bubble_event, R.drawable.ic_add, this::openNewCalendarEvent,
+                R.string.series_bubble_series, R.drawable.ic_calendar_sync,
+                () -> startActivity(AlarmSeriesActivity.createIntent(requireContext())));
             return true;
         });
+    }
+
+    /** The bubbles of a long press on +, for screenshots. */
+    private android.widget.PopupWindow mFabBubbles;
+
+    @androidx.annotation.VisibleForTesting
+    android.widget.PopupWindow getFabBubbles() {
+        return mFabBubbles;
     }
 
     /** Opens the calendar app to create a new event. */

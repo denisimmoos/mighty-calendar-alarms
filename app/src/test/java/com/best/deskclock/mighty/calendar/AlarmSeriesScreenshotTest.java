@@ -1,0 +1,508 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.best.deskclock.mighty.calendar;
+
+import android.Manifest;
+import android.app.Application;
+import android.content.ContentProvider;
+import android.content.ContentValues;
+import android.database.Cursor;
+import android.database.MatrixCursor;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.net.Uri;
+import android.provider.CalendarContract;
+import android.view.View;
+
+import androidx.annotation.NonNull;
+import androidx.core.widget.NestedScrollView;
+import androidx.test.core.app.ApplicationProvider;
+
+import com.best.deskclock.R;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+
+import org.junit.Assume;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+/** Screenshots of the word board and the calendar picker. Runs only with -DscreenshotDir=... */
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 35, qualifiers = "en-rGB-w411dp-h891dp-xxhdpi")
+public class AlarmSeriesScreenshotTest {
+
+    private static final String DE = "de-w411dp-h891dp-xxhdpi";
+
+    /** Calendars of several sources: id, account, type, name, color, access level. */
+    private static final Object[][] CALENDARS = {
+        {1L, "name@gmail.com", "com.google", "name@gmail.com", 0xFF4285F4, 700},
+        {2L, "name@gmail.com", "com.google", "Family", 0xFF33B679, 700},
+        {3L, "name@gmail.com", "com.google", "Holidays in Switzerland", 0xFF0B8043, 200},
+        {8L, "name@gmail.com", "com.google", "Birthdays", 0xFFF6BF26, 200},
+        {9L, "name@gmail.com", "com.google", "Shifts", 0xFF039BE5, 700},
+        {10L, "name@gmail.com", "com.google", "Sports", 0xFF7986CB, 700},
+        {11L, "name@gmail.com", "com.google", "Waste collection", 0xFF795548, 700},
+        {12L, "other@gmail.com", "com.google", "other@gmail.com", 0xFFD50000, 700},
+        {4L, "name@company.example", "com.microsoft.exchange", "Calendar", 0xFFF4511E, 700},
+        {5L, "name@company.example", "com.microsoft.exchange", "Team meetings", 0xFFE67C73, 700},
+        {6L, "name@posteo.example", "bitfire.at.davdroid", "Personal", 0xFF8E24AA, 700},
+        {7L, "Phone", CalendarContract.ACCOUNT_TYPE_LOCAL, "My calendar", 0xFF616161, 700},
+    };
+
+    /** Only the calendars. */
+    public static final class Provider extends ContentProvider {
+        @Override
+        public boolean onCreate() {
+            return true;
+        }
+
+        @Override
+        public Cursor query(@NonNull Uri uri, String[] projection, String selection, String[] args, String sort) {
+            final MatrixCursor cursor = new MatrixCursor(projection);
+            if (!uri.getPathSegments().get(0).equals("calendars")) {
+                return cursor;
+            }
+            final List<String> columns = List.of(CalendarContract.Calendars._ID, CalendarContract.Calendars.ACCOUNT_NAME,
+                CalendarContract.Calendars.ACCOUNT_TYPE, CalendarContract.Calendars.CALENDAR_DISPLAY_NAME,
+                CalendarContract.Calendars.CALENDAR_COLOR, CalendarContract.Calendars.CALENDAR_ACCESS_LEVEL);
+            for (Object[] calendar : CALENDARS) {
+                final Object[] row = new Object[projection.length];
+                for (int i = 0; i < projection.length; i++) {
+                    final int column = columns.indexOf(projection[i]);
+                    row[i] = column < 0 ? null : calendar[column];
+                }
+                cursor.addRow(row);
+            }
+            return cursor;
+        }
+
+        @Override
+        public String getType(@NonNull Uri uri) {
+            return null;
+        }
+
+        @Override
+        public Uri insert(@NonNull Uri uri, ContentValues values) {
+            return null;
+        }
+
+        @Override
+        public int delete(@NonNull Uri uri, String selection, String[] args) {
+            return 0;
+        }
+
+        @Override
+        public int update(@NonNull Uri uri, ContentValues values, String selection, String[] args) {
+            return 0;
+        }
+    }
+
+    private static String dir() {
+        final String d = System.getProperty("screenshotDir");
+        Assume.assumeTrue(d != null);
+        return d;
+    }
+
+    private static void drain() throws Exception {
+        for (int i = 0; i < 4; i++) {
+            CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+            com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+            ShadowLooper.idleMainLooper();
+        }
+    }
+
+    private static Application setUp() {
+        final Application context = ApplicationProvider.getApplicationContext();
+        Shadows.shadowOf(context).grantPermissions(Manifest.permission.READ_CALENDAR);
+        com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(context).edit()
+            .putString("key_accent_color", "11").commit();
+        Robolectric.setupContentProvider(Provider.class, CalendarContract.AUTHORITY);
+        return context;
+    }
+
+    /** Words of each scene; a negative TIME is set as from the time picker. */
+    private static void build(AlarmSeries s, int scene) {
+        switch (scene) {
+            case 1 -> {
+                s.add(AlarmSeries.HOW, 1);
+                s.add(AlarmSeries.ORDINAL, AlarmSeries.LAST);
+                s.add(AlarmSeries.UNIT, java.util.Calendar.WEDNESDAY);
+            }
+            case 2 -> {
+                s.add(AlarmSeries.HOW, 1);
+                s.add(AlarmSeries.UNIT, java.util.Calendar.MONDAY);
+                s.add(AlarmSeries.UNIT, java.util.Calendar.THURSDAY);
+            }
+            case 3 -> {
+                s.add(AlarmSeries.HOW, 1);
+                s.add(AlarmSeries.ORDINAL, AlarmSeries.LAST);
+                s.add(AlarmSeries.UNIT, java.util.Calendar.WEDNESDAY);
+                s.add(AlarmSeries.TIME, 9 * 60);
+                s.add(AlarmSeries.DURATION, 60);
+                s.add(AlarmSeries.END, AlarmSeries.FOREVER);
+            }
+            case 4, 5 -> {
+                s.add(AlarmSeries.HOW, AlarmSeries.ON);
+                s.add(AlarmSeries.MONTH_DAY, 7);
+                s.add(AlarmSeries.MONTH_DAY, 9);
+                s.add(AlarmSeries.MONTH_DAY, 12);
+                if (scene == 5) {
+                    s.add(AlarmSeries.MONTH_NAME, java.util.Calendar.OCTOBER);
+                    s.add(AlarmSeries.TIME, 9 * 60 + 30);
+                    s.add(AlarmSeries.DURATION, 60);
+                    s.add(AlarmSeries.END, AlarmSeries.ONCE);
+                }
+            }
+            case 7 -> {
+                s.add(AlarmSeries.HOW, 3);
+                s.add(AlarmSeries.UNIT, AlarmSeries.WEEK);
+                s.add(AlarmSeries.UNIT, java.util.Calendar.MONDAY);
+                s.add(AlarmSeries.UNIT, java.util.Calendar.THURSDAY);
+                s.add(AlarmSeries.TIME, 8 * 60);
+                s.add(AlarmSeries.DURATION, 90);
+                s.add(AlarmSeries.END, 10);
+            }
+            case 8 -> {
+                s.add(AlarmSeries.HOW, 1);
+                s.add(AlarmSeries.UNIT, AlarmSeries.MONTH);
+                s.add(AlarmSeries.MONTH_DAY, 27);
+            }
+            case 9 -> {
+                s.add(AlarmSeries.HOW, 1);
+                s.add(AlarmSeries.ORDINAL, 1);
+                s.add(AlarmSeries.ORDINAL, 3);
+                s.add(AlarmSeries.UNIT, java.util.Calendar.TUESDAY);
+                s.add(AlarmSeries.TIME, AlarmSeries.ALL_DAY);
+            }
+            case 10 -> {
+                s.add(AlarmSeries.HOW, 1);
+                s.add(AlarmSeries.UNIT, AlarmSeries.MONTH);
+                s.add(AlarmSeries.MONTH_DAY, 31);
+                s.add(AlarmSeries.TIME, 9 * 60);
+                s.add(AlarmSeries.DURATION, 60);
+                s.add(AlarmSeries.END, AlarmSeries.FOREVER);
+            }
+            default -> {
+            }
+        }
+    }
+
+    private void shootBoard(String name, int scene, String title) throws Exception {
+        final Application context = setUp();
+        if (scene == 3) {
+            // A profile for every "Alarm:" event is first in the list.
+            final com.best.deskclock.provider.CalendarProfile work = new com.best.deskclock.provider.CalendarProfile();
+            work.name = "Work";
+            work.calendarId = 1;
+            work.calendarName = "name@gmail.com";
+            work.accountName = "name@gmail.com";
+            work.titleRegex = "^Alarm:";
+            work.addProfile(context.getContentResolver());
+        }
+        try (ActivityController<AlarmSeriesActivity> c = Robolectric.buildActivity(AlarmSeriesActivity.class)) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.get().getTheme().applyStyle(R.style.BlueAccentColor, true);
+            c.setup();
+            final AlarmSeriesActivity activity = c.get();
+            drain();
+            build(activity.getSeries(), scene);
+            activity.update();
+            if (title != null) {
+                activity.getBinding().seriesTitleInput.setText(title);
+                activity.getBinding().seriesTitleInput.clearFocus();
+            }
+            drain();
+            final View root = activity.getWindow().getDecorView();
+            View overlay = null;
+            if (scene == 6) {
+                activity.chooseCalendar();
+                drain();
+                overlay = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
+            }
+            save(drawFull(root, overlay, scene != 6), name);
+        }
+    }
+
+    /** The calendar picker of the profile editor, before (old list) or after. */
+    private void shootPicker(String name, boolean before) throws Exception {
+        final Application context = setUp();
+        try (ActivityController<androidx.appcompat.app.AppCompatActivity> c =
+                 Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class)) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.get().getTheme().applyStyle(R.style.BlueAccentColor, true);
+            c.setup();
+            final androidx.appcompat.app.AppCompatActivity activity = c.get();
+            final List<DeviceCalendars.CalendarInfo> calendars = DeviceCalendars.getCalendars(context);
+            if (before) {
+                // As in v0.9.24-beta.
+                final CharSequence[] labels = new CharSequence[calendars.size()];
+                for (int i = 0; i < calendars.size(); i++) {
+                    final DeviceCalendars.CalendarInfo info = calendars.get(i);
+                    labels[i] = info.accountName.isEmpty() || info.accountName.equals(info.displayName)
+                        ? info.displayName : info.displayName + " (" + info.accountName + ")";
+                }
+                new MaterialAlertDialogBuilder(activity).setTitle(R.string.calendar_alarm_choose_calendar)
+                    .setSingleChoiceItems(labels, 1, null)
+                    .setNegativeButton(android.R.string.cancel, null).show();
+            } else {
+                CalendarPicker.show(activity, calendars, 2, false, info -> { });
+            }
+            drain();
+            final View overlay = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
+            save(drawFull(activity.getWindow().getDecorView(), overlay, false), name);
+        }
+    }
+
+    /** Long press on + in the Calendar tab. */
+    private void shootBubbles(String name) throws Exception {
+        final Application context = setUp();
+        com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(context).edit()
+            .putInt("selected_tab", com.best.deskclock.uidata.UiDataModel.Tab.CALENDAR_ALARM.ordinal()).commit();
+        Robolectric.setupContentProvider(CalendarAlarmSyncTest.FakeCalendarProvider.class, CalendarContract.AUTHORITY);
+        CalendarAlarmSyncTest.clearEvents();
+        CalendarAlarmSyncTest.CALENDARS.put(3L, "name@example.com");
+        for (String[] p : new String[][]{{"Work", "^Alarm:"}, {"Team review", "^Alarm: Team review$"}}) {
+            final com.best.deskclock.provider.CalendarProfile profile = new com.best.deskclock.provider.CalendarProfile();
+            profile.name = p[0];
+            profile.calendarId = 3;
+            profile.calendarName = "Work";
+            profile.accountName = "name@example.com";
+            profile.titleRegex = p[1];
+            profile.addProfile(context.getContentResolver());
+        }
+        try (ActivityController<androidx.appcompat.app.AppCompatActivity> c =
+                 Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class)) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.get().getTheme().applyStyle(R.style.BlueAccentColor, true);
+            c.setup();
+            final androidx.appcompat.app.AppCompatActivity activity = c.get();
+            final CalendarAlarmFragment fragment = new CalendarAlarmFragment();
+            activity.getSupportFragmentManager().beginTransaction().add(android.R.id.content, fragment).commitNow();
+            // The + button as in the main screen (DeskClock itself does not start in Robolectric).
+            final com.google.android.material.floatingactionbutton.FloatingActionButton fab =
+                new com.google.android.material.floatingactionbutton.FloatingActionButton(
+                    new android.view.ContextThemeWrapper(activity, R.style.FloatingActionButton));
+            final float density = activity.getResources().getDisplayMetrics().density;
+            fab.setCustomSize(Math.round(75 * density));
+            fab.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+            final android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
+            params.bottomMargin = Math.round(40 * density);
+            ((android.view.ViewGroup) activity.findViewById(android.R.id.content)).addView(fab, params);
+            fragment.onUpdateFab(fab);
+            drain();
+            final View root = activity.getWindow().getDecorView();
+            layout(root, root.getWidth(), root.getHeight());
+            fab.performLongClick();
+            drain();
+            final View overlay = fragment.getFabBubbles().getContentView();
+            final int w = root.getWidth();
+            final int h = root.getHeight();
+            final Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            final Canvas canvas = new Canvas(bmp);
+            root.draw(canvas);
+            layout(overlay, w, h);
+            ShadowLooper.idleMainLooper();
+            layout(overlay, w, h);
+            overlay.draw(canvas);
+            save(bmp, name);
+        }
+    }
+
+    private static void layout(View view, int w, int h) {
+        view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));
+        view.layout(0, 0, w, h);
+    }
+
+    /** The whole screen; with {@code tall} as tall as the scrolling content needs. */
+    private static Bitmap drawFull(View root, View dialog, boolean tall) {
+        final int w = root.getWidth();
+        int h = root.getHeight();
+        layout(root, w, h);
+        if (tall) {
+            final NestedScrollView scroll = root.findViewById(R.id.series_scroll);
+            if (scroll != null) {
+                final int needed = scroll.getChildAt(0).getHeight() - scroll.getHeight();
+                if (needed > 0) {
+                    h += needed + Math.round(48 * root.getResources().getDisplayMetrics().density);
+                    layout(root, w, h);
+                    layout(root, w, h);
+                }
+            }
+        }
+        final Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        final Canvas canvas = new Canvas(bmp);
+        root.draw(canvas);
+        if (dialog != null) {
+            canvas.drawColor(0x99000000);
+            final int dw = Math.round(w * 0.88f);
+            for (int i = 0; i < 2; i++) {
+                dialog.measure(View.MeasureSpec.makeMeasureSpec(dw, View.MeasureSpec.EXACTLY),
+                    View.MeasureSpec.makeMeasureSpec(Math.round(h * 0.9f), View.MeasureSpec.AT_MOST));
+                dialog.layout(0, 0, dw, dialog.getMeasuredHeight());
+                ShadowLooper.idleMainLooper();
+            }
+            canvas.save();
+            canvas.translate((w - dw) / 2f, (h - dialog.getMeasuredHeight()) / 2f);
+            dialog.draw(canvas);
+            canvas.restore();
+        }
+        return bmp;
+    }
+
+    private static void save(Bitmap bmp, String name) throws Exception {
+        try (FileOutputStream fos = new FileOutputStream(new File(dir(), name))) {
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        }
+    }
+
+    @Test
+    public void bubblesEn() throws Exception {
+        shootBubbles("1-long-press-plus.png");
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void bubblesDe() throws Exception {
+        shootBubbles("1-long-press-plus-de.png");
+    }
+
+    @Test
+    public void startEn() throws Exception {
+        shootBoard("2-board-start.png", 0, null);
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void startDe() throws Exception {
+        shootBoard("2-board-start-de.png", 0, null);
+    }
+
+    @Test
+    public void lastWednesdayEn() throws Exception {
+        shootBoard("3-board-last-wednesday.png", 1, null);
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void lastWednesdayDe() throws Exception {
+        shootBoard("3-board-last-wednesday-de.png", 1, null);
+    }
+
+    @Test
+    public void weekdaysEn() throws Exception {
+        shootBoard("4-board-monday-thursday.png", 2, null);
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void weekdaysDe() throws Exception {
+        shootBoard("4-board-monday-thursday-de.png", 2, null);
+    }
+
+    @Test
+    public void completeEn() throws Exception {
+        shootBoard("5-series-complete.png", 3, "Alarm: Team review");
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void completeDe() throws Exception {
+        shootBoard("5-series-complete-de.png", 3, "Alarm: Team-Review");
+    }
+
+    @Test
+    public void datesPickEn() throws Exception {
+        shootBoard("6-dates-pick-month.png", 4, null);
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void datesPickDe() throws Exception {
+        shootBoard("6-dates-pick-month-de.png", 4, null);
+    }
+
+    @Test
+    public void datesEn() throws Exception {
+        shootBoard("7-dates-complete.png", 5, "Alarm: Dentist");
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void datesDe() throws Exception {
+        shootBoard("7-dates-complete-de.png", 5, "Alarm: Zahnarzt");
+    }
+
+    @Test
+    public void seriesPickerEn() throws Exception {
+        shootBoard("8-series-calendar-picker.png", 6, null);
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void seriesPickerDe() throws Exception {
+        shootBoard("8-series-calendar-picker-de.png", 6, null);
+    }
+
+    @Test
+    public void pickerBeforeEn() throws Exception {
+        shootPicker("9-profile-calendar-picker-before.png", true);
+    }
+
+    @Test
+    public void pickerAfterEn() throws Exception {
+        shootPicker("9-profile-calendar-picker-after.png", false);
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void pickerAfterDe() throws Exception {
+        shootPicker("9-profile-calendar-picker-after-de.png", false);
+    }
+
+    @Test
+    public void everyThirdWeekEn() throws Exception {
+        shootBoard("7-every-third-week.png", 7, "Alarm: Physio");
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void everyThirdWeekDe() throws Exception {
+        shootBoard("7-every-third-week-de.png", 7, "Alarm: Physio");
+    }
+
+    @Test
+    public void every27thEn() throws Exception {
+        shootBoard("8-every-27th.png", 8, null);
+    }
+
+    @Test
+    public void firstAndThirdAllDayEn() throws Exception {
+        shootBoard("9-first-third-tuesday-all-day.png", 9, null);
+    }
+
+    @Test
+    public void the31stNoteEn() throws Exception {
+        shootBoard("10-the-31st-note.png", 10, "Alarm: Rent");
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void the31stNoteDe() throws Exception {
+        shootBoard("10-the-31st-note-de.png", 10, "Alarm: Miete");
+    }
+}

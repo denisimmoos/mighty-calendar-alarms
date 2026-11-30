@@ -1024,4 +1024,139 @@
     <string name="picker_source_samsung">Samsung</string>
     <string name="picker_read_only">Nur lesen</string>
     <string name="calendar_picker_title_writable">Kalender zum Eintragen auswählen</string>
+    <!-- Wortbrett: Alarmserie -->
+    <string name="series_title">Neue Alarmserie</string>
+    <string name="series_title_edit">Alarmserie bearbeiten</string>
+    <string name="series_hint">Tippe die Wörter unten an, um deine Serie zu bauen.</string>
+    <string name="series_undo">Letztes Wort entfernen</string>
+    <string name="series_start_over">Neu beginnen</string>
+    <string name="series_edit_existing">Bestehende Serie bearbeiten…</string>
+    <string name="series_every">Jeden</string>
+    <string name="series_every_2">Jeden 2.</string>
+    <string name="series_every_3">Jeden 3.</string>
+    <string name="series_every_custom">Jeden …</string>
+    <string-array name="series_every_forms">
+        <item>Jeden</item>
+        <item>Jede</item>
+        <item>Jedes</item>
+    </string-array>
+    <string name="series_every_nth">%1$s %2$s</string>
+    <string name="series_on_dates">An bestimmten Tagen</string>
+    <string name="series_on">Am</string>
+    <string name="series_day">Tag</string>
+    <string name="series_workday">Werktag</string>
+    <string name="series_workday_chip">Werktag (Mo–Fr)</string>
+    <string name="series_week">Woche</string>
+    <string name="series_month">Monat</string>
+    <string name="series_year">Jahr</string>
+    <string-array name="series_ordinals">
+        <item>ersten</item>
+        <item>zweiten</item>
+        <item>dritten</item>
+        <item>vierten</item>
+        <item>vorletzten</item>
+        <item>letzten</item>
+    </string-array>
+    <string name="series_of_the_month">im Monat</string>
+    <string name="series_on_the_ordinal">am %s</string>
+    <string name="series_on_weekdays">am %s</string>
+    <string name="series_last_day">letzter Tag</string>
+    <string name="series_second_last_day">vorletzter Tag</string>
+    <string name="series_last_day_in_sentence">letzten Tag</string>
+    <string name="series_second_last_day_in_sentence">vorletzten Tag</string>
+    <string name="series_on_month_days">am %s</string>
+    <string name="series_of_month_name">%s</string>
+    <string name="series_and">%1$s und %2$s</string>
+    <string name="series_at_time">um %s</string>
+    <string name="series_all_day">Ganztägig</string>
+    <string name="series_all_day_in_sentence">ganztägig</string>
+    <string name="series_alarm_at">(Wecker um %s)</string>
+    <string name="series_for_duration">für %s</string>
+    <string name="series_minutes">%d Min.</string>
+    <string name="series_hours">%d Std.</string>
+    <string name="series_hours_minutes">%1$d Std. %2$d Min.</string>
+    <string name="series_with_end">%1$s, %2$s</string>
+    <string name="series_forever">Unbegrenzt</string>
+    <string name="series_once">Einmalig</string>
+    <string name="series_yearly">Jedes Jahr</string>
+    <string name="series_until_date">bis %s</string>
+    <plurals name="series_times">
+        <item quantity="one">%d-mal</item>
+        <item quantity="other">%d-mal</item>
+    </plurals>
+    <string name="series_other_time">Andere Zeit…</string>
+    <string name="series_other_length">Andere Dauer…</string>
+    <string name="series_until_pick">Bis Datum…</string>
+    <string name="series_count_pick">Nach … Mal</string>
+    <string name="series_pick_interval">Alle wie viele?</string>
+    <string name="series_pick_count">Wie oft insgesamt?</string>
+    <string name="series_section_how">Wie oft?</string>
+    <string name="series_section_unit">Was wiederholt sich?</string>
+    <string name="series_section_day_numbers">Oder ein Tag im Monat, zum Beispiel jeden 27.</string>
+    <string name="series_section_ordinal">Oder ein Wochentag im Monat, zum Beispiel der letzte Mittwoch</string>
+    <string name="series_section_more_ordinals">Weitere hinzufügen, zum Beispiel ersten und dritten</string>
+    <string name="series_section_ordinal_unit">Welcher Tag?</string>
+    <string name="series_section_week_days">An welchem Wochentag?</string>
+    <string name="series_section_more_days">Weiteren Tag hinzufügen</string>
+    <string name="series_section_month_days">Welcher Tag im Monat?</string>
+    <string name="series_section_month">Welcher Monat?</string>
+    <string name="series_section_time">Um wie viel Uhr?</string>
+    <string name="series_section_alarm_at">Wann soll der Wecker klingeln?</string>
+    <string name="series_section_duration">Wie lange?</string>
+    <string name="series_section_end">Bis wann?</string>
+    <string name="series_next_dates">Nächste Termine</string>
+    <string name="series_more_dates">und weitere…</string>
+    <string name="series_skip_hint">Tippe auf ein Datum, um es auszulassen, nochmal, um es zu behalten.</string>
+    <string name="series_skipped_mark">ausgelassen</string>
+    <string name="series_all_day_line">ganztägig</string>
+    <plurals name="series_single_events">
+        <item quantity="one">Erstellt %d Termin</item>
+        <item quantity="other">Erstellt %d einzelne Termine</item>
+    </plurals>
+    <string name="series_one_event">Erstellt einen wiederkehrenden Termin</string>
+    <string name="series_options">Optionen</string>
+    <string name="series_start_today">Beginnt heute</string>
+    <string name="series_starts_on">Beginnt am %s</string>
+    <string name="series_skip_date">Datum auslassen…</string>
+    <string name="series_note_leap">Den 29. Februar gibt es nur in Schaltjahren: Der Wecker klingelt alle 4 Jahre.</string>
+    <string name="series_note_leap_once">Den 29. Februar gibt es nur in Schaltjahren: Der Wecker ist im nächsten Schaltjahr.</string>
+    <string name="series_note_day29">Monate ohne 29. werden übersprungen: der Februar, außer in Schaltjahren. Wähle „letzter Tag“, um jeden Monat zu klingeln.</string>
+    <string name="series_note_day30">Monate ohne 30. werden übersprungen: der Februar. Wähle „letzter Tag“, um jeden Monat zu klingeln.</string>
+    <string name="series_note_day31">Monate ohne 31. werden übersprungen: Februar, April, Juni, September und November. Wähle „letzter Tag“, um jeden Monat zu klingeln.</string>
+    <string name="series_note_no_alarm">Diese Serie hat keinen Wecker: Das Enddatum liegt vor dem ersten Termin, oder alle Termine sind ausgelassen.</string>
+    <string name="series_note_clock_change">Am Tag der Umstellung auf Sommerzeit gibt es %1$s nicht: An diesem Tag verschiebt der Kalender den Wecker, meist um eine Stunde.</string>
+    <plurals name="series_note_count_skips">
+        <item quantity="one">Ausgelassene Termine zählen zum %d-mal.</item>
+        <item quantity="other">Ausgelassene Termine zählen zu den %d-mal, es klingeln also weniger Wecker.</item>
+    </plurals>
+    <string name="series_no_date_there">An diesem Tag gibt es keinen Wecker</string>
+    <plurals name="series_skipped_count">
+        <item quantity="one">%d Datum ausgelassen</item>
+        <item quantity="other">%d Daten ausgelassen</item>
+    </plurals>
+    <string name="series_event">Termin und Profil</string>
+    <string name="series_event_title">Terminname</string>
+    <string name="series_event_description">Beschreibung (optional)</string>
+    <string name="series_event_location">Ort (optional)</string>
+    <string name="series_profile_matches">Das neue Profil klingelt bei: %s</string>
+    <string name="series_match_exact">Nur dieser Titel</string>
+    <string name="series_match_prefix">Jeder Titel, der mit „%s“ beginnt</string>
+    <string name="series_overlap">„%1$s“ steht weiter oben und klingelt schon bei „%2$s“. Das neue Profil würde dafür nie klingeln.</string>
+    <string name="series_use_existing">Stattdessen „%s“ verwenden: nur Termine erstellen</string>
+    <string name="series_offset">Wecker vor dem Termin</string>
+    <string name="series_offset_none">Zu Beginn</string>
+    <string name="series_offset_before">%s vorher</string>
+    <string name="series_create">Serie und Profil erstellen</string>
+    <string name="series_save">Änderungen speichern</string>
+    <string name="series_create_failed">Die Termine konnten nicht in den Kalender eingetragen werden</string>
+    <plurals name="series_created">
+        <item quantity="one">%d Termin eingetragen</item>
+        <item quantity="other">%d Termine eingetragen</item>
+    </plurals>
+    <string name="series_saved">Serie gespeichert</string>
+    <string name="series_choose_series">Serie auswählen</string>
+    <string name="series_no_series">Keine wiederkehrenden Termine in Kalendern gefunden, in die du schreiben darfst</string>
+    <string name="series_cannot_edit">Diese Serie kann nicht auf dem Wortbrett angezeigt werden</string>
+    <string name="series_bubble_event">Kalendertermin</string>
+    <string name="series_bubble_series">Alarmserie</string>
 </resources>

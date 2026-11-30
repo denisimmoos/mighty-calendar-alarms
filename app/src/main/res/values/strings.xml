@@ -1825,4 +1825,139 @@
     <string name="picker_source_samsung">Samsung</string>
     <string name="picker_read_only">Read only</string>
     <string name="calendar_picker_title_writable">Choose a calendar you can write to</string>
+    <!-- Word board: alarm series -->
+    <string name="series_title">New alarm series</string>
+    <string name="series_title_edit">Edit alarm series</string>
+    <string name="series_hint">Tap the words below to build your series.</string>
+    <string name="series_undo">Remove last word</string>
+    <string name="series_start_over">Start over</string>
+    <string name="series_edit_existing">Edit an existing series…</string>
+    <string name="series_every">Every</string>
+    <string name="series_every_2">Every 2nd</string>
+    <string name="series_every_3">Every 3rd</string>
+    <string name="series_every_custom">Every …</string>
+    <string-array name="series_every_forms">
+        <item>Every</item>
+        <item>Every</item>
+        <item>Every</item>
+    </string-array>
+    <string name="series_every_nth">%1$s %2$s</string>
+    <string name="series_on_dates">On set dates</string>
+    <string name="series_on">On the</string>
+    <string name="series_day">day</string>
+    <string name="series_workday">workday</string>
+    <string name="series_workday_chip">workday (Mon–Fri)</string>
+    <string name="series_week">week</string>
+    <string name="series_month">month</string>
+    <string name="series_year">year</string>
+    <string-array name="series_ordinals">
+        <item>First</item>
+        <item>Second</item>
+        <item>Third</item>
+        <item>Fourth</item>
+        <item>Second to last</item>
+        <item>Last</item>
+    </string-array>
+    <string name="series_of_the_month">of the month</string>
+    <string name="series_on_the_ordinal">on the %s</string>
+    <string name="series_on_weekdays">on %s</string>
+    <string name="series_last_day">last day</string>
+    <string name="series_second_last_day">second-to-last day</string>
+    <string name="series_last_day_in_sentence">last day</string>
+    <string name="series_second_last_day_in_sentence">second-to-last day</string>
+    <string name="series_on_month_days">on the %s</string>
+    <string name="series_of_month_name">of %s</string>
+    <string name="series_and">%1$s and %2$s</string>
+    <string name="series_at_time">at %s</string>
+    <string name="series_all_day">All day</string>
+    <string name="series_all_day_in_sentence">as an all-day event</string>
+    <string name="series_alarm_at">(alarm at %s)</string>
+    <string name="series_for_duration">for %s</string>
+    <string name="series_minutes">%d min</string>
+    <string name="series_hours">%d h</string>
+    <string name="series_hours_minutes">%1$d h %2$d min</string>
+    <string name="series_with_end">%1$s, %2$s</string>
+    <string name="series_forever">Forever</string>
+    <string name="series_once">Once</string>
+    <string name="series_yearly">Every year</string>
+    <string name="series_until_date">until %s</string>
+    <plurals name="series_times">
+        <item quantity="one">%d time</item>
+        <item quantity="other">%d times</item>
+    </plurals>
+    <string name="series_other_time">Other time…</string>
+    <string name="series_other_length">Other length…</string>
+    <string name="series_until_pick">Until a date…</string>
+    <string name="series_count_pick">After … times</string>
+    <string name="series_pick_interval">Every how many?</string>
+    <string name="series_pick_count">How many times in all?</string>
+    <string name="series_section_how">How often?</string>
+    <string name="series_section_unit">What repeats?</string>
+    <string name="series_section_day_numbers">Or a day of the month, for example every 27th</string>
+    <string name="series_section_ordinal">Or a weekday in the month, for example the last Wednesday</string>
+    <string name="series_section_more_ordinals">Add another, for example first and third</string>
+    <string name="series_section_ordinal_unit">Which day?</string>
+    <string name="series_section_week_days">On which weekday?</string>
+    <string name="series_section_more_days">Add another day</string>
+    <string name="series_section_month_days">Which day of the month?</string>
+    <string name="series_section_month">Which month?</string>
+    <string name="series_section_time">At what time?</string>
+    <string name="series_section_alarm_at">When should the alarm ring?</string>
+    <string name="series_section_duration">How long?</string>
+    <string name="series_section_end">Until when?</string>
+    <string name="series_next_dates">Next dates</string>
+    <string name="series_more_dates">and more…</string>
+    <string name="series_skip_hint">Tap a date to skip it, tap again to keep it.</string>
+    <string name="series_skipped_mark">skipped</string>
+    <string name="series_all_day_line">all day</string>
+    <plurals name="series_single_events">
+        <item quantity="one">Creates %d event</item>
+        <item quantity="other">Creates %d separate events</item>
+    </plurals>
+    <string name="series_one_event">Creates one repeating event</string>
+    <string name="series_options">Options</string>
+    <string name="series_start_today">Starts today</string>
+    <string name="series_starts_on">Starts on %s</string>
+    <string name="series_skip_date">Skip a date…</string>
+    <string name="series_note_leap">29 February exists only in leap years: the alarm rings every 4 years.</string>
+    <string name="series_note_leap_once">29 February exists only in leap years: the alarm is in the next leap year.</string>
+    <string name="series_note_day29">Months without a 29th are skipped: February, except in leap years. Choose “last day” to ring in every month.</string>
+    <string name="series_note_day30">Months without a 30th are skipped: February. Choose “last day” to ring in every month.</string>
+    <string name="series_note_day31">Months without a 31st are skipped: February, April, June, September and November. Choose “last day” to ring in every month.</string>
+    <string name="series_note_no_alarm">This series has no alarm: the end date comes before the first date, or all dates are skipped.</string>
+    <string name="series_note_clock_change">On the day clocks go forward, %1$s does not exist: that day the calendar moves the alarm, usually an hour later.</string>
+    <plurals name="series_note_count_skips">
+        <item quantity="one">Skipped dates count toward the %d time.</item>
+        <item quantity="other">Skipped dates count toward the %d times, so fewer alarms ring.</item>
+    </plurals>
+    <string name="series_no_date_there">No alarm on that day</string>
+    <plurals name="series_skipped_count">
+        <item quantity="one">%d date skipped</item>
+        <item quantity="other">%d dates skipped</item>
+    </plurals>
+    <string name="series_event">Event and profile</string>
+    <string name="series_event_title">Event title</string>
+    <string name="series_event_description">Description (optional)</string>
+    <string name="series_event_location">Location (optional)</string>
+    <string name="series_profile_matches">The new profile rings for: %s</string>
+    <string name="series_match_exact">Only this title</string>
+    <string name="series_match_prefix">Every title starting with “%s”</string>
+    <string name="series_overlap">“%1$s” is higher in the list and already rings for “%2$s”. The new profile would never ring for it.</string>
+    <string name="series_use_existing">Use “%s” instead: only add the events</string>
+    <string name="series_offset">Alarm before the event</string>
+    <string name="series_offset_none">At the start</string>
+    <string name="series_offset_before">%s before</string>
+    <string name="series_create">Create series and profile</string>
+    <string name="series_save">Save changes</string>
+    <string name="series_create_failed">Could not add the events to the calendar</string>
+    <plurals name="series_created">
+        <item quantity="one">%d event added</item>
+        <item quantity="other">%d events added</item>
+    </plurals>
+    <string name="series_saved">Series saved</string>
+    <string name="series_choose_series">Choose a series</string>
+    <string name="series_no_series">No repeating events found in calendars you can write to</string>
+    <string name="series_cannot_edit">This series can\'t be shown on the board</string>
+    <string name="series_bubble_event">Calendar event</string>
+    <string name="series_bubble_series">Alarm series</string>
 </resources>
