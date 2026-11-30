@@ -484,6 +484,10 @@
             android:exported="false" />
 
         <receiver
+            android:name="com.best.deskclock.mighty.calendar.CalendarProfilePause$ResumeReceiver"
+            android:exported="false" />
+
+        <receiver
             android:name="com.best.deskclock.mighty.calendar.CalendarWifiPrescan"
             android:exported="false" />
 

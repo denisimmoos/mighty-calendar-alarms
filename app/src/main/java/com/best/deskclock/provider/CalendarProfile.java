@@ -105,7 +105,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         EXTEND_ON_SNOOZE,
         SNOOZE_MINUTES_2,
         SNOOZE_MINUTES_3,
-        SORT_ORDER
+        SORT_ORDER,
+        OFF_UNTIL
     };
 
     // These must be kept in sync with QUERY_COLUMNS above.
@@ -147,6 +148,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     private static final int SNOOZE_MINUTES_2_INDEX = 35;
     private static final int SNOOZE_MINUTES_3_INDEX = 36;
     private static final int SORT_ORDER_INDEX = 37;
+    private static final int OFF_UNTIL_INDEX = 38;
 
     public long id;
     public String name;
@@ -209,6 +211,11 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     public boolean extendOnSnooze;
     /** Place in the list; the profile higher up rings when several match an event. */
     public int sortOrder;
+    /**
+     * Switched off until this time (milliseconds since the epoch), then on again by itself.
+     * 0 when not paused. Only set while {@link #enabled} is false.
+     */
+    public long offUntil;
     /** Second and third snooze length in minutes; the first is {@link #snoozeDuration}. */
     public int snoozeMinutes2;
     public int snoozeMinutes3;
@@ -297,6 +304,12 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         snoozeMinutes2 = c.getInt(SNOOZE_MINUTES_2_INDEX);
         snoozeMinutes3 = c.getInt(SNOOZE_MINUTES_3_INDEX);
         sortOrder = c.getInt(SORT_ORDER_INDEX);
+        offUntil = enabled ? 0 : Math.max(0, c.getLong(OFF_UNTIL_INDEX));
+    }
+
+    /** @return {@code true} if the profile is switched off until a set time. */
+    public boolean isPaused() {
+        return !enabled && offUntil > 0;
     }
 
     public ContentValues createContentValues() {
@@ -343,6 +356,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(SNOOZE_MINUTES_2, snoozeMinutes2);
         values.put(SNOOZE_MINUTES_3, snoozeMinutes3);
         values.put(SORT_ORDER, sortOrder);
+        // Switching a profile on, in any way, ends its pause.
+        values.put(OFF_UNTIL, enabled ? 0 : Math.max(0, offUntil));
         values.put(CREATED_AT, createdAt);
         values.put(UPDATED_AT, updatedAt);
         return values;

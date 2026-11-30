@@ -565,7 +565,9 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
 
         void bind(CalendarAlarmEvent event, CalendarProfile profile) {
             final Context context = itemView.getContext();
-            final boolean profileEnabled = profile.enabled;
+            // Off until a set time: alarms after the pause look and work as usual.
+            final boolean inPause = profile.isPaused() && event.begin < profile.offUntil;
+            final boolean profileEnabled = profile.enabled || (profile.isPaused() && !inPause);
             mItem.eventSwitch.setVisibility(android.view.View.VISIBLE);
 
             // Events that ring at their end show when they start and end, for example 07:00–09:00.
@@ -609,6 +611,10 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                     DateUtils.formatDateTime(context, event.end, DateUtils.FORMAT_SHOW_WEEKDAY
                         | DateUtils.FORMAT_ABBREV_WEEKDAY | DateUtils.FORMAT_SHOW_DATE
                         | DateUtils.FORMAT_ABBREV_MONTH | DateUtils.FORMAT_SHOW_TIME));
+            }
+            if (inPause) {
+                dateText += " · " + context.getString(R.string.calendar_pause_profile_off_until,
+                    CalendarProfilePause.formatEnd(context, profile.offUntil));
             }
             mItem.eventDate.setText(dateText);
 

@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
     SPDX-License-Identifier: GPL-3.0-only
-    UI PREVIEW ONLY: "Off until" picker, opened by a long press on a profile switch.
+    "Turn off until..." picker, opened by a long press on a profile switch.
 -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -36,68 +36,55 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="14sp" />
 
+    <!-- Hours and days add up: 1 h and 2 h make 3 h. Chips that would go past 23 h or 6 days are
+         grayed out. A week chip replaces them. -->
+    <com.google.android.material.textview.MaterialTextView
+        style="@style/CalendarPauseSection"
+        android:layout_marginTop="16dp"
+        android:text="@string/calendar_pause_hours" />
+
     <com.google.android.material.chip.ChipGroup
-        android:id="@+id/pause_presets"
+        android:id="@+id/pause_hours"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="16dp"
-        app:chipSpacingHorizontal="8dp"
-        app:chipSpacingVertical="0dp"
-        app:selectionRequired="true"
-        app:singleSelection="true">
+        app:chipSpacingHorizontal="4dp"
+        app:chipSpacingVertical="0dp" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/pause_1_hour"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/calendar_pause_1_hour" />
+    <com.google.android.material.textview.MaterialTextView
+        style="@style/CalendarPauseSection"
+        android:text="@string/calendar_pause_days" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/pause_2_hours"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/calendar_pause_2_hours" />
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/pause_days"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:chipSpacingHorizontal="4dp"
+        app:chipSpacingVertical="0dp" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/pause_4_hours"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/calendar_pause_4_hours" />
+    <com.google.android.material.textview.MaterialTextView
+        style="@style/CalendarPauseSection"
+        android:text="@string/calendar_pause_weeks" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/pause_1_day"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/calendar_pause_1_day" />
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/pause_weeks"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:chipSpacingHorizontal="6dp"
+        app:chipSpacingVertical="0dp" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/pause_2_days"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/calendar_pause_2_days" />
+    <!-- Work weeks add up too, up to 5; each ends on Friday night (back on Saturday 00:00). -->
+    <com.google.android.material.textview.MaterialTextView
+        style="@style/CalendarPauseSection"
+        android:text="@string/calendar_pause_work_weeks" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/pause_this_week"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/calendar_pause_this_week" />
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/pause_work_weeks"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:chipSpacingHorizontal="4dp"
+        app:chipSpacingVertical="0dp" />
 
-        <com.google.android.material.chip.Chip
-            android:id="@+id/pause_2_weeks"
-            style="@style/Widget.Material3.Chip.Filter"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/calendar_pause_2_weeks" />
-
-    </com.google.android.material.chip.ChipGroup>
-
-    <!-- Stepper: minus / "Back on" date and time / plus. Each press moves the end by one hour (hour presets) or one day. -->
+    <!-- Stepper: minus / "Back on" date and time / plus. Each press moves the end by one hour while it is under a day away, else by one day. -->
     <com.google.android.material.card.MaterialCardView
         style="@style/Widget.Material3.CardView.Filled"
         android:layout_width="match_parent"
@@ -217,10 +204,23 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="16dp"
-        android:gravity="end"
+        android:gravity="center_vertical"
         android:orientation="horizontal">
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/pause_reset"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/calendar_pause_reset" />
+
+        <Space
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/pause_cancel"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
@@ -228,6 +228,7 @@
             android:text="@android:string/cancel" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/pause_confirm"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:text="@string/calendar_pause_confirm" />

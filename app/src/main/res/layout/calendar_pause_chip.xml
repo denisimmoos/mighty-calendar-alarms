@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+    One chip of the "Turn off until..." picker.
+-->
+<com.google.android.material.chip.Chip
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.Material3.Chip.Filter"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:minWidth="40dp"
+    android:textAlignment="center"
+    app:checkedIconVisible="false"
+    app:ensureMinTouchTargetSize="false"
+    app:chipEndPadding="2dp"
+    app:chipStartPadding="2dp"
+    app:textEndPadding="6dp"
+    app:textStartPadding="6dp" />

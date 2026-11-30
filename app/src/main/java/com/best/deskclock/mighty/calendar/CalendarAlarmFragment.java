@@ -55,6 +55,14 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
 
     /** @return whether the Clone/Test bubbles of a profile are showing */
     @androidx.annotation.VisibleForTesting
+    /** The "Turn off until..." picker, while open. */
+    private CalendarPauseSheet mPauseSheet;
+
+    @androidx.annotation.VisibleForTesting
+    CalendarPauseSheet getPauseSheet() {
+        return mPauseSheet != null && mPauseSheet.getDialog().isShowing() ? mPauseSheet : null;
+    }
+
     boolean isShowingProfileActions() {
         return mActionBubbles != null && mActionBubbles.isShowing();
     }
@@ -165,6 +173,10 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
 
     @Override
     public void onDestroyView() {
+        if (mPauseSheet != null) {
+            mPauseSheet.getDialog().dismiss();
+            mPauseSheet = null;
+        }
         mBinding = null;
         super.onDestroyView();
     }
@@ -228,12 +240,16 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                 long next = -1;
                 for (CalendarAlarmEvent event : CalendarAlarmEvent.getEventsForProfile(
                     appContext.getContentResolver(), profile.id)) {
-                    // A switched off profile rings for nothing.
-                    if (profile.enabled && event.isUpcoming(now) && event.userEnabled
+                    // A switched off profile rings for nothing. One that is off until a set time
+                    // shows what rings after that.
+                    if ((profile.enabled || profile.isPaused()) && event.isUpcoming(now) && event.userEnabled
                         && !event.isDismissed()) {
-                        count++;
                         // A running event shows when it rings at its end.
                         final long when = event.begin > now ? event.begin : event.end;
+                        if (profile.isPaused() && when < profile.offUntil) {
+                            continue;
+                        }
+                        count++;
                         if (next < 0 || when < next) {
                             next = when;
                         }
@@ -295,7 +311,13 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             if (current == null) {
                 return;
             }
+            if (enabled) {
+                // Switching a paused profile on ends the pause early.
+                CalendarProfilePause.recordManualResume(appContext, current);
+            }
             current.enabled = enabled;
+            // A tap switches off until switched on again; only a long press sets an end.
+            current.offUntil = 0;
             current.updateProfile(appContext.getContentResolver());
             CalendarAlarmSync.syncProfile(appContext, profileId);
             CalendarAlarmWorker.ensureScheduled(appContext);
@@ -479,9 +501,20 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             final android.content.Context context = itemView.getContext();
 
             mItem.profileName.setText(profile.name.isEmpty() ? profile.calendarName : profile.name);
-            mItem.profileEventCount.setText(context.getResources().getQuantityString(
-                R.plurals.calendar_alarm_event_count, row.upcomingCount(), row.upcomingCount(),
-                CalendarProfile.clampLookaheadDays(profile.lookaheadDays)));
+            if (profile.isPaused()) {
+                // Off until a set time: says when it is on again, the next alarm is the one after.
+                mItem.profileEventCount.setText(context.getString(R.string.calendar_pause_off_until,
+                    CalendarProfilePause.formatEnd(context, profile.offUntil)));
+                mItem.profileEventCount.setTypeface(null, android.graphics.Typeface.BOLD);
+                mItem.profileEventCount.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    R.drawable.ic_calendar_pause_small, 0, 0, 0);
+            } else {
+                mItem.profileEventCount.setText(context.getResources().getQuantityString(
+                    R.plurals.calendar_alarm_event_count, row.upcomingCount(), row.upcomingCount(),
+                    CalendarProfile.clampLookaheadDays(profile.lookaheadDays)));
+                mItem.profileEventCount.setTypeface(null, android.graphics.Typeface.NORMAL);
+                mItem.profileEventCount.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
+            }
 
             if (row.nextBegin() > 0) {
                 final String when = DateUtils.formatDateTime(context, row.nextBegin(),
@@ -519,6 +552,14 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             mItem.profileSwitch.setOnCheckedChangeListener(null);
             mItem.profileSwitch.setChecked(profile.enabled);
             mItem.profileSwitch.setOnCheckedChangeListener((button, checked) -> setProfileEnabled(profile, checked));
+            // Long press on the switch only: turn off until a set time. The switch keeps this
+            // touch, so the long press of the row (Clone/Test) doesn't open.
+            mItem.profileSwitch.setOnLongClickListener(v -> {
+                dismissActionBubbles();
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                mPauseSheet = CalendarPauseSheet.show(requireContext(), getChildFragmentManager(), profile);
+                return true;
+            });
 
             mItem.getRoot().setOnClickListener(v -> openProfileEvents(profile));
             mItem.profileSettings.setOnClickListener(v -> openProfileEditor(profile.id));

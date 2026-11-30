@@ -1,0 +1,240 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.best.deskclock.mighty.calendar;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.ContentResolver;
+import android.content.Context;
+import android.content.Intent;
+
+import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.utils.LogUtils;
+
+import java.util.Calendar;
+import java.util.List;
+import java.util.concurrent.TimeUnit;
+
+/**
+ * Switches a calendar alarm profile off until a set time ("Off until"). At that time the profile
+ * turns back on by itself; switching it on earlier, in any way, ends the pause.
+ * <p>
+ * The end is stored in the profile ({@link CalendarProfile#offUntil}), so it survives a restart
+ * and is part of backups. Every calendar check turns on profiles whose pause has ended and plans an
+ * exact wake-up for the next end, so the profile is on in time even with no other profile on.
+ */
+public final class CalendarProfilePause {
+
+    /** Hours that can be added up in the picker; longer pauses use the days. */
+    public static final int MAX_HOURS = 23;
+    /** Days that can be added up in the picker; longer pauses use the weeks. */
+    public static final int MAX_DAYS = 6;
+    /** A pause ends at most this far ahead. */
+    public static final long MAX_PAUSE_MS = TimeUnit.DAYS.toMillis(366);
+
+    private CalendarProfilePause() {
+    }
+
+    // Times for the picker
+
+    /** @return now plus the days and hours, to the next full minute */
+    public static long endAfter(long now, int days, int hours) {
+        final Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ceilMinute(now));
+        // Days as calendar days, so a day across a clock change keeps the time of day.
+        c.add(Calendar.DAY_OF_YEAR, days);
+        c.add(Calendar.HOUR_OF_DAY, hours);
+        return c.getTimeInMillis();
+    }
+
+    /** @return the Monday after this week at 00:00: Sunday is still off. */
+    public static long untilSunday(long now) {
+        final Calendar c = startOfDay(now);
+        do {
+            c.add(Calendar.DAY_OF_YEAR, 1);
+        } while (c.get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY);
+        return c.getTimeInMillis();
+    }
+
+    /**
+     * @return the end of {@code weeks} work weeks (Monday to Friday): back on Saturday 00:00, so
+     * weekend alarms ring (Denis 2026-11-30). The current week counts when today is a work day; on
+     * a weekend the first work week is the coming one.
+     */
+    public static long workWeeks(long now, int weeks) {
+        final Calendar c = startOfDay(now);
+        final int day = c.get(Calendar.DAY_OF_WEEK);
+        if (day == Calendar.SATURDAY || day == Calendar.SUNDAY) {
+            // The coming week.
+            while (c.get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY) {
+                c.add(Calendar.DAY_OF_YEAR, 1);
+            }
+        }
+        while (c.get(Calendar.DAY_OF_WEEK) != Calendar.SATURDAY) {
+            c.add(Calendar.DAY_OF_YEAR, 1);
+        }
+        c.add(Calendar.DAY_OF_YEAR, 7 * (weeks - 1));
+        return c.getTimeInMillis();
+    }
+
+    /**
+     * @return the end moved by one step: an hour for pauses under a day, else a day. Never earlier
+     * than one step from now, never more than {@link #MAX_PAUSE_MS} ahead.
+     */
+    public static long step(long end, long now, boolean byHour, int direction) {
+        final Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(end);
+        c.add(byHour ? Calendar.HOUR_OF_DAY : Calendar.DAY_OF_YEAR, direction);
+        return clampEnd(c.getTimeInMillis(), now);
+    }
+
+    /** @return {@code true} if one step less still ends in the future */
+    public static boolean canStepDown(long end, long now, boolean byHour) {
+        final Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(end);
+        c.add(byHour ? Calendar.HOUR_OF_DAY : Calendar.DAY_OF_YEAR, -1);
+        return c.getTimeInMillis() > now;
+    }
+
+    /** @return the end brought into the allowed range: at least a minute ahead, at most a year */
+    public static long clampEnd(long end, long now) {
+        final long min = ceilMinute(now + TimeUnit.MINUTES.toMillis(1));
+        return Math.max(min, Math.min(end, now + MAX_PAUSE_MS));
+    }
+
+    private static long ceilMinute(long time) {
+        final long minute = TimeUnit.MINUTES.toMillis(1);
+        return (time + minute - 1) / minute * minute;
+    }
+
+    private static Calendar startOfDay(long time) {
+        final Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(time);
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        return c;
+    }
+
+    /** @return the end of a pause for the screens, for example "Mon, 7 Dec, 00:00" */
+    public static String formatEnd(Context context, long end) {
+        return android.text.format.DateUtils.formatDateTime(context, end,
+            android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY | android.text.format.DateUtils.FORMAT_ABBREV_WEEKDAY
+                | android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_MONTH
+                | android.text.format.DateUtils.FORMAT_SHOW_TIME);
+    }
+
+    // Pausing and resuming
+
+    /**
+     * Switches the profile off until {@code until}. Runs in the background.
+     */
+    public static void pause(Context context, long profileId, long until) {
+        final Context appContext = context.getApplicationContext();
+        CalendarAlarmSync.EXECUTOR.execute(() -> {
+            final ContentResolver cr = appContext.getContentResolver();
+            final CalendarProfile profile = CalendarProfile.getProfile(cr, profileId);
+            if (profile == null) {
+                return;
+            }
+            profile.enabled = false;
+            profile.offUntil = clampEnd(until, System.currentTimeMillis());
+            profile.updateProfile(cr);
+            CalendarAlarmLog.recordPause(appContext, profile, CalendarAlarmLog.PAUSED,
+                String.valueOf(profile.offUntil));
+            // Also plans the wake-up at the end of the pause.
+            CalendarAlarmSync.syncProfile(appContext, profileId);
+            CalendarAlarmWorker.ensureScheduled(appContext);
+        });
+    }
+
+    /**
+     * Writes to the alarm log that the user switched a paused profile on early. Call before saving
+     * the profile as on; does nothing if it wasn't paused.
+     */
+    static void recordManualResume(Context context, CalendarProfile stored) {
+        if (stored != null && stored.isPaused()) {
+            CalendarAlarmLog.recordPause(context, stored, CalendarAlarmLog.RESUMED, CalendarAlarmLog.RESUMED_MANUAL);
+        }
+    }
+
+    /**
+     * Switches on the profiles whose pause has ended. Called at the start of every calendar check.
+     *
+     * @return {@code true} if a profile was switched on
+     */
+    static boolean resumeDue(Context context, List<CalendarProfile> profiles, long now) {
+        boolean resumed = false;
+        for (CalendarProfile profile : profiles) {
+            if (profile.isPaused() && profile.offUntil <= now) {
+                profile.enabled = true;
+                profile.offUntil = 0;
+                profile.updateProfile(context.getContentResolver());
+                CalendarAlarmLog.recordPause(context, profile, CalendarAlarmLog.RESUMED, CalendarAlarmLog.RESUMED_AUTO);
+                LogUtils.i("CalendarProfilePause: profile " + profile.id + " is on again");
+                resumed = true;
+            }
+        }
+        return resumed;
+    }
+
+    /** @return when the next pause ends, or 0 if no profile is paused */
+    static long nextEnd(List<CalendarProfile> profiles) {
+        long next = 0;
+        for (CalendarProfile profile : profiles) {
+            if (profile.isPaused() && (next == 0 || profile.offUntil < next)) {
+                next = profile.offUntil;
+            }
+        }
+        return next;
+    }
+
+    /**
+     * Plans the wake-up at the end of the next pause, or cancels it when nothing is paused.
+     */
+    static void schedule(Context context, List<CalendarProfile> profiles) {
+        final long next = nextEnd(profiles);
+        try {
+            final AlarmManager am = context.getSystemService(AlarmManager.class);
+            final PendingIntent intent = createPendingIntent(context);
+            if (next == 0) {
+                am.cancel(intent);
+                return;
+            }
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, intent);
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, intent);
+            }
+        } catch (Exception e) {
+            LogUtils.e("CalendarProfilePause: could not plan the end of a pause", e);
+        }
+    }
+
+    private static PendingIntent createPendingIntent(Context context) {
+        return PendingIntent.getBroadcast(context, 0, new Intent(context, ResumeReceiver.class),
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Wakes up when a pause ends: the calendar check turns the profile on and sets its alarms. */
+    public static final class ResumeReceiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            final Context appContext = context.getApplicationContext();
+            final PendingResult result = goAsync();
+            CalendarAlarmSync.EXECUTOR.execute(() -> {
+                try {
+                    CalendarAlarmSync.syncAll(appContext, CalendarAlarmLog.TRIGGER_OTHER);
+                } catch (Throwable e) {
+                    LogUtils.e("CalendarProfilePause: check at the end of a pause failed", e);
+                } finally {
+                    // The regular checks stop while every profile is off; start them again.
+                    CalendarAlarmWorker.ensureScheduled(appContext);
+                    result.finish();
+                }
+            });
+        }
+    }
+}

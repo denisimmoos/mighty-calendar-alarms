@@ -218,10 +218,24 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
      * @param fillInputs {@code false} after a configuration change, where the views restore their
      *                   own text and checked state
      */
+    /** Shows until when a paused profile is off, while its switch is still off. */
+    private void bindOffUntil() {
+        final boolean show = mProfile.isPaused() && !mBinding.enabledSwitch.isChecked();
+        mBinding.enabledOffUntil.setVisibility(show ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (show) {
+            mBinding.enabledOffUntil.setText(getString(R.string.calendar_pause_off_until,
+                CalendarProfilePause.formatEnd(this, mProfile.offUntil)));
+        }
+    }
+
     private void bindForm(boolean fillInputs) {
         if (fillInputs) {
             mBinding.nameInput.setText(mProfile.name);
             mBinding.enabledSwitch.setChecked(mProfile.enabled);
+        }
+        bindOffUntil();
+        mBinding.enabledSwitch.setOnCheckedChangeListener((button, checked) -> bindOffUntil());
+        if (fillInputs) {
             mBinding.regexInput.setText(mProfile.titleRegex);
             mBinding.ignoreCaseSwitch.setChecked(mProfile.ignoreCase);
             mBinding.skipDeclinedSwitch.setChecked(mProfile.skipDeclined);
@@ -786,7 +800,18 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
         final String name = textOf(mBinding.nameInput.getText()).trim();
         mProfile.name = name.isEmpty() ? mProfile.calendarName : name;
+        final boolean wasPaused = mProfile.isPaused();
         mProfile.enabled = mBinding.enabledSwitch.isChecked();
+        if (wasPaused && mProfile.enabled) {
+            // Switched on here: the pause ended early.
+            final CalendarProfile paused = new CalendarProfile();
+            paused.id = mProfile.id;
+            paused.name = mProfile.name;
+            paused.calendarName = mProfile.calendarName;
+            final android.content.Context appContext = getApplicationContext();
+            CalendarAlarmSync.EXECUTOR.execute(() -> CalendarAlarmLog.recordPause(appContext, paused,
+                CalendarAlarmLog.RESUMED, CalendarAlarmLog.RESUMED_MANUAL));
+        }
         mProfile.titleRegex = textOf(mBinding.regexInput.getText());
         mProfile.ignoreCase = mBinding.ignoreCaseSwitch.isChecked();
         mProfile.skipDeclined = mBinding.skipDeclinedSwitch.isChecked();

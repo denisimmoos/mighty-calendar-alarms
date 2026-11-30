@@ -78,6 +78,13 @@ public final class CalendarAlarmLog {
     /** Followed by ":" and the end the calendar put back. */
     public static final String NOT_EXTENDED_UNDONE = "undone";
 
+    /** The profile was switched off until a set time; details = that time in milliseconds. */
+    public static final String PAUSED = "CAL_PAUSED";
+    /** A paused profile is on again; details = {@link #RESUMED_AUTO} or {@link #RESUMED_MANUAL}. */
+    public static final String RESUMED = "CAL_RESUMED";
+    public static final String RESUMED_AUTO = "auto";
+    public static final String RESUMED_MANUAL = "manual";
+
     /** Why a calendar check ran. */
     public static final String TRIGGER_INTERVAL = "interval";
     public static final String TRIGGER_CHANGE = "change";
@@ -338,6 +345,33 @@ public final class CalendarAlarmLog {
         } catch (Exception e) {
             LogUtils.e("CalendarAlarmLog: could not write a skipped alarm", e);
         }
+    }
+
+    /**
+     * Writes that a profile was switched off until a set time, or is on again after such a pause.
+     * The title is the profile's name. Never throws.
+     *
+     * @param type    {@link #PAUSED} or {@link #RESUMED}
+     * @param details for PAUSED the end of the pause in milliseconds, for RESUMED how it ended
+     */
+    static void recordPause(Context context, CalendarProfile profile, String type, String details) {
+        try {
+            final Entry entry = new Entry();
+            entry.time = System.currentTimeMillis();
+            entry.type = type;
+            entry.title = displayName(profile);
+            entry.details = details;
+            entry.profileId = profile.id;
+            entry.profileName = displayName(profile);
+            insert(context, entry);
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not write " + type, e);
+        }
+    }
+
+    /** @return {@code true} for a profile switched off until a set time or on again after it. */
+    public static boolean isPause(Entry entry) {
+        return PAUSED.equals(entry.type) || RESUMED.equals(entry.type);
     }
 
     /**
@@ -752,6 +786,9 @@ public final class CalendarAlarmLog {
                 formatTime(context, parseLong(entry.details)));
             case NOT_EXTENDED -> describeNotExtended(context, entry.details);
             case SKIPPED -> context.getString(R.string.alarm_log_skipped, describeSkip(context, entry.details));
+            case PAUSED -> context.getString(R.string.alarm_log_paused, formatDateTime(context, parseLong(entry.details)));
+            case RESUMED -> context.getString(RESUMED_MANUAL.equals(entry.details)
+                ? R.string.alarm_log_resumed_manual : R.string.alarm_log_resumed_auto);
             default -> type;
         };
         if (entry.slot == SLOT_END) {
@@ -772,6 +809,13 @@ public final class CalendarAlarmLog {
                 formatTime(context, parseLong(details.substring(NOT_EXTENDED_UNDONE.length() + 1))));
         }
         return context.getString(R.string.alarm_log_extend_failed);
+    }
+
+    private static String formatDateTime(Context context, long millis) {
+        return millis <= 0 ? "?" : android.text.format.DateUtils.formatDateTime(context, millis,
+            android.text.format.DateUtils.FORMAT_SHOW_WEEKDAY | android.text.format.DateUtils.FORMAT_ABBREV_WEEKDAY
+                | android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_ABBREV_MONTH
+                | android.text.format.DateUtils.FORMAT_SHOW_TIME);
     }
 
     private static String formatTime(Context context, long millis) {

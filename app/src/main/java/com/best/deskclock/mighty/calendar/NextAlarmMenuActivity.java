@@ -277,7 +277,12 @@ public class NextAlarmMenuActivity extends BaseActivity {
         if (current == null) {
             return;
         }
+        if (enabled) {
+            CalendarProfilePause.recordManualResume(context, current);
+        }
         current.enabled = enabled;
+        // Switched off here: off until switched on again, not until a set time.
+        current.offUntil = 0;
         current.updateProfile(context.getContentResolver());
         CalendarAlarmSync.syncProfile(context, profileId);
         CalendarAlarmWorker.ensureScheduled(context);

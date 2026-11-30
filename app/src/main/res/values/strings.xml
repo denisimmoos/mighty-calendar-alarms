@@ -1724,16 +1724,11 @@
     <string name="timer_disk_vibrate_count_elapsed">Minutes since the start (set 4:23: at 3:23, 2:23 …)</string>
     <string name="timer_disk_vibration_defaults_note">These are the defaults for new timers. In the disk view each timer has its own minute switches below the disk; the signal (beep or vibrate) applies to all timers.</string>
     <string name="timer_disk_description">Drag the handle to change the time. Long press the disk to reset the timer.</string>
-    <!-- UI preview: off until -->
-    <string name="calendar_pause_title">Turn off until…</string>
+    <!-- Turn off until a set time (long press on a profile switch) -->
+    <string name="calendar_pause_title">Turn off “%s” until…</string>
     <string name="calendar_pause_hint">Turns back on by itself. Switching it on earlier clears the date.</string>
-    <string name="calendar_pause_1_day">1 day</string>
-    <string name="calendar_pause_2_days">2 days</string>
-    <string name="calendar_pause_this_week">Until Sunday</string>
-    <string name="calendar_pause_2_weeks">2 work weeks</string>
-    <string name="calendar_pause_3_weeks">3 work weeks</string>
-    <string name="calendar_pause_minus">One day less</string>
-    <string name="calendar_pause_plus">One day more</string>
+    <string name="calendar_pause_minus">Back on earlier</string>
+    <string name="calendar_pause_plus">Back on later</string>
     <string name="calendar_pause_back_on">Back on</string>
     <string name="calendar_pause_pick_date">Date</string>
     <string name="calendar_pause_pick_time">Time</string>
@@ -1741,10 +1736,40 @@
     <string name="calendar_pause_duration">Off for %s</string>
     <string name="calendar_pause_off_until">Off until %s</string>
     <plurals name="calendar_pause_skipped">
-        <item quantity="one">%d alarm of “%s” won\'t ring in this time</item>
-        <item quantity="other">%d alarms of “%s” won\'t ring in this time</item>
+        <item quantity="one">%1$d alarm of “%2$s” won\'t ring in this time</item>
+        <item quantity="other">%1$d alarms of “%2$s” won\'t ring in this time</item>
     </plurals>
-    <string name="calendar_pause_1_hour">1 h</string>
-    <string name="calendar_pause_2_hours">2 h</string>
-    <string name="calendar_pause_4_hours">4 h</string>
+    <string name="alarm_log_paused">Turned off until %s</string>
+    <string name="alarm_log_resumed_auto">On again: pause ended</string>
+    <string name="alarm_log_resumed_manual">Switched on by hand: pause ended early</string>
+    <string name="calendar_pause_hours">Hours: tap several to add them up (up to 23 h)</string>
+    <string name="calendar_pause_days">Days: tap several to add them up (up to 6 days)</string>
+    <string name="calendar_pause_weeks">Week</string>
+    <string name="calendar_pause_until_sunday">Until Sunday</string>
+    <string name="calendar_pause_reset">Reset</string>
+    <string name="calendar_pause_choose">Choose how long</string>
+    <string name="calendar_pause_today">Today</string>
+    <string name="calendar_pause_tomorrow">Tomorrow</string>
+    <string name="calendar_pause_too_soon">Choose a time in the future</string>
+    <string name="calendar_pause_turned_off">%1$s is off until %2$s</string>
+    <string name="calendar_pause_hint_long_press">Long press the switch to turn off until a set time</string>
+    <plurals name="calendar_pause_days_count">
+        <item quantity="one">%d day</item>
+        <item quantity="other">%d days</item>
+    </plurals>
+    <plurals name="calendar_pause_hours_count">
+        <item quantity="one">%d h</item>
+        <item quantity="other">%d h</item>
+    </plurals>
+    <plurals name="calendar_pause_minutes_count">
+        <item quantity="one">%d min</item>
+        <item quantity="other">%d min</item>
+    </plurals>
+    <string name="calendar_pause_profile_off_until">profile off until %s</string>
+    <string name="calendar_pause_work_weeks">Work weeks (Mon–Fri, back on Saturday): tap several to add them up (up to 5)</string>
+    <string name="calendar_pause_none_skipped">No alarm of “%s” in this time</string>
+    <plurals name="calendar_pause_work_weeks_count">
+        <item quantity="one">%d work week</item>
+        <item quantity="other">%d work weeks</item>
+    </plurals>
 </resources>

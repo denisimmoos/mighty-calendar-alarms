@@ -119,6 +119,12 @@ public final class CalendarAlarmSync {
         final boolean canReadCalendar = DeviceCalendars.hasPermission(appContext);
 
         final List<CalendarProfile> profiles = CalendarProfile.getProfiles(cr);
+        // Profiles switched off until now are on again, and this check sets their alarms.
+        try {
+            CalendarProfilePause.resumeDue(appContext, profiles, now);
+        } catch (Throwable e) {
+            LogUtils.e("CalendarAlarmSync: could not end a pause", e);
+        }
         final Set<Long> profileIds = new HashSet<>();
         // An event matched by several profiles gets one alarm, from the first profile in the list.
         final Set<String> claimedKeys = new HashSet<>();
@@ -157,6 +163,8 @@ public final class CalendarAlarmSync {
         // A Wi-Fi condition switched on or changed doesn't touch the alarms themselves, so plan
         // the scan before the next such alarm here too.
         CalendarWifiPrescan.schedule(appContext);
+        // Wake up when the next pause ends, also after a restart or a restore.
+        CalendarProfilePause.schedule(appContext, profiles);
 
         if (before != null) {
             logChanges(appContext, trigger, before, canReadCalendar, !profiles.isEmpty());

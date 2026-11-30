@@ -42,6 +42,20 @@
             android:text="@string/calendar_alarm_profile_enabled"
             android:textSize="16sp" />
 
+        <!-- "Off until ...": shown while the profile is switched off until a set time. -->
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/enabled_off_until"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_calendar_pause"
+            app:drawableTint="?attr/colorPrimary" />
+
         <!-- Calendar and matching -->
         <com.google.android.material.textview.MaterialTextView
             style="@style/CalendarAlarmSectionTitle"

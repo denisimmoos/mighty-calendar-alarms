@@ -923,16 +923,11 @@
     <string name="timer_disk_vibrate_count_elapsed">Minuten seit dem Start (4:23 gestellt: bei 3:23, 2:23 …)</string>
     <string name="timer_disk_vibration_defaults_note">Das sind die Standardwerte für neue Timer. In der Scheibenansicht hat jeder Timer eigene Minuten-Schalter unter der Scheibe; das Signal (Piepton oder Vibration) gilt für alle Timer.</string>
     <string name="timer_disk_description">Zieh den Griff, um die Zeit zu ändern. Lange auf die Scheibe drücken setzt den Timer zurück.</string>
-    <!-- UI preview: off until -->
-    <string name="calendar_pause_title">Ausschalten bis…</string>
+    <!-- Turn off until a set time (long press on a profile switch) -->
+    <string name="calendar_pause_title">„%s“ ausschalten bis…</string>
     <string name="calendar_pause_hint">Schaltet sich von selbst wieder ein. Früher einschalten löscht das Datum.</string>
-    <string name="calendar_pause_1_day">1 Tag</string>
-    <string name="calendar_pause_2_days">2 Tage</string>
-    <string name="calendar_pause_this_week">Bis Sonntag</string>
-    <string name="calendar_pause_2_weeks">2 Arbeitswochen</string>
-    <string name="calendar_pause_3_weeks">3 Arbeitswochen</string>
-    <string name="calendar_pause_minus">Einen Tag weniger</string>
-    <string name="calendar_pause_plus">Einen Tag mehr</string>
+    <string name="calendar_pause_minus">Früher wieder an</string>
+    <string name="calendar_pause_plus">Später wieder an</string>
     <string name="calendar_pause_back_on">Wieder an</string>
     <string name="calendar_pause_pick_date">Datum</string>
     <string name="calendar_pause_pick_time">Uhrzeit</string>
@@ -940,10 +935,40 @@
     <string name="calendar_pause_duration">Aus für %s</string>
     <string name="calendar_pause_off_until">Aus bis %s</string>
     <plurals name="calendar_pause_skipped">
-        <item quantity="one">%d Wecker von „%s“ klingelt in dieser Zeit nicht</item>
-        <item quantity="other">%d Wecker von „%s“ klingeln in dieser Zeit nicht</item>
+        <item quantity="one">%1$d Wecker von „%2$s“ klingelt in dieser Zeit nicht</item>
+        <item quantity="other">%1$d Wecker von „%2$s“ klingeln in dieser Zeit nicht</item>
     </plurals>
-    <string name="calendar_pause_1_hour">1 Std.</string>
-    <string name="calendar_pause_2_hours">2 Std.</string>
-    <string name="calendar_pause_4_hours">4 Std.</string>
+    <string name="alarm_log_paused">Ausgeschaltet bis %s</string>
+    <string name="alarm_log_resumed_auto">Wieder an: Pause zu Ende</string>
+    <string name="alarm_log_resumed_manual">Von Hand eingeschaltet: Pause früher beendet</string>
+    <string name="calendar_pause_hours">Stunden: mehrere antippen zählt sie zusammen (bis 23 Std.)</string>
+    <string name="calendar_pause_days">Tage: mehrere antippen zählt sie zusammen (bis 6 Tage)</string>
+    <string name="calendar_pause_weeks">Woche</string>
+    <string name="calendar_pause_until_sunday">Bis Sonntag</string>
+    <string name="calendar_pause_reset">Zurücksetzen</string>
+    <string name="calendar_pause_choose">Dauer wählen</string>
+    <string name="calendar_pause_today">Heute</string>
+    <string name="calendar_pause_tomorrow">Morgen</string>
+    <string name="calendar_pause_too_soon">Wähle einen Zeitpunkt in der Zukunft</string>
+    <string name="calendar_pause_turned_off">%1$s ist aus bis %2$s</string>
+    <string name="calendar_pause_hint_long_press">Schalter lange drücken, um bis zu einem Zeitpunkt auszuschalten</string>
+    <plurals name="calendar_pause_days_count">
+        <item quantity="one">%d Tag</item>
+        <item quantity="other">%d Tage</item>
+    </plurals>
+    <plurals name="calendar_pause_hours_count">
+        <item quantity="one">%d Std.</item>
+        <item quantity="other">%d Std.</item>
+    </plurals>
+    <plurals name="calendar_pause_minutes_count">
+        <item quantity="one">%d Min.</item>
+        <item quantity="other">%d Min.</item>
+    </plurals>
+    <string name="calendar_pause_profile_off_until">Profil aus bis %s</string>
+    <string name="calendar_pause_work_weeks">Arbeitswochen (Mo–Fr, wieder an am Samstag): mehrere antippen zählt sie zusammen (bis 5)</string>
+    <string name="calendar_pause_none_skipped">Kein Wecker von „%s“ in dieser Zeit</string>
+    <plurals name="calendar_pause_work_weeks_count">
+        <item quantity="one">%d Arbeitswoche</item>
+        <item quantity="other">%d Arbeitswochen</item>
+    </plurals>
 </resources>

@@ -764,6 +764,13 @@ public final class ClockContract {
         String SORT_ORDER = "sort_order";
 
         /**
+         * The profile is switched off until this time and then turns back on by itself, in
+         * milliseconds since the epoch. 0 when it isn't paused. Switching the profile on clears it.
+         * <p>Type: INTEGER</p>
+         */
+        String OFF_UNTIL = "off_until";
+
+        /**
          * Volume of the profile's alarms in percent of the alarm volume set in the app (10 to 100,
          * in steps of 10). Replaces {@link #ALARM_VOLUME}, which held absolute volume steps.
          * <p>Type: INTEGER</p>
