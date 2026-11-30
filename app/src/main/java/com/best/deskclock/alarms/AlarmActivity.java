@@ -491,7 +491,8 @@ public class AlarmActivity extends BaseActivity {
                 // a snooze extends the event, if the profile does that.
                 final AlarmInstance instance = mAlarmInstance;
                 final int snoozeMinutes = instance == null ? 0 : instance.mSnoozeDuration;
-                final boolean extends_ = profile != null && profile.extendOnSnooze && snoozeMinutes > 0
+                final boolean extends_ = profile != null && snoozeMinutes > 0
+                    && com.best.deskclock.mighty.calendar.CalendarEventExtender.extendsEvents(appContext, profile)
                     && instance != null
                     && !com.best.deskclock.mighty.calendar.CalendarAlarmRules.isSnoozeLimitReached(profile, instance)
                     && com.best.deskclock.mighty.calendar.CalendarEventExtender.hasPermission(appContext);

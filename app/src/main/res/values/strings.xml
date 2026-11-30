@@ -1509,6 +1509,7 @@
     <string name="calendar_alarm_ring_at_start">Also ring when the event starts</string>
     <string name="calendar_alarm_ring_at_end">Also ring when the event ends</string>
     <string name="calendar_alarm_extend_on_snooze">Snoozing the end alarm extends the event by the snooze time</string>
+    <string name="calendar_alarm_extend_outlook">Not available for Outlook calendars: the app never changes Outlook events.</string>
     <string name="calendar_alarm_extend_permission">Extending events needs permission to change the calendar.</string>
     <string name="calendar_alarm_clone_profile">Clone profile</string>
     <string name="calendar_alarm_test_profile">Test profile</string>

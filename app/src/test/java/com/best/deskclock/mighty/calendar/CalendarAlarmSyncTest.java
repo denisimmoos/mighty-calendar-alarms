@@ -77,7 +77,8 @@ public class CalendarAlarmSyncTest {
                 final MatrixCursor calendars = new MatrixCursor(projection);
                 for (java.util.Map.Entry<Long, String> entry : CALENDARS.entrySet()) {
                     calendars.addRow(java.util.Arrays.copyOf(new Object[]{entry.getKey(), entry.getValue(),
-                        "com.google", "Calendar " + entry.getKey(), 0}, projection.length));
+                        CALENDAR_TYPES.getOrDefault(entry.getKey(), "com.google"), "Calendar " + entry.getKey(), 0},
+                        projection.length));
                 }
                 return calendars;
             }
@@ -294,6 +295,8 @@ public class CalendarAlarmSyncTest {
     }
 
     static final java.util.Map<Long, String> CALENDARS = new java.util.TreeMap<>();
+    /** Account type of a calendar, "com.google" if not set. */
+    static final java.util.Map<Long, String> CALENDAR_TYPES = new java.util.HashMap<>();
 
     /** Description and location by event id. */
     static final java.util.Map<Long, String[]> EVENT_DETAILS = new java.util.HashMap<>();
@@ -307,6 +310,7 @@ public class CalendarAlarmSyncTest {
         GUESTS.clear();
         EVENT_DETAILS.clear();
         ROOMS.clear();
+        CALENDAR_TYPES.clear();
         DELETED_IDS.clear();
         RECURRING.clear();
         ENDS.clear();
@@ -1515,6 +1519,31 @@ public class CalendarAlarmSyncTest {
         mProfile.updateProfile(mCr);
         CalendarAlarmSync.syncAll(mContext);
         assertTrue(Alarm.getAlarms(mCr, null).isEmpty());
+    }
+
+    @Test
+    public void outlookEventsAreNeverExtended() {
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);
+        CALENDARS.put(CALENDAR_ID, "someone@example.com");
+        CALENDAR_TYPES.put(CALENDAR_ID, "com.microsoft.office.outlook.USER_ACCOUNT");
+        mProfile.ringAtEnd = true;
+        mProfile.extendOnSnooze = true;
+        mProfile.updateProfile(mCr);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Meeting"));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        assertFalse(CalendarEventExtender.extendsEvents(mContext, mProfile));
+        assertEquals(CalendarEventExtender.Result.NOT_APPLICABLE,
+            CalendarEventExtender.extend(mContext, row.endAlarmId, row.end + TimeUnit.MINUTES.toMillis(5)));
+        assertTrue(CHANGES.isEmpty());
+
+        assertTrue(DeviceCalendars.isOutlookAccountType("com.android.exchange"));
+        assertTrue(DeviceCalendars.isOutlookAccountType("com.google.android.gm.exchange"));
+        assertFalse(DeviceCalendars.isOutlookAccountType("com.google"));
+        assertFalse(DeviceCalendars.isOutlookAccountType(null));
+        // A Google calendar still extends.
+        CALENDAR_TYPES.put(CALENDAR_ID, "com.google");
+        assertTrue(CalendarEventExtender.extendsEvents(mContext, mProfile));
     }
 
     @Test

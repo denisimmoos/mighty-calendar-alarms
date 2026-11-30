@@ -120,6 +120,71 @@ public final class CalendarWifiGate {
     }
 
     /**
+     * Tells, without a new Wi-Fi scan, which alarms will stay quiet because of their profile's
+     * Wi-Fi condition, as things are now. Remembers the Wi-Fi state of each profile, so one
+     * check over many alarms reads it once per profile.
+     */
+    public static final class QuietCheck {
+        private final Context mContext;
+        private final java.util.Map<Long, CalendarProfile> mProfiles = new java.util.HashMap<>();
+        private final java.util.Map<Long, Boolean> mSkipping = new java.util.HashMap<>();
+        private Boolean mAnyCheck;
+
+        public QuietCheck(Context context) {
+            mContext = context;
+        }
+
+        /**
+         * @return {@code true} if the alarm will stay quiet: its own profile's Wi-Fi condition
+         * is not met, and no other matching profile below it rings instead.
+         */
+        public boolean staysQuiet(AlarmInstance instance) {
+            if (instance.mAlarmId == null) {
+                return false;
+            }
+            try {
+                if (mAnyCheck == null) {
+                    mAnyCheck = false;
+                    for (CalendarProfile profile : CalendarProfile.getProfiles(mContext.getContentResolver())) {
+                        mProfiles.put(profile.id, profile);
+                        mAnyCheck |= profile.wifiCheck;
+                    }
+                }
+                if (!mAnyCheck) {
+                    // No profile has a Wi-Fi condition: nothing to read.
+                    return false;
+                }
+                final com.best.deskclock.provider.CalendarAlarmEvent event = com.best.deskclock.provider.CalendarAlarmEvent
+                    .getEventForAlarm(mContext.getContentResolver(), instance.mAlarmId);
+                if (event == null || event.isTest()) {
+                    return false;
+                }
+                // Already handed over to another profile, which then decides.
+                CalendarProfile profile = CalendarAlarmFallback.profileFor(mContext, instance.mAlarmId, event);
+                if (profile == null) {
+                    profile = mProfiles.get(event.profileId);
+                }
+                if (profile == null || !isSkippingNow(profile)) {
+                    return false;
+                }
+                return CalendarAlarmFallback.find(mContext, event) == null;
+            } catch (RuntimeException e) {
+                LogUtils.e("CalendarWifiGate: could not check alarm " + instance.mAlarmId, e);
+                return false;
+            }
+        }
+
+        private boolean isSkippingNow(CalendarProfile profile) {
+            Boolean skipping = mSkipping.get(profile.id);
+            if (skipping == null) {
+                skipping = isSkipping(status(mContext, profile, false));
+                mSkipping.put(profile.id, skipping);
+            }
+            return skipping;
+        }
+    }
+
+    /**
      * @return the reason the alarm must stay quiet, or {@code null} if it may ring.
      */
     public static CalendarWifi.Result shouldSkip(Context context, AlarmInstance instance) {

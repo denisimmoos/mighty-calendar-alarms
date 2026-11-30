@@ -203,6 +203,30 @@ public final class AlarmStateManager extends BroadcastReceiver {
     }
 
     /**
+     * Like {@link #getNextFiringAlarm}, but leaves out calendar alarms that will stay quiet
+     * because their profile only rings near certain Wi-Fi networks and the phone is not near
+     * one right now (and no other matching profile rings for them). This is the alarm the
+     * widgets and the app show as the next one. The Wi-Fi is checked again when an alarm is
+     * due, so the skipped alarms stay scheduled.
+     *
+     * @return the next alarm that will ring, as far as is known now, or {@code null}
+     */
+    public static AlarmInstance getNextRingingAlarm(Context context) {
+        final ContentResolver cr = context.getContentResolver();
+        final String activeAlarmQuery = AlarmInstance.ALARM_STATE + "<" + AlarmInstance.FIRED_STATE;
+        final List<AlarmInstance> alarmInstances = new java.util.ArrayList<>(AlarmInstance.getInstances(cr, activeAlarmQuery));
+        alarmInstances.sort((a, b) -> a.getAlarmTime().compareTo(b.getAlarmTime()));
+        final com.best.deskclock.mighty.calendar.CalendarWifiGate.QuietCheck quiet =
+            new com.best.deskclock.mighty.calendar.CalendarWifiGate.QuietCheck(context);
+        for (AlarmInstance instance : alarmInstances) {
+            if (!quiet.staysQuiet(instance)) {
+                return instance;
+            }
+        }
+        return null;
+    }
+
+    /**
      * Used in L and later devices where "next alarm" is stored in the Alarm Manager.
      */
     private static void updateNextAlarmInAlarmManager(Context context, AlarmInstance nextAlarm) {

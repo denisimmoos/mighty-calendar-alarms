@@ -473,7 +473,7 @@ public final class AlarmNotifications {
             }
             // Below the bubbles: snoozing extends the event, if the profile does that.
             final boolean extendsEvent = calendarEvent != null && calendarEvent.endAlarmId == alarm.id
-                && calendarProfile.extendOnSnooze
+                && com.best.deskclock.mighty.calendar.CalendarEventExtender.extendsEvents(context, calendarProfile)
                 && com.best.deskclock.mighty.calendar.CalendarEventExtender.hasPermission(context);
             for (android.widget.RemoteViews content : new android.widget.RemoteViews[]{small, big}) {
                 content.setTextViewText(R.id.title, instance.getLabelOrDefault(localizedContext));

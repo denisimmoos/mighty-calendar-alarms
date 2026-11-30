@@ -390,7 +390,22 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             (int) mBinding.volumeSlider.getValue()));
     }
 
+    /** Outlook calendars are never changed, so snoozing can't extend their events. */
+    private boolean mCalendarIsOutlook;
+
     private void bindCalendar() {
+        final android.content.Context appContext = getApplicationContext();
+        final long calendarId = mProfile.calendarId;
+        com.best.deskclock.base.AppExecutors.getDiskIO().execute(() -> {
+            final boolean outlook = calendarId >= 0 && DeviceCalendars.isOutlookCalendar(appContext, calendarId);
+            com.best.deskclock.base.AppExecutors.getMainThread().post(() -> {
+                if (mBinding == null || mProfile.calendarId != calendarId) {
+                    return;
+                }
+                mCalendarIsOutlook = outlook;
+                updateExtendOnSnoozeVisibility();
+            });
+        });
         if (mProfile.calendarId < 0) {
             mBinding.calendarButton.setText(R.string.calendar_alarm_choose_calendar);
         } else if (TextUtils.isEmpty(mProfile.accountName) || mProfile.accountName.equals(mProfile.calendarName)) {
@@ -784,7 +799,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mProfile.ringAtStart = mBinding.ringAtStartSwitch.isChecked();
         mProfile.ringAtEnd = mBinding.ringAtEndSwitch.isChecked();
         // Without an alarm at the end or without snooze there is nothing to extend.
-        mProfile.extendOnSnooze = mBinding.extendOnSnoozeSwitch.isChecked()
+        mProfile.extendOnSnooze = mBinding.extendOnSnoozeSwitch.isChecked() && !mCalendarIsOutlook
             && mBinding.ringAtEndSwitch.isChecked() && mBinding.snoozeSwitch.isChecked();
         mProfile.wifiCheck = mBinding.wifiSwitch.isChecked();
         mProfile.wifiOffRings = mBinding.wifiOffRingsSwitch.isChecked();
@@ -865,8 +880,14 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
      */
     @Nullable
     private void updateExtendOnSnoozeVisibility() {
-        mBinding.extendOnSnoozeSwitch.setVisibility(
-            mBinding.ringAtEndSwitch.isChecked() && mBinding.snoozeSwitch.isChecked() ? VISIBLE : GONE);
+        final boolean shown = mBinding.ringAtEndSwitch.isChecked() && mBinding.snoozeSwitch.isChecked();
+        mBinding.extendOnSnoozeSwitch.setVisibility(shown ? VISIBLE : GONE);
+        // Outlook events are never changed: the option is grayed out and says why (Denis).
+        if (mCalendarIsOutlook) {
+            mBinding.extendOnSnoozeSwitch.setChecked(false);
+        }
+        mBinding.extendOnSnoozeSwitch.setEnabled(!mCalendarIsOutlook);
+        mBinding.extendOnSnoozeOutlookNote.setVisibility(shown && mCalendarIsOutlook ? VISIBLE : GONE);
     }
 
     private static Integer parseOptionalNumber(@Nullable Editable text) {

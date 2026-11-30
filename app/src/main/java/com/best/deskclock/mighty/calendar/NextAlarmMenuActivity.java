@@ -118,7 +118,7 @@ public class NextAlarmMenuActivity extends BaseActivity {
     @Nullable
     static Target loadTarget(Context context) {
         final ContentResolver cr = context.getContentResolver();
-        final AlarmInstance instance = AlarmStateManager.getNextFiringAlarm(context);
+        final AlarmInstance instance = AlarmStateManager.getNextRingingAlarm(context);
         if (instance == null || instance.mAlarmId == null) {
             return null;
         }

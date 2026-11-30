@@ -128,7 +128,7 @@ public class AlarmUtils {
      * @return The text of the next alarm.
      */
     public static String getNextAlarm(Context context) {
-        AlarmInstance instance = AlarmStateManager.getNextFiringAlarm(context);
+        AlarmInstance instance = AlarmStateManager.getNextRingingAlarm(context);
         if (instance != null) {
             Calendar alarmCalendar = Calendar.getInstance();
             long alarmTime = instance.getAlarmTime().getTimeInMillis();
@@ -143,7 +143,7 @@ public class AlarmUtils {
      * @return The text of the next alarm, written across multiple lines.
      */
     public static String getMultiLineNextAlarm(Context context) {
-        AlarmInstance instance = AlarmStateManager.getNextFiringAlarm(context);
+        AlarmInstance instance = AlarmStateManager.getNextRingingAlarm(context);
         if (instance != null) {
             Calendar alarmCalendar = Calendar.getInstance();
             alarmCalendar.setTimeInMillis(instance.getAlarmTime().getTimeInMillis());
@@ -156,7 +156,7 @@ public class AlarmUtils {
      * @return The next alarm title.
      */
     public static String getNextAlarmTitle(Context context) {
-        AlarmInstance instance = AlarmStateManager.getNextFiringAlarm(context);
+        AlarmInstance instance = AlarmStateManager.getNextRingingAlarm(context);
         if (instance != null) {
             return instance.mLabel.isEmpty() ? "" : instance.mLabel;
         }
@@ -175,7 +175,7 @@ public class AlarmUtils {
             return;
         }
 
-        AlarmInstance instance = AlarmStateManager.getNextFiringAlarm(context);
+        AlarmInstance instance = AlarmStateManager.getNextRingingAlarm(context);
         if (instance == null) {
             nextAlarmIconView.setVisibility(View.GONE);
             nextAlarmView.setVisibility(View.GONE);

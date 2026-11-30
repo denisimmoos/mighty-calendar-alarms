@@ -33,6 +33,8 @@ public final class CalendarAlarmWakeReceiver extends BroadcastReceiver {
                 // arrive, the calendar change check picks them up.
                 DeviceCalendars.requestSyncForProfiles(appContext);
                 CalendarAlarmSync.syncAll(appContext, CalendarAlarmLog.TRIGGER_INTERVAL);
+                // Away from or back at a profile's Wi-Fi: the widgets show the alarm that rings next.
+                NextAlarmWifiRefresher.refreshIfChanged(appContext);
             } catch (Throwable e) {
                 LogUtils.e("CalendarAlarmWakeReceiver: calendar check failed", e);
             } finally {

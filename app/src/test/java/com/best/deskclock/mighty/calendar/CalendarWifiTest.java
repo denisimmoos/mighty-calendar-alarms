@@ -166,6 +166,61 @@ public class CalendarWifiTest {
     }
 
     @Test
+    public void nextAlarmShownSkipsAlarmsThatStayQuietAwayFromTheWifi() {
+        final Calendar c = Calendar.getInstance();
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        c.add(Calendar.HOUR_OF_DAY, 5);
+        CalendarAlarmSyncTest.addEvent(2, 8, c.getTimeInMillis(), "Meeting");
+        final CalendarProfile work = new CalendarProfile();
+        work.name = "Work";
+        work.calendarId = 8;
+        work.titleRegex = "Meeting";
+        work.addProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        final long homeAlarm = CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).get(0).alarmId;
+        final long workAlarm = CalendarAlarmEvent.getEventsForProfile(mCr, work.id).get(0).alarmId;
+
+        // Without a Wi-Fi condition the earlier alarm is next.
+        assertEquals(homeAlarm, (long) AlarmStateManager.getNextRingingAlarm(mContext).mAlarmId);
+
+        // Away from the home Wi-Fi: it stays quiet, so the later one is shown, but stays scheduled.
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect("Cafe", "11:11:11:11:11:11");
+        assertEquals(workAlarm, (long) AlarmStateManager.getNextRingingAlarm(mContext).mAlarmId);
+        assertEquals(homeAlarm, (long) AlarmStateManager.getNextFiringAlarm(mContext).mAlarmId);
+
+        // Back home: the earlier one again.
+        connect("Home", "aa:bb:cc:dd:ee:ff");
+        assertEquals(homeAlarm, (long) AlarmStateManager.getNextRingingAlarm(mContext).mAlarmId);
+
+        // Wi-Fi off: shown only if the profile rings anyway.
+        mWifi.setWifiEnabled(false);
+        assertEquals(workAlarm, (long) AlarmStateManager.getNextRingingAlarm(mContext).mAlarmId);
+        mProfile.wifiOffRings = true;
+        mProfile.updateProfile(mCr);
+        assertEquals(homeAlarm, (long) AlarmStateManager.getNextRingingAlarm(mContext).mAlarmId);
+    }
+
+    @Test
+    public void nextAlarmShownKeepsAnAlarmAnotherProfileRingsFor() {
+        // A second profile below matches the same event and has no Wi-Fi condition.
+        final CalendarProfile anywhere = new CalendarProfile();
+        anywhere.name = "Anywhere";
+        anywhere.calendarId = 7;
+        anywhere.titleRegex = "^Alarm:";
+        anywhere.addProfile(mCr);
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect("Cafe", "11:11:11:11:11:11");
+        final long alarm = CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).get(0).alarmId;
+        assertEquals(alarm, (long) AlarmStateManager.getNextRingingAlarm(mContext).mAlarmId);
+        // Only one profile: nothing left to show.
+        anywhere.enabled = false;
+        anywhere.updateProfile(mCr);
+        assertNull(AlarmStateManager.getNextRingingAlarm(mContext));
+    }
+
+    @Test
     public void wifiCheckIsOffByDefault() {
         final CalendarProfile fresh = CalendarProfile.getProfile(mCr, mProfile.id);
         assertFalse(fresh.wifiCheck);

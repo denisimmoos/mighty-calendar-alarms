@@ -90,6 +90,8 @@ public class DeskClockApplication extends Application implements Application.Act
                 BackupWorker.schedulePeriodic(this, JsonBackupManager.getIntervalHours(this));
             }
             CalendarAlarmWorker.ensureScheduled(this);
+            // The next alarm shown in the widgets follows the Wi-Fi of profiles with a Wi-Fi condition.
+            com.best.deskclock.mighty.calendar.NextAlarmWifiRefresher.start(this);
         } catch (Exception e) {
             LogUtils.e("DeskClockApplication: failed to schedule Mighty background work", e);
         }

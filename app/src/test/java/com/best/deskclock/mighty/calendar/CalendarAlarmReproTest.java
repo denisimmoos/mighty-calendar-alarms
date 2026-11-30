@@ -113,6 +113,26 @@ public class CalendarAlarmReproTest {
     }
 
     @Test
+    public void extendOnSnoozeIsGrayedOutForOutlookCalendars() throws Exception {
+        CalendarAlarmSyncTest.CALENDAR_TYPES.put(7L, "com.microsoft.office.outlook.USER_ACCOUNT");
+        mProfile.ringAtEnd = true;
+        mProfile.extendOnSnooze = true;
+        mProfile.updateProfile(mCr);
+        final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,
+            CalendarProfileEditActivity.createIntent(mContext, mProfile.id)).setup().get();
+        com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+        ShadowLooper.idleMainLooper();
+        final android.widget.CompoundButton extend = activity.findViewById(com.best.deskclock.R.id.extend_on_snooze_switch);
+        final android.view.View note = activity.findViewById(com.best.deskclock.R.id.extend_on_snooze_outlook_note);
+        final android.widget.CompoundButton snooze = activity.findViewById(com.best.deskclock.R.id.snooze_switch);
+        snooze.setChecked(true);
+        assertEquals(android.view.View.VISIBLE, extend.getVisibility());
+        org.junit.Assert.assertFalse(extend.isEnabled());
+        org.junit.Assert.assertFalse(extend.isChecked());
+        assertEquals(android.view.View.VISIBLE, note.getVisibility());
+    }
+
+    @Test
     public void extendOnSnoozeIsOfferedOnlyWithAnEndAlarmAndSnooze() {
         final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,
             CalendarProfileEditActivity.createIntent(mContext, mProfile.id)).setup().get();

@@ -234,6 +234,18 @@
             android:text="@string/calendar_alarm_extend_on_snooze"
             android:textSize="16sp" />
 
+        <!-- Why the switch above is grayed out for an Outlook calendar. -->
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/extend_on_snooze_outlook_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/calendar_alarm_extend_outlook"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
         <!-- Wi-Fi -->
         <com.google.android.material.textview.MaterialTextView
             style="@style/CalendarAlarmSectionTitle"

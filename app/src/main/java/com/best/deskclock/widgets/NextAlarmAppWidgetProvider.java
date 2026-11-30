@@ -63,7 +63,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     public static String getNextAlarmLocation(Context context) {
         try {
             final com.best.deskclock.provider.AlarmInstance instance =
-                com.best.deskclock.alarms.AlarmStateManager.getNextFiringAlarm(context);
+                com.best.deskclock.alarms.AlarmStateManager.getNextRingingAlarm(context);
             if (instance == null) {
                 return "";
             }

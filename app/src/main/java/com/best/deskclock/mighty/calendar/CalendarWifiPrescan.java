@@ -39,6 +39,7 @@ public final class CalendarWifiPrescan extends BroadcastReceiver {
             try {
                 startScan(appContext);
                 scheduleNow(appContext);
+                NextAlarmWifiRefresher.refreshIfChanged(appContext);
             } finally {
                 result.finish();
             }

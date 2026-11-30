@@ -148,6 +148,29 @@ public final class DeviceCalendars {
     }
 
     /**
+     * @return {@code true} for a calendar of an Outlook, Microsoft 365 or Exchange account. The
+     * app never changes events in these calendars (Denis, 2026-11-30): snoozing doesn't extend
+     * them.
+     */
+    public static boolean isOutlookAccountType(String accountType) {
+        if (accountType == null) {
+            return false;
+        }
+        final String type = accountType.toLowerCase(java.util.Locale.ROOT);
+        return type.contains("outlook") || type.contains("exchange") || type.contains("microsoft")
+            || type.contains("office365");
+    }
+
+    /**
+     * @return {@code true} if the calendar belongs to an Outlook, Microsoft 365 or Exchange
+     * account, see {@link #isOutlookAccountType}. Reads the calendars, so call it off the main thread.
+     */
+    public static boolean isOutlookCalendar(Context context, long calendarId) {
+        final CalendarInfo info = getCalendar(context, calendarId);
+        return info != null && isOutlookAccountType(info.accountType);
+    }
+
+    /**
      * @return the not cancelled event occurrences of the calendar whose alarm time is strictly
      * after {@code fromMillis} and no later than {@code toMillis}, earliest first. All-day events
      * are included only if {@code allDayMinutes} is a time of day, and then ring at that time.
