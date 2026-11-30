@@ -505,4 +505,94 @@ public class AlarmSeriesScreenshotTest {
     public void the31stNoteDe() throws Exception {
         shootBoard("10-the-31st-note-de.png", 10, "Alarm: Miete");
     }
+
+    /** "Edit an existing series…": grouped like the calendar picker. */
+    private void shootSeriesList(String name) throws Exception {
+        final Application context = setUp();
+        try (ActivityController<AlarmSeriesActivity> c = Robolectric.buildActivity(AlarmSeriesActivity.class)) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.get().getTheme().applyStyle(R.style.BlueAccentColor, true);
+            c.setup();
+            final AlarmSeriesActivity activity = c.get();
+            drain();
+            final List<DeviceCalendars.CalendarInfo> calendars = DeviceCalendars.getCalendars(context);
+            final long now = System.currentTimeMillis();
+            final long start = now - 200L * 86_400_000L;
+            final List<AlarmSeriesActivity.SeriesEvent> events = List.of(
+                new AlarmSeriesActivity.SeriesEvent(1, 1, "Alarm: Team review", "FREQ=MONTHLY;BYDAY=-1WE", start,
+                    "PT60M", false, "", "", null),
+                new AlarmSeriesActivity.SeriesEvent(2, 1, "Alarm: Physio", "FREQ=WEEKLY;INTERVAL=3;BYDAY=MO,TH;WKST=MO",
+                    start, "PT90M", false, "", "", null),
+                new AlarmSeriesActivity.SeriesEvent(3, 2, "Alarm: Rent", "FREQ=MONTHLY;BYMONTHDAY=-1", start,
+                    "PT15M", false, "", "", null),
+                new AlarmSeriesActivity.SeriesEvent(4, 2, "Alarm: Swimming course", "FREQ=WEEKLY;BYDAY=TU;COUNT=8",
+                    start, "PT60M", false, "", "", null, now - 12L * 86_400_000L),
+                new AlarmSeriesActivity.SeriesEvent(5, 4, "Alarm: Standup", "FREQ=WEEKLY;BYDAY=MO,TU,WE,TH,FR", start,
+                    "PT15M", false, "", "", null),
+                new AlarmSeriesActivity.SeriesEvent(6, 6, "Alarm: Bins", "FREQ=WEEKLY;INTERVAL=2;BYDAY=TH;WKST=MO",
+                    start, "PT15M", false, "", "", null));
+            new MaterialAlertDialogBuilder(activity).setTitle(R.string.series_choose_series)
+                .setAdapter(AlarmSeriesActivity.seriesAdapter(activity, events, calendars, now), null)
+                .setNegativeButton(android.R.string.cancel, null).show();
+            drain();
+            final View overlay = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
+            save(drawFull(activity.getWindow().getDecorView(), overlay, false), name);
+        }
+    }
+
+    @Test
+    public void seriesListEn() throws Exception {
+        shootSeriesList("11-edit-series-list.png");
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void seriesListDe() throws Exception {
+        shootSeriesList("11-edit-series-list-de.png");
+    }
+
+    /** Settings with the default calendar entry. */
+    private void shootDefaultCalendar(String name, boolean picker) throws Exception {
+        final Application context = setUp();
+        DefaultCalendar.set(context, new DeviceCalendars.CalendarInfo(2, "name@gmail.com", "com.google", "Family",
+            0xFF33B679, true));
+        try (ActivityController<com.best.deskclock.settings.SettingsActivity> c =
+                 Robolectric.buildActivity(com.best.deskclock.settings.SettingsActivity.class).setup()) {
+            drain();
+            final View root = c.get().getWindow().getDecorView();
+            final androidx.recyclerview.widget.RecyclerView list =
+                root.findViewById(androidx.preference.R.id.recycler_view);
+            if (list != null) {
+                list.scrollBy(0, 400);
+                drain();
+            }
+            View overlay = null;
+            if (picker) {
+                for (androidx.fragment.app.Fragment f : c.get().getSupportFragmentManager().getFragments()) {
+                    if (f instanceof com.best.deskclock.settings.SettingsActivity.SettingsFragment settings) {
+                        settings.chooseDefaultCalendar();
+                    }
+                }
+                drain();
+                overlay = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
+            }
+            save(drawFull(root, overlay, false), name);
+        }
+    }
+
+    @Test
+    public void defaultCalendarEn() throws Exception {
+        shootDefaultCalendar("12-settings-default-calendar.png", false);
+    }
+
+    @Test
+    @Config(qualifiers = DE)
+    public void defaultCalendarDe() throws Exception {
+        shootDefaultCalendar("12-settings-default-calendar-de.png", false);
+    }
+
+    @Test
+    public void defaultCalendarPickerEn() throws Exception {
+        shootDefaultCalendar("13-default-calendar-picker.png", true);
+    }
 }

@@ -169,6 +169,11 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             mActionBubbles.dismiss();
             mActionBubbles = null;
         }
+        // The bubbles of a long press on +, too: they must not outlive the screen.
+        if (mFabBubbles != null) {
+            mFabBubbles.dismiss();
+            mFabBubbles = null;
+        }
     }
 
     @Override

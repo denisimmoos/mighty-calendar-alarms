@@ -478,6 +478,8 @@ public class AlarmSeriesTest {
     // Creating and saving
 
     static final List<ContentValues> INSERTED = new ArrayList<>();
+    /** More repeating events for the series list. */
+    static final List<Object[]> EXTRA_SERIES = new ArrayList<>();
     static final List<String> UPDATED = new ArrayList<>();
     static final List<ContentValues> UPDATES = new ArrayList<>();
 
@@ -491,9 +493,12 @@ public class AlarmSeriesTest {
         @Override
         public Cursor query(@NonNull Uri uri, String[] projection, String selection, String[] args, String sort) {
             final MatrixCursor cursor = new MatrixCursor(projection == null ? new String[]{"_id"} : projection);
-            if (uri.getPathSegments().get(0).equals("events") && projection != null && projection.length == 10) {
+            if (uri.getPathSegments().get(0).equals("events") && projection != null && projection.length == 11) {
                 cursor.addRow(new Object[]{42L, 1L, "Alarm: Team review", "FREQ=MONTHLY;BYDAY=-1WE",
-                    at(2026, Calendar.JANUARY, 28, 9, 0), "PT60M", 0, "Room booked", "Room 5", null});
+                    at(2026, Calendar.JANUARY, 28, 9, 0), "PT60M", 0, "Room booked", "Room 5", null, null});
+                for (Object[] row : EXTRA_SERIES) {
+                    cursor.addRow(row);
+                }
             }
             return cursor;
         }
@@ -524,6 +529,7 @@ public class AlarmSeriesTest {
 
     static void setUpProvider() {
         INSERTED.clear();
+        EXTRA_SERIES.clear();
         UPDATED.clear();
         UPDATES.clear();
         org.robolectric.Shadows.shadowOf(context()).grantPermissions(android.Manifest.permission.READ_CALENDAR,

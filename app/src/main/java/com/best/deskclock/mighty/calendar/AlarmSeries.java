@@ -97,6 +97,11 @@ public final class AlarmSeries {
     private long mUntil;
     /** The first day of the series, local midnight; 0 for today. */
     private long mStart;
+    /**
+     * Begin of the first date of a series read from the calendar (local time), or 0. The
+     * interval counts from it, so "every 2nd week" stays on the same weeks after a change.
+     */
+    private long mAnchor;
     /** Begins of occurrences that are skipped. */
     private final TreeSet<Long> mSkipped = new TreeSet<>();
 
@@ -125,6 +130,7 @@ public final class AlarmSeries {
         mWords.clear();
         mUntil = 0;
         mStart = 0;
+        mAnchor = 0;
         mSkipped.clear();
     }
 
@@ -134,6 +140,42 @@ public final class AlarmSeries {
 
     public long until() {
         return mUntil;
+    }
+
+    public long anchor() {
+        return mAnchor;
+    }
+
+    /** @param begin the first date of the series in the calendar, local time; 0 for none */
+    public void setAnchor(long begin) {
+        mAnchor = begin;
+    }
+
+    /** The number of times, or 0 when the series does not end after a number of times. */
+    public int count() {
+        final int end = first(END, FOREVER);
+        return end > 0 ? end : 0;
+    }
+
+    /** Replaces the end word with another number of times. */
+    public void setCount(int count) {
+        for (int i = 0; i < mWords.size(); i++) {
+            if (mWords.get(i).type() == END) {
+                mWords.set(i, new Word(END, count));
+            }
+        }
+    }
+
+    /** How many dates of the series (skipped ones too) begin from {@code from} up to before {@code before}. */
+    public int countBetween(long from, long before) {
+        int n = 0;
+        for (long begin : nextDates(from - 1, MAX_COUNT + 1, true)) {
+            if (begin >= before) {
+                break;
+            }
+            n++;
+        }
+        return n;
     }
 
     /** Drops skipped dates the series no longer has, after its words or start changed. */
@@ -940,13 +982,27 @@ public final class AlarmSeries {
             : frequency() == YEAR ? 366 * Math.min(interval * 12, 120) : 3660;
         final java.util.Set<Integer> once = new java.util.HashSet<>();
         long firstPeriod = Long.MIN_VALUE;
+        if (mAnchor != 0) {
+            final Calendar anchor = Calendar.getInstance();
+            anchor.setTimeInMillis(mAnchor);
+            firstPeriod = period(anchor);
+        }
+        // The end of the until day; a day can have 23 or 25 hours.
+        long untilEnd = Long.MAX_VALUE;
+        if (end == UNTIL) {
+            final Calendar next = Calendar.getInstance();
+            next.setTimeInMillis(mUntil);
+            next.add(Calendar.DAY_OF_YEAR, 1);
+            next.set(Calendar.HOUR_OF_DAY, 0);
+            untilEnd = next.getTimeInMillis();
+        }
         int counted = 0;
         for (int i = 0; i < days && dates.size() < max && counted < count; i++, c.add(Calendar.DAY_OF_YEAR, 1)) {
             // Set the time every day: on the day clocks go forward a time may not exist and
             // moves on by an hour, which must not carry over to the next days.
             c.set(Calendar.HOUR_OF_DAY, minutes / 60);
             c.set(Calendar.MINUTE, minutes % 60);
-            if (end == UNTIL && c.getTimeInMillis() >= mUntil + 86_400_000L) {
+            if (c.getTimeInMillis() >= untilEnd) {
                 break;
             }
             if (!matchesDay(c)) {
@@ -1195,8 +1251,11 @@ public final class AlarmSeries {
             }
             if (!single) {
                 values.put(CalendarContract.Events.RRULE, rrule());
+                // Always set, so a change that keeps every date again clears the old ones.
                 final String exdate = exdate();
-                if (!exdate.isEmpty()) {
+                if (exdate.isEmpty()) {
+                    values.putNull(CalendarContract.Events.EXDATE);
+                } else {
                     values.put(CalendarContract.Events.EXDATE, exdate);
                 }
             }
@@ -1304,7 +1363,14 @@ public final class AlarmSeries {
                 return null;
             }
         }
-        if (freq == null || interval < 1 || interval > MAX_INTERVAL) {
+        if (freq == null || interval < 1 || interval > MAX_INTERVAL || count > MAX_COUNT) {
+            return null;
+        }
+        // The board has months only for yearly dates.
+        if (byMonth < 0 || byMonth > 12 || (byMonth != 0 && !freq.equals("YEARLY"))) {
+            return null;
+        }
+        if (!bySetPos.isEmpty() && !freq.equals("MONTHLY")) {
             return null;
         }
         final TimeZone zone = allDay ? TimeZone.getTimeZone("UTC") : TimeZone.getDefault();
@@ -1369,7 +1435,9 @@ public final class AlarmSeries {
             case "MONTHLY" -> {
                 s.add(UNIT, MONTH);
                 if (!bySetPos.isEmpty()) {
-                    if (weekdays.size() != 5) {
+                    // Only Monday to Friday is a workday.
+                    if (new java.util.HashSet<>(weekdays).size() != 5 || weekdays.contains(Calendar.SATURDAY)
+                        || weekdays.contains(Calendar.SUNDAY) || !ordinals.isEmpty()) {
                         return null;
                     }
                     for (int pos : bySetPos) {

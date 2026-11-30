@@ -15,6 +15,7 @@ import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.graphics.Paint;
 import android.os.Bundle;
+import android.widget.ListAdapter;
 import android.provider.CalendarContract;
 import android.text.Editable;
 import android.text.TextWatcher;
@@ -81,6 +82,8 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
     private static final String STATE_EDIT_START = "series_edit_start";
     private static final String STATE_EDIT_RULE = "series_edit_rule";
     private static final String STATE_EDIT_ALL_DAY = "series_edit_all_day";
+    private static final String STATE_EDIT_CALENDAR = "series_edit_calendar";
+    private static final String STATE_ANCHOR = "series_anchor";
 
     private AlarmSeriesActivityBinding mBinding;
     private final AlarmSeries mSeries = new AlarmSeries();
@@ -94,6 +97,8 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
     private boolean mUseExisting;
     /** The repeating event opened on the board to be changed, or -1 for a new series. */
     private long mEditEventId = -1;
+    /** The calendar of the edited event: a series stays in its calendar. */
+    private long mEditCalendarId = -1;
     private long mEditStart;
     private String mEditRule;
     private boolean mEditAllDay;
@@ -172,8 +177,10 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             mEditStart = savedInstanceState.getLong(STATE_EDIT_START);
             mEditRule = savedInstanceState.getString(STATE_EDIT_RULE);
             mEditAllDay = savedInstanceState.getBoolean(STATE_EDIT_ALL_DAY);
+            mEditCalendarId = savedInstanceState.getLong(STATE_EDIT_CALENDAR, -1);
+            mSeries.setAnchor(savedInstanceState.getLong(STATE_ANCHOR));
         }
-        loadCalendars(-1);
+        loadCalendars(isEditing() ? mEditCalendarId : -1);
         update();
     }
 
@@ -188,6 +195,8 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         outState.putLong(STATE_EDIT_START, mEditStart);
         outState.putString(STATE_EDIT_RULE, mEditRule);
         outState.putBoolean(STATE_EDIT_ALL_DAY, mEditAllDay);
+        outState.putLong(STATE_EDIT_CALENDAR, mEditCalendarId);
+        outState.putLong(STATE_ANCHOR, mSeries.anchor());
     }
 
     @VisibleForTesting
@@ -584,11 +593,37 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         updateOverlap();
         final String regex = regex();
         final boolean named = !title().isEmpty() && !title().equals(TITLE_PREFIX.trim());
-        mBinding.seriesTitleLayout.setHelperText(regex.isEmpty() || editing ? null
-            : getString(R.string.series_profile_matches, regex));
+        if (editing) {
+            // A new title may no longer match the profile that rang for the series.
+            final CalendarProfile ringing = ringingProfile();
+            mBinding.seriesTitleLayout.setError(ringing == null && named && !mProfiles.isEmpty()
+                ? getString(R.string.series_edit_no_profile) : null);
+            mBinding.seriesTitleLayout.setHelperText(ringing == null ? null
+                : getString(R.string.series_edit_rings_with, CalendarAlarmLog.displayName(ringing)));
+        } else {
+            mBinding.seriesTitleLayout.setError(null);
+            mBinding.seriesTitleLayout.setHelperText(regex.isEmpty() ? null
+                : getString(R.string.series_profile_matches, regex));
+        }
+        mBinding.seriesCalendar.setEnabled(!editing);
         mBinding.seriesCreate.setText(editing ? R.string.series_save : R.string.series_create);
         mBinding.seriesCreate.setEnabled(named && mCalendar != null
             && mSeries.ringsAtAll(System.currentTimeMillis()));
+    }
+
+    /** The first profile of the series' calendar that rings for the title (in list order), or null. */
+    @Nullable
+    private CalendarProfile ringingProfile() {
+        if (mCalendar == null) {
+            return null;
+        }
+        for (CalendarProfile profile : mProfiles) {
+            if (profile.calendarId == mCalendar.id && profile.compileFilter().matches(title(),
+                text(mBinding.seriesLocationInput), text(mBinding.seriesDescriptionInput))) {
+                return profile;
+            }
+        }
+        return null;
     }
 
     /**
@@ -853,6 +888,15 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             until = format.format(yesterday.getTime());
         }
         parts.add("UNTIL=" + until);
+        // Never longer than before: a series that already ended keeps its end.
+        for (String part : rule.split(";")) {
+            if (part.trim().toUpperCase(Locale.ROOT).startsWith("UNTIL=")) {
+                final long old = AlarmSeries.parseUntil(part.substring(part.indexOf('=') + 1).trim());
+                if (old != 0 && old < AlarmSeries.parseUntil(until)) {
+                    return rule;
+                }
+            }
+        }
         return String.join(";", parts);
     }
 
@@ -860,12 +904,33 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
 
     /** One repeating event that can be opened on the board. */
     record SeriesEvent(long id, long calendarId, String title, String rule, long start, String duration,
-                       boolean allDay, String description, String location, String exdate) {
+                       boolean allDay, String description, String location, String exdate, long lastDate) {
+
+        /** Without a known end (as forever). */
+        SeriesEvent(long id, long calendarId, String title, String rule, long start, String duration,
+                    boolean allDay, String description, String location, String exdate) {
+            this(id, calendarId, title, rule, start, duration, allDay, description, location, exdate, 0);
+        }
+
+        /** Whether it still has dates to come: the calendar's last date (0 = none) is not past. */
+        boolean isCurrent(long now) {
+            return lastDate == 0 || lastDate >= now;
+        }
     }
+
+    /** Ended series stay in the list for this long (Denis 2026-11-30). */
+    static final long ENDED_SHOWN_MILLIS = 30L * 24 * 60 * 60 * 1000;
 
     /** The repeating events of the calendars that can be written to, by title. */
     @VisibleForTesting
     static List<SeriesEvent> loadSeriesEvents(Context context, List<DeviceCalendars.CalendarInfo> calendars) {
+        return loadSeriesEvents(context, calendars, System.currentTimeMillis());
+    }
+
+    /** Current series, and those that ended in the last 30 days. */
+    @VisibleForTesting
+    static List<SeriesEvent> loadSeriesEvents(Context context, List<DeviceCalendars.CalendarInfo> calendars,
+                                              long now) {
         final List<Long> writable = new ArrayList<>();
         for (DeviceCalendars.CalendarInfo info : calendars) {
             if (info.canWrite) {
@@ -880,7 +945,8 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             CalendarContract.Events._ID, CalendarContract.Events.CALENDAR_ID, CalendarContract.Events.TITLE,
             CalendarContract.Events.RRULE, CalendarContract.Events.DTSTART, CalendarContract.Events.DURATION,
             CalendarContract.Events.ALL_DAY, CalendarContract.Events.DESCRIPTION,
-            CalendarContract.Events.EVENT_LOCATION, CalendarContract.Events.EXDATE};
+            CalendarContract.Events.EVENT_LOCATION, CalendarContract.Events.EXDATE,
+            CalendarContract.Events.LAST_DATE};
         final String selection = CalendarContract.Events.RRULE + " IS NOT NULL AND "
             + CalendarContract.Events.RRULE + " != '' AND " + CalendarContract.Events.DELETED + "=0";
         try (Cursor c = context.getContentResolver().query(CalendarContract.Events.CONTENT_URI, projection,
@@ -889,10 +955,13 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
                 if (!writable.contains(c.getLong(1)) || c.isNull(3)) {
                     continue;
                 }
-                events.add(new SeriesEvent(c.getLong(0), c.getLong(1), c.getString(2) == null ? "" : c.getString(2),
+                final SeriesEvent event = new SeriesEvent(c.getLong(0), c.getLong(1), c.getString(2) == null ? "" : c.getString(2),
                     c.getString(3), c.getLong(4), c.getString(5), c.getInt(6) == 1,
                     c.getString(7) == null ? "" : c.getString(7), c.getString(8) == null ? "" : c.getString(8),
-                    c.getString(9)));
+                    c.getString(9), c.getColumnCount() > 10 && !c.isNull(10) ? c.getLong(10) : 0);
+                if (event.isCurrent(now) || event.lastDate() >= now - ENDED_SHOWN_MILLIS) {
+                    events.add(event);
+                }
             }
         } catch (RuntimeException e) {
             LogUtils.e("AlarmSeries: could not read repeating events", e);
@@ -913,24 +982,133 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
                     CustomToast.showLong(this, getString(R.string.series_no_series));
                     return;
                 }
-                final CharSequence[] labels = new CharSequence[events.size()];
-                for (int i = 0; i < events.size(); i++) {
-                    final SeriesEvent event = events.get(i);
-                    String calendarName = "";
-                    for (DeviceCalendars.CalendarInfo info : calendars) {
-                        if (info.id == event.calendarId()) {
-                            calendarName = info.displayName;
-                        }
-                    }
-                    labels[i] = event.title() + (calendarName.isEmpty() ? "" : "  ·  " + calendarName);
-                }
+                // Grouped by calendar, in the style of the calendar picker (Denis 2026-11-30).
+                final ListAdapter adapter = seriesAdapter(this, events, calendars, System.currentTimeMillis());
                 new MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.series_choose_series)
-                    .setItems(labels, (d, which) -> openSeries(events.get(which)))
+                    .setAdapter(adapter, (d, which) -> {
+                        final Object row = adapter.getItem(which);
+                        if (row instanceof SeriesEvent event) {
+                            openSeries(event);
+                        }
+                    })
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
             });
         });
+    }
+
+    /**
+     * The series list: per calendar a header (name, source and account, as in the calendar
+     * picker), then its series with the calendar's color and the rule in words. A series the
+     * board cannot show is listed but cannot be tapped.
+     */
+    @VisibleForTesting
+    static ListAdapter seriesAdapter(Context context, List<SeriesEvent> events,
+                                     List<DeviceCalendars.CalendarInfo> calendars, long now) {
+        final List<Object> rows = new ArrayList<>();
+        final java.util.Map<Long, String> sentences = new java.util.HashMap<>();
+        // Current series first, then the ones that ended lately.
+        final List<SeriesEvent> sorted = new ArrayList<>(events);
+        sorted.sort(java.util.Comparator.comparing((SeriesEvent e) -> !e.isCurrent(now)));
+        for (DeviceCalendars.CalendarInfo info : calendars) {
+            boolean header = false;
+            for (SeriesEvent event : sorted) {
+                if (event.calendarId() != info.id) {
+                    continue;
+                }
+                if (!header) {
+                    rows.add(info);
+                    header = true;
+                }
+                rows.add(event);
+                final AlarmSeries parsed = AlarmSeries.fromEvent(event.rule(), event.start(), event.duration(),
+                    event.allDay(), event.exdate());
+                if (parsed != null && event.isCurrent(now)) {
+                    sentences.put(event.id(), parsed.sentence(context));
+                }
+            }
+        }
+        final LayoutInflater inflater = LayoutInflater.from(context);
+        return new android.widget.BaseAdapter() {
+            @Override
+            public int getCount() {
+                return rows.size();
+            }
+
+            @Override
+            public Object getItem(int position) {
+                return rows.get(position);
+            }
+
+            @Override
+            public long getItemId(int position) {
+                return position;
+            }
+
+            @Override
+            public int getViewTypeCount() {
+                return 2;
+            }
+
+            @Override
+            public int getItemViewType(int position) {
+                return rows.get(position) instanceof SeriesEvent ? 1 : 0;
+            }
+
+            @Override
+            public boolean areAllItemsEnabled() {
+                return false;
+            }
+
+            @Override
+            public boolean isEnabled(int position) {
+                return rows.get(position) instanceof SeriesEvent event && sentences.containsKey(event.id());
+            }
+
+            @Override
+            public android.view.View getView(int position, android.view.View convertView, android.view.ViewGroup parent) {
+                final Object row = rows.get(position);
+                if (row instanceof DeviceCalendars.CalendarInfo info) {
+                    final android.view.View header = convertView != null ? convertView
+                        : inflater.inflate(R.layout.calendar_picker_header, parent, false);
+                    header.findViewById(R.id.picker_divider).setVisibility(position == 0 ? GONE : VISIBLE);
+                    ((android.widget.TextView) header.findViewById(R.id.picker_source)).setText(info.displayName);
+                    final String source = CalendarPicker.source(context, info.accountType);
+                    ((android.widget.TextView) header.findViewById(R.id.picker_account)).setText(
+                        info.accountName.isEmpty() || info.accountName.equals(info.displayName)
+                            ? source : source + " · " + info.accountName);
+                    header.findViewById(R.id.picker_account).setVisibility(VISIBLE);
+                    return header;
+                }
+                final SeriesEvent event = (SeriesEvent) row;
+                DeviceCalendars.CalendarInfo calendar = null;
+                for (DeviceCalendars.CalendarInfo info : calendars) {
+                    if (info.id == event.calendarId()) {
+                        calendar = info;
+                    }
+                }
+                final android.view.View item = convertView != null ? convertView
+                    : inflater.inflate(R.layout.calendar_picker_item, parent, false);
+                final android.graphics.drawable.GradientDrawable dot = new android.graphics.drawable.GradientDrawable();
+                dot.setShape(android.graphics.drawable.GradientDrawable.OVAL);
+                final int color = calendar == null ? 0 : calendar.color;
+                dot.setColor(color == 0 ? 0xFF9E9E9E : (color | 0xFF000000));
+                item.findViewById(R.id.picker_color).setBackground(dot);
+                ((android.widget.TextView) item.findViewById(R.id.picker_name)).setText(
+                    event.title().isEmpty() ? context.getString(R.string.series_untitled) : event.title());
+                final android.widget.TextView note = item.findViewById(R.id.picker_note);
+                final String sentence = sentences.get(event.id());
+                note.setText(sentence != null ? sentence : !event.isCurrent(now)
+                    ? context.getString(R.string.series_ended_on, android.text.format.DateFormat
+                        .getMediumDateFormat(context).format(event.lastDate()))
+                    : context.getString(R.string.series_cannot_edit_short));
+                note.setVisibility(VISIBLE);
+                item.findViewById(R.id.picker_check).setVisibility(GONE);
+                item.setAlpha(sentence != null ? 1f : 0.5f);
+                return item;
+            }
+        };
     }
 
     /** Puts an existing repeating event on the board, to change it. */
@@ -942,7 +1120,29 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             CustomToast.showLong(this, getString(R.string.series_cannot_edit));
             return false;
         }
-        mSeries.restore(parsed.toArray(), parsed.until(), 0, parsed.skippedArray());
+        final long now = System.currentTimeMillis();
+        final long today = localMidnight(now);
+        final long first = event.allDay() ? AlarmSeries.fromUtcDay(event.start()) : event.start();
+        parsed.setAnchor(first);
+        long start = 0;
+        if (first >= today) {
+            // Not begun yet: it keeps its start date.
+            start = localMidnight(first);
+        } else if (parsed.count() > 0) {
+            // Begun: the changed series goes on with the times that are left.
+            final int left = parsed.count() - parsed.countBetween(first, today);
+            if (left <= 0) {
+                CustomToast.showLong(this, getString(R.string.series_already_ended));
+                return false;
+            }
+            parsed.setCount(left);
+        } else if (parsed.hasUntil() && parsed.until() < today) {
+            CustomToast.showLong(this, getString(R.string.series_already_ended));
+            return false;
+        }
+        mSeries.restore(parsed.toArray(), parsed.until(), start, parsed.skippedArray());
+        mSeries.setAnchor(first);
+        mEditCalendarId = event.calendarId();
         mEditEventId = event.id();
         mEditStart = event.start();
         mEditRule = event.rule();
