@@ -1,0 +1,4 @@
+• Fixed: switching a profile back on no longer rings at once for an event that started meanwhile.
+• Fixed: a Wi-Fi stand-in profile follows its own options (declined, tentative, all-day events).
+• Fixed: extend on snooze follows the profile the alarm rings with.
+• Fixed: no late alarm right after a restore; no crash when the clock is set back.

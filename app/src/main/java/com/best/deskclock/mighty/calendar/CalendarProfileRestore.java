@@ -253,6 +253,10 @@ public final class CalendarProfileRestore {
                 profile.updateProfile(cr);
             }
             restoreHandledEvents(cr, profileId, json.optJSONArray(KEY_HANDLED_EVENTS));
+            // Checked now: an event that started shortly before the restore was already handled
+            // (or not) before it, and must not ring as "arrived late". The id can also be one
+            // a deleted profile had, with that profile's older check time.
+            CalendarAlarmSync.markProfileChecked(context, profileId, System.currentTimeMillis());
         }
         return newIds;
     }

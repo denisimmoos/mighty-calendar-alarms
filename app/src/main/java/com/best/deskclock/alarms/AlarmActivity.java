@@ -484,8 +484,9 @@ public class AlarmActivity extends BaseActivity {
             if (event == null) {
                 return;
             }
+            // The profile it rings with: another one if its own one stayed quiet because of Wi-Fi.
             final com.best.deskclock.provider.CalendarProfile profile =
-                com.best.deskclock.provider.CalendarProfile.getProfile(appContext.getContentResolver(), event.profileId);
+                com.best.deskclock.mighty.calendar.CalendarAlarmRules.getProfileForAlarm(appContext.getContentResolver(), alarmId);
             if (event.endAlarmId == alarmId) {
                 // The alarm at the end of the event says so, also on the lock screen, and how long
                 // a snooze extends the event, if the profile does that.

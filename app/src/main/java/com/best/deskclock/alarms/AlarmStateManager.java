@@ -1165,7 +1165,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
             }
         } else if (instance.mAlarmState == AlarmInstance.MISSED_STATE) {
             if (currentTime.before(alarmTime)) {
-                if (instance.mAlarmId == null) {
+                // A one-time alarm that deletes itself after use (every calendar alarm) is gone once
+                // missed, but its instance keeps the alarm id: foreign keys are not enforced.
+                if (instance.mAlarmId == null || alarm == null) {
                     LogUtils.i("Cannot restore missed instance for one-time alarm");
                     // This instance parent got deleted (i.e. deleteAfterUse), so we should not re-activate it.
                     deleteInstanceAndUpdateParent(context, instance, false, false);

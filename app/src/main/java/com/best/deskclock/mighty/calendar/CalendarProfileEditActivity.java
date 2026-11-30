@@ -800,10 +800,11 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
         final String name = textOf(mBinding.nameInput.getText()).trim();
         mProfile.name = name.isEmpty() ? mProfile.calendarName : name;
-        final boolean wasPaused = mProfile.isPaused();
+        final boolean wasOff = mProfile.id != CalendarProfile.INVALID_ID && !mProfile.enabled;
         mProfile.enabled = mBinding.enabledSwitch.isChecked();
-        if (wasPaused && mProfile.enabled) {
-            // Switched on here: the pause ended early.
+        if (wasOff && mProfile.enabled) {
+            // Switched on here: what started while it was off doesn't ring late, and a pause
+            // ended early.
             final CalendarProfile paused = new CalendarProfile();
             paused.id = mProfile.id;
             paused.name = mProfile.name;

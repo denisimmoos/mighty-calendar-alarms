@@ -244,6 +244,51 @@ public class CalendarProfilePauseTest {
         assertTrue("not logged as arrived late", log(CalendarAlarmLog.SKIPPED).isEmpty());
     }
 
+    /**
+     * Review 2026-11-30: the same after a plain switch off (no end). No calendar check runs while
+     * every profile is off, so an event added meanwhile that started a few minutes ago rang right
+     * away when the profile was switched on again.
+     */
+    @Test
+    public void eventsFromWhileSwitchedOffDontRingLateWhenSwitchedOn() throws Exception {
+        CalendarAlarmSync.syncAll(mContext);
+        NextAlarmMenuActivity.setProfileEnabled(mContext, mProfile.id, false);
+        drain();
+        com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(mContext, "calendar_alarm_sync_state")
+            .edit().putLong("p" + mProfile.id, System.currentTimeMillis() - HOUR).commit();
+        CalendarAlarmSyncTest.addEvent(5, CALENDAR_ID, System.currentTimeMillis() - 5 * 60_000L, "Alarm: while off");
+        NextAlarmMenuActivity.setProfileEnabled(mContext, mProfile.id, true);
+        drain();
+        assertTrue(reload().enabled);
+        assertTrue("no late alarm", Alarm.getAlarms(mCr, null).isEmpty());
+        // Not a pause: nothing about one in the log.
+        assertTrue(log(CalendarAlarmLog.RESUMED).isEmpty());
+    }
+
+    /** An event that really arrives late, while the profile is on, still rings. */
+    @Test
+    public void anEventArrivingLateWhileOnStillRings() throws Exception {
+        CalendarAlarmSync.syncAll(mContext);
+        com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(mContext, "calendar_alarm_sync_state")
+            .edit().putLong("p" + mProfile.id, System.currentTimeMillis() - HOUR).commit();
+        CalendarAlarmSyncTest.addEvent(5, CALENDAR_ID, System.currentTimeMillis() - 5 * 60_000L, "Alarm: late");
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(1, Alarm.getAlarms(mCr, null).size());
+    }
+
+    /** A restored profile counts as checked at the restore: nothing rings as "arrived late". */
+    @Test
+    public void aRestoreDoesntRingEventsLate() throws Exception {
+        CalendarAlarmSync.syncAll(mContext);
+        final org.json.JSONArray backup = CalendarProfileRestore.exportProfiles(mCr);
+        com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(mContext, "calendar_alarm_sync_state")
+            .edit().putLong("p" + mProfile.id, System.currentTimeMillis() - HOUR).commit();
+        CalendarAlarmSyncTest.addEvent(5, CALENDAR_ID, System.currentTimeMillis() - 5 * 60_000L, "Alarm: before restore");
+        CalendarProfileRestore.replaceAll(mContext, backup);
+        drain();
+        assertTrue("no late alarm", Alarm.getAlarms(mCr, null).isEmpty());
+    }
+
     @Test
     public void anyCalendarCheckEndsAPauseThatIsOver() {
         // For example the check after a restart, when the wake-up was lost.

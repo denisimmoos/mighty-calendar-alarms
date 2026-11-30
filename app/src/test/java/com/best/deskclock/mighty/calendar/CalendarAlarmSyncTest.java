@@ -1799,6 +1799,102 @@ public class CalendarAlarmSyncTest {
         assertTrue(CalendarAlarmFallback.find(mContext, row) == null);
     }
 
+    /**
+     * Review 2026-11-30: a profile that rings in place of another one follows its own options. A
+     * profile that skips declined events never rang for one of them, until it rang as the stand-in.
+     */
+    @Test
+    public void standInProfileSkipsADeclinedEventLikeItsOwn() {
+        final CalendarProfile important = secondProfile("Important", "Important");
+        important.skipDeclined = true;
+        important.updateProfile(mCr);
+        // This profile doesn't skip declined events.
+        mProfile.skipDeclined = false;
+        mProfile.updateProfile(mCr);
+        final long start = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(3);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, start, "Alarm: Important Meeting", 0,
+            CalendarContract.Attendees.ATTENDEE_STATUS_DECLINED));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        assertNull(CalendarAlarmFallback.find(mContext, row));
+        final AlarmInstance instance = AlarmInstance.getInstancesByAlarmId(mCr, row.alarmId).get(0);
+        assertNull(CalendarAlarmFallback.takeOver(mContext, instance));
+
+        // Accepted: the stand-in rings.
+        EVENTS.clear();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, start, "Alarm: Important Meeting", 0,
+            CalendarContract.Attendees.ATTENDEE_STATUS_ACCEPTED));
+        assertEquals(important.id, CalendarAlarmFallback.find(mContext, row).id);
+    }
+
+    /** A stand-in that ignores all-day events doesn't ring for one either. */
+    @Test
+    public void standInProfileThatIgnoresAllDayEventsDoesntRingForOne() {
+        mProfile.allDayMinutes = 8 * 60;
+        mProfile.updateProfile(mCr);
+        final CalendarProfile important = secondProfile("Important", "Important");
+        assertEquals(CalendarProfile.ALL_DAY_IGNORED, important.allDayMinutes);
+        final java.util.Calendar day = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        day.add(java.util.Calendar.DAY_OF_YEAR, 2);
+        day.set(java.util.Calendar.HOUR_OF_DAY, 0);
+        day.set(java.util.Calendar.MINUTE, 0);
+        day.set(java.util.Calendar.SECOND, 0);
+        day.set(java.util.Calendar.MILLISECOND, 0);
+        addAllDayEvent(1, CALENDAR_ID, day.getTimeInMillis(), "Alarm: Important day");
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        assertNull(CalendarAlarmFallback.find(mContext, row));
+
+        // Ringing for all-day events at the same time of day: it may stand in.
+        important.allDayMinutes = 8 * 60;
+        important.updateProfile(mCr);
+        assertEquals(important.id, CalendarAlarmFallback.find(mContext, row).id);
+    }
+
+    /**
+     * Whether a snooze extends the event follows the profile the alarm rings with, as the
+     * notification and the snooze lengths already did.
+     */
+    @Test
+    public void extendingFollowsTheProfileTheAlarmRingsWith() throws Exception {
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);
+        mProfile.ringAtEnd = true;
+        mProfile.extendOnSnooze = false;
+        mProfile.updateProfile(mCr);
+        final CalendarProfile important = secondProfile("Important", "Important");
+        important.ringAtEnd = true;
+        important.extendOnSnooze = true;
+        important.updateProfile(mCr);
+        final long now = System.currentTimeMillis();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, now - TimeUnit.MINUTES.toMillis(30), "Alarm: Important Meeting"));
+        ENDS.put(1L, now + TimeUnit.MINUTES.toMillis(2));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        final AlarmInstance end = AlarmInstance.getInstancesByAlarmId(mCr, row.endAlarmId).get(0);
+        // Its own profile stayed quiet because of Wi-Fi: it rings with the next one.
+        assertNotNull(CalendarAlarmFallback.takeOver(mContext, end));
+        final long newEnd = now + TimeUnit.MINUTES.toMillis(12);
+        assertEquals(CalendarEventExtender.Result.EXTENDED, CalendarEventExtender.extend(mContext, row.endAlarmId, newEnd));
+        assertEquals(1, CHANGES.size());
+    }
+
+    /**
+     * A missed calendar alarm deletes its alarm, but the instance keeps the alarm id. Registering
+     * it again while its time is still ahead (the clock was set back) crashed with a null alarm.
+     */
+    @Test
+    public void missedInstanceOfADeletedAlarmIsDroppedWhenTheClockGoesBack() {
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, System.currentTimeMillis() + TimeUnit.HOURS.toMillis(3), "Alarm: Dentist"));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        final AlarmInstance instance = AlarmInstance.getInstancesByAlarmId(mCr, row.alarmId).get(0);
+        instance.mAlarmState = AlarmInstance.MISSED_STATE;
+        instance.updateInstance(mCr);
+        Alarm.deleteAlarm(mCr, row.alarmId);
+        com.best.deskclock.alarms.AlarmStateManager.registerInstance(mContext, instance, false);
+        assertNull(AlarmInstance.getInstance(mCr, instance.mId));
+    }
+
     /** An event with guests is extended too: the calendar then notifies them (Denis wants that). */
     @Test
     public void snoozeOfTheEndAlarmExtendsAnEventWithGuests() throws Exception {

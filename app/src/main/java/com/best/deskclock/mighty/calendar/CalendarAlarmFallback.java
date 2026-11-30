@@ -7,6 +7,7 @@ import android.content.Context;
 import android.content.SharedPreferences;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.provider.Alarm;
@@ -62,12 +63,64 @@ public final class CalendarAlarmFallback {
             if (!Boolean.TRUE.equals(CalendarProfile.matchTitle(profile.compileTitlePattern(), event.title))) {
                 continue;
             }
+            if (!ringsForOccurrence(context, profile, event)) {
+                continue;
+            }
             if (CalendarWifiGate.isSkipping(CalendarWifiGate.status(context, profile, false))) {
                 continue;
             }
             return profile;
         }
         return null;
+    }
+
+    /**
+     * @return {@code false} if the profile's own options leave out this occurrence: it skips
+     * declined or tentative events and the user answered so, or it ignores all-day events (or
+     * rings for them at another time of day). The profile must not ring for an event it would
+     * never have picked itself. {@code true} if the calendar can't be read right now: then it
+     * rings rather than nothing.
+     */
+    @VisibleForTesting
+    static boolean ringsForOccurrence(Context context, CalendarProfile profile, CalendarAlarmEvent event) {
+        final List<DeviceCalendars.EventInstance> instances = DeviceCalendars.getEventInstances(context,
+            profile.calendarId, event.begin - 1, event.begin, profile.allDayMinutes);
+        if (instances == null) {
+            return true;
+        }
+        for (DeviceCalendars.EventInstance instance : instances) {
+            if (instance.eventId == event.eventId && instance.begin == event.begin) {
+                return !CalendarAlarmSync.isSkipped(profile, instance);
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Extending a repeating event gives its occurrence a new event id: the profile the alarm rings
+     * with instead of its own stays with it.
+     */
+    static void renameEventKey(Context context, String oldKey, String newKey) {
+        try {
+            final SharedPreferences prefs = prefs(context);
+            final SharedPreferences.Editor editor = prefs.edit();
+            boolean changed = false;
+            for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+                if (!(entry.getValue() instanceof String value)) {
+                    continue;
+                }
+                final int split = value.indexOf(SEPARATOR);
+                if (split >= 0 && value.substring(split + 1).equals(oldKey)) {
+                    editor.putString(entry.getKey(), value.substring(0, split + 1) + newKey);
+                    changed = true;
+                }
+            }
+            if (changed) {
+                editor.apply();
+            }
+        } catch (RuntimeException e) {
+            LogUtils.e("CalendarAlarmFallback: could not follow the new key " + newKey, e);
+        }
     }
 
     /**

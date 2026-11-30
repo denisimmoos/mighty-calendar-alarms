@@ -199,7 +199,10 @@ public final class CalendarEventExtender {
         if (event == null || event.endAlarmId != alarmId || event.end <= 0 || newEnd <= event.end) {
             return Result.NOT_APPLICABLE;
         }
-        final CalendarProfile profile = CalendarProfile.getProfile(cr, event.profileId);
+        // The profile the alarm rings with: the next matching one if its own profile stayed quiet
+        // because of Wi-Fi. Its snooze lengths, its alarm screen and its notification already
+        // follow that profile; whether a snooze extends the event did not.
+        final CalendarProfile profile = CalendarAlarmRules.getProfileForAlarm(cr, alarmId);
         if (!extendsEvents(context, profile)) {
             return Result.NOT_APPLICABLE;
         }
@@ -247,6 +250,8 @@ public final class CalendarEventExtender {
             event.save(cr);
             // Its log entries so far move along, so its history stays one piece.
             CalendarAlarmLog.renameEventKey(cr, event.profileId, oldKey, event.eventKey);
+            // So does the profile it rings with instead of its own, if any.
+            CalendarAlarmFallback.renameEventKey(context, oldKey, event.eventKey);
         }
         // Set the end on the event itself, also on a new occurrence: the calendar may have given
         // it the length of the repeating event. An event can't have both an end and a length, so

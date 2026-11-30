@@ -118,13 +118,22 @@ public final class CalendarProfilePause {
     }
 
     /**
-     * Writes to the alarm log that the user switched a paused profile on early. Call before saving
-     * the profile as on; does nothing if it wasn't paused.
+     * The user switches a profile on that was off. Call before saving the profile as on, with the
+     * profile as stored before; does nothing if it was already on.
+     * <p>
+     * Events that started while the profile was off fell into that time: they don't ring as
+     * "arrived late" now. Before, this only held for a pause ("Off until"); after a plain switch
+     * off, an event added to the calendar during that time rang right away when the profile was
+     * switched on again, because no calendar check runs while every profile is off.
+     * <p>
+     * A paused profile also gets an entry in the alarm log that its pause ended early.
      */
     static void recordManualResume(Context context, CalendarProfile stored) {
-        if (stored != null && stored.isPaused()) {
-            // As at the end of a pause: what started during it doesn't ring late.
-            CalendarAlarmSync.markProfileChecked(context, stored.id, System.currentTimeMillis());
+        if (stored == null || stored.enabled) {
+            return;
+        }
+        CalendarAlarmSync.markProfileChecked(context, stored.id, System.currentTimeMillis());
+        if (stored.isPaused()) {
             CalendarAlarmLog.recordPause(context, stored, CalendarAlarmLog.RESUMED, CalendarAlarmLog.RESUMED_MANUAL);
         }
     }
