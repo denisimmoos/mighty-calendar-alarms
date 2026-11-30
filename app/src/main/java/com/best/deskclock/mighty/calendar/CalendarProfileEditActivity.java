@@ -40,6 +40,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
     private static final String EXTRA_PROFILE_ID = "extra_profile_id";
     private static final String EXTRA_CLONE_FROM = "extra_clone_from";
+    private static final String EXTRA_DELETED = "extra_deleted";
     private static final String STATE_CALENDAR_ID = "state_calendar_id";
     private static final String STATE_ACCOUNT_NAME = "state_account_name";
     private static final String STATE_CALENDAR_NAME = "state_calendar_name";
@@ -56,6 +57,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private CalendarProfile mProfile;
 
     private boolean mIsNew;
+    /** Shows a profile in Settings > Deleted profiles: its settings can't be changed, only restored. */
+    private boolean mDeletedView;
 
     /** Set once Save or Delete was tapped, so a second tap does not save twice. */
     private boolean mFinishing;
@@ -121,6 +124,13 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     }
 
     /**
+     * @return an intent that shows a deleted profile's settings, read-only, with Restore below
+     */
+    public static Intent createDeletedIntent(Context context, long profileId) {
+        return createIntent(context, profileId).putExtra(EXTRA_DELETED, true);
+    }
+
+    /**
      * @return an intent that opens a new profile with all settings of the given one, except its
      * title pattern, which the user enters next.
      */
@@ -130,6 +140,9 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
     @Override
     protected String getActivityTitle() {
+        if (mDeletedView) {
+            return getString(R.string.deleted_profiles_view_title);
+        }
         return getString(mIsNew ? R.string.calendar_alarm_new_profile : R.string.calendar_alarm_edit_profile);
     }
 
@@ -141,9 +154,19 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
         final long profileId = getIntent().getLongExtra(EXTRA_PROFILE_ID, CalendarProfile.INVALID_ID);
         // Reading one row is quick; the form needs it before it can be shown.
-        final CalendarProfile stored = profileId == CalendarProfile.INVALID_ID
+        CalendarProfile stored = profileId == CalendarProfile.INVALID_ID
             ? null
             : CalendarProfile.getProfile(getContentResolver(), profileId);
+        if (getIntent().getBooleanExtra(EXTRA_DELETED, false) && profileId != CalendarProfile.INVALID_ID) {
+            final CalendarProfile deleted = CalendarProfile.getProfileOrDeleted(getContentResolver(), profileId);
+            if (deleted == null || !deleted.isDeleted()) {
+                // Restored or deleted permanently meanwhile.
+                finish();
+                return;
+            }
+            stored = deleted;
+            mDeletedView = true;
+        }
         mIsNew = stored == null;
         mProfile = stored != null ? stored : new CalendarProfile();
 
@@ -181,11 +204,58 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         }
 
         bindForm(savedInstanceState == null);
+        if (mDeletedView) {
+            showReadOnly();
+        }
         if (cloning && savedInstanceState == null) {
             // Ready to type the new pattern.
             mBinding.regexInput.requestFocus();
             getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         }
+    }
+
+    /**
+     * A deleted profile: every setting is shown as it was, but can't be changed. The button below
+     * them restores the profile instead of saving.
+     */
+    private void showReadOnly() {
+        setEnabledBelow(mBinding.getRoot(), false);
+        mBinding.saveButton.setEnabled(true);
+        mBinding.saveButton.setText(R.string.deleted_profiles_restore);
+        mBinding.saveButton.setIconResource(R.drawable.ic_restore_from_trash);
+        mBinding.saveButton.setOnClickListener(v -> restoreDeleted());
+        mBinding.deleteButton.setVisibility(GONE);
+        // Some rows are switched on again by their own updates right after binding.
+        mBinding.getRoot().post(() -> {
+            if (mBinding != null) {
+                setEnabledBelow(mBinding.getRoot(), false);
+                mBinding.saveButton.setEnabled(true);
+            }
+        });
+    }
+
+    private static void setEnabledBelow(android.view.View view, boolean enabled) {
+        view.setEnabled(enabled);
+        if (view instanceof android.view.ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                setEnabledBelow(group.getChildAt(i), enabled);
+            }
+        }
+    }
+
+    private void restoreDeleted() {
+        if (mFinishing) {
+            return;
+        }
+        mFinishing = true;
+        final Context appContext = getApplicationContext();
+        final long profileId = mProfile.id;
+        CalendarAlarmSync.EXECUTOR.execute(() -> {
+            CalendarAlarmSync.restoreDeleted(appContext, profileId);
+            CalendarAlarmWorker.ensureScheduled(appContext);
+        });
+        CustomToast.show(appContext, appContext.getString(R.string.deleted_profiles_restored));
+        finish();
     }
 
     @Override
@@ -205,6 +275,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         // The user may come back from the app settings with location allowed.
         if (mBinding != null) {
             updateWifiPermission();
+            if (mDeletedView) {
+                setEnabledBelow(mBinding.getRoot(), false);
+                mBinding.saveButton.setEnabled(true);
+            }
         }
     }
 

@@ -59,6 +59,10 @@ public class DeletedProfilesScreenshotTest {
         Shadows.shadowOf(context).grantPermissions(Manifest.permission.READ_CALENDAR);
         DeskClockApplication.getDefaultSharedPreferences(context).edit()
             .putString("key_accent_color", "11").commit();
+        Robolectric.setupContentProvider(CalendarAlarmSyncTest.FakeCalendarProvider.class,
+            android.provider.CalendarContract.AUTHORITY);
+        CalendarAlarmSyncTest.clearEvents();
+        CalendarAlarmSyncTest.CALENDARS.put(3L, "Work");
         final long now = System.currentTimeMillis();
         final String[][] profiles = {
             {"Gym", "Personal", "Gym:", "3"},
@@ -127,6 +131,89 @@ public class DeletedProfilesScreenshotTest {
             }
             save(draw(root, overlay, scene == 3 || scene == 4), name);
         }
+    }
+
+    /** The settings of the deleted "Night shift", top (0) or scrolled to the Restore button (1). */
+    private void shootSettings(String name, int part) throws Exception {
+        final Application context = ApplicationProvider.getApplicationContext();
+        setUp(context);
+        long id = -1;
+        for (CalendarProfile p : CalendarProfile.getDeletedProfiles(context.getContentResolver())) {
+            if (p.name.equals("Night shift")) {
+                id = p.id;
+            }
+        }
+        try (ActivityController<CalendarProfileEditActivity> c = Robolectric.buildActivity(CalendarProfileEditActivity.class,
+            CalendarProfileEditActivity.createDeletedIntent(context, id))) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.get().getTheme().applyStyle(R.style.BlueAccentColor, true);
+            c.setup();
+            drain();
+            final View root = c.get().getWindow().getDecorView();
+            if (part == 1) {
+                layout(root, root.getWidth(), root.getHeight());
+                final androidx.core.widget.NestedScrollView scroll = findScroll(root);
+                scroll.scrollTo(0, scroll.getChildAt(0).getHeight());
+                final com.google.android.material.appbar.AppBarLayout bar = findBar(root);
+                if (bar != null) {
+                    bar.setExpanded(false, false);
+                }
+                drain();
+            }
+            save(draw(root, null, false), name);
+        }
+    }
+
+    private static androidx.core.widget.NestedScrollView findScroll(View v) {
+        if (v instanceof androidx.core.widget.NestedScrollView s) {
+            return s;
+        }
+        if (v instanceof ViewGroup g) {
+            for (int i = 0; i < g.getChildCount(); i++) {
+                final androidx.core.widget.NestedScrollView s = findScroll(g.getChildAt(i));
+                if (s != null) {
+                    return s;
+                }
+            }
+        }
+        return null;
+    }
+
+    private static com.google.android.material.appbar.AppBarLayout findBar(View v) {
+        if (v instanceof com.google.android.material.appbar.AppBarLayout b) {
+            return b;
+        }
+        if (v instanceof ViewGroup g) {
+            for (int i = 0; i < g.getChildCount(); i++) {
+                final com.google.android.material.appbar.AppBarLayout b = findBar(g.getChildAt(i));
+                if (b != null) {
+                    return b;
+                }
+            }
+        }
+        return null;
+    }
+
+    @Test
+    public void viewTopEn() throws Exception {
+        shootSettings("view-settings.png", 0);
+    }
+
+    @Test
+    public void viewBottomEn() throws Exception {
+        shootSettings("view-restore.png", 1);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w411dp-h891dp-xxhdpi")
+    public void viewTopDe() throws Exception {
+        shootSettings("view-settings-de.png", 0);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w411dp-h891dp-xxhdpi")
+    public void viewBottomDe() throws Exception {
+        shootSettings("view-restore-de.png", 1);
     }
 
     private static View findRow(RecyclerView list, String title) {

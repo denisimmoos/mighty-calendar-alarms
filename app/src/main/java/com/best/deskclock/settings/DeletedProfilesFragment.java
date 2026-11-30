@@ -39,8 +39,8 @@ import java.util.List;
 
 /**
  * Settings > Deleted profiles (Denis 2026-11-30): profiles deleted in the Calendar tab wait here.
- * A long press (or tap) on one shows Delete on the left and Restore on the right, in the bubbles
- * of the Calendar tab's long press. "Clean up profiles" floats at the bottom of the screen like a
+ * A tap shows its settings, read-only, with Restore below them. A long press shows Delete on the
+ * left and Restore on the right, in the bubbles of the Calendar tab's long press. "Clean up profiles" floats at the bottom of the screen like a
  * profile's History bubble and deletes all of them permanently. How many are kept is set at the top.
  */
 public class DeletedProfilesFragment extends ScreenFragment {
@@ -181,7 +181,7 @@ public class DeletedProfilesFragment extends ScreenFragment {
             mCleanup.setVisibility(deleted.isEmpty() ? View.GONE : View.VISIBLE);
         }
         if (deleted.isEmpty()) {
-            final Preference empty = newRow(context, null);
+            final Preference empty = newRow(context, null, null);
             empty.setTitle(R.string.deleted_profiles_empty_title);
             empty.setSummary(R.string.deleted_profiles_empty);
             empty.setSelectable(false);
@@ -189,7 +189,9 @@ public class DeletedProfilesFragment extends ScreenFragment {
             return;
         }
         for (CalendarProfile profile : deleted) {
-            final Preference row = newRow(context, anchor -> showBubbles(anchor, profile));
+            final Preference row = newRow(context, anchor -> showBubbles(anchor, profile),
+                () -> startActivity(com.best.deskclock.mighty.calendar.CalendarProfileEditActivity
+                    .createDeletedIntent(context, profile.id)));
             row.setTitle(profile.name);
             row.setSummary(describe(context, profile));
             category.addPreference(row);
@@ -307,8 +309,9 @@ public class DeletedProfilesFragment extends ScreenFragment {
             .show();
     }
 
-    /** A settings row; {@code onPress} runs on a long press and on a tap. */
-    private static Preference newRow(Context context, @Nullable java.util.function.Consumer<View> onPress) {
+    /** A settings row; {@code onLongPress} gets the card to show the bubbles at, {@code onTap} shows its settings. */
+    private static Preference newRow(Context context, @Nullable java.util.function.Consumer<View> onPress,
+                                     @Nullable Runnable onTap) {
         final Preference row = new Preference(context) {
             @Override
             public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
@@ -324,7 +327,9 @@ public class DeletedProfilesFragment extends ScreenFragment {
                     onPress.accept(anchor);
                     return true;
                 });
-                holder.itemView.setOnClickListener(v -> onPress.accept(anchor));
+                if (onTap != null) {
+                    holder.itemView.setOnClickListener(v -> onTap.run());
+                }
             }
         };
         row.setLayoutResource(R.layout.settings_preference_layout);

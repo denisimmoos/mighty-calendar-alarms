@@ -981,11 +981,12 @@
     <string name="deleted_profiles_keep_fewer">1 weniger behalten</string>
     <string name="deleted_profiles_keep_more">1 mehr behalten</string>
     <string name="deleted_profiles_info_title">Über gelöschte Profile</string>
-    <string name="deleted_profiles_info">Gelöschte Profile lösen keine Alarme aus. Sie behalten ihre Einstellungen und ihren Verlauf und bleiben in Sicherungen. Drücke lange auf ein Profil, um es wiederherzustellen oder endgültig zu löschen. Ein wiederhergestelltes Profil kommt ausgeschaltet zurück, am Ende des Kalender-Tabs. Endgültiges Löschen entfernt auch seine Einträge im Alarm-Protokoll.</string>
+    <string name="deleted_profiles_info">Gelöschte Profile lösen keine Alarme aus. Sie behalten ihre Einstellungen und ihren Verlauf und bleiben in Sicherungen. Tippe auf ein Profil, um seine Einstellungen zu sehen, drücke lange darauf, um es wiederherzustellen oder endgültig zu löschen. Ein wiederhergestelltes Profil kommt ausgeschaltet zurück, am Ende des Kalender-Tabs. Endgültiges Löschen entfernt auch seine Einträge im Alarm-Protokoll.</string>
     <string name="deleted_profiles_list_category_title">Profile</string>
     <string name="deleted_profiles_empty_title">Keine gelöschten Profile</string>
     <string name="deleted_profiles_empty">Profile, die du im Kalender-Tab löschst, warten hier, bis du sie wiederherstellst oder endgültig löschst.</string>
     <string name="deleted_profiles_row">%1$s · Titelfilter: %2$s\nGelöscht %3$s</string>
+    <string name="deleted_profiles_view_title">Gelöschtes Profil</string>
     <string name="deleted_profiles_restore">Wiederherstellen</string>
     <string name="deleted_profiles_delete">Löschen</string>
     <string name="deleted_profiles_cleanup">Profile aufräumen</string>
