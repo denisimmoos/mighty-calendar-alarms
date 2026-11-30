@@ -1,7 +1,9 @@
 <!--suppress CheckImageSize -->
 # <img width="28" height="28" alt="App icon" src="fastlane/metadata/android/en-US/images/icon.png" /> Mighty Calendar Alarms
 
-**Mighty Calendar Alarms** turns events in your Google Calendar into real, fullscreen alarms.
+**Mighty Calendar Alarms** turns events in your calendar into real, fullscreen alarms. It works with
+every calendar that is synced to your phone: Google, Outlook / Microsoft 365, Exchange, CalDAV
+(for example Nextcloud via DAVx⁵), subscribed ICS links (via ICSx⁵) and calendars stored only on the phone.
 You decide which events ring with profiles: each profile watches one calendar and rings for
 every event whose title matches its pattern, for example every event that starts with ⏰.
 Clock, Timer and Stopwatch are included. The app has no internet permission.
@@ -20,6 +22,44 @@ It is a fork of [mighty-alarm-clock](https://github.com/RapidAppCoder/mighty-ala
 4. Tap a profile to see its upcoming alarms and switch single alarms off.
 
 When an alarm rings you get a big **Dismiss** button and three snooze buttons (by default 5, 10 and 20 minutes), on the alarm screen and in the notification.
+
+### Which calendars work
+The app reads Android's own calendar storage, the same one your calendar apps show. Every calendar that some app or account syncs into that storage appears in the profile's calendar list, whoever provides it:
+
+| Calendar | How it gets onto the phone | Can the app change events? |
+|---|---|---|
+| Google Calendar | Your Google account in Android settings | Yes |
+| Outlook / Microsoft 365 / Outlook.com | The Outlook app with **Sync calendars** on (see [below](#using-outlook--microsoft-365-calendars)) | Yes |
+| Exchange (company server) | An Exchange account in Android settings or your phone's mail app | Yes |
+| CalDAV (Nextcloud, iCloud, Fastmail, mailbox.org …) | [DAVx⁵](https://www.davx5.com/) | Yes |
+| ICS / iCal link (published or subscribed calendar) | [ICSx⁵](https://icsx5.bitfire.at/) | No, read-only |
+| Calendar only on the phone | Your calendar app | Yes |
+
+"Can the app change events?" matters only for **Snoozing the end alarm extends the event** and **Delete event** in the widget menu. Everything else works with every calendar.
+If a calendar is missing from the list, check that its account or app syncs calendars and that the calendar is switched on in your calendar app.
+
+### Using Outlook / Microsoft 365 calendars
+There are two ways. Use the first one if you can.
+
+**1. With the Outlook app (recommended)**
+1. Install [Microsoft Outlook](https://play.google.com/store/apps/details?id=com.microsoft.office.outlook) and sign in with your Outlook, Hotmail or Microsoft 365 (work or school) account.
+2. In Outlook, tap your profile picture at the top left, then the gear (Settings).
+3. Under **Mail accounts**, tap your account.
+4. Switch on **Sync calendars**.
+5. In Mighty Calendar Alarms, create a profile: the Outlook calendars now appear in the calendar list, under your Outlook account.
+
+Changes go both ways, so extending an event on snooze and deleting an event work. The Outlook app has to stay installed and signed in. Your company may switch calendar sync off for work accounts; then use way 2, or ask your IT.
+
+**2. With an ICS link and ICSx⁵ (read-only)**
+1. Open [Outlook on the web](https://outlook.office.com/calendar/) (or outlook.live.com for personal accounts) and go to **Settings > Calendar > Shared calendars**.
+2. Under **Publish a calendar**, pick the calendar and **Can view all details**, tap **Publish**, then copy the **ICS** link.
+3. Install [ICSx⁵](https://f-droid.org/packages/at.bitfire.icsdroid/) (F-Droid or Play Store), tap **+** and paste the link.
+4. Pick that calendar in a profile.
+
+The calendar is read-only: **Snoozing the end alarm extends the event** and **Delete event** don't work. ICSx⁵ fetches the link at the interval you set there, so new events arrive with that delay. Work accounts often have publishing switched off. Anyone who has the link can read the calendar.
+
+> [!NOTE]
+> DAVx⁵ can't connect to Outlook / Microsoft 365, because Microsoft offers no CalDAV.
 
 ### What a profile can do
 * Several profiles, each with its own calendar, title filter, sound and behaviour
@@ -132,7 +172,7 @@ A colored disk on a 60-minute face shows the time left at a glance and shrinks b
 
 # ⚙️ More
 
-* **Sync button** on the Calendar tab, next to the settings button: syncs your calendars right away. It spins while a calendar sync runs, also one started by Android or another app.
+* **Sync button** on the Calendar tab, next to the settings button: asks Android to sync the calendars of your profiles right away (the account or app that owns a calendar does the actual sync). It spins while a calendar sync runs, also one started by Android or another app.
 * **Calendar sync interval** (Settings > Calendar sync interval): how often the app asks Android to fetch calendar changes made by other people or on your other devices, from 5 minutes to 24 hours, 1 hour by default. Shorter intervals use more battery; events you create on the phone itself are picked up within about two minutes anyway.
 * **Alarm log** (Settings > Alarm log): one log of all calendar alarms of all profiles, newest first, with the profile of each entry. A profile's History is the same log filtered to that profile, so renaming a profile keeps its history; entries of a deleted profile stay with its name. Calendar checks that add, change or remove alarms are listed too, with why they ran (or every check, if you switch that on). Entries are kept 30 days by default (1 to 365 days, one setting for both views). Entries are only written when something happens.
 * Backup and restore of everything: profiles and their order, all settings (including the calendar sync interval, the alarm log and its keep time), stopwatches and the statistics, optionally on a schedule (older backups still import)
@@ -143,11 +183,12 @@ A colored disk on a 60-minute face shows the time left at a glance and shrinks b
 
 # 🔒 Privacy and permissions
 
-**The app has no internet permission.** It never connects to Google or any other server.
+**The app has no internet permission.** It never connects to Google, Microsoft or any other server.
 
 It reads the calendars that are stored on your phone, through Android's calendar storage (the
-same one your calendar apps use). Your Google account keeps that storage in sync with Google
-Calendar, which is done by Android itself, not by this app. To pick up changes to shared
+same one your calendar apps use). Keeping that storage in sync with Google Calendar, Outlook,
+CalDAV or an ICS link is done by your accounts and their apps (Android's Google account, the
+Outlook app, DAVx⁵, ICSx⁵ …), not by this app. To pick up changes to shared
 calendars sooner, the app only asks Android to sync (when you open the Calendar tab or a
 profile, and at the calendar sync interval in Settings, 1 hour by default).
 
@@ -173,6 +214,7 @@ See [Privacy and permissions](#-privacy-and-permissions) for what the app asks f
 # 🐞 Common issues
 
 * Disable battery optimization for the app, otherwise some phones delay the calendar check or the alarm.
+* A calendar is missing from the profile's calendar list: the account or app that provides it doesn't sync it to the phone. See [Which calendars work](#which-calendars-work) and, for Outlook, [Using Outlook / Microsoft 365 calendars](#using-outlook--microsoft-365-calendars).
 * Changes made by others in a shared calendar arrive at the next calendar sync. If you need them now, tap the sync button on the Calendar tab. If they often arrive too late, set a shorter **Calendar sync interval** in Settings. While the phone is in deep sleep, Android may still hold a sync back for a while.
 * On Android 14 and newer some phones (for example with HyperOS) revoke the "Full screen notification" permission. Allow it again in the app's permission settings.
 

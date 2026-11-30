@@ -1,6 +1,6 @@
 Mighty Calendar Alarms macht aus Terminen in deinem Kalender echte Vollbild-Wecker. Mit Profilen bestimmst du, welche Termine klingeln: Jedes Profil beobachtet einen Kalender und klingelt bei jedem Termin, dessen Titel zu seinem Muster passt, zum Beispiel bei jedem Termin, der mit „Alarm:“ beginnt oder ⏰ enthält. Uhr, Timer und Stoppuhr sind dabei.
 
-Die App funktioniert mit jedem Kalender, der mit deinem Handy synchronisiert wird, etwa Google Kalender. Die App selbst hat keine Internet-Berechtigung: Die Kontosynchronisierung von Android bringt die Termine aufs Handy. Der Standortzugriff dient nur dazu, WLANs in der Nähe für die optionale WLAN-Bedingung eines Profils zu lesen.
+Die App funktioniert mit jedem Kalender, der mit deinem Handy synchronisiert wird: Google Kalender, Outlook / Microsoft 365 (mit der Outlook-App), Exchange, CalDAV (zum Beispiel Nextcloud über DAVx⁵), ICS-Links (über ICSx⁵) und Kalender nur auf dem Handy. Die App selbst hat keine Internet-Berechtigung: Deine Konten und ihre Sync-Apps bringen die Termine aufs Handy. Der Standortzugriff dient nur dazu, WLANs in der Nähe für die optionale WLAN-Bedingung eines Profils zu lesen.
 
 <b>Kalender-Wecker</b>
 <ul>

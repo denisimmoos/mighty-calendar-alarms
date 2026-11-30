@@ -295,7 +295,7 @@
     <string name="clock_default_color_title">Standardfarbe für Hauptuhr verwenden</string>
     <string name="FSN_dialog_title">Vollbild-​Benachrichtigungen</string>
     <string name="first_launch_main_feature_message">
-        ► Wecker aus deinen Google-Kalender-Terminen; &lt;br&gt; &lt;br&gt;
+        ► Wecker aus deinen Kalenderterminen (Google, Outlook und jeder andere Kalender auf deinem Handy); &lt;br&gt; &lt;br&gt;
         ► Profile erkennen Termine am Titel (zum Beispiel „Alarm:“), ein Kalender pro Profil; &lt;br&gt; &lt;br&gt;
         ► Pro Profil: Weckton, Lautstärke, Vibration, Vorlaufzeit, Eskalation und maximale Weckdauer; &lt;br&gt; &lt;br&gt;
         ► Vollbild-Wecker mit großem Beenden-Button und drei Schlummerzeiten; &lt;br&gt; &lt;br&gt;
@@ -628,7 +628,7 @@
     <string name="calendar_alarm_profile_enabled">Profil aktiv</string>
     <string name="calendar_alarm_section_calendar">Kalender und Erkennung</string>
     <string name="calendar_alarm_choose_calendar">Kalender auswählen</string>
-    <string name="calendar_alarm_no_calendars">Keine Kalender auf diesem Gerät gefunden. Prüfe, ob dein Google-Konto die Kalender synchronisiert.</string>
+    <string name="calendar_alarm_no_calendars">Keine Kalender auf diesem Gerät gefunden. Prüfe, ob dein Konto oder deine Kalender-App (zum Beispiel Google, Outlook, DAVx⁵ oder ICSx⁵) die Kalender aufs Handy synchronisiert.</string>
     <string name="calendar_alarm_title_regex">Titelfilter (regulärer Ausdruck)</string>
     <string name="calendar_alarm_title_regex_help">Termine, deren Titel einen Treffer enthält, klingeln als Wecker. Beispiel: ^Alarm: passt auf Titel, die mit „Alarm:“ beginnen.</string>
     <string name="calendar_alarm_title_regex_invalid">Das ist kein gültiger regulärer Ausdruck.</string>
