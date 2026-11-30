@@ -15,6 +15,23 @@ It is a fork of [mighty-alarm-clock](https://github.com/RapidAppCoder/mighty-ala
 
 # 📅 Calendar alarms
 
+### See it in action
+<img src="docs/screenshots/demo.gif" width="320" alt="Demo: four calendar events, two profiles, the Calendar tab and two alarms ringing" />
+
+What the video shows (about 70 seconds, demo data only):
+1. **Four calendar events** with two kinds of titles: "Alarm: Take medication" (today 11:30), "Meeting: Team call" (today 11:34), "Alarm: Leave for the train" and "Meeting: Dentist" (both tomorrow). They can be made in any calendar app.
+2. **Two profiles.** Tap **+**, name the profile "Alarms", pick the calendar and enter the title filter `^Alarm:`. The video scrolls past the sound, volume, vibration, max ring time and snooze options and saves. A second profile "Meetings" uses the same calendar with `^Meeting:`. Each profile now finds its two events.
+3. **The Calendar tab, one function at a time:**
+   - Each profile card shows the name, how many alarms are coming in the next 7 days, the next alarm, the calendar and the title filter.
+   - The switch turns a profile on or off; the gear opens it for editing.
+   - The handle on the left changes the order. When two profiles match the same event, the upper one rings.
+   - The sync button checks the calendar at once; the line below shows when it last checked.
+   - The gear at the top opens Settings (alarm log, alarm volume, backup, calendar sync interval and more).
+   - A long press on a profile offers **Clone profile** and **Test profile**.
+   - Tapping a profile lists its upcoming alarms; each one can be switched off on its own.
+4. **The alarms ring.** At 11:30 "Alarm: Take medication" rings fullscreen with the Alarms profile and is dismissed. At 11:34 "Meeting: Team call" rings with the Meetings profile, is snoozed with **+5**, and rings again at 11:39.
+5. **History.** The profile's history lists what each alarm did: rang, snoozed for 5 minutes, dismissed after 22 seconds.
+
 ### How it works
 1. Open the **Calendar** tab and tap **+** to create a profile (or long-press the app icon and pick **Create new profile**).
 2. Pick a calendar and enter a title filter, for example `⏰` or `^Alarm:` (see [the title filter](#the-title-filter-regular-expressions) for more).
