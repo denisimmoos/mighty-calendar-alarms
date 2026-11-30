@@ -975,8 +975,8 @@
     <string name="deleted_profiles_summary_none">Gelöschte Profile warten hier</string>
     <string name="deleted_profiles_keep_slider_title">Höchstens behalten</string>
     <plurals name="deleted_profiles_keep_count">
-        <item quantity="one">%d gelöschtes Profil; bei mehr fällt das älteste weg</item>
-        <item quantity="other">%d gelöschte Profile; bei mehr fallen die ältesten weg</item>
+        <item quantity="one">%d gelöschtes Profil; mehr fallen beim Verlassen dieses Menüs weg</item>
+        <item quantity="other">%d gelöschte Profile; mehr fallen beim Verlassen dieses Menüs weg</item>
     </plurals>
     <string name="deleted_profiles_keep_fewer">1 weniger behalten</string>
     <string name="deleted_profiles_keep_more">1 mehr behalten</string>
@@ -999,8 +999,4 @@
     <string name="deleted_profiles_restored">Profil wiederhergestellt, ausgeschaltet</string>
     <string name="deleted_profiles_deleted">Profil endgültig gelöscht</string>
     <string name="deleted_profiles_cleaned_up">Gelöschte Profile entfernt</string>
-    <plurals name="deleted_profiles_keep_confirm">
-        <item quantity="one">Das älteste gelöschte Profil endgültig löschen? Seine Einstellungen und Einträge im Alarm-Protokoll werden entfernt. Das lässt sich nicht rückgängig machen.</item>
-        <item quantity="other">Die %d ältesten gelöschten Profile endgültig löschen? Ihre Einstellungen und Einträge im Alarm-Protokoll werden entfernt. Das lässt sich nicht rückgängig machen.</item>
-    </plurals>
 </resources>

@@ -1776,8 +1776,8 @@
     <string name="deleted_profiles_summary_none">Profiles you delete wait here</string>
     <string name="deleted_profiles_keep_slider_title">Keep at most</string>
     <plurals name="deleted_profiles_keep_count">
-        <item quantity="one">%d deleted profile; the oldest goes when there are more</item>
-        <item quantity="other">%d deleted profiles; the oldest go when there are more</item>
+        <item quantity="one">%d deleted profile; the oldest goes when you leave this menu</item>
+        <item quantity="other">%d deleted profiles; the oldest go when you leave this menu</item>
     </plurals>
     <string name="deleted_profiles_keep_fewer">Keep 1 fewer</string>
     <string name="deleted_profiles_keep_more">Keep 1 more</string>
@@ -1800,8 +1800,4 @@
     <string name="deleted_profiles_restored">Profile restored, switched off</string>
     <string name="deleted_profiles_deleted">Profile deleted permanently</string>
     <string name="deleted_profiles_cleaned_up">Deleted profiles removed</string>
-    <plurals name="deleted_profiles_keep_confirm">
-        <item quantity="one">Delete the oldest deleted profile permanently? Its settings and alarm log entries are removed. This can\'t be undone.</item>
-        <item quantity="other">Delete the %d oldest deleted profiles permanently? Their settings and alarm log entries are removed. This can\'t be undone.</item>
-    </plurals>
 </resources>

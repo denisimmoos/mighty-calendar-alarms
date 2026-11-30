@@ -28,7 +28,6 @@ import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.mighty.calendar.CalendarAlarmSync;
 import com.best.deskclock.mighty.calendar.CalendarAlarmWorker;
 import com.best.deskclock.mighty.calendar.DeletedProfiles;
-import com.best.deskclock.mighty.calendar.DeletedProfilesKeepPreference;
 import com.best.deskclock.mighty.calendar.ProfileActionBubbles;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.uicomponents.toast.CustomToast;
@@ -41,7 +40,8 @@ import java.util.List;
  * Settings > Deleted profiles (Denis 2026-11-30): profiles deleted in the Calendar tab wait here.
  * A tap shows its settings, read-only, with Restore below them. A long press shows Delete on the
  * left and Restore on the right, in the bubbles of the Calendar tab's long press. "Clean up profiles" floats at the bottom of the screen like a
- * profile's History bubble and deletes all of them permanently. How many are kept is set at the top.
+ * profile's History bubble and deletes all of them permanently. How many are kept is set at the top;
+ * over that number, the oldest are deleted permanently when leaving this menu, never while sliding.
  */
 public class DeletedProfilesFragment extends ScreenFragment {
 
@@ -73,10 +73,6 @@ public class DeletedProfilesFragment extends ScreenFragment {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         addPreferencesFromResource(R.xml.settings_deleted_profiles);
-        final DeletedProfilesKeepPreference keep = findPreference(DeletedProfiles.KEY_KEEP);
-        if (keep != null) {
-            keep.setOnChanged(() -> confirmKeep(keep));
-        }
     }
 
     @Override
@@ -103,6 +99,12 @@ public class DeletedProfilesFragment extends ScreenFragment {
         requireContext().getContentResolver().unregisterContentObserver(mObserver);
         mHandler.removeCallbacks(mReload);
         dismissBubbles();
+        if (isRemoving() || requireActivity().isFinishing()) {
+            // Moving the slider deletes nothing (Denis 2026-11-30). Only when leaving the menu
+            // are the oldest deleted profiles over the number deleted permanently.
+            final Context appContext = requireContext().getApplicationContext();
+            CalendarAlarmSync.EXECUTOR.execute(() -> DeletedProfiles.trim(appContext));
+        }
         super.onStop();
     }
 
@@ -279,33 +281,6 @@ public class DeletedProfilesFragment extends ScreenFragment {
                         CustomToast.show(appContext, appContext.getString(R.string.deleted_profiles_cleaned_up)));
                 }))
             .setNegativeButton(android.R.string.cancel, null)
-            .show();
-    }
-
-    /**
-     * A smaller number than there are deleted profiles deletes the oldest permanently, so that
-     * is asked first; Cancel puts the number back.
-     */
-    private void confirmKeep(DeletedProfilesKeepPreference keep) {
-        final int count = mDeleted.size();
-        final int limit = DeletedProfiles.getKeep(requireContext());
-        final Context appContext = requireContext().getApplicationContext();
-        if (count <= limit) {
-            return;
-        }
-        final int over = count - limit;
-        new MaterialAlertDialogBuilder(requireContext())
-            .setMessage(getResources().getQuantityString(R.plurals.deleted_profiles_keep_confirm, over, over))
-            .setPositiveButton(R.string.deleted_profiles_delete_permanently, (dialog, which) ->
-                CalendarAlarmSync.EXECUTOR.execute(() -> DeletedProfiles.trim(appContext)))
-            .setNegativeButton(android.R.string.cancel, (dialog, which) -> {
-                DeletedProfiles.setKeep(appContext, count);
-                keep.refresh();
-            })
-            .setOnCancelListener(dialog -> {
-                DeletedProfiles.setKeep(appContext, count);
-                keep.refresh();
-            })
             .show();
     }
 
