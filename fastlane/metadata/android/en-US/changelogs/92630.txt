@@ -1,0 +1,5 @@
+• Alarm series from words: long press + > Alarm series, tap words, see the next dates, create event and profile at once.
+• Every N days/weeks/months/years, several weekdays, last days, first and third Tuesday, yearly dates, all-day, end after N times or on a date, skipped dates.
+• Short months, leap years and clock changes explained.
+• Edit existing series, grouped by calendar.
+• Settings > Calendars & series: default calendar, finished series list.

@@ -1,0 +1,5 @@
+• Alarmserien aus Wörtern: + lange drücken > Alarmserie, Wörter antippen, nächste Termine sehen, Termin und Profil anlegen.
+• Alle N Tage/Wochen/Monate/Jahre, mehrere Wochentage, letzte Tage, erster und dritter Dienstag, jährlich, ganztägig, Ende nach N-mal oder Datum, Termine auslassen.
+• Kurze Monate, Schaltjahre, Zeitumstellung erklärt.
+• Bestehende Serien bearbeiten.
+• Einstellungen > Kalender & Serien: Standardkalender, beendete Serien.

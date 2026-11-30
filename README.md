@@ -17,7 +17,7 @@ It is a fork of [mighty-alarm-clock](https://github.com/RapidAppCoder/mighty-ala
 
 * [📅 Calendar alarms](#-calendar-alarms)
   * [Quick start](#quick-start) · [See it in action](#see-it-in-action) · [Calendar tab](#calendar-tab) · [Upcoming alarms of a profile](#upcoming-alarms-of-a-profile)
-  * [Turn a profile off until a set time](#turn-a-profile-off-until-a-set-time) · [What a profile can do](#what-a-profile-can-do) · [All profile options](#all-profile-options)
+  * [Turn a profile off until a set time](#turn-a-profile-off-until-a-set-time) · [Alarm series from words](#alarm-series-from-words) · [What a profile can do](#what-a-profile-can-do) · [All profile options](#all-profile-options)
   * [The title filter](#the-title-filter-regular-expressions) · [Location and description filters](#location-and-description-filters) · [When several profiles match the same event](#when-several-profiles-match-the-same-event)
 * [📆 Calendars](#-calendars): [Which calendars work](#which-calendars-work) · [Using Outlook / Microsoft 365 calendars](#using-outlook--microsoft-365-calendars)
 * [🤫 Hidden functions](#-hidden-functions)
@@ -75,6 +75,34 @@ The picker opens with **Until Sunday** chosen, shows when the profile is back on
 At that time the profile switches itself back on, also after a restart of the phone. Switching it on earlier, in any way, clears the date. A short tap on the switch still turns a profile off with no end. The pause is part of backups, and the alarm log notes when a profile was turned off until when and when it came back on. Only the switch reacts to the long press: a long press anywhere else on the profile still opens **Clone** and **Test**.
 
 <img src="docs/screenshots/off-until-picker.jpg" width="300" alt="Turn off until: Until Sunday, work weeks, date and time" /> <img src="docs/screenshots/off-until-card.jpg" width="300" alt="A profile card that is off until Saturday" />
+
+### Alarm series from words
+Repeating alarms without typing a rule: **long press +** on the Calendar tab and choose **Alarm series**. Tap words and the sentence grows, for example *Every* · *last* · *Wednesday* · *09:00* · *1 h* · *forever*. The next dates are shown as you go.
+
+<img src="docs/screenshots/series-long-press-plus.jpg" width="260" alt="Long press on +: Calendar event or Alarm series" /> <img src="docs/screenshots/series-board.jpg" width="260" alt="The word board while building a series" /> <img src="docs/screenshots/series-complete.jpg" width="260" alt="A finished series with its next dates, a note and the event fields" />
+
+What it can say:
+* **How often:** every day, every workday (Monday to Friday), one or several weekdays, every N days, weeks, months or years (any number up to 99, with **Every …**).
+* **Days of the month:** tap **Every** and then a number for *every 27th*, or the **last** or **second-to-last** day. Several days work too (*the 1st and 15th*).
+* **Weekdays of the month:** *first and third Tuesday*, *last Friday*, *second-to-last workday*, also every 2nd or 3rd month.
+* **Yearly dates:** *every year on 27 March*. **On set dates:** single dates such as *7, 9 and 12 October*, once or every year.
+* **Time:** a time with its length (chips or any time and length you type), or **all day** with the time the alarm rings.
+* **End:** forever, after N times (up to 999) or until a date.
+* **Options:** start date, skipped dates (tap a date in the list to skip it, tap again to keep it), description and location, and when the alarm rings before the event.
+
+Then give the event a title (it starts with `Alarm: `) and pick the calendar (the [default calendar](#-settings-and-more) is preselected). **Create** adds the event to the calendar (one repeating event, or one event per set date), adds a profile whose title filter matches exactly this title (or every title with the same start, such as `Alarm:`), and opens it. If a profile above it would already ring for this title, the board says so and offers to use that profile instead.
+
+**Combinations that don't fit every month or year** are explained right away in red under the next dates, and impossible ones are not offered:
+* Days a month never has, such as 31 April or 30 February, cannot be chosen.
+* Monthly on the 29th, 30th or 31st skips months without that day (February rings on the 29th only in leap years); the note suggests **last day** instead.
+* 29 February rings only in leap years: every year means every 4 years, once means the next leap year.
+* A time that doesn't exist on the day the clocks go forward (for example 02:30) is moved by the calendar that day, usually an hour later.
+* Skipped dates count toward *N times*.
+* A series without any alarm (the end comes before the first date, or every date is skipped) cannot be created.
+
+**Edit an existing series…** at the top of the board lists your repeating events, grouped by calendar like the calendar picker, each with its rule in words. Open one, change the words and tap **Save changes**. A series that already began keeps its past: it ends yesterday and the changed series goes on from today, in the same weeks or months and with the times that are left. Series that ended are listed grayed out for 30 days (Settings > Calendars & series) and cannot be opened. Rules the board cannot show exactly are listed but cannot be opened, so they are never changed by mistake.
+
+<img src="docs/screenshots/series-edit-list.jpg" width="300" alt="Edit an existing series: grouped by calendar" />
 
 ### What a profile can do
 * Several profiles, each with its own calendar, title filter, sound and behaviour
@@ -201,7 +229,7 @@ Some functions have no button of their own. They are reached by a long press or 
 
 | Where | Do this | What happens |
 |---|---|---|
-| Calendar tab, **+** button | Long press | Opens your calendar app with a new event, so you can add an alarm event right away. A short tap still creates a new profile. |
+| Calendar tab, **+** button | Long press | Two bubbles: **Calendar event** opens your calendar app with a new event, **Alarm series** opens the [word board](#alarm-series-from-words). A short tap still creates a new profile. |
 | Calendar tab, the switch of a profile | Long press | **Turn off until …** a set time: until Sunday, 1 to 5 work weeks, or any date and time. The profile comes back on by itself; switching it on earlier clears the date. See [Turn a profile off until a set time](#turn-a-profile-off-until-a-set-time). |
 | Calendar tab, a profile | Long press | Shows **Clone profile** (a copy with all settings, to change only the filter or the sound) and **Test profile** (rings right now with that profile's sound, vibration and alarm screen). |
 | Calendar tab, **≡** handle of a profile | Drag up or down | Sets the order of the profiles. When several profiles match one event, the top one rings. Only the handle starts a drag, so a long press on the profile (anywhere but the switch) always opens Clone/Test. |
@@ -254,9 +282,12 @@ A colored disk on a 60-minute face shows the time left at a glance and shrinks b
 
 * **Sync button** on the Calendar tab, next to the settings button: asks Android to sync the calendars of your profiles right away (the account or app that owns a calendar does the actual sync). It spins while a calendar sync runs, also one started by Android or another app.
 * **Calendar sync interval** (Settings > Calendar sync interval): how often the app asks Android to fetch calendar changes made by other people or on your other devices, from 5 minutes to 24 hours, 1 hour by default. Shorter intervals use more battery; events you create on the phone itself are picked up within about two minutes anyway.
+* **Calendars & series** (Settings > Calendars & series): the **default calendar** that new profiles and new alarm series start with (the grouped calendar picker, **None** to choose each time; after a restore on another phone it is found again by account and name), and how long finished series stay in **Edit an existing series** (0 to 365 days, 30 by default).
+
+  <img src="docs/screenshots/settings-calendars-series.jpg" width="300" alt="Settings: Calendars and series" />
 * **Alarm log** (Settings > Alarm log): one log of all calendar alarms of all profiles, newest first, with the profile of each entry. A profile's History is the same log filtered to that profile, so renaming a profile keeps its history; entries of a deleted profile stay with its name until it is deleted permanently. Calendar checks that add, change or remove alarms are listed too, with why they ran (or every check, if you switch that on). Entries are kept 30 days by default (1 to 365 days, one setting for both views). Entries are only written when something happens.
 * **Deleted profiles** (Settings > Deleted profiles): deleting a profile moves it here instead of removing it. A deleted profile rings no alarms but keeps its settings and history and stays in backups. Tap one to see its settings (read-only) with a **Restore** button below; long press one for **Delete** (permanently, after asking) and **Restore**. Restored profiles come back switched off, at the end of the Calendar tab. **Clean up profiles** at the bottom deletes all of them permanently. At most 50 are kept by default (1 to 100); moving the slider deletes nothing, the oldest over the number go when you leave the menu. Deleting permanently also removes the profile's alarm log entries.
-* Backup and restore of everything: profiles, their order and pauses (off until), deleted profiles, all settings (including the calendar sync interval, the alarm log and its keep time), stopwatches and the statistics, optionally on a schedule (older backups still import)
+* Backup and restore of everything: profiles, their order and pauses (off until), deleted profiles, all settings (including the calendar sync interval, the default calendar, the alarm log and its keep time), stopwatches and the statistics, optionally on a schedule (older backups still import)
 * App shortcuts: Create new profile, New timer, Start stopwatch
 * Widgets that show the next calendar alarm that will ring, with its place (for example the meeting room) on the next alarm widget. Alarms that stay quiet because you are away from the profile's Wi‑Fi are skipped, so the widget shows the next one that really rings; it updates when the Wi‑Fi changes, at the latest at the next calendar check. Quick settings tiles
 * Light, dark or system theme, AMOLED mode, accent colors (Blue by default)

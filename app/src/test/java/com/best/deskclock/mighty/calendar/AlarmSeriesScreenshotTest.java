@@ -318,6 +318,7 @@ public class AlarmSeriesScreenshotTest {
             ShadowLooper.idleMainLooper();
             layout(overlay, w, h);
             overlay.draw(canvas);
+            pixelateEmails(bmp, root, 0, 0);
             save(bmp, name);
         }
     }
