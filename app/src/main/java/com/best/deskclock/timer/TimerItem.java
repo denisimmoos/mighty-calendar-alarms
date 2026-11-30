@@ -104,6 +104,7 @@ public class TimerItem extends ConstraintLayout {
 
         mTimerTextController = new TimerTextController(mBinding.timerTimeText);
         mDefaultTextPadding = mBinding.timerTimeText.getPaddingLeft();
+        setOnViewSwitchListener(null);
 
         if (mBinding.timerDisk != null) {
             mBinding.timerDisk.setOnTimeDragListener(new TimerDiskView.OnTimeDragListener() {
@@ -176,20 +177,37 @@ public class TimerItem extends ConstraintLayout {
     }
 
     /**
-     * Shows the timer as a shrinking disk on a 60-minute face instead of the ring.
+     * Shows the timer as a ring, as a digital countdown only, or as a shrinking disk on a
+     * 60-minute face.
      */
-    public void setDiskStyle(boolean isDiskStyle) {
+    public void setTimerStyle(String style) {
         if (mBinding.timerDisk == null) {
             return;
         }
-        mIsDiskStyle = isDiskStyle;
-        mBinding.timerDisk.setVisibility(isDiskStyle ? VISIBLE : GONE);
+        final boolean disk = com.best.deskclock.settings.PreferencesDefaultValues.TIMER_STYLE_DISK.equals(style);
+        final boolean digital = com.best.deskclock.settings.PreferencesDefaultValues.TIMER_STYLE_DIGITAL.equals(style);
+        mIsDiskStyle = disk;
+        mBinding.timerDisk.setVisibility(disk ? VISIBLE : GONE);
         if (mBinding.circularProgressIndicator != null) {
-            mBinding.circularProgressIndicator.setVisibility(isDiskStyle ? INVISIBLE : VISIBLE);
+            mBinding.circularProgressIndicator.setVisibility(disk || digital ? INVISIBLE : VISIBLE);
         }
-        mBinding.circleContainer.setContentDescription(isDiskStyle
+        mBinding.circleContainer.setContentDescription(disk
             ? getContext().getString(R.string.timer_disk_description) : null);
+        if (mBinding.timerViewButton != null) {
+            mBinding.timerViewButton.setImageResource(disk ? R.drawable.ic_timer_view_disk
+                : digital ? R.drawable.ic_timer_view_digital : R.drawable.ic_timer_view_ring);
+        }
         fitTextToStyle();
+    }
+
+    /**
+     * Shows the button that switches the view of the timers; without a listener it is hidden.
+     */
+    public void setOnViewSwitchListener(@androidx.annotation.Nullable OnClickListener listener) {
+        if (mBinding.timerViewButton != null) {
+            mBinding.timerViewButton.setOnClickListener(listener);
+            mBinding.timerViewButton.setVisibility(listener == null ? GONE : VISIBLE);
+        }
     }
 
     /** The settings preview shows the disk without a handle. */

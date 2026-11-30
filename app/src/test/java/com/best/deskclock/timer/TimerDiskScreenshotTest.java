@@ -126,6 +126,11 @@ public class TimerDiskScreenshotTest {
     }
 
     @Test
+    public void digital() throws Exception {
+        shoot("digital", "timer-digital.png");
+    }
+
+    @Test
     public void ring() throws Exception {
         shoot("ring", "timer-ring.png");
     }

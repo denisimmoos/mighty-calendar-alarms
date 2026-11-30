@@ -115,6 +115,18 @@ public class TimerViewHolder extends RecyclerView.ViewHolder {
         if (circleContainer != null) {
             circleContainer.setOnClickListener(playPauseListener);
             circleContainer.setOnTouchListener(new Utils.CircleTouchListener());
+            // Switch the view of all timers on the fly: ring, digital countdown, disk. The choice
+            // is the "Timer style" setting, so it is kept and backed up.
+            if (mTimerItem != null) {
+                mTimerItem.setOnViewSwitchListener(v -> {
+                    Utils.performHapticFeedback(v, HapticFeedbackConstantsCompat.VIRTUAL_KEY);
+                    final android.content.SharedPreferences prefs =
+                        com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(v.getContext());
+                    prefs.edit().putString(com.best.deskclock.settings.PreferencesKeys.KEY_TIMER_STYLE,
+                        com.best.deskclock.data.SettingsDAO.nextTimerStyle(
+                            com.best.deskclock.data.SettingsDAO.getTimerStyle(prefs))).apply();
+                });
+            }
             // Disk style: a long press resets the timer.
             circleContainer.setOnLongClickListener(v -> {
                 if (mTimerItem == null || !mTimerItem.isDiskStyle() || getTimer().isReset()) {
@@ -146,7 +158,7 @@ public class TimerViewHolder extends RecyclerView.ViewHolder {
             mTimerItem.setButtonPosition(settings.areTimerButtonPositionsInverted);
             mTimerItem.setIndicatorColors(settings.colorPaused, settings.colorRunning, settings.colorExpired, settings.colorMissed);
             mTimerItem.setIndicatorStateDisplay(settings.isIndicatorStateDisplay);
-            mTimerItem.setDiskStyle(settings.isDiskStyle);
+            mTimerItem.setTimerStyle(settings.timerStyle);
         } else if (mTimerItemCompact != null) {
             mTimerItemCompact.setTimerTimeFont(settings.timerTimeTypeface);
             mTimerItemCompact.setTimerEndTimeFormatPattern(settings.timerEndTimeFormatPattern);

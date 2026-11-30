@@ -16,7 +16,7 @@ public class TimerSettings {
     public boolean is24HourFormat;
     public boolean areTimerButtonPositionsInverted;
     public boolean isIndicatorStateDisplay;
-    public boolean isDiskStyle;
+    public String timerStyle;
 
     // Colors
     public int colorPaused;

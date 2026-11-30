@@ -264,10 +264,12 @@
     <!-- Timer style: the ring or the disk on a 60-minute face. -->
     <string-array name="timer_style_entries">
         <item>@string/timer_style_ring</item>
+        <item>@string/timer_style_digital</item>
         <item>@string/timer_style_disk</item>
     </string-array>
     <string-array name="timer_style_values" translatable="false">
         <item>ring</item>
+        <item>digital</item>
         <item>disk</item>
     </string-array>
 

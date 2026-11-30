@@ -628,12 +628,25 @@ public final class SettingsDAO {
     }
 
     /**
-     * @return {@code true} if timers are shown as a shrinking disk on a 60-minute face instead of
-     * the ring.
+     * @return how timers are shown: {@link PreferencesDefaultValues#TIMER_STYLE_RING ring},
+     * {@link PreferencesDefaultValues#TIMER_STYLE_DIGITAL digital countdown only} or
+     * {@link PreferencesDefaultValues#TIMER_STYLE_DISK disk on a 60-minute face}.
      */
-    public static boolean isTimerDiskStyle(SharedPreferences prefs) {
+    public static String getTimerStyle(SharedPreferences prefs) {
         // Default value must match the one in res/xml/settings_timer_display.xml
-        return TIMER_STYLE_DISK.equals(prefs.getString(KEY_TIMER_STYLE, DEFAULT_TIMER_STYLE));
+        final String style = prefs.getString(KEY_TIMER_STYLE, DEFAULT_TIMER_STYLE);
+        return TIMER_STYLE_DIGITAL.equals(style) || TIMER_STYLE_DISK.equals(style) ? style : TIMER_STYLE_RING;
+    }
+
+    /**
+     * @return the timer view that follows {@code style}: ring, digital countdown, disk, ring...
+     */
+    public static String nextTimerStyle(String style) {
+        return switch (style) {
+            case TIMER_STYLE_RING -> TIMER_STYLE_DIGITAL;
+            case TIMER_STYLE_DIGITAL -> TIMER_STYLE_DISK;
+            default -> TIMER_STYLE_RING;
+        };
     }
 
     /**

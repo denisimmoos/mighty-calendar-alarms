@@ -739,7 +739,7 @@ public final class TimerFragment extends DeskClockFragment implements RunnableFr
         mSettings.isTimerEndTimeDisplayed = SettingsDAO.isTimerEndTimeDisplayed(mPrefs);
         mSettings.areTimerButtonPositionsInverted = SettingsDAO.areTimerButtonPositionsInverted(mPrefs);
         mSettings.isIndicatorStateDisplay = SettingsDAO.isTimerStateIndicatorDisplayed(mPrefs);
-        mSettings.isDiskStyle = SettingsDAO.isTimerDiskStyle(mPrefs);
+        mSettings.timerStyle = SettingsDAO.getTimerStyle(mPrefs);
 
         mSettings.colorPaused = SettingsDAO.getPausedTimerIndicatorColor(mPrefs);
         mSettings.colorRunning = SettingsDAO.getRunningTimerIndicatorColor(mPrefs);

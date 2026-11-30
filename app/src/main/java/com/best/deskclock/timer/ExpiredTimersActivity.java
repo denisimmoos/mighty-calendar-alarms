@@ -83,7 +83,7 @@ public class ExpiredTimersActivity extends BaseActivity {
     private DisplayMetrics mDisplayMetrics;
     private boolean mAreTimerButtonPositionsInverted;
     private boolean mIsIndicatorStateDisplayed;
-    private boolean mIsDiskStyle;
+    private String mTimerStyle;
     private int mColorPaused;
     private int mColorRunning;
     private int mColorExpired;
@@ -140,7 +140,7 @@ public class ExpiredTimersActivity extends BaseActivity {
         mPrefs = getDefaultSharedPreferences(this);
         mAreTimerButtonPositionsInverted = SettingsDAO.areTimerButtonPositionsInverted(mPrefs);
         mIsIndicatorStateDisplayed = SettingsDAO.isTimerStateIndicatorDisplayed(mPrefs);
-        mIsDiskStyle = SettingsDAO.isTimerDiskStyle(mPrefs);
+        mTimerStyle = SettingsDAO.getTimerStyle(mPrefs);
         mColorPaused = SettingsDAO.getPausedTimerIndicatorColor(mPrefs);
         mColorRunning = SettingsDAO.getRunningTimerIndicatorColor(mPrefs);
         mColorExpired = SettingsDAO.getExpiredTimerIndicatorColor(mPrefs);
@@ -434,7 +434,7 @@ public class ExpiredTimersActivity extends BaseActivity {
             ((TimerItem) view).setGeneralFonts(mRegularTypeface, mBoldTypeface);
             ((TimerItem) view).setTimerTimeFont(mTimerTimeTypeface);
             ((TimerItem) view).setIndicatorStateDisplay(mIsIndicatorStateDisplayed);
-            ((TimerItem) view).setDiskStyle(mIsDiskStyle);
+            ((TimerItem) view).setTimerStyle(mTimerStyle);
             ((TimerItem) view).setIndicatorColors(mColorPaused, mColorRunning, mColorExpired, mColorMissed);
             ((TimerItem) view).bindTimer(timer, false);
 
