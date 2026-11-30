@@ -24,6 +24,17 @@
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
+        <!-- Shown only for the disk view. -->
+        <Preference
+            android:key="key_timer_disk_screen_on_warning"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/timer_disk_screen_on_title"
+            android:summary="@string/timer_disk_screen_on_warning"
+            android:icon="@drawable/ic_error"
+            android:persistent="false"
+            android:selectable="false"
+            app:singleLineTitle="false" />
+
         <SwitchPreferenceCompat
             android:key="key_display_compact_timers"
             android:layout="@layout/settings_preference_layout"

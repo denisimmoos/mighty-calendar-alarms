@@ -1702,5 +1702,7 @@
     <string name="timer_style_disk">Disk (60-minute face)</string>
     <string name="timer_style_digital">Digital countdown</string>
     <string name="timer_view_switch">Switch the timer view (ring, digital countdown, disk)</string>
+    <string name="timer_disk_screen_on_title">The screen stays on</string>
+    <string name="timer_disk_screen_on_warning">In the disk view the screen stays on while the Timer tab is open and a timer is running, paused or ringing, and for 5 more seconds after the last timer has ended. This uses more battery.</string>
     <string name="timer_disk_description">Drag the handle to change the time. Long press the disk to reset the timer.</string>
 </resources>

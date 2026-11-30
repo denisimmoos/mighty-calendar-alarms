@@ -901,5 +901,7 @@
     <string name="timer_style_disk">Scheibe (60-Minuten-Zifferblatt)</string>
     <string name="timer_style_digital">Digitaler Countdown</string>
     <string name="timer_view_switch">Timer-Ansicht wechseln (Ring, digitaler Countdown, Scheibe)</string>
+    <string name="timer_disk_screen_on_title">Der Bildschirm bleibt an</string>
+    <string name="timer_disk_screen_on_warning">In der Scheibenansicht bleibt der Bildschirm an, solange der Timer-Tab offen ist und ein Timer läuft, pausiert oder klingelt, und noch 5 Sekunden, nachdem der letzte Timer beendet ist. Das braucht mehr Akku.</string>
     <string name="timer_disk_description">Zieh den Griff, um die Zeit zu ändern. Lange auf die Scheibe drücken setzt den Timer zurück.</string>
 </resources>

@@ -44,6 +44,7 @@ import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -65,6 +66,7 @@ import com.best.deskclock.base.DeskClockFragment;
 import com.best.deskclock.base.KeepAliveService;
 import com.best.deskclock.base.RunnableFragment;
 import com.best.deskclock.data.DataModel;
+import com.best.deskclock.settings.PreferencesDefaultValues;
 import com.best.deskclock.data.DataModel.SilentSetting;
 import com.best.deskclock.data.OnSilentSettingsListener;
 import com.best.deskclock.data.SettingsDAO;
@@ -997,6 +999,11 @@ public class DeskClock extends BaseActivity implements FabContainer {
      * If the active tab requires the screen to remain on (e.g. timer in progress, stopwatch active,
      * or user preference enabled), apply the {@code FLAG_KEEP_SCREEN_ON} flag.
      */
+    /** Disk timer view: how long the screen stays on after the last timer ended. */
+    static final long TIMER_KEEP_SCREEN_ON_AFTER_END = 5000;
+    private boolean mTimersWereActive;
+    private long mTimerKeepScreenOnUntil;
+
     public void updateKeepScreenOn() {
         boolean screenShouldStayOn = SettingsDAO.shouldScreenRemainOn(mPrefs);
 
@@ -1004,7 +1011,18 @@ public class DeskClock extends BaseActivity implements FabContainer {
             UiDataModel.Tab selectedTab = UiDataModel.getUiDataModel().getSelectedTab();
 
             switch (selectedTab) {
-                case TIMERS -> screenShouldStayOn = DataModel.getDataModel().hasActiveTimer();
+                case TIMERS -> {
+                    final boolean active = DataModel.getDataModel().hasActiveTimer();
+                    final boolean disk = PreferencesDefaultValues.TIMER_STYLE_DISK.equals(SettingsDAO.getTimerStyle(mPrefs));
+                    // Disk view (60-minute clock): stay on until 5 s after the last timer ended.
+                    if (mTimersWereActive && !active && disk) {
+                        mTimerKeepScreenOnUntil = SystemClock.elapsedRealtime() + TIMER_KEEP_SCREEN_ON_AFTER_END;
+                        getWindow().getDecorView().postDelayed(this::updateKeepScreenOn, TIMER_KEEP_SCREEN_ON_AFTER_END + 50);
+                    }
+                    mTimersWereActive = active;
+                    screenShouldStayOn = active
+                        || (disk && SystemClock.elapsedRealtime() < mTimerKeepScreenOnUntil);
+                }
                 case STOPWATCH -> screenShouldStayOn = DataModel.getDataModel().isAnyStopwatchRunning();
             }
         }
