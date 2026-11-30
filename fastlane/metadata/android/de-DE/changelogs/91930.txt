@@ -1,0 +1,3 @@
+• Scheiben-Timer: eine Scheibe auf einem 60-Minuten-Zifferblatt, die mit der Zeit kleiner wird. Griff ziehen stellt oder ändert die Zeit, langes Drücken setzt zurück.
+• Pieptöne oder Vibrationen jede Minute und alle 5 Minuten, als Restzeit oder seit dem Start gezählt, pro Timer unter der Scheibe umschaltbar.
+• Timer-Ansicht (Ring, digital, Scheibe) mit der Taste auf der Timer-Karte wechseln.

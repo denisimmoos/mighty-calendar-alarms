@@ -110,12 +110,25 @@ The current time with the next alarm, a rotatable globe showing day and night, a
 
 # ⏱️ Timer and stopwatch
 
-* Timer with keypad, several named stopwatches
+* Timer with keypad and three views: ring, digital countdown, or a disk on a 60-minute clock face
+* Several named stopwatches
 
 ### Timer tab
 A simple timer: type the duration on the keypad and start it. Next to it are the Calendar, Clock and Stopwatch tabs.
 
 <img src="docs/screenshots/timer.jpg" width="300" alt="Timer tab" />
+
+### Disk timer (60-minute clock)
+A colored disk on a 60-minute face shows the time left at a glance and shrinks back to 12 o'clock as the time runs down. Choose it in Settings > Timer > Timer view > Timer style, or tap the view button next to the trash can on a timer card: ring → digital countdown → disk.
+
+* **More than an hour:** the disk stays full until the last hour; the time in the middle shows the hours.
+* **Drag the handle** on the edge of the disk forwards or backwards to set the time, or to change the time left while the timer runs or is paused (1 to 60 minutes, in whole minutes, applied when you let go).
+* **Long press the disk** to reset the timer.
+* **Signals while the Timer tab is open:** under the disk, each timer has its own buttons: **1 min** (one beep each minute), **5 min** (two beeps every 5 minutes; with both on, every 5th minute gets two), and **Min. left / Since start** (count full minutes left, or minutes since you started: set 4:23 and it signals at 3:23, 2:23 …). The final alert at 0 is the timer's normal sound.
+* **Settings > Timer > Timer view** holds the defaults for new timers and whether the signals beep (default) or vibrate.
+* **The screen stays on** in the disk view while the Timer tab is open and a timer is running, paused or ringing, and for 5 more seconds after the last timer ended.
+
+<img src="docs/screenshots/timer-disk.jpg" width="300" alt="Disk timer" /> <img src="docs/screenshots/timer-view-settings.jpg" width="300" alt="Timer view settings" />
 
 # ⚙️ More
 

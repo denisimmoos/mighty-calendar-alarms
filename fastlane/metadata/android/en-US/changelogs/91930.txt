@@ -1,0 +1,3 @@
+• Disk timer: a disk on a 60-minute face that shrinks as time runs down. Drag its handle to set or change the time, long press to reset.
+• Beeps or vibrations every minute and every 5 minutes, counted as minutes left or since the start, switchable per timer under the disk.
+• Switch the timer view (ring, digital, disk) with the button on the timer card.
