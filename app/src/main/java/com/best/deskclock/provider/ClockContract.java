@@ -771,6 +771,14 @@ public final class ClockContract {
         String OFF_UNTIL = "off_until";
 
         /**
+         * When the profile was deleted, in milliseconds since the epoch. A deleted profile waits in
+         * Settings > Deleted profiles until it is restored or deleted permanently, and rings no
+         * alarms meanwhile. 0 for a profile that is not deleted.
+         * <p>Type: INTEGER</p>
+         */
+        String DELETED_AT = "deleted_at";
+
+        /**
          * Volume of the profile's alarms in percent of the alarm volume set in the app (10 to 100,
          * in steps of 10). Replaces {@link #ALARM_VOLUME}, which held absolute volume steps.
          * <p>Type: INTEGER</p>

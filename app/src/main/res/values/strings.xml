@@ -1557,7 +1557,7 @@
     <string name="calendar_alarm_section_dismiss">Lock screen</string>
     <string name="calendar_alarm_save">Save</string>
     <string name="calendar_alarm_delete_profile">Delete profile</string>
-    <string name="calendar_alarm_delete_confirm">Delete this profile and its upcoming alarms?</string>
+    <string name="calendar_alarm_delete_confirm">Delete this profile? Its alarms stop. You can restore it in Settings &gt; Deleted profiles.</string>
     <string name="calendar_alarm_error_no_calendar">Choose a calendar first.</string>
     <string name="calendar_alarm_error_number">Enter a whole number.</string>
 
@@ -1617,7 +1617,7 @@
     <string name="alarm_log_empty_title">No entries yet</string>
     <string name="alarm_log_empty">Each time a calendar alarm rings, is snoozed, dismissed or skipped, it is listed here.</string>
     <string name="alarm_log_info_title">About the log</string>
-    <string name="alarm_log_info">All profiles share this one log. A profile\'s History button (tap the profile in the Calendar tab) shows only its entries. Renaming a profile keeps its history; entries of a deleted profile stay here with its name. The log is part of the backup. Tap an entry to open its calendar event. Calendar checks are listed too. Entries are only written when something happens, so the log uses no extra battery.</string>
+    <string name="alarm_log_info">All profiles share this one log. A profile\'s History button (tap the profile in the Calendar tab) shows only its entries. Renaming a profile keeps its history; entries of a deleted profile stay here with its name until it is deleted permanently in Settings &gt; Deleted profiles. The log is part of the backup. Tap an entry to open its calendar event. Calendar checks are listed too. Entries are only written when something happens, so the log uses no extra battery.</string>
     <string name="alarm_log_profile_deleted">%s (deleted)</string>
     <string name="alarm_log_profile_unknown">Unknown profile</string>
     <string name="alarm_log_rang">Rang</string>
@@ -1765,5 +1765,42 @@
     <plurals name="calendar_pause_work_weeks_count">
         <item quantity="one">%d work week</item>
         <item quantity="other">%d work weeks</item>
+    </plurals>
+
+    <!-- Deleted profiles (Settings > Deleted profiles) -->
+    <string name="deleted_profiles_title">Deleted profiles</string>
+    <plurals name="deleted_profiles_summary">
+        <item quantity="one">%d profile, kept until deleted permanently</item>
+        <item quantity="other">%d profiles, kept until deleted permanently</item>
+    </plurals>
+    <string name="deleted_profiles_summary_none">Profiles you delete wait here</string>
+    <string name="deleted_profiles_keep_slider_title">Keep at most</string>
+    <plurals name="deleted_profiles_keep_count">
+        <item quantity="one">%d deleted profile; the oldest goes when there are more</item>
+        <item quantity="other">%d deleted profiles; the oldest go when there are more</item>
+    </plurals>
+    <string name="deleted_profiles_keep_fewer">Keep 1 fewer</string>
+    <string name="deleted_profiles_keep_more">Keep 1 more</string>
+    <string name="deleted_profiles_info_title">About deleted profiles</string>
+    <string name="deleted_profiles_info">Deleted profiles ring no alarms. They keep their settings and history and stay in backups. Long press a profile to restore it or delete it permanently. A restored profile comes back switched off, at the end of the Calendar tab. Deleting permanently also removes its alarm log entries.</string>
+    <string name="deleted_profiles_list_category_title">Profiles</string>
+    <string name="deleted_profiles_empty_title">No deleted profiles</string>
+    <string name="deleted_profiles_empty">Profiles you delete in the Calendar tab wait here until you restore them or delete them permanently.</string>
+    <string name="deleted_profiles_row">%1$s · Title filter: %2$s\nDeleted %3$s</string>
+    <string name="deleted_profiles_restore">Restore</string>
+    <string name="deleted_profiles_delete">Delete</string>
+    <string name="deleted_profiles_cleanup">Clean up profiles</string>
+    <string name="deleted_profiles_delete_confirm">Delete \u201c%s\u201d permanently? Its settings and alarm log entries are removed. This can\'t be undone.</string>
+    <plurals name="deleted_profiles_cleanup_confirm">
+        <item quantity="one">Delete %d deleted profile permanently? Its settings and alarm log entries are removed. This can\'t be undone.</item>
+        <item quantity="other">Delete all %d deleted profiles permanently? Their settings and alarm log entries are removed. This can\'t be undone.</item>
+    </plurals>
+    <string name="deleted_profiles_delete_permanently">Delete permanently</string>
+    <string name="deleted_profiles_restored">Profile restored, switched off</string>
+    <string name="deleted_profiles_deleted">Profile deleted permanently</string>
+    <string name="deleted_profiles_cleaned_up">Deleted profiles removed</string>
+    <plurals name="deleted_profiles_keep_confirm">
+        <item quantity="one">Delete the oldest deleted profile permanently? Its settings and alarm log entries are removed. This can\'t be undone.</item>
+        <item quantity="other">Delete the %d oldest deleted profiles permanently? Their settings and alarm log entries are removed. This can\'t be undone.</item>
     </plurals>
 </resources>

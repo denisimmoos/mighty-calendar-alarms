@@ -253,25 +253,12 @@ public final class CalendarAlarmSync {
      * @param resync {@code false} to skip the calendar check afterwards, when the caller runs one
      */
     static void deleteProfile(Context context, long profileId, boolean resync) {
-        deleteProfile(context, profileId, resync, false);
-    }
-
-    /**
-     * @param keepLog {@code true} only while a restore replaces the profiles: the entries stay
-     *                under the profile's name until the restore decides about them. Otherwise a
-     *                deleted profile is gone entirely, its alarm log entries included (Denis
-     *                2026-11-30), so it is in no later backup either.
-     */
-    static void deleteProfile(Context context, long profileId, boolean resync, boolean keepLog) {
         synchronized (LOCK) {
             try {
                 final Context appContext = context.getApplicationContext();
                 final ContentResolver cr = appContext.getContentResolver();
-                if (keepLog) {
-                    CalendarAlarmLog.detachProfile(appContext, profileId);
-                } else {
-                    CalendarAlarmLog.deleteProfileEntries(appContext, profileId);
-                }
+                // Its alarm log entries stay, under the profile's name.
+                CalendarAlarmLog.detachProfile(appContext, profileId);
                 // The profile goes first, so it is gone even if stopping an alarm fails.
                 CalendarProfile.deleteProfile(cr, profileId);
                 final List<CalendarAlarmEvent> events = CalendarAlarmEvent.getEventsForProfile(cr, profileId);
@@ -295,6 +282,102 @@ public final class CalendarAlarmSync {
     }
 
     /**
+     * Moves a profile to Settings > Deleted profiles: it is switched off, its alarms are removed
+     * (also one ringing or snoozed right now), and another profile matching the same events gets
+     * them. Its settings, history and place in backups stay until it is deleted permanently.
+     * Must not run on the main thread.
+     */
+    public static void moveToDeleted(Context context, long profileId) {
+        synchronized (LOCK) {
+            try {
+                final Context appContext = context.getApplicationContext();
+                final ContentResolver cr = appContext.getContentResolver();
+                final CalendarProfile profile = CalendarProfile.getProfileOrDeleted(cr, profileId);
+                if (profile == null) {
+                    return;
+                }
+                // Already marked when deleted from its settings, so it left the lists at once.
+                CalendarProfile.markDeleted(cr, profileId, System.currentTimeMillis());
+                removeEventsAndAlarms(appContext, profileId);
+                // Over the number of deleted profiles to keep, the oldest are deleted permanently.
+                DeletedProfiles.trim(appContext);
+                syncAllLocked(appContext);
+            } catch (Throwable e) {
+                LogUtils.e("CalendarAlarmSync: failed to move profile " + profileId + " to deleted", e);
+            }
+        }
+    }
+
+    /**
+     * Brings a deleted profile back to the end of the Calendar tab, switched off so it doesn't ring
+     * by surprise. Must not run on the main thread.
+     */
+    public static void restoreDeleted(Context context, long profileId) {
+        synchronized (LOCK) {
+            try {
+                final Context appContext = context.getApplicationContext();
+                final ContentResolver cr = appContext.getContentResolver();
+                final CalendarProfile profile = CalendarProfile.getProfileOrDeleted(cr, profileId);
+                if (profile == null || !profile.isDeleted()) {
+                    return;
+                }
+                final List<Long> order = new java.util.ArrayList<>();
+                for (CalendarProfile other : CalendarProfile.getProfiles(cr)) {
+                    order.add(other.id);
+                }
+                order.add(profileId);
+                CalendarProfile.markRestored(cr, profileId);
+                CalendarProfile.saveOrder(cr, order);
+                // Events that started while it was deleted don't ring late once it is switched on.
+                markProfileChecked(appContext, profileId, System.currentTimeMillis());
+                syncAllLocked(appContext);
+            } catch (Throwable e) {
+                LogUtils.e("CalendarAlarmSync: failed to restore profile " + profileId, e);
+            }
+        }
+    }
+
+    /**
+     * Deletes a profile in Settings > Deleted profiles for good, its alarm log entries included.
+     * Must not run on the main thread.
+     */
+    public static void deletePermanently(Context context, long profileId) {
+        synchronized (LOCK) {
+            final Context appContext = context.getApplicationContext();
+            final CalendarProfile profile = CalendarProfile.getProfileOrDeleted(appContext.getContentResolver(), profileId);
+            if (profile == null || !profile.isDeleted()) {
+                return;
+            }
+            CalendarAlarmLog.deleteProfileEntries(appContext, profileId);
+            // It has no alarms left, so no calendar check is needed.
+            deleteProfile(appContext, profileId, false);
+        }
+    }
+
+    /** Deletes all profiles in Settings > Deleted profiles for good. Must not run on the main thread. */
+    public static void deleteAllPermanently(Context context) {
+        synchronized (LOCK) {
+            for (CalendarProfile profile : CalendarProfile.getDeletedProfiles(context.getContentResolver())) {
+                deletePermanently(context, profile.id);
+            }
+        }
+    }
+
+    /** Removes the profile's events and their alarms, also one ringing or snoozed right now. */
+    private static void removeEventsAndAlarms(Context appContext, long profileId) {
+        final ContentResolver cr = appContext.getContentResolver();
+        final List<CalendarAlarmEvent> events = CalendarAlarmEvent.getEventsForProfile(cr, profileId);
+        for (CalendarAlarmEvent test : CalendarAlarmEvent.getTestEvents(cr)) {
+            if (test.profileId == profileId) {
+                events.add(test);
+            }
+        }
+        for (CalendarAlarmEvent event : events) {
+            deleteEventAndAlarm(appContext, event);
+        }
+    }
+
+    /**
      * Forgets all profiles and their events, for the app reset. The alarms themselves are deleted
      * by the caller. Must not run on the main thread.
      */
@@ -302,7 +385,7 @@ public final class CalendarAlarmSync {
         synchronized (LOCK) {
             final ContentResolver cr = context.getContentResolver();
             final Set<Long> profileIds = new HashSet<>();
-            for (CalendarProfile profile : CalendarProfile.getProfiles(cr)) {
+            for (CalendarProfile profile : CalendarProfile.getProfilesAndDeleted(cr)) {
                 profileIds.add(profile.id);
             }
             for (CalendarAlarmEvent event : CalendarAlarmEvent.getAllEvents(cr)) {

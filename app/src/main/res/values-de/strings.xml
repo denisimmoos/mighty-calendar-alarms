@@ -746,7 +746,7 @@
     <string name="calendar_alarm_section_dismiss">Sperrbildschirm</string>
     <string name="calendar_alarm_save">Speichern</string>
     <string name="calendar_alarm_delete_profile">Profil löschen</string>
-    <string name="calendar_alarm_delete_confirm">Dieses Profil und seine anstehenden Wecker löschen?</string>
+    <string name="calendar_alarm_delete_confirm">Dieses Profil löschen? Seine Alarme hören auf. Du kannst es unter Einstellungen &gt; Gelöschte Profile wiederherstellen.</string>
     <string name="calendar_alarm_error_no_calendar">Wähle zuerst einen Kalender aus.</string>
     <string name="calendar_alarm_error_number">Gib eine ganze Zahl ein.</string>
 
@@ -805,7 +805,7 @@
     <string name="alarm_log_empty_title">Noch keine Einträge</string>
     <string name="alarm_log_empty">Jedes Mal, wenn ein Kalender-Alarm klingelt, geschlummert, verworfen oder übersprungen wird, steht es hier.</string>
     <string name="alarm_log_info_title">Über das Protokoll</string>
-    <string name="alarm_log_info">Alle Profile teilen sich dieses eine Protokoll. Der Verlauf-Button eines Profils (im Kalender-Tab auf das Profil tippen) zeigt nur seine Einträge. Benennst du ein Profil um, bleibt sein Verlauf erhalten; Einträge eines gelöschten Profils bleiben hier mit seinem Namen. Das Protokoll ist Teil der Sicherung. Tippe auf einen Eintrag, um seinen Kalendertermin zu öffnen. Auch Kalenderprüfungen stehen hier. Einträge werden nur geschrieben, wenn etwas passiert, daher braucht das Protokoll keinen zusätzlichen Akku.</string>
+    <string name="alarm_log_info">Alle Profile teilen sich dieses eine Protokoll. Der Verlauf-Button eines Profils (im Kalender-Tab auf das Profil tippen) zeigt nur seine Einträge. Benennst du ein Profil um, bleibt sein Verlauf erhalten; Einträge eines gelöschten Profils bleiben hier mit seinem Namen, bis es unter Einstellungen &gt; Gelöschte Profile endgültig gelöscht wird. Das Protokoll ist Teil der Sicherung. Tippe auf einen Eintrag, um seinen Kalendertermin zu öffnen. Auch Kalenderprüfungen stehen hier. Einträge werden nur geschrieben, wenn etwas passiert, daher braucht das Protokoll keinen zusätzlichen Akku.</string>
     <string name="alarm_log_profile_deleted">%s (gelöscht)</string>
     <string name="alarm_log_profile_unknown">Unbekanntes Profil</string>
     <string name="alarm_log_rang">Hat geklingelt</string>
@@ -964,5 +964,42 @@
     <plurals name="calendar_pause_work_weeks_count">
         <item quantity="one">%d Arbeitswoche</item>
         <item quantity="other">%d Arbeitswochen</item>
+    </plurals>
+
+    <!-- Gelöschte Profile (Einstellungen > Gelöschte Profile) -->
+    <string name="deleted_profiles_title">Gelöschte Profile</string>
+    <plurals name="deleted_profiles_summary">
+        <item quantity="one">%d Profil, bleibt bis zum endgültigen Löschen</item>
+        <item quantity="other">%d Profile, bleiben bis zum endgültigen Löschen</item>
+    </plurals>
+    <string name="deleted_profiles_summary_none">Gelöschte Profile warten hier</string>
+    <string name="deleted_profiles_keep_slider_title">Höchstens behalten</string>
+    <plurals name="deleted_profiles_keep_count">
+        <item quantity="one">%d gelöschtes Profil; bei mehr fällt das älteste weg</item>
+        <item quantity="other">%d gelöschte Profile; bei mehr fallen die ältesten weg</item>
+    </plurals>
+    <string name="deleted_profiles_keep_fewer">1 weniger behalten</string>
+    <string name="deleted_profiles_keep_more">1 mehr behalten</string>
+    <string name="deleted_profiles_info_title">Über gelöschte Profile</string>
+    <string name="deleted_profiles_info">Gelöschte Profile lösen keine Alarme aus. Sie behalten ihre Einstellungen und ihren Verlauf und bleiben in Sicherungen. Drücke lange auf ein Profil, um es wiederherzustellen oder endgültig zu löschen. Ein wiederhergestelltes Profil kommt ausgeschaltet zurück, am Ende des Kalender-Tabs. Endgültiges Löschen entfernt auch seine Einträge im Alarm-Protokoll.</string>
+    <string name="deleted_profiles_list_category_title">Profile</string>
+    <string name="deleted_profiles_empty_title">Keine gelöschten Profile</string>
+    <string name="deleted_profiles_empty">Profile, die du im Kalender-Tab löschst, warten hier, bis du sie wiederherstellst oder endgültig löschst.</string>
+    <string name="deleted_profiles_row">%1$s · Titelfilter: %2$s\nGelöscht %3$s</string>
+    <string name="deleted_profiles_restore">Wiederherstellen</string>
+    <string name="deleted_profiles_delete">Löschen</string>
+    <string name="deleted_profiles_cleanup">Profile aufräumen</string>
+    <string name="deleted_profiles_delete_confirm">\u201e%s\u201c endgültig löschen? Seine Einstellungen und Einträge im Alarm-Protokoll werden entfernt. Das lässt sich nicht rückgängig machen.</string>
+    <plurals name="deleted_profiles_cleanup_confirm">
+        <item quantity="one">%d gelöschtes Profil endgültig löschen? Seine Einstellungen und Einträge im Alarm-Protokoll werden entfernt. Das lässt sich nicht rückgängig machen.</item>
+        <item quantity="other">Alle %d gelöschten Profile endgültig löschen? Ihre Einstellungen und Einträge im Alarm-Protokoll werden entfernt. Das lässt sich nicht rückgängig machen.</item>
+    </plurals>
+    <string name="deleted_profiles_delete_permanently">Endgültig löschen</string>
+    <string name="deleted_profiles_restored">Profil wiederhergestellt, ausgeschaltet</string>
+    <string name="deleted_profiles_deleted">Profil endgültig gelöscht</string>
+    <string name="deleted_profiles_cleaned_up">Gelöschte Profile entfernt</string>
+    <plurals name="deleted_profiles_keep_confirm">
+        <item quantity="one">Das älteste gelöschte Profil endgültig löschen? Seine Einstellungen und Einträge im Alarm-Protokoll werden entfernt. Das lässt sich nicht rückgängig machen.</item>
+        <item quantity="other">Die %d ältesten gelöschten Profile endgültig löschen? Ihre Einstellungen und Einträge im Alarm-Protokoll werden entfernt. Das lässt sich nicht rückgängig machen.</item>
     </plurals>
 </resources>

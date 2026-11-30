@@ -20,7 +20,7 @@ import com.best.deskclock.R;
  * the right, right below the pressed profile. The rest of the screen dims.
  * They go away when one is tapped, when tapping elsewhere, or with Back.
  */
-final class ProfileActionBubbles {
+public final class ProfileActionBubbles {
 
     /** How much the screen behind the bubbles is dimmed. */
     private static final int SCRIM = 0x66000000;
@@ -29,8 +29,21 @@ final class ProfileActionBubbles {
     }
 
     static PopupWindow show(View anchor, Runnable onClone, Runnable onTest) {
+        return show(anchor, 0, 0, onClone, 0, 0, onTest);
+    }
+
+    /**
+     * Two other bubbles in the same design, for example Delete and Restore of a deleted profile.
+     *
+     * @param leftText  the left bubble's text, or 0 for Clone profile; its icon {@code leftIcon}
+     * @param rightText the right bubble's text, or 0 for Test profile; its icon {@code rightIcon}
+     */
+    public static PopupWindow show(View anchor, int leftText, int leftIcon, Runnable onLeft,
+                                   int rightText, int rightIcon, Runnable onRight) {
+        final Runnable onClone = onLeft;
+        final Runnable onTest = onRight;
         final PopupWindow[] popup = new PopupWindow[1];
-        final View content = build(anchor, () -> {
+        final View content = build(anchor, leftText, leftIcon, rightText, rightIcon, () -> {
             popup[0].dismiss();
             onClone.run();
         }, () -> {
@@ -49,6 +62,12 @@ final class ProfileActionBubbles {
     /** @return the full-screen layer: the dimmed background with the two bubbles below the profile */
     @VisibleForTesting
     static View build(View anchor, Runnable onClone, Runnable onTest, Runnable onOutside) {
+        return build(anchor, 0, 0, 0, 0, onClone, onTest, onOutside);
+    }
+
+    @VisibleForTesting
+    static View build(View anchor, int leftText, int leftIcon, int rightText, int rightIcon,
+                      Runnable onClone, Runnable onTest, Runnable onOutside) {
         final Layer layer = new Layer(anchor);
         layer.setOnClickListener(v -> onOutside.run());
         final View row = LayoutInflater.from(anchor.getContext())
@@ -57,6 +76,16 @@ final class ProfileActionBubbles {
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
             Gravity.CENTER_HORIZONTAL | Gravity.TOP);
         layer.addView(row, params);
+        final com.google.android.material.button.MaterialButton left = row.findViewById(R.id.profile_action_clone);
+        final com.google.android.material.button.MaterialButton right = row.findViewById(R.id.profile_action_test);
+        if (leftText != 0) {
+            left.setText(leftText);
+            left.setIconResource(leftIcon);
+        }
+        if (rightText != 0) {
+            right.setText(rightText);
+            right.setIconResource(rightIcon);
+        }
         row.findViewById(R.id.profile_action_clone).setOnClickListener(v -> onClone.run());
         row.findViewById(R.id.profile_action_test).setOnClickListener(v -> onTest.run());
         layer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
@@ -94,10 +123,26 @@ final class ProfileActionBubbles {
 
         @Override
         protected void onDraw(android.graphics.Canvas canvas) {
-            final float radius = mAnchor instanceof androidx.cardview.widget.CardView
-                ? ((androidx.cardview.widget.CardView) mAnchor).getRadius() : 0;
             final android.graphics.Path hole = new android.graphics.Path();
-            hole.addRoundRect(new android.graphics.RectF(mCard), radius, radius, android.graphics.Path.Direction.CW);
+            final android.graphics.RectF rect = new android.graphics.RectF(mCard);
+            float[] radii = null;
+            if (mAnchor instanceof androidx.cardview.widget.CardView card) {
+                final float r = card.getRadius();
+                radii = new float[]{r, r, r, r, r, r, r, r};
+            } else if (mAnchor.getBackground() instanceof android.graphics.drawable.GradientDrawable shape
+                && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+                // A settings row, drawn as a card with rounded corners (rounder at a group's ends).
+                radii = shape.getCornerRadii();
+                if (radii == null) {
+                    final float r = shape.getCornerRadius();
+                    radii = new float[]{r, r, r, r, r, r, r, r};
+                }
+            }
+            if (radii != null && radii.length == 8) {
+                hole.addRoundRect(rect, radii, android.graphics.Path.Direction.CW);
+            } else {
+                hole.addRect(rect, android.graphics.Path.Direction.CW);
+            }
             canvas.save();
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                 canvas.clipOutPath(hole);

@@ -127,6 +127,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
         Preference mAlarmSettingsPref;
         Preference mCalendarSyncPref;
         Preference mAlarmLogPref;
+        Preference mDeletedProfilesPref;
         Preference mTimerSettingsPref;
         Preference mStopwatchSettingsPref;
         Preference mWidgetsSettings;
@@ -244,6 +245,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mAlarmSettingsPref = findPreference(KEY_ALARM_SETTINGS);
             mCalendarSyncPref = findPreference(KEY_CALENDAR_SYNC_SETTINGS);
             mAlarmLogPref = findPreference(KEY_ALARM_LOG_SETTINGS);
+            mDeletedProfilesPref = findPreference(KEY_DELETED_PROFILES_SETTINGS);
             mTimerSettingsPref = findPreference(KEY_TIMER_SETTINGS);
             mStopwatchSettingsPref = findPreference(KEY_STOPWATCH_SETTINGS);
             mWidgetsSettings = findPreference(KEY_WIDGETS_SETTINGS);
@@ -317,7 +319,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
 
         @Override
         public void onDestroy() {
-            nullifyPreferenceListeners(mInterfaceCustomizationPref, mClockSettingsPref, mAlarmSettingsPref, mCalendarSyncPref, mAlarmLogPref,
+            nullifyPreferenceListeners(mInterfaceCustomizationPref, mClockSettingsPref, mAlarmSettingsPref, mCalendarSyncPref, mAlarmLogPref, mDeletedProfilesPref,
                 mTimerSettingsPref,
                 mStopwatchSettingsPref, mWidgetsSettings, mPermissionsManagement, mPermissionMessage,
                 mBackupRestorePref, mMightyFeaturesPref);
@@ -343,6 +345,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                 case KEY_CALENDAR_SYNC_SETTINGS -> animateAndShowFragment(new CalendarSyncSettingsFragment());
 
                 case KEY_ALARM_LOG_SETTINGS -> animateAndShowFragment(new AlarmLogFragment());
+
+                case KEY_DELETED_PROFILES_SETTINGS -> animateAndShowFragment(new DeletedProfilesFragment());
 
 
                 case KEY_WIDGETS_SETTINGS -> animateAndShowFragment(new WidgetSettingsFragment());
@@ -371,6 +375,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
 
             mAlarmLogPref.setOnPreferenceClickListener(this);
 
+            mDeletedProfilesPref.setOnPreferenceClickListener(this);
+
             mTimerSettingsPref.setOnPreferenceClickListener(this);
 
             mStopwatchSettingsPref.setOnPreferenceClickListener(this);
@@ -394,6 +400,18 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                 requireContext(), com.best.deskclock.mighty.calendar.CalendarSyncInterval.getMinutes(requireContext())));
             mAlarmLogPref.setSummary(com.best.deskclock.mighty.calendar.CalendarAlarmLog.describeKeep(
                 requireContext(), com.best.deskclock.mighty.calendar.CalendarAlarmLog.getKeepDays(requireContext())));
+            final android.content.Context appContext = requireContext().getApplicationContext();
+            com.best.deskclock.base.AppExecutors.getDiskIO().execute(() -> {
+                final int count = com.best.deskclock.provider.CalendarProfile
+                    .getDeletedProfiles(appContext.getContentResolver()).size();
+                com.best.deskclock.base.AppExecutors.getMainThread().post(() -> {
+                    if (mDeletedProfilesPref != null) {
+                        mDeletedProfilesPref.setSummary(count == 0
+                            ? appContext.getString(R.string.deleted_profiles_summary_none)
+                            : appContext.getResources().getQuantityString(R.plurals.deleted_profiles_summary, count, count));
+                    }
+                });
+            });
         }
 
         private void displayWarningIfEssentialPermissionAreNotGranted() {
@@ -560,6 +578,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mAlarmSettingsPref = null;
             mCalendarSyncPref = null;
             mAlarmLogPref = null;
+            mDeletedProfilesPref = null;
             mTimerSettingsPref = null;
             mStopwatchSettingsPref = null;
             mWidgetsSettings = null;

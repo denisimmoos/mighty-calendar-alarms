@@ -240,31 +240,18 @@ public class CalendarAlarmLogTest {
             CalendarAlarmLog.currentProfileNames(mCr)));
     }
 
-    /** Denis 2026-11-30: a deleted profile is gone entirely, its log entries and backups included. */
     @Test(timeout = 120000)
-    public void deletedProfileIsGoneFromTheLogAndTheBackup() throws Exception {
+    public void deletedProfileEntriesStayWithItsName() {
         ringSnoozeRingDismiss(mProfile);
-        assertEquals(4, alarmEntries().size());
         CalendarAlarmSync.deleteProfile(mContext, mProfile.id, false);
 
-        assertTrue(alarmEntries().isEmpty());
+        final List<CalendarAlarmLog.Entry> all = alarmEntries();
+        assertEquals(4, all.size());
+        assertEquals(CalendarProfile.INVALID_ID, all.get(0).profileId);
+        assertEquals("Work (deleted)", CalendarAlarmLog.profileLabel(mContext, all.get(0),
+            CalendarAlarmLog.currentProfileNames(mCr)));
+        // A new profile that gets the same id starts with an empty history.
         assertEquals(0, CalendarAlarmLog.getEntries(mContext, mProfile.id).size());
-        final org.json.JSONArray backup = CalendarAlarmLog.export(mContext);
-        for (int i = 0; i < backup.length(); i++) {
-            // Only calendar checks, which belong to no profile, are left.
-            assertEquals(backup.getJSONObject(i).toString(), "CAL_CHECK", backup.getJSONObject(i).getString("type"));
-        }
-    }
-
-    /** Entries an older version kept for a deleted profile are removed. */
-    @Test(timeout = 120000)
-    public void entriesOfProfilesDeletedByOlderVersionsAreRemoved() {
-        ringSnoozeRingDismiss(mProfile);
-        // As versions before 0.9.22 deleted a profile: entries kept under its name.
-        CalendarAlarmSync.deleteProfile(mContext, mProfile.id, false, true);
-        assertEquals(4, alarmEntries().size());
-        CalendarAlarmLog.prune(mContext);
-        assertTrue(alarmEntries().isEmpty());
     }
 
     @Test(timeout = 120000)

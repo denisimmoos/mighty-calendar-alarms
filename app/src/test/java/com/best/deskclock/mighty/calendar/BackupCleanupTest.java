@@ -111,10 +111,11 @@ public class BackupCleanupTest {
             assertFalse(key, key.contains("calendar_alert_"));
         }
 
-        // The log, with the check readable again. A deleted profile's entry from an older backup
-        // is not restored: a deleted profile is gone entirely (Denis 2026-11-30).
+        // The log, with the check readable again and the deleted profile's entry kept.
         // (The restore's own calendar check may add an entry.)
-        assertFalse(has(context, "Gone"));
+        final CalendarAlarmLog.Entry deleted = find(context, "Gone");
+        assertEquals("Deleted (clone)", deleted.profileName);
+        assertEquals(CalendarProfile.INVALID_ID, deleted.profileId);
         assertEquals(profile.id, find(context, "Alarm: Meeting").profileId);
         assertNotNull(findCheck(context, "manual;2;1;0;0"));
     }
@@ -148,21 +149,25 @@ public class BackupCleanupTest {
 
         final JSONArray log = backup.getJSONArray("Calendar alarm log");
         JSONObject check = null;
+        JSONObject deleted = null;
         for (int i = 0; i < log.length(); i++) {
             final JSONObject entry = log.getJSONObject(i);
             if (entry.has("check") && "manual".equals(entry.getJSONObject("check").optString("trigger"))) {
                 check = entry;
+            } else if ("Gone".equals(entry.optString("title"))) {
+                deleted = entry;
             }
-            assertFalse("no deleted profile in a backup", "Gone".equals(entry.optString("title")));
-            assertFalse(entry.has("profile_deleted"));
         }
         assertNotNull(check);
+        assertNotNull(deleted);
         assertEquals("CAL_CHECK", check.getString("type"));
         assertFalse(check.has("details"));
         assertFalse(check.has("profile_id"));
         assertEquals("manual", check.getJSONObject("check").getString("trigger"));
         assertEquals(2, check.getJSONObject("check").getInt("added"));
         assertEquals(1, check.getJSONObject("check").getInt("changed"));
+        assertTrue(deleted.getBoolean("profile_deleted"));
+        assertFalse(deleted.has("profile_id"));
 
         // And it restores to the same.
         CalendarProfile.deleteProfile(cr, CalendarProfile.getProfiles(cr).get(0).id);
@@ -171,7 +176,8 @@ public class BackupCleanupTest {
         assertEquals(7, restored.snoozeDuration);
         assertEquals(1500, restored.autoSilenceDuration);
         assertNotNull(findCheck(context, "manual;2;1;0;0"));
-        assertFalse(has(context, "Gone"));
+        assertEquals("Deleted (clone)", find(context, "Gone").profileName);
+        assertEquals(CalendarProfile.INVALID_ID, find(context, "Gone").profileId);
         assertEquals(restored.id, find(context, "Alarm: Meeting").profileId);
     }
 
@@ -207,15 +213,6 @@ public class BackupCleanupTest {
             }
         }
         throw new AssertionError("No log entry " + title);
-    }
-
-    private static boolean has(Application context, String title) {
-        for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(context, CalendarProfile.INVALID_ID)) {
-            if (title.equals(entry.title)) {
-                return true;
-            }
-        }
-        return false;
     }
 
     private static CalendarAlarmLog.Entry findCheck(Application context, String details) {

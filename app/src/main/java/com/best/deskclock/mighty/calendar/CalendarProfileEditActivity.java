@@ -884,16 +884,16 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                 mFinishing = true;
                 final Context appContext = getApplicationContext();
                 final long profileId = mProfile.id;
-                // Remove the profile right away, so it is gone from every list even while a
-                // calendar check is still running. Its alarms are cleaned up right after.
+                // Moved to Settings > Deleted profiles right away, so it is gone from every list
+                // even while a calendar check is still running. Its alarms are removed right after.
                 AppExecutors.getDiskIO().execute(() -> {
-                    CalendarProfile.deleteProfile(appContext.getContentResolver(), profileId);
+                    CalendarProfile.markDeleted(appContext.getContentResolver(), profileId, System.currentTimeMillis());
                     AppExecutors.getMainThread().post(() -> {
                         CustomToast.show(appContext, appContext.getString(R.string.calendar_alarm_profile_deleted));
                         finish();
                     });
                     CalendarAlarmSync.EXECUTOR.execute(() -> {
-                        CalendarAlarmSync.deleteProfile(appContext, profileId);
+                        CalendarAlarmSync.moveToDeleted(appContext, profileId);
                         CalendarAlarmWorker.ensureScheduled(appContext);
                     });
                 });

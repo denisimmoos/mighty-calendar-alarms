@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<!-- "Clean up profiles" in Settings > Deleted profiles: the design of a profile's History bubble,
+     floating at the bottom of the screen above the navigation bar. -->
+<com.google.android.material.button.MaterialButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/deleted_profiles_cleanup"
+    android:layout_width="wrap_content"
+    android:layout_height="56dp"
+    android:elevation="6dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+    android:paddingHorizontal="24dp"
+    android:text="@string/deleted_profiles_cleanup"
+    android:textSize="16sp"
+    app:cornerRadius="28dp"
+    app:icon="@drawable/ic_delete_sweep"
+    app:iconPadding="8dp" />

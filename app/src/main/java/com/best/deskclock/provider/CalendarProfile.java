@@ -106,7 +106,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         SNOOZE_MINUTES_2,
         SNOOZE_MINUTES_3,
         SORT_ORDER,
-        OFF_UNTIL
+        OFF_UNTIL,
+        DELETED_AT
     };
 
     // These must be kept in sync with QUERY_COLUMNS above.
@@ -149,6 +150,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     private static final int SNOOZE_MINUTES_3_INDEX = 36;
     private static final int SORT_ORDER_INDEX = 37;
     private static final int OFF_UNTIL_INDEX = 38;
+    private static final int DELETED_AT_INDEX = 39;
 
     public long id;
     public String name;
@@ -216,6 +218,11 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
      * 0 when not paused. Only set while {@link #enabled} is false.
      */
     public long offUntil;
+    /**
+     * When the profile was deleted (milliseconds since the epoch), 0 if it is not. A deleted
+     * profile stays in Settings > Deleted profiles until it is restored or deleted permanently.
+     */
+    public long deletedAt;
     /** Second and third snooze length in minutes; the first is {@link #snoozeDuration}. */
     public int snoozeMinutes2;
     public int snoozeMinutes3;
@@ -305,6 +312,12 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         snoozeMinutes3 = c.getInt(SNOOZE_MINUTES_3_INDEX);
         sortOrder = c.getInt(SORT_ORDER_INDEX);
         offUntil = enabled ? 0 : Math.max(0, c.getLong(OFF_UNTIL_INDEX));
+        deletedAt = Math.max(0, c.getLong(DELETED_AT_INDEX));
+    }
+
+    /** @return {@code true} if the profile is in Settings > Deleted profiles. */
+    public boolean isDeleted() {
+        return deletedAt > 0;
     }
 
     /** @return {@code true} if the profile is switched off until a set time. */
@@ -358,6 +371,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(SORT_ORDER, sortOrder);
         // Switching a profile on, in any way, ends its pause.
         values.put(OFF_UNTIL, enabled ? 0 : Math.max(0, offUntil));
+        values.put(DELETED_AT, Math.max(0, deletedAt));
         values.put(CREATED_AT, createdAt);
         values.put(UPDATED_AT, updatedAt);
         return values;
@@ -534,8 +548,19 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         return ContentUris.withAppendedId(CONTENT_URI, profileId);
     }
 
+    /**
+     * @return the profile, or {@code null} if there is none with that id or it was deleted (see
+     * {@link #getProfileOrDeleted}).
+     */
     @Nullable
     public static CalendarProfile getProfile(ContentResolver cr, long profileId) {
+        final CalendarProfile profile = getProfileOrDeleted(cr, profileId);
+        return profile == null || profile.isDeleted() ? null : profile;
+    }
+
+    /** @return the profile, also if it is in Settings > Deleted profiles. */
+    @Nullable
+    public static CalendarProfile getProfileOrDeleted(ContentResolver cr, long profileId) {
         try (Cursor cursor = cr.query(getContentUri(profileId), QUERY_COLUMNS, null, null, null)) {
             if (cursor != null && cursor.moveToFirst()) {
                 return new CalendarProfile(cursor);
@@ -544,10 +569,26 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         return null;
     }
 
+    /** @return the profiles in the Calendar tab, in their order; deleted profiles are left out. */
     public static List<CalendarProfile> getProfiles(ContentResolver cr) {
+        return query(cr, DELETED_AT + "=0", SORT_ORDER + " ASC, " + _ID + " ASC");
+    }
+
+    /** @return the profiles in Settings > Deleted profiles, the last deleted first. */
+    public static List<CalendarProfile> getDeletedProfiles(ContentResolver cr) {
+        return query(cr, DELETED_AT + ">0", DELETED_AT + " DESC, " + _ID + " DESC");
+    }
+
+    /** @return all profiles, the deleted ones after the others, as a backup holds them. */
+    public static List<CalendarProfile> getProfilesAndDeleted(ContentResolver cr) {
+        final List<CalendarProfile> result = getProfiles(cr);
+        result.addAll(getDeletedProfiles(cr));
+        return result;
+    }
+
+    private static List<CalendarProfile> query(ContentResolver cr, String selection, String order) {
         final List<CalendarProfile> result = new ArrayList<>();
-        try (Cursor cursor = cr.query(CONTENT_URI, QUERY_COLUMNS, null, null,
-            SORT_ORDER + " ASC, " + _ID + " ASC")) {
+        try (Cursor cursor = cr.query(CONTENT_URI, QUERY_COLUMNS, selection, null, order)) {
             if (cursor != null) {
                 while (cursor.moveToNext()) {
                     result.add(new CalendarProfile(cursor));
@@ -581,6 +622,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         // The order is only changed by dragging (saveOrder), so a profile read before a drag
         // and saved after it can't put its old place back.
         values.remove(SORT_ORDER);
+        // Same for deleting: a profile read before it was deleted can't bring it back.
+        values.remove(DELETED_AT);
         cr.update(getContentUri(id), values, null, null);
     }
 
@@ -594,6 +637,30 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
             values.put(SORT_ORDER, i + 1);
             cr.update(getContentUri(profileIds.get(i)), values, null, null);
         }
+    }
+
+    /**
+     * Moves the profile to Settings > Deleted profiles at once and switches it off; see
+     * {@code CalendarAlarmSync.moveToDeleted}, which also removes its alarms.
+     */
+    public static void markDeleted(ContentResolver cr, long profileId, long time) {
+        if (profileId == INVALID_ID) {
+            return;
+        }
+        final ContentValues values = new ContentValues(3);
+        values.put(DELETED_AT, time);
+        values.put(ENABLED, 0);
+        values.put(OFF_UNTIL, 0);
+        cr.update(getContentUri(profileId), values, DELETED_AT + "=0", null);
+    }
+
+    /** Takes the profile out of Settings > Deleted profiles, switched off. */
+    public static void markRestored(ContentResolver cr, long profileId) {
+        final ContentValues values = new ContentValues(3);
+        values.put(DELETED_AT, 0);
+        values.put(ENABLED, 0);
+        values.put(OFF_UNTIL, 0);
+        cr.update(getContentUri(profileId), values, null, null);
     }
 
     public static void deleteProfile(ContentResolver cr, long profileId) {

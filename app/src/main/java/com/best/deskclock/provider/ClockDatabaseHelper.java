@@ -35,7 +35,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
     // Stored name from before the feature was called "Calendar Alarm"; kept so existing data still works.
     static final String CALENDAR_ALARM_EVENTS_TABLE_NAME = "calendar_alert_events";
 
-    private static final int DATABASE_VERSION = 48;
+    private static final int DATABASE_VERSION = 49;
     private static final int MINIMUM_SUPPORTED_VERSION = 15;
 
     /** Steps of the alarm stream on this phone, to turn old profile volumes into percent. */
@@ -175,6 +175,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             ClockContract.CalendarProfilesColumns.VOLUME_PERCENT + " INTEGER NOT NULL DEFAULT 100, " +
             ClockContract.CalendarProfilesColumns.SORT_ORDER + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.OFF_UNTIL + " INTEGER NOT NULL DEFAULT 0, " +
+            ClockContract.CalendarProfilesColumns.DELETED_AT + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.CREATED_AT + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.UPDATED_AT + " INTEGER NOT NULL DEFAULT 0);");
 
@@ -645,6 +646,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             {ClockContract.CalendarProfilesColumns.VOLUME_PERCENT, "INTEGER NOT NULL DEFAULT 100"},
             {ClockContract.CalendarProfilesColumns.SORT_ORDER, "INTEGER NOT NULL DEFAULT 0"},
             {ClockContract.CalendarProfilesColumns.OFF_UNTIL, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.CalendarProfilesColumns.DELETED_AT, "INTEGER NOT NULL DEFAULT 0"},
         };
         for (String[] column : added) {
             if (!columns.contains(column[0])) {

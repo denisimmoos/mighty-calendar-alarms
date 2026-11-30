@@ -64,7 +64,8 @@ public final class CalendarProfileRestore {
      */
     public static JSONArray exportProfiles(ContentResolver cr) throws JSONException {
         final JSONArray profiles = new JSONArray();
-        for (CalendarProfile profile : CalendarProfile.getProfiles(cr)) {
+        // Deleted profiles too: they can still be restored from Settings > Deleted profiles.
+        for (CalendarProfile profile : CalendarProfile.getProfilesAndDeleted(cr)) {
             final ContentValues values = profile.createContentValues();
             final JSONObject json = new JSONObject();
             json.put("id", profile.id);
@@ -161,10 +162,10 @@ public final class CalendarProfileRestore {
         final ContentResolver cr = context.getContentResolver();
         // One step for calendar checks: none runs halfway, and only one runs at the end.
         CalendarAlarmSync.runExclusive(() -> {
-            for (CalendarProfile profile : CalendarProfile.getProfiles(cr)) {
+            for (CalendarProfile profile : CalendarProfile.getProfilesAndDeleted(cr)) {
                 // Also removes their events and alarms now. The restored profiles often get the same
                 // ids, and a restored event row would otherwise replace one that still has an alarm.
-                CalendarAlarmSync.deleteProfile(context, profile.id, false, true);
+                CalendarAlarmSync.deleteProfile(context, profile.id, false);
             }
             final java.util.Map<Long, Long> newIds = insertAll(context, profiles);
             CalendarAlarmLog.restore(context, log, newIds);
@@ -248,7 +249,7 @@ public final class CalendarProfileRestore {
             if (json.has("id")) {
                 newIds.put(json.optLong("id"), profileId);
             }
-            final CalendarProfile profile = CalendarProfile.getProfile(cr, profileId);
+            final CalendarProfile profile = CalendarProfile.getProfileOrDeleted(cr, profileId);
             if (profile != null) {
                 profile.updateProfile(cr);
             }
