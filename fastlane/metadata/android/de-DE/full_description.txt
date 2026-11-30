@@ -11,6 +11,7 @@ Die App funktioniert mit jedem Kalender, der mit deinem Handy synchronisiert wir
   <li>Optionale WLAN-Bedingung: nur in der Nähe gewählter Netze klingeln;</li>
   <li>Abgelehnte oder mit „vielleicht“ beantwortete Termine überspringen, optional bei ganztägigen Terminen klingeln;</li>
   <li>Vorausschau von 7 bis 30 Tagen; Tippen auf ein Profil zeigt die kommenden Wecker, einzelne lassen sich ausschalten;</li>
+  <li>Ein Profil bis zu einem Zeitpunkt ausschalten (bis Sonntag, 1 bis 5 Arbeitswochen oder ein beliebiges Datum mit Uhrzeit); es schaltet sich von selbst wieder ein;</li>
   <li>Einstellbares Kalender-Sync-Intervall, ein Sync-Knopf, ein Wecker-Protokoll und ein Verlauf pro Profil;</li>
   <li>Widget mit dem nächsten Kalender-Wecker und einem Menü zum Bearbeiten, Auslassen oder Löschen;</li>
   <li>Sicherung und Wiederherstellung aller Profile und Einstellungen, auch zeitgesteuert.</li>

@@ -1,0 +1,2 @@
+• Aus bis: Schalter eines Profils lange drücken, um es bis Sonntag, für 1 bis 5 Arbeitswochen (Mo–Fr, zählen zusammen) oder bis zu einem beliebigen Zeitpunkt auszuschalten. Es schaltet sich von selbst wieder ein, auch nach einem Neustart; früher einschalten löscht das Datum.
+• Die Karte zeigt „Aus bis …“ und den nächsten Wecker danach. In Sicherungen und im Wecker-Protokoll enthalten.

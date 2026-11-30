@@ -13,7 +13,27 @@ It is a fork of [mighty-alarm-clock](https://github.com/RapidAppCoder/mighty-ala
 > [!NOTE]
 > **About this project:** this app is entirely vibe coded: it was written with AI. I made it mainly for my own use and have little time for new features or bug fixes. New versions come at my own pace. Anyone who wants to take it further is welcome to fork it.
 
-# 📅 Calendar alarms
+## Contents
+
+* [📅 Calendar alarms](#-calendar-alarms)
+  * [Quick start](#quick-start) · [See it in action](#see-it-in-action) · [Calendar tab](#calendar-tab) · [Upcoming alarms of a profile](#upcoming-alarms-of-a-profile)
+  * [Turn a profile off until a set time](#turn-a-profile-off-until-a-set-time) · [What a profile can do](#what-a-profile-can-do) · [All profile options](#all-profile-options)
+  * [The title filter](#the-title-filter-regular-expressions) · [When several profiles match the same event](#when-several-profiles-match-the-same-event)
+* [📆 Calendars](#-calendars): [Which calendars work](#which-calendars-work) · [Using Outlook / Microsoft 365 calendars](#using-outlook--microsoft-365-calendars)
+* [🤫 Hidden functions](#-hidden-functions)
+* [🌍 Clock](#-clock) · [⌛ Timer and stopwatch](#-timer-and-stopwatch) · [🔧 Settings and more](#-settings-and-more)
+* [🔒 Privacy and permissions](#-privacy-and-permissions) · [📥 Install](#-install) · [🐞 Common issues](#-common-issues)
+* [📜 License](#-license) · [🏅 Credits](#-credits)
+
+## 📅 Calendar alarms
+
+### Quick start
+1. Open the **Calendar** tab and tap **+** to create a profile (or long-press the app icon and pick **Create new profile**).
+2. Pick a calendar and enter a title filter, for example `⏰` or `^Alarm:` (see [the title filter](#the-title-filter-regular-expressions) for more).
+3. Every matching event in the next 7 to 30 days gets an alarm. The app checks your calendar every 15 minutes and after every change.
+4. Tap a profile to see its upcoming alarms and switch single alarms off.
+
+When an alarm rings you get a big **Dismiss** button and three snooze buttons (by default 5, 10 and 20 minutes), on the alarm screen and in the notification.
 
 ### See it in action
 <img src="docs/screenshots/demo.gif" width="320" alt="Demo: four calendar events, two profiles, the Calendar tab and two alarms ringing" />
@@ -32,13 +52,78 @@ What the video shows (about 70 seconds, demo data only):
 4. **The alarms ring.** At 11:30 "Alarm: Take medication" rings fullscreen with the Alarms profile and is dismissed. At 11:34 "Meeting: Team call" rings with the Meetings profile, is snoozed with **+5**, and rings again at 11:39.
 5. **History.** The profile's history lists what each alarm did: rang, snoozed for 5 minutes, dismissed after 22 seconds.
 
-### How it works
-1. Open the **Calendar** tab and tap **+** to create a profile (or long-press the app icon and pick **Create new profile**).
-2. Pick a calendar and enter a title filter, for example `⏰` or `^Alarm:` (see [the title filter](#the-title-filter-regular-expressions) for more).
-3. Every matching event in the next 7 to 30 days gets an alarm. The app checks your calendar every 15 minutes and after every change.
-4. Tap a profile to see its upcoming alarms and switch single alarms off.
+### Calendar tab
+All your profiles at a glance. Each card shows the profile name, how many alarms it has in the next days, the next alarm, and which calendar and title filter it uses. The switch turns a profile on or off (a long press on it turns it off [until a set time](#turn-a-profile-off-until-a-set-time)), the gear opens its settings, and **+** creates a new profile.
 
-When an alarm rings you get a big **Dismiss** button and three snooze buttons (by default 5, 10 and 20 minutes), on the alarm screen and in the notification.
+<img src="docs/screenshots/calendar-tab.jpg" width="300" alt="Calendar tab" />
+
+### Upcoming alarms of a profile
+Tapping a profile lists every event that will ring, with time, title, date and, if the event has one, its place (📍, for example the meeting room). The place is the event's location; if that is empty, the rooms booked for the meeting are shown (Outlook and Exchange list them as room attendees). Each alarm can be switched off on its own, for example to skip one day.
+The floating **History** button at the bottom of the profile screen opens what happened to the profile's alarms: rang (or rang late), snoozed and for how long, dismissed, not answered, missed, or skipped and why (Wi-Fi condition not met, alarm or profile switched off), and when the profile was turned off until a set time and came back on. Alarms that did not ring or were not answered are shown in red.
+
+<img src="docs/screenshots/silent-profile-alarms.jpg" width="300" alt="Upcoming alarms of a profile" />
+
+### Turn a profile off until a set time
+On holiday, ill, or working from home for a while? **Long press a profile's switch** and choose when it should come back on:
+
+* **Until Sunday:** off for the rest of this week, Sunday included. Back on Monday at 00:00.
+* **Work weeks 1 to 5:** off Monday to Friday, back on Saturday at 00:00, so weekend alarms still ring. Tap several to add them up (1 + 2 = 3 work weeks, at most 5). On a Saturday or Sunday the first work week is the coming one.
+* **Date** and **Time:** any other moment.
+
+The picker opens with **Until Sunday** chosen, shows when the profile is back on and how many of its alarms won't ring meanwhile, and **Turn off** always works, also when no alarm falls into that time (events may still be added). The card then says **Off until …** and shows the next alarm after the pause; the alarms inside the pause are grayed out in the profile's upcoming alarms.
+
+At that time the profile switches itself back on, also after a restart of the phone. Switching it on earlier, in any way, clears the date. A short tap on the switch still turns a profile off with no end. The pause is part of backups, and the alarm log notes when a profile was turned off until when and when it came back on. Only the switch reacts to the long press: a long press anywhere else on the profile still opens **Clone** and **Test**.
+
+<img src="docs/screenshots/off-until-picker.jpg" width="300" alt="Turn off until: Until Sunday, work weeks, date and time" /> <img src="docs/screenshots/off-until-card.jpg" width="300" alt="A profile card that is off until Saturday" />
+
+### What a profile can do
+* Several profiles, each with its own calendar, title filter, sound and behaviour
+* Switch a profile off for a while: it turns itself back on at the time you choose
+* The same calendar can be used by several profiles with different filters
+* Skip events you declined or answered "maybe" to, optionally ring for all-day events
+* Ring before the event starts, and optionally again when it ends
+* Three snooze lengths, optional extending of the event in the calendar when you snooze
+* Optional Wi‑Fi condition: ring only near a chosen network
+* Volume as a share of the app's alarm volume, vibration, flashlight and escalation
+* Shows title, description and place on the lock screen (can be switched off)
+* Shows where the event takes place, for example the meeting room, in the upcoming alarms, on the next alarm widget and in the alarm notification
+
+### All profile options
+The whole profile editor from top to bottom: name and calendar, title filter and look-ahead, which events ring, timing, the Wi‑Fi condition, sound and vibration, maximum ring time, the three snooze lengths and the lock screen.
+
+<img src="docs/screenshots/edit-profile-full.jpg" width="320" alt="All profile options" />
+
+### The title filter (regular expressions)
+The title filter is a [regular expression](https://developer.android.com/reference/java/util/regex/Pattern), so it can be as simple or as precise as you like.
+It matches **anywhere in the event title**, unless you anchor it with `^` (start) or `$` (end).
+Switch on **Ignore upper and lower case** in the profile to treat `alarm`, `Alarm` and `ALARM` the same, or put `(?i)` at the start of the filter.
+An invalid filter is shown as an error in the editor and never rings.
+
+| Filter | Rings for events whose title … | Example that rings |
+|---|---|---|
+| `⏰` | contains the ⏰ emoji anywhere | `Dentist ⏰` |
+| `^Alarm:` | starts with "Alarm:" | `Alarm: Flight to Rome` |
+| `⏰\|Alarm:\|Wecker` | contains any of the three | `Wecker Sport` |
+| `^Train` | starts with "Train" | `Train to Bern 07:12` |
+| `(?i)^dentist` | starts with "dentist" in any case | `DENTIST check-up` |
+| `\bgym\b` | contains "gym" as a whole word (not "gymnastics") | `Morning gym` |
+| `^(?!.*Cancelled).*Meeting` | contains "Meeting" but not "Cancelled" | `Team Meeting` |
+| `Shift (Early\|Late)$` | ends with "Shift Early" or "Shift Late" | `Hospital Shift Late` |
+| `\b\d{1,2}:\d{2}\b` | contains a time like 7:30 or 14:05 | `Pickup 7:30` |
+| `\b[A-Z]{2}\d{3,4}\b` | contains a code like a flight number | `Flight LX1612` |
+
+Each profile has its own filter, so you can use several profiles with different filters, sounds and settings on the same calendar.
+
+### When several profiles match the same event
+An event rings only once, with the **first matching profile in the list**. Change the order by dragging a profile by its **≡ handle** on the Calendar tab: the profile on top wins.
+The other profiles still show the event in their upcoming alarms, grayed out, with **Rings with profile X**.
+If the winning profile has a Wi‑Fi condition and you are not near that network, the event falls through to the next matching profile, and the alarm log notes which profile rang instead.
+
+A profile that loses events this way shows a red note on its card, with how many events ring with which profile, and its regex. Change the regex or drag the profile higher; the note goes away by itself.
+
+<img src="docs/screenshots/profile-overlap-notice.jpg" width="300" alt="Red note on a profile whose events ring with a profile higher in the list" />
+
+## 📆 Calendars
 
 ### Which calendars work
 The app reads Android's own calendar storage, the same one your calendar apps show. Every calendar that some app or account syncs into that storage appears in the profile's calendar list, whoever provides it:
@@ -101,72 +186,16 @@ The calendar is read-only: **Snoozing the end alarm extends the event** and **De
 > [!NOTE]
 > DAVx⁵ can't connect to Outlook / Microsoft 365, because Microsoft offers no CalDAV.
 
-### What a profile can do
-* Several profiles, each with its own calendar, title filter, sound and behaviour
-* The same calendar can be used by several profiles with different filters
-* Skip events you declined or answered "maybe" to, optionally ring for all-day events
-* Ring before the event starts, and optionally again when it ends
-* Three snooze lengths, optional extending of the event in the calendar when you snooze
-* Optional Wi‑Fi condition: ring only near a chosen network
-* Volume as a share of the app's alarm volume, vibration, flashlight and escalation
-* Shows title, description and place on the lock screen (can be switched off)
-* Shows where the event takes place, for example the meeting room, in the upcoming alarms, on the next alarm widget and in the alarm notification
-
-### The title filter (regular expressions)
-The title filter is a [regular expression](https://developer.android.com/reference/java/util/regex/Pattern), so it can be as simple or as precise as you like.
-It matches **anywhere in the event title**, unless you anchor it with `^` (start) or `$` (end).
-Switch on **Ignore upper and lower case** in the profile to treat `alarm`, `Alarm` and `ALARM` the same, or put `(?i)` at the start of the filter.
-An invalid filter is shown as an error in the editor and never rings.
-
-| Filter | Rings for events whose title … | Example that rings |
-|---|---|---|
-| `⏰` | contains the ⏰ emoji anywhere | `Dentist ⏰` |
-| `^Alarm:` | starts with "Alarm:" | `Alarm: Flight to Rome` |
-| `⏰\|Alarm:\|Wecker` | contains any of the three | `Wecker Sport` |
-| `^Train` | starts with "Train" | `Train to Bern 07:12` |
-| `(?i)^dentist` | starts with "dentist" in any case | `DENTIST check-up` |
-| `\bgym\b` | contains "gym" as a whole word (not "gymnastics") | `Morning gym` |
-| `^(?!.*Cancelled).*Meeting` | contains "Meeting" but not "Cancelled" | `Team Meeting` |
-| `Shift (Early\|Late)$` | ends with "Shift Early" or "Shift Late" | `Hospital Shift Late` |
-| `\b\d{1,2}:\d{2}\b` | contains a time like 7:30 or 14:05 | `Pickup 7:30` |
-| `\b[A-Z]{2}\d{3,4}\b` | contains a code like a flight number | `Flight LX1612` |
-
-Each profile has its own filter, so you can use several profiles with different filters, sounds and settings on the same calendar.
-
-### When several profiles match the same event
-An event rings only once, with the **first matching profile in the list**. Change the order by dragging a profile by its **≡ handle** on the Calendar tab: the profile on top wins.
-The other profiles still show the event in their upcoming alarms, grayed out, with **Rings with profile X**.
-If the winning profile has a Wi‑Fi condition and you are not near that network, the event falls through to the next matching profile, and the alarm log notes which profile rang instead.
-
-A profile that loses events this way shows a red note on its card, with how many events ring with which profile, and its regex. Change the regex or drag the profile higher; the note goes away by itself.
-
-<img src="docs/screenshots/profile-overlap-notice.jpg" width="300" alt="Red note on a profile whose events ring with a profile higher in the list" />
-
-### Calendar tab
-All your profiles at a glance. Each card shows the profile name, how many alarms it has in the next days, the next alarm, and which calendar and title filter it uses. The switch turns a profile on or off, the gear opens its settings, and **+** creates a new profile.
-
-<img src="docs/screenshots/calendar-tab.jpg" width="300" alt="Calendar tab" />
-
-### Upcoming alarms of a profile
-Tapping a profile lists every event that will ring, with time, title, date and, if the event has one, its place (📍, for example the meeting room). The place is the event's location; if that is empty, the rooms booked for the meeting are shown (Outlook and Exchange list them as room attendees). Each alarm can be switched off on its own, for example to skip one day.
-The floating **History** button at the bottom of the profile screen opens what happened to the profile's alarms: rang (or rang late), snoozed and for how long, dismissed, not answered, missed, or skipped and why (Wi-Fi condition not met, alarm or profile switched off). Alarms that did not ring or were not answered are shown in red.
-
-<img src="docs/screenshots/silent-profile-alarms.jpg" width="300" alt="Upcoming alarms of a profile" />
-
-### All profile options
-The whole profile editor from top to bottom: name and calendar, title filter and look-ahead, which events ring, timing, the Wi‑Fi condition, sound and vibration, maximum ring time, the three snooze lengths and the lock screen.
-
-<img src="docs/screenshots/edit-profile-full.jpg" width="320" alt="All profile options" />
-
-# 🤫 Hidden functions
+## 🤫 Hidden functions
 
 Some functions have no button of their own. They are reached by a long press or a drag:
 
 | Where | Do this | What happens |
 |---|---|---|
 | Calendar tab, **+** button | Long press | Opens your calendar app with a new event, so you can add an alarm event right away. A short tap still creates a new profile. |
+| Calendar tab, the switch of a profile | Long press | **Turn off until …** a set time: until Sunday, 1 to 5 work weeks, or any date and time. The profile comes back on by itself; switching it on earlier clears the date. See [Turn a profile off until a set time](#turn-a-profile-off-until-a-set-time). |
 | Calendar tab, a profile | Long press | Shows **Clone profile** (a copy with all settings, to change only the filter or the sound) and **Test profile** (rings right now with that profile's sound, vibration and alarm screen). |
-| Calendar tab, **≡** handle of a profile | Drag up or down | Sets the order of the profiles. When several profiles match one event, the top one rings. Only the handle starts a drag, so a long press on the profile always opens Clone/Test. |
+| Calendar tab, **≡** handle of a profile | Drag up or down | Sets the order of the profiles. When several profiles match one event, the top one rings. Only the handle starts a drag, so a long press on the profile (anywhere but the switch) always opens Clone/Test. |
 | Next alarm widget | Tap | Opens a menu for that alarm: edit the event in your calendar app, disable just this alarm, delete the event (only this occurrence of a repeating event), edit or disable the profile, or open the app. |
 | App icon | Long press | **Create new profile**, **New timer**, **Start stopwatch**. |
 | Clock tab, a city | Long press | Adds a note to the city. A short tap turns the globe to it. |
@@ -179,7 +208,7 @@ Some functions have no button of their own. They are reached by a long press or 
 <img src="docs/screenshots/hidden-rings-with-other-profile.jpg" width="300" alt="An event that rings with another profile is shown grayed out" />
 <img src="docs/screenshots/hidden-widget-menu.jpg" width="260" alt="Menu after tapping the next alarm widget" />
 
-# 🌍 Clock
+## 🌍 Clock
 
 * Big digital or analog clock with the next alarm
 * World clock with a rotatable globe, local time and cities around the world
@@ -189,7 +218,7 @@ The current time with the next alarm, a rotatable globe showing day and night, a
 
 <img src="docs/screenshots/clock-tab.jpg" width="300" alt="Clock tab" />
 
-# ⏱️ Timer and stopwatch
+## ⌛ Timer and stopwatch
 
 * Timer with keypad and three views: ring, digital countdown, or a disk on a 60-minute clock face
 * Several named stopwatches
@@ -211,18 +240,18 @@ A colored disk on a 60-minute face shows the time left at a glance and shrinks b
 
 <img src="docs/screenshots/timer-disk.jpg" width="300" alt="Disk timer" /> <img src="docs/screenshots/timer-view-settings.jpg" width="300" alt="Timer view settings" />
 
-# ⚙️ More
+## 🔧 Settings and more
 
 * **Sync button** on the Calendar tab, next to the settings button: asks Android to sync the calendars of your profiles right away (the account or app that owns a calendar does the actual sync). It spins while a calendar sync runs, also one started by Android or another app.
 * **Calendar sync interval** (Settings > Calendar sync interval): how often the app asks Android to fetch calendar changes made by other people or on your other devices, from 5 minutes to 24 hours, 1 hour by default. Shorter intervals use more battery; events you create on the phone itself are picked up within about two minutes anyway.
 * **Alarm log** (Settings > Alarm log): one log of all calendar alarms of all profiles, newest first, with the profile of each entry. A profile's History is the same log filtered to that profile, so renaming a profile keeps its history; entries of a deleted profile stay with its name. Calendar checks that add, change or remove alarms are listed too, with why they ran (or every check, if you switch that on). Entries are kept 30 days by default (1 to 365 days, one setting for both views). Entries are only written when something happens.
-* Backup and restore of everything: profiles and their order, all settings (including the calendar sync interval, the alarm log and its keep time), stopwatches and the statistics, optionally on a schedule (older backups still import)
+* Backup and restore of everything: profiles, their order and pauses (off until), all settings (including the calendar sync interval, the alarm log and its keep time), stopwatches and the statistics, optionally on a schedule (older backups still import)
 * App shortcuts: Create new profile, New timer, Start stopwatch
 * Widgets that show the next calendar alarm that will ring, with its place (for example the meeting room) on the next alarm widget. Alarms that stay quiet because you are away from the profile's Wi‑Fi are skipped, so the widget shows the next one that really rings; it updates when the Wi‑Fi changes, at the latest at the next calendar check. Quick settings tiles
 * Light, dark or system theme, AMOLED mode, accent colors (Blue by default)
 * English and German
 
-# 🔒 Privacy and permissions
+## 🔒 Privacy and permissions
 
 **The app has no internet permission.** It never connects to Google, Microsoft or any other server.
 
@@ -244,7 +273,7 @@ profile, and at the calendar sync interval in Settings, 1 hour by default).
 All of them can be checked and changed under **Settings > Permissions management** in the app. The location
 entry appears there once a profile uses the Wi‑Fi condition.
 
-# 📥 Install
+## 📥 Install
 
 There are no store builds yet. Download the signed APK (`MightyCalendarAlarms-v<version>.apk`) from [GitHub Releases](https://github.com/denisimmoos/mighty-calendar-alarms/releases) and open it on your phone; updates install over the previous version and keep your profiles. You can also build the app from this branch with Android Studio.
 
@@ -252,21 +281,21 @@ Application ID: `redpantyhose.claude.mightycalendaralarm` (debug builds add `.de
 
 See [Privacy and permissions](#-privacy-and-permissions) for what the app asks for.
 
-# 🐞 Common issues
+## 🐞 Common issues
 
 * Disable battery optimization for the app, otherwise some phones delay the calendar check or the alarm.
 * A calendar is missing from the profile's calendar list: the account or app that provides it doesn't sync it to the phone. See [Which calendars work](#which-calendars-work) and, for Outlook, [Using Outlook / Microsoft 365 calendars](#using-outlook--microsoft-365-calendars).
 * Changes made by others in a shared calendar arrive at the next calendar sync. If you need them now, tap the sync button on the Calendar tab. If they often arrive too late, set a shorter **Calendar sync interval** in Settings. While the phone is in deep sleep, Android may still hold a sync back for a while.
 * On Android 14 and newer some phones (for example with HyperOS) revoke the "Full screen notification" permission. Allow it again in the app's permission settings.
 
-# 📜 License
+## 📜 License
 
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 Mighty Calendar Alarms is licensed under the **GNU General Public License v3.0**. Any modified version must be released under the same license with its full source code.
 See [LICENSE](LICENSE). As it is based on **AOSP Clock**, which uses the Apache License 2.0, the [Apache 2.0](LICENSE-Apache-2.0) license file is included too.
 
-# 🏅 Credits
+## 🏅 Credits
 * [mighty-alarm-clock](https://github.com/RapidAppCoder/mighty-alarm-clock) (AlarmClock Deluxe) by HutterSoft, the direct base of this app
 * [Clock](https://github.com/BlackyHawky/Clock) by BlackyHawky and its contributors, the base of AlarmClock Deluxe
 * Code references from [LineageOS](https://github.com/LineageOS/android_packages_apps_DeskClock) and [crDroid](https://github.com/crdroidandroid/android_packages_apps_DeskClock)

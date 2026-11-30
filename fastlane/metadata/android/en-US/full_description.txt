@@ -11,6 +11,7 @@ It works with any calendar that is synced to your phone: Google Calendar, Outloo
   <li>Optional Wi-Fi condition: ring only near chosen networks;</li>
   <li>Skip declined or "maybe" events, optionally ring for all-day events;</li>
   <li>Look ahead 7 to 30 days; tap a profile to see its upcoming alarms and switch single alarms off;</li>
+  <li>Turn a profile off until a set time (until Sunday, 1 to 5 work weeks, or any date and time); it comes back on by itself;</li>
   <li>Adjustable calendar sync interval, a sync button, an alarm log and a history per profile;</li>
   <li>Widget with the next calendar alarm and a menu to edit, skip or delete it;</li>
   <li>Backup and restore of all profiles and settings, optionally scheduled.</li>
