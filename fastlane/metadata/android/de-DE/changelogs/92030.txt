@@ -1,0 +1,3 @@
+• Besprechungsräume: Der Ort eines Termins (zum Beispiel der Outlook-Raum) steht in den kommenden Weckern, im Widget „Nächster Wecker“ und in der Wecker-Benachrichtigung.
+• Das Widget zeigt nur Wecker, die auch klingeln: Wecker, die wegen der WLAN-Bedingung des Profils ausfallen, werden übersprungen.
+• Outlook-Kalender: Termin beim Schlummern verlängern ist ausgegraut; Outlook-Termine werden nie geändert.

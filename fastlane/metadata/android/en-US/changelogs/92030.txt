@@ -1,0 +1,3 @@
+• Meeting rooms: the place of an event (for example the Outlook meeting room) is shown in the upcoming alarms, on the next alarm widget and in the alarm notification.
+• The next alarm widget only shows alarms that will ring: alarms skipped because of the profile's Wi-Fi condition are left out.
+• Outlook calendars: extending the event on snooze is grayed out; Outlook events are never changed.

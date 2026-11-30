@@ -47,8 +47,8 @@ android {
         applicationId = "redpantyhose.claude.mightycalendaralarm"
         minSdk = 23
         targetSdk = 36
-        versionCode = 91930
-        versionName = "0.9.19-beta"
+        versionCode = 92030
+        versionName = "0.9.20-beta"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
