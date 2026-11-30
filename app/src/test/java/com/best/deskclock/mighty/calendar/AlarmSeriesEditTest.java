@@ -251,7 +251,7 @@ public class AlarmSeriesEditTest {
             .getText().toString().startsWith("Ended on "));
     }
 
-    /** The days come from Settings > Calendars & series: 0 hides finished series, 365 keeps old ones. */
+    /** The days come from Settings > Calendars: 0 hides finished series, 365 keeps old ones. */
     @Test
     public void finishedSeriesFollowTheSetting() {
         final long now = System.currentTimeMillis();

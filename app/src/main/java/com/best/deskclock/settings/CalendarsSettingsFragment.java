@@ -19,24 +19,24 @@ import com.best.deskclock.uicomponents.toast.CustomToast;
 import java.util.List;
 
 /**
- * Settings > Calendars &amp; series: the calendar new profiles start with, and how long finished
- * series stay in "Edit an existing series".
+ * Settings > Calendars: how often the calendars are synced, the calendar new profiles and series
+ * start with, and how long finished series stay in "Edit an existing series".
  */
-public class CalendarsSeriesSettingsFragment extends ScreenFragment
+public class CalendarsSettingsFragment extends ScreenFragment
     implements Preference.OnPreferenceClickListener {
 
     private Preference mDefaultCalendar;
 
     @Override
     protected String getFragmentTitle() {
-        return getString(R.string.calendars_series_title);
+        return getString(R.string.calendars_title);
     }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
 
-        addPreferencesFromResource(R.xml.settings_calendars_series);
+        addPreferencesFromResource(R.xml.settings_calendars);
         mDefaultCalendar = findPreference(DefaultCalendar.PREFERENCE_KEY);
         mDefaultCalendar.setOnPreferenceClickListener(this);
     }

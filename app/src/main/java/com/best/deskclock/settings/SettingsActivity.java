@@ -6,71 +6,36 @@
 
 package com.best.deskclock.settings;
 
-import static com.best.deskclock.settings.PreferencesDefaultValues.DEFAULT_TAB_TO_DISPLAY_INTEGER;
 import static com.best.deskclock.settings.PreferencesKeys.*;
-import static com.best.deskclock.utils.NotificationUtils.EXTRA_UPDATE_ALARM_NOTIFICATIONS;
-import static com.best.deskclock.utils.WidgetUtils.EXTRA_UPDATE_WIDGETS;
 
-import android.annotation.SuppressLint;
-import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
-import android.content.SharedPreferences;
 import android.graphics.Typeface;
-import android.net.Uri;
 import android.os.Bundle;
-import android.service.quicksettings.TileService;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.SpannableStringBuilder;
-import android.text.format.DateFormat;
 import android.text.style.ForegroundColorSpan;
 import android.text.style.StyleSpan;
 
 import androidx.activity.OnBackPressedCallback;
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
-import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
 import androidx.preference.Preference;
 
-import com.best.deskclock.DeskClock;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
-import com.best.deskclock.base.KeepAliveService;
-import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
-import com.best.deskclock.tiles.StopwatchTileService;
-import com.best.deskclock.tiles.TimerTileService;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
-import com.best.deskclock.uicomponents.CustomDialog;
-import com.best.deskclock.uicomponents.toast.CustomToast;
-import com.best.deskclock.uidata.UiDataModel;
 import com.best.deskclock.utils.BackupAndRestoreUtils;
-import com.best.deskclock.utils.LogUtils;
-import com.best.deskclock.utils.NotificationUtils;
 import com.best.deskclock.utils.PermissionUtils;
 import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.Utils;
-
-import org.json.JSONException;
-
-import java.io.File;
-import java.io.FileOutputStream;
-import java.io.IOException;
-import java.io.InputStream;
-import java.io.OutputStream;
-import java.util.Date;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
 
 /**
  * Application settings
  */
 public final class SettingsActivity extends CollapsingToolbarBaseActivity {
-
 
     private static final String KEY_APPBAR_EXPANDED = "key_appbar_expanded";
     private boolean mIsAppBarExpanded = true;
@@ -116,17 +81,10 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
 
     public static class SettingsFragment extends ScreenFragment implements Preference.OnPreferenceClickListener {
 
-        private static final String BACKUP_JSON_FILE_NAME = "settings.json";
-
-        private static final String KEY_SHOW_BACKUP_RESTORE_DIALOG = "show_backup_restore_dialog";
-
-        private boolean mShowBackupRestoreDialog = false;
-
         Preference mInterfaceCustomizationPref;
         Preference mClockSettingsPref;
         Preference mAlarmSettingsPref;
-        Preference mCalendarSyncPref;
-        Preference mDefaultCalendarPref;
+        Preference mCalendarsPref;
         Preference mAlarmLogPref;
         Preference mDeletedProfilesPref;
         Preference mTimerSettingsPref;
@@ -135,99 +93,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
         Preference mPermissionsManagement;
         Preference mPermissionMessage;
         Preference mBackupRestorePref;
-        Preference mMightyFeaturesPref;
 
         private AlertDialog mRestartDialog;
-
-        /**
-         * Callback for getting the backup result.
-         */
-        private final ActivityResultLauncher<Intent> backupToFile = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(), (result) -> {
-                if (result.getResultCode() != RESULT_OK) {
-                    return;
-                }
-
-                Intent intent = result.getData();
-                final Uri uri = intent == null ? null : intent.getData();
-                if (uri == null) {
-                    return;
-                }
-
-                final Context appContext = requireContext().getApplicationContext();
-
-                AppExecutors.getDiskIO().execute(() -> {
-                    try {
-                        backupPreferences(appContext, uri);
-
-                        AppExecutors.getMainThread().post(() -> CustomToast.show(appContext, R.string.toast_message_for_backup));
-                    } catch (Exception e) {
-                        LogUtils.e("Error during backup", e);
-
-                        AppExecutors.getMainThread().post(() -> CustomToast.show(appContext, R.string.toast_message_backup_error));
-                    }
-                });
-            });
-
-        /**
-         * Callback for getting the restoration result.
-         */
-        private final ActivityResultLauncher<Intent> restoreFromFile = registerForActivityResult(
-            new ActivityResultContracts.StartActivityForResult(), (result) -> {
-                if (result.getResultCode() != RESULT_OK) {
-                    return;
-                }
-
-                Intent intent = result.getData();
-                final Uri uri = intent == null ? null : intent.getData();
-                if (uri == null) {
-                    return;
-                }
-
-                final Context appContext = requireContext().getApplicationContext();
-
-                BackupAndRestoreUtils.isRestoringBackupOrIsResettingApp = true;
-
-                AppExecutors.getDiskIO().execute(() -> {
-                    try {
-                        wipeCustomMediaBeforeRestore(appContext);
-
-                        restorePreferences(appContext, uri);
-
-                        AppExecutors.getMainThread().post(() -> {
-                            applySettingsAfterRestore(appContext);
-
-                            BackupAndRestoreUtils.appNeedsRestart = true;
-
-                            if (isAdded() && getActivity() != null && !getActivity().isFinishing()) {
-                                mRestartDialog = restartAppDialog(appContext, false);
-                                mRestartDialog.show();
-                            } else {
-                                // If the user has left the screen, clear the notifications and force a restart without the dialog.
-                                NotificationUtils.clearAllNotifications(appContext);
-
-                                Utils.applyAppLanguage(appContext, false);
-
-                                Intent restartIntent = new Intent(appContext, DeskClock.class);
-                                restartIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-                                restartIntent.putExtra(EXTRA_UPDATE_WIDGETS, true);
-                                restartIntent.putExtra(EXTRA_UPDATE_ALARM_NOTIFICATIONS, true);
-
-                                appContext.startActivity(restartIntent);
-                                Runtime.getRuntime().exit(0);
-                            }
-                        });
-                    } catch (Exception e) {
-                        LogUtils.e("Error reading the restore file", e);
-
-                        AppExecutors.getMainThread().post(() -> {
-                            BackupAndRestoreUtils.isRestoringBackupOrIsResettingApp = false;
-
-                            CustomToast.show(appContext, R.string.toast_message_restore_error);
-                        });
-                    }
-                });
-            });
 
         @Override
         protected String getFragmentTitle() {
@@ -244,8 +111,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mInterfaceCustomizationPref = findPreference(KEY_INTERFACE_CUSTOMIZATION);
             mClockSettingsPref = findPreference(KEY_CLOCK_SETTINGS);
             mAlarmSettingsPref = findPreference(KEY_ALARM_SETTINGS);
-            mCalendarSyncPref = findPreference(KEY_CALENDAR_SYNC_SETTINGS);
-            mDefaultCalendarPref = findPreference(KEY_CALENDARS_SERIES_SETTINGS);
+            mCalendarsPref = findPreference(KEY_CALENDARS_SETTINGS);
             mAlarmLogPref = findPreference(KEY_ALARM_LOG_SETTINGS);
             mDeletedProfilesPref = findPreference(KEY_DELETED_PROFILES_SETTINGS);
             mTimerSettingsPref = findPreference(KEY_TIMER_SETTINGS);
@@ -254,11 +120,6 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mPermissionsManagement = findPreference(KEY_PERMISSIONS_MANAGEMENT);
             mPermissionMessage = findPreference(KEY_PERMISSION_MESSAGE);
             mBackupRestorePref = findPreference(KEY_BACKUP_RESTORE_PREFERENCES);
-            mMightyFeaturesPref = findPreference(KEY_MIGHTY_FEATURES);
-
-            if (savedInstanceState != null) {
-                mShowBackupRestoreDialog = savedInstanceState.getBoolean(KEY_SHOW_BACKUP_RESTORE_DIALOG, false);
-            }
 
             setupPreferences();
 
@@ -287,21 +148,12 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
         }
 
         @Override
-        public void onSaveInstanceState(@NonNull Bundle outState) {
-            super.onSaveInstanceState(outState);
-
-            outState.putBoolean(KEY_SHOW_BACKUP_RESTORE_DIALOG, mShowBackupRestoreDialog);
-        }
-
-        @Override
         public void onResume() {
             super.onResume();
 
             if (BackupAndRestoreUtils.appNeedsRestart && (mRestartDialog == null || !mRestartDialog.isShowing())) {
                 mRestartDialog = restartAppDialog(requireContext().getApplicationContext(), false);
                 mRestartDialog.show();
-            } else if (mShowBackupRestoreDialog && (mActiveDialog == null || !mActiveDialog.isShowing())) {
-                showBackupRestoreDialog();
             }
 
             updateSettingsVisibility();
@@ -321,10 +173,10 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
 
         @Override
         public void onDestroy() {
-            nullifyPreferenceListeners(mInterfaceCustomizationPref, mClockSettingsPref, mAlarmSettingsPref, mCalendarSyncPref, mDefaultCalendarPref, mAlarmLogPref, mDeletedProfilesPref,
+            nullifyPreferenceListeners(mInterfaceCustomizationPref, mClockSettingsPref, mAlarmSettingsPref, mCalendarsPref, mAlarmLogPref, mDeletedProfilesPref,
                 mTimerSettingsPref,
                 mStopwatchSettingsPref, mWidgetsSettings, mPermissionsManagement, mPermissionMessage,
-                mBackupRestorePref, mMightyFeaturesPref);
+                mBackupRestorePref);
 
             nullifyAllPrefs();
 
@@ -344,23 +196,18 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
 
                 case KEY_STOPWATCH_SETTINGS -> animateAndShowFragment(new StopwatchSettingsFragment());
 
-                case KEY_CALENDAR_SYNC_SETTINGS -> animateAndShowFragment(new CalendarSyncSettingsFragment());
-
                 case KEY_ALARM_LOG_SETTINGS -> animateAndShowFragment(new AlarmLogFragment());
 
                 case KEY_DELETED_PROFILES_SETTINGS -> animateAndShowFragment(new DeletedProfilesFragment());
 
-                case KEY_CALENDARS_SERIES_SETTINGS -> animateAndShowFragment(new CalendarsSeriesSettingsFragment());
-
+                case KEY_CALENDARS_SETTINGS -> animateAndShowFragment(new CalendarsSettingsFragment());
 
                 case KEY_WIDGETS_SETTINGS -> animateAndShowFragment(new WidgetSettingsFragment());
 
                 case KEY_PERMISSION_MESSAGE, KEY_PERMISSIONS_MANAGEMENT ->
                     animateAndShowFragment(new PermissionsManagementActivity.PermissionsManagementFragment());
 
-                case KEY_BACKUP_RESTORE_PREFERENCES -> showBackupRestoreDialog();
-
-                case KEY_MIGHTY_FEATURES -> animateAndShowFragment(new MightyFeaturesFragment());
+                case KEY_BACKUP_RESTORE_PREFERENCES -> animateAndShowFragment(new BackupRestoreFragment());
             }
 
             return true;
@@ -375,9 +222,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
 
             mAlarmSettingsPref.setOnPreferenceClickListener(this);
 
-            mCalendarSyncPref.setOnPreferenceClickListener(this);
-
-            mDefaultCalendarPref.setOnPreferenceClickListener(this);
+            mCalendarsPref.setOnPreferenceClickListener(this);
 
             mAlarmLogPref.setOnPreferenceClickListener(this);
 
@@ -387,14 +232,11 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
 
             mStopwatchSettingsPref.setOnPreferenceClickListener(this);
 
-
             mWidgetsSettings.setOnPreferenceClickListener(this);
 
             mPermissionsManagement.setOnPreferenceClickListener(this);
 
             mBackupRestorePref.setOnPreferenceClickListener(this);
-
-            mMightyFeaturesPref.setOnPreferenceClickListener(this);
         }
 
         private void updateSettingsVisibility() {
@@ -402,9 +244,9 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mTimerSettingsPref.setVisible(SettingsDAO.isTimerTabVisible(mPrefs));
             mStopwatchSettingsPref.setVisible(SettingsDAO.isStopwatchTabVisible(mPrefs));
             // Shows the chosen interval, also after coming back from its screen.
-            mCalendarSyncPref.setSummary(com.best.deskclock.mighty.calendar.CalendarSyncInterval.describeShort(
-                requireContext(), com.best.deskclock.mighty.calendar.CalendarSyncInterval.getMinutes(requireContext())));
-            mDefaultCalendarPref.setSummary(getString(R.string.calendars_series_summary,
+            mCalendarsPref.setSummary(getString(R.string.calendars_summary,
+                com.best.deskclock.mighty.calendar.CalendarSyncInterval.describeLength(requireContext(),
+                    com.best.deskclock.mighty.calendar.CalendarSyncInterval.getMinutes(requireContext())),
                 com.best.deskclock.mighty.calendar.DefaultCalendar.describeName(requireContext()),
                 com.best.deskclock.mighty.calendar.FinishedSeries.describe(requireContext(),
                     com.best.deskclock.mighty.calendar.FinishedSeries.getDays(requireContext()))));
@@ -441,152 +283,11 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             }
         }
 
-        private void showBackupRestoreDialog() {
-            mShowBackupRestoreDialog = true;
-
-            mActiveDialog = CustomDialog.create(
-                requireContext(),
-                null,
-                AppCompatResources.getDrawable(requireContext(), R.drawable.ic_backup_restore),
-                getString(R.string.backup_restore_title),
-                getString(R.string.backup_restore_dialog_message),
-                null,
-                getString(android.R.string.cancel),
-                null,
-                getString(R.string.backup_button_title),
-                (d, w) -> {
-                    String currentDateAndTime = DateFormat.format("yyyy_MM_dd_HH-mm-ss", new Date()).toString();
-                    Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE)
-                        .putExtra(Intent.EXTRA_TITLE, requireContext().getString(R.string.app_label)
-                            + "_backup_" + currentDateAndTime + ".zip")
-                        .setType("application/zip");
-                    backupToFile.launch(intent);
-                },
-                getString(R.string.restore_button_title),
-                (d, w) -> {
-                    Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
-                        .addCategory(Intent.CATEGORY_OPENABLE)
-                        .setType("application/zip");
-                    restoreFromFile.launch(intent);
-                },
-                (alertDialog -> alertDialog.setOnDismissListener(d -> mShowBackupRestoreDialog = false)),
-                CustomDialog.SoftInputMode.NONE
-            );
-
-            mActiveDialog.show();
-        }
-
-        private void backupPreferences(Context context, Uri uri) throws IOException, JSONException {
-            try (OutputStream outputStream = context.getContentResolver().openOutputStream(uri)) {
-                BackupAndRestoreUtils.writeFullBackup(context, mPrefs, outputStream);
-            }
-        }
-
-        @SuppressLint("ApplySharedPref")
-        private void wipeCustomMediaBeforeRestore(Context context) {
-            SharedPreferences.Editor editor = mPrefs.edit();
-            editor.remove(KEY_GENERAL_FONT);
-            editor.remove(KEY_ALARM_FONT);
-            editor.remove(KEY_ALARM_BACKGROUND_IMAGE);
-            editor.remove(KEY_TIMER_DURATION_FONT);
-            editor.remove(KEY_TIMER_BACKGROUND_IMAGE);
-            editor.remove(KEY_SW_FONT);
-            editor.remove(KEY_DIGITAL_CLOCK_FONT);
-            editor.commit();
-
-            wipeAllCustomFiles(context);
-        }
-
-        private void restorePreferences(Context context, Uri uri) throws IOException, JSONException {
-            try (InputStream inputStream = context.getContentResolver().openInputStream(uri);
-                 ZipInputStream zipInputStream = new ZipInputStream(inputStream)) {
-
-                ZipEntry zipEntry;
-
-                while ((zipEntry = zipInputStream.getNextEntry()) != null) {
-                    if (zipEntry.getName().equals(BACKUP_JSON_FILE_NAME)) {
-                        BackupAndRestoreUtils.readJson(context, mPrefs, zipInputStream);
-                    } else {
-                        restoreFileFromZip(context, zipInputStream, zipEntry.getName());
-                    }
-
-                    zipInputStream.closeEntry();
-                }
-            }
-        }
-
-        private void restoreFileFromZip(Context context, ZipInputStream zipInputStream, String fileName)
-            throws IOException {
-
-            if (fileName.startsWith("screensaver_")) {
-                // Font or background of the removed screensaver, from an older backup.
-                return;
-            }
-
-            File outputFile = new File(context.getFilesDir(), fileName);
-            // Only files inside the app's folder, such as the custom sounds in their own folder.
-            final String base = context.getFilesDir().getCanonicalPath() + File.separator;
-            if (!outputFile.getCanonicalPath().startsWith(base)) {
-                LogUtils.w("Backup entry outside the app's folder ignored: " + fileName);
-                return;
-            }
-            final File parent = outputFile.getParentFile();
-            if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
-                LogUtils.e("Could not create the folder for " + fileName);
-                return;
-            }
-
-            try (FileOutputStream fos = new FileOutputStream(outputFile)) {
-                byte[] buffer = new byte[4096];
-                int length;
-                while ((length = zipInputStream.read(buffer)) > 0) {
-                    fos.write(buffer, 0, length);
-                }
-            }
-
-            final String prefKey = getCustomFilePrefKey(fileName);
-
-            if (prefKey != null) {
-                String oldFilePath = mPrefs.getString(prefKey, null);
-
-                if (oldFilePath != null && !oldFilePath.equals(outputFile.getAbsolutePath())) {
-                    clearFile(oldFilePath);
-                }
-
-                mPrefs.edit().putString(prefKey, outputFile.getAbsolutePath()).apply();
-            }
-        }
-
-        private void applySettingsAfterRestore(Context context) {
-            // Required to update the timer list.
-            DataModel.getDataModel().loadTimers();
-
-            // Required to update the tab to display.
-            final int tabToDisplay = SettingsDAO.getTabToDisplay(mPrefs);
-            if (tabToDisplay != DEFAULT_TAB_TO_DISPLAY_INTEGER) {
-                UiDataModel.getUiDataModel().setSelectedTab(UiDataModel.Tab.fromStoredId(tabToDisplay));
-            }
-
-            // Required to start/stop the foreground notification
-            if (SettingsDAO.isForegroundServiceEnabled(mPrefs)) {
-                ContextCompat.startForegroundService(context, new Intent(context, KeepAliveService.class));
-            } else {
-                Utils.stopService(context, KeepAliveService.class);
-            }
-
-            // Required to update the tiles
-            if (SdkUtils.isAtLeastAndroid7()) {
-                TileService.requestListeningState(context, new ComponentName(context, TimerTileService.class));
-                TileService.requestListeningState(context, new ComponentName(context, StopwatchTileService.class));
-            }
-        }
-
         private void nullifyAllPrefs() {
             mInterfaceCustomizationPref = null;
             mClockSettingsPref = null;
             mAlarmSettingsPref = null;
-            mCalendarSyncPref = null;
+            mCalendarsPref = null;
             mAlarmLogPref = null;
             mDeletedProfilesPref = null;
             mTimerSettingsPref = null;
@@ -595,7 +296,6 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mPermissionsManagement = null;
             mPermissionMessage = null;
             mBackupRestorePref = null;
-            mMightyFeaturesPref = null;
         }
     }
 

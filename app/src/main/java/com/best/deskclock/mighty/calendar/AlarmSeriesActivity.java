@@ -942,7 +942,7 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         if (writable.isEmpty()) {
             return events;
         }
-        // Settings > Calendars & series: how long finished series stay in the list.
+        // Settings > Calendars: how long finished series stay in the list.
         final long shownEnded = FinishedSeries.millis(context);
         final String[] projection = {
             CalendarContract.Events._ID, CalendarContract.Events.CALENDAR_ID, CalendarContract.Events.TITLE,

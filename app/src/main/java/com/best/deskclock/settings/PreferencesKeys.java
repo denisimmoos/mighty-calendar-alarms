@@ -29,13 +29,14 @@ public class PreferencesKeys {
     public static final String KEY_ALARM_SETTINGS = "key_alarm_settings";
     public static final String KEY_TIMER_SETTINGS = "key_timer_settings";
     public static final String KEY_STOPWATCH_SETTINGS = "key_stopwatch_settings";
-    public static final String KEY_CALENDAR_SYNC_SETTINGS = "key_calendar_sync_settings";
     public static final String KEY_ALARM_LOG_SETTINGS = "key_alarm_log_settings";
     public static final String KEY_DELETED_PROFILES_SETTINGS = "key_deleted_profiles_settings";
-    public static final String KEY_CALENDARS_SERIES_SETTINGS = "key_calendars_series_settings";
+    public static final String KEY_CALENDARS_SETTINGS = "key_calendars_settings";
     public static final String KEY_WIDGETS_SETTINGS = "key_widgets_settings";
     public static final String KEY_PERMISSIONS_MANAGEMENT = "key_permissions_management";
     public static final String KEY_BACKUP_RESTORE_PREFERENCES = "key_backup_restore_preferences";
+    public static final String KEY_BACKUP_TO_FILE = "key_backup_to_file";
+    public static final String KEY_RESTORE_FROM_FILE = "key_restore_from_file";
     public static final String KEY_WIDGET_COLOR_CATEGORY = "key_widget_color_category";
 
     // About
@@ -299,7 +300,6 @@ public class PreferencesKeys {
     // ** MIGHTY FEATURES **
     // ********************
 
-    public static final String KEY_MIGHTY_FEATURES = "key_mighty_features";
     public static final String KEY_MIGHTY_DEVICE_STATS = "key_mighty_device_stats";
     public static final String KEY_MIGHTY_GLOBAL_MUTE = "key_mighty_global_mute";
     public static final String KEY_MIGHTY_BACKUP_FOLDER = "key_mighty_backup_folder";

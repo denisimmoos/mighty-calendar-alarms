@@ -8,28 +8,25 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
-        android:title="@string/mighty_category_stats"
+        android:title="@string/backup_manual_category_title"
+        app:allowDividerAbove="false"
         app:iconSpaceReserved="false">
 
         <Preference
-            android:key="key_mighty_device_stats"
+            android:key="key_backup_to_file"
             android:layout="@layout/settings_preference_layout"
-            android:title="@string/mighty_device_stats_title"
+            android:title="@string/backup_to_file_title"
+            android:summary="@string/backup_to_file_summary"
+            android:persistent="false"
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
-
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:title="@string/mighty_category_global_mute"
-        app:iconSpaceReserved="false">
-
         <Preference
-            android:key="key_mighty_global_mute"
+            android:key="key_restore_from_file"
             android:layout="@layout/settings_preference_layout"
-            android:title="@string/mighty_global_mute_title"
+            android:title="@string/restore_from_file_title"
+            android:summary="@string/restore_from_file_summary"
+            android:persistent="false"
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
@@ -37,12 +34,14 @@
 
     <PreferenceCategory
         android:title="@string/mighty_category_backup"
+        app:allowDividerAbove="false"
         app:iconSpaceReserved="false">
 
         <Preference
             android:key="key_mighty_backup_folder"
             android:layout="@layout/settings_preference_layout"
             android:title="@string/mighty_backup_folder_title"
+            android:persistent="false"
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
@@ -70,20 +69,8 @@
             android:key="key_mighty_backup_now"
             android:layout="@layout/settings_preference_layout"
             android:title="@string/mighty_backup_now_title"
-            app:iconSpaceReserved="false"
-            app:singleLineTitle="false" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:title="@string/mighty_category_clock"
-        app:iconSpaceReserved="false">
-
-        <SwitchPreferenceCompat
-            android:key="key_display_timezone_globe"
-            android:layout="@layout/settings_preference_layout"
-            android:title="@string/mighty_display_timezone_globe_title"
-            android:defaultValue="true"
+            android:summary="@string/mighty_backup_now_summary"
+            android:persistent="false"
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 

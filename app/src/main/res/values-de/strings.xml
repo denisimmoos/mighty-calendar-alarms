@@ -366,7 +366,15 @@
     <string name="backup_button_title">Sichern</string>
     <string name="restore_button_title">Wiederherstellen</string>
     <string name="backup_restore_title">Sichern &amp; Wiederherstellen</string>
-    <string name="backup_restore_summary">Sichern oder Wiederherstellen von App-Einstellungen (mit Ausnahme von benutzerdefinierten Wecktönen)</string>
+    <string name="backup_restore_summary">Alles sichern und wiederherstellen, in eine Datei oder automatisch</string>
+    <string name="backup_manual_category_title">Sicherungsdatei</string>
+    <string name="backup_to_file_title">In eine Datei sichern</string>
+    <string name="backup_to_file_summary">Speichert alles in einer ZIP-Datei deiner Wahl</string>
+    <string name="restore_from_file_title">Aus einer Datei wiederherstellen</string>
+    <string name="restore_from_file_summary">Holt alles aus einer Backup-ZIP-Datei zurück</string>
+    <string name="mighty_backup_now_summary">Speichert sofort ein Backup im Backup-Ordner</string>
+    <string name="calendars_title">Kalender</string>
+    <string name="calendars_summary">Synchronisierung alle %1$s · Standardkalender: %2$s · beendete Serien: %3$s</string>
     <string name="backup_restore_dialog_message">Möchten Sie die Einstellungen sichern oder aus einer Datei wiederherstellen?</string>
     <string name="toast_message_for_backup">Sicherung abgeschlossen</string>
     <string name="second_hand_color_title">Sekundenzeigerfarbe</string>
@@ -553,8 +561,6 @@
 
 
 
-    <string name="mighty_features_title">Weitere Einstellungen</string>
-    <string name="mighty_features_summary">Statistiken, globaler Stummmodus, automatisches Backup und Globus</string>
 
     <string name="mighty_category_stats">Statistiken</string>
     <string name="mighty_device_stats_title">Gerätestatistik</string>
@@ -585,7 +591,6 @@
     <string name="mighty_backup_now_failure">Backup fehlgeschlagen; prüfen Sie, ob ein Ordner gewählt ist</string>
 
 
-    <string name="mighty_category_clock">Uhr</string>
     <string name="mighty_display_timezone_globe_title">Zeitzonen-Globus anzeigen</string>
 
 
@@ -785,11 +790,9 @@
     <string name="next_alarm_menu_enable_profile">Profil einschalten</string>
     <string name="next_alarm_menu_profile_disabled">Profil ausgeschaltet. Seine Termine klingeln nicht mehr.</string>
     <string name="next_alarm_menu_profile_enabled">Profil eingeschaltet</string>
-    <string name="calendar_sync_interval_title">Kalender-Synchronisierungsintervall</string>
     <string name="calendar_sync_now">Kalender jetzt synchronisieren</string>
     <string name="calendar_sync_running">Kalender werden synchronisiert…</string>
     <string name="calendar_sync_interval_slider_title">Intervall</string>
-    <string name="calendar_sync_interval_entry_summary">Festlegen, wie oft deine Kalender synchronisiert werden (zurzeit alle %s)</string>
     <string name="calendar_sync_category_title">Synchronisierung</string>
     <string name="calendar_sync_good_to_know_category_title">Gut zu wissen</string>
     <string name="calendar_sync_battery_title">Akkuverbrauch</string>
@@ -1138,8 +1141,6 @@
     <string name="series_untitled">(Ohne Titel)</string>
     <string name="series_cannot_edit_short">Das Wortbrett kann diese Regel nicht zeigen</string>
     <string name="series_ended_on">Beendet am %1$s</string>
-    <string name="calendars_series_title">Kalender &amp; Serien</string>
-    <string name="calendars_series_summary">Standardkalender: %1$s · beendete Serien: %2$s</string>
     <string name="calendars_series_new_profiles_category">Neue Profile und Serien</string>
     <string name="calendars_series_edit_category">Bestehende Serie bearbeiten</string>
     <string name="finished_series_slider_title">Beendete Serien anzeigen für</string>

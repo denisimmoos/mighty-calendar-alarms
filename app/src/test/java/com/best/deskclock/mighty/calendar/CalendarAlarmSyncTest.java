@@ -2188,8 +2188,7 @@ public class CalendarAlarmSyncTest {
         assertEquals(15, CalendarSyncInterval.clamp(13));
         assertEquals(24 * 60, CalendarSyncInterval.clamp(5000));
         assertEquals("Every 1 h · 24 times a day", CalendarSyncInterval.describe(mContext, 60));
-        assertEquals("Set how often your calendars are synced (currently every 1 h 30 min)",
-            CalendarSyncInterval.describeShort(mContext, 90));
+        assertEquals("1 h 30 min", CalendarSyncInterval.describeLength(mContext, 90));
         assertEquals("Every 5 min · 288 times a day", CalendarSyncInterval.describe(mContext, 5));
         assertEquals("Every 1 h 30 min · 16 times a day", CalendarSyncInterval.describe(mContext, 90));
         assertEquals("Every 24 h · 1 times a day", CalendarSyncInterval.describe(mContext, 24 * 60));

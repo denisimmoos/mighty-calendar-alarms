@@ -8,6 +8,21 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
+        android:title="@string/mighty_category_stats"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false">
+
+        <Preference
+            android:key="key_mighty_device_stats"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/mighty_device_stats_title"
+            android:persistent="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:title="@string/alarm_log_keep_category_title"
         app:allowDividerAbove="false"
         app:iconSpaceReserved="false">

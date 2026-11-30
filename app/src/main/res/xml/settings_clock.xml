@@ -146,6 +146,14 @@
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
+        <SwitchPreferenceCompat
+            android:key="key_display_timezone_globe"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/mighty_display_timezone_globe_title"
+            android:defaultValue="true"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
         <Preference
             android:key="key_date_time"
             android:layout="@layout/settings_preference_layout"

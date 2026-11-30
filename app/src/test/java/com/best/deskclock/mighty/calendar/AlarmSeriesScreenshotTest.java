@@ -297,10 +297,22 @@ public class AlarmSeriesScreenshotTest {
             final float density = activity.getResources().getDisplayMetrics().density;
             fab.setCustomSize(Math.round(75 * density));
             fab.setScaleType(android.widget.ImageView.ScaleType.CENTER);
+            // Round, as the app's + button (its style is not applied by the wrapper above).
+            fab.setShapeAppearanceModel(com.google.android.material.shape.ShapeAppearanceModel.builder()
+                .setAllCornerSizes(com.google.android.material.shape.ShapeAppearanceModel.PILL).build());
             final android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
                 android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
-            params.bottomMargin = Math.round(40 * density);
+            // The tab bar below it, as in the main screen: the bubbles must not cover it.
+            final com.google.android.material.bottomnavigation.BottomNavigationView tabs =
+                new com.google.android.material.bottomnavigation.BottomNavigationView(activity);
+            tabs.inflateMenu(R.menu.bottom_navigation_menu);
+            tabs.setLabelVisibilityMode(com.google.android.material.navigation.NavigationBarView.LABEL_VISIBILITY_LABELED);
+            final android.widget.FrameLayout.LayoutParams tabParams = new android.widget.FrameLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, Math.round(80 * density),
+                android.view.Gravity.BOTTOM);
+            ((android.view.ViewGroup) activity.findViewById(android.R.id.content)).addView(tabs, tabParams);
+            params.bottomMargin = Math.round(90 * density);
             ((android.view.ViewGroup) activity.findViewById(android.R.id.content)).addView(fab, params);
             fragment.onUpdateFab(fab);
             drain();
@@ -317,6 +329,11 @@ public class AlarmSeriesScreenshotTest {
             layout(overlay, w, h);
             ShadowLooper.idleMainLooper();
             layout(overlay, w, h);
+            // The bubbles sit above the + button, clear of the tab bar.
+            final View bubbleRow = ((android.view.ViewGroup) overlay).getChildAt(0);
+            final int[] fabAt = new int[2];
+            fab.getLocationOnScreen(fabAt);
+            org.junit.Assert.assertTrue(bubbleRow.getTranslationY() + bubbleRow.getHeight() <= fabAt[1]);
             overlay.draw(canvas);
             pixelateEmails(bmp, root, 0, 0);
             save(bmp, name);
@@ -637,8 +654,8 @@ public class AlarmSeriesScreenshotTest {
             }
             View overlay = null;
             if (picker) {
-                final com.best.deskclock.settings.CalendarsSeriesSettingsFragment fragment =
-                    new com.best.deskclock.settings.CalendarsSeriesSettingsFragment();
+                final com.best.deskclock.settings.CalendarsSettingsFragment fragment =
+                    new com.best.deskclock.settings.CalendarsSettingsFragment();
                 c.get().getSupportFragmentManager().beginTransaction().replace(R.id.content_frame, fragment)
                     .commitNow();
                 drain();

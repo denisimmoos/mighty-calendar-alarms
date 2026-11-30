@@ -1,0 +1,2 @@
+• Settings regrouped, 11 entries instead of 13: Calendars (sync interval, default calendar, finished series), Backup & Restore with the automatic backup, Global mute in Alarms, globe in Clock, statistics in Alarm log. More settings is gone. Nothing removed, backups unchanged.
+• Long press on +: no light square behind the button, bubbles no longer cover the tab bar.

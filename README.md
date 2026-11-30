@@ -46,7 +46,7 @@ What the video shows (about 70 seconds, demo data only):
    - The switch turns a profile on or off; the gear opens it for editing.
    - The handle on the left changes the order. When two profiles match the same event, the upper one rings.
    - The sync button checks the calendar at once; the line below shows when it last checked.
-   - The gear at the top opens Settings (alarm log, alarm volume, backup, calendar sync interval and more).
+   - The gear at the top opens Settings (alarm log, alarms, backup, calendars and more).
    - A long press on a profile offers **Clone profile** and **Test profile**.
    - Tapping a profile lists its upcoming alarms; each one can be switched off on its own.
 4. **The alarms ring.** At 11:30 "Alarm: Take medication" rings fullscreen with the Alarms profile and is dismissed. At 11:34 "Meeting: Team call" rings with the Meetings profile, is snoozed with **+5**, and rings again at 11:39.
@@ -100,7 +100,7 @@ Then give the event a title (it starts with `Alarm: `) and pick the calendar (th
 * Skipped dates count toward *N times*.
 * A series without any alarm (the end comes before the first date, or every date is skipped) cannot be created.
 
-**Edit an existing series…** at the top of the board lists your repeating events, grouped by calendar like the calendar picker, each with its rule in words. Open one, change the words and tap **Save changes**. A series that already began keeps its past: it ends yesterday and the changed series goes on from today, in the same weeks or months and with the times that are left. Series that ended are listed grayed out for 30 days (Settings > Calendars & series) and cannot be opened. Rules the board cannot show exactly are listed but cannot be opened, so they are never changed by mistake.
+**Edit an existing series…** at the top of the board lists your repeating events, grouped by calendar like the calendar picker, each with its rule in words. Open one, change the words and tap **Save changes**. A series that already began keeps its past: it ends yesterday and the changed series goes on from today, in the same weeks or months and with the times that are left. Series that ended are listed grayed out for 30 days (Settings > Calendars) and cannot be opened. Rules the board cannot show exactly are listed but cannot be opened, so they are never changed by mistake.
 
 <img src="docs/screenshots/series-edit-list.jpg" width="300" alt="Edit an existing series: grouped by calendar" />
 
@@ -281,13 +281,20 @@ A colored disk on a 60-minute face shows the time left at a glance and shrinks b
 ## 🔧 Settings and more
 
 * **Sync button** on the Calendar tab, next to the settings button: asks Android to sync the calendars of your profiles right away (the account or app that owns a calendar does the actual sync). It spins while a calendar sync runs, also one started by Android or another app.
-* **Calendar sync interval** (Settings > Calendar sync interval): how often the app asks Android to fetch calendar changes made by other people or on your other devices, from 5 minutes to 24 hours, 1 hour by default. Shorter intervals use more battery; events you create on the phone itself are picked up within about two minutes anyway.
-* **Calendars & series** (Settings > Calendars & series): the **default calendar** that new profiles and new alarm series start with (the grouped calendar picker, **None** to choose each time; after a restore on another phone it is found again by account and name), and how long finished series stay in **Edit an existing series** (0 to 365 days, 30 by default).
+* The main Settings menu lists its entries alphabetically: Alarm log, Alarms, Backup & Restore, Calendars, Clock, Deleted profiles, Interface, Permissions management, Stopwatch, Timers, Widgets.
+* **Calendars** (Settings > Calendars):
+  * **Sync interval**: how often the app asks Android to fetch calendar changes made by other people or on your other devices, from 5 minutes to 24 hours, 1 hour by default. Shorter intervals use more battery; events you create on the phone itself are picked up within about two minutes anyway.
+  * **Default calendar**: the calendar that new profiles and new alarm series start with (the grouped calendar picker, **None** to choose each time; after a restore on another phone it is found again by account and name).
+  * **Show finished series for**: how long finished series stay in **Edit an existing series** (0 to 365 days, 30 by default).
 
-  <img src="docs/screenshots/settings-calendars-series.jpg" width="300" alt="Settings: Calendars and series" />
-* **Alarm log** (Settings > Alarm log): one log of all calendar alarms of all profiles, newest first, with the profile of each entry. A profile's History is the same log filtered to that profile, so renaming a profile keeps its history; entries of a deleted profile stay with its name until it is deleted permanently. Calendar checks that add, change or remove alarms are listed too, with why they ran (or every check, if you switch that on). Entries are kept 30 days by default (1 to 365 days, one setting for both views). Entries are only written when something happens.
+  <img src="docs/screenshots/settings-calendars.jpg" width="300" alt="Settings: Calendars" />
+* **Global mute** (Settings > Alarms, at the top): silences all alarms for 1 hour, 2 hours or until 8 AM tomorrow, silent or with vibration only.
+* **Alarm log** (Settings > Alarm log): the **device statistics** at the top (how often alarms rang and were snoozed, with Reset), then one log of all calendar alarms of all profiles, newest first, with the profile of each entry. A profile's History is the same log filtered to that profile, so renaming a profile keeps its history; entries of a deleted profile stay with its name until it is deleted permanently. Calendar checks that add, change or remove alarms are listed too, with why they ran (or every check, if you switch that on). Entries are kept 30 days by default (1 to 365 days, one setting for both views). Entries are only written when something happens.
 * **Deleted profiles** (Settings > Deleted profiles): deleting a profile moves it here instead of removing it. A deleted profile rings no alarms but keeps its settings and history and stays in backups. Tap one to see its settings (read-only) with a **Restore** button below; long press one for **Delete** (permanently, after asking) and **Restore**. Restored profiles come back switched off, at the end of the Calendar tab. **Clean up profiles** at the bottom deletes all of them permanently. At most 50 are kept by default (1 to 100); moving the slider deletes nothing, the oldest over the number go when you leave the menu. Deleting permanently also removes the profile's alarm log entries.
-* Backup and restore of everything: profiles, their order and pauses (off until), deleted profiles, all settings (including the calendar sync interval, the default calendar, the alarm log and its keep time), stopwatches and the statistics, optionally on a schedule (older backups still import)
+* **Backup & Restore** (Settings > Backup & Restore): **Back up to a file** and **Restore from a file**, and the **Automatic backup** into a folder you choose (every 6, 12, 24 or 48 hours, or **Back up now**). Every backup holds everything: profiles, their order and pauses (off until), deleted profiles, all settings (including the calendar sync interval, the default calendar, the alarm log and its keep time), custom sounds, stopwatches and the statistics. Older backups still import.
+
+  <img src="docs/screenshots/settings-backup-restore.jpg" width="300" alt="Settings: Backup and Restore" />
+* **Timezone globe** (Settings > Clock > Miscellaneous): shows or hides the globe on the Clock tab.
 * App shortcuts: Create new profile, New timer, Start stopwatch
 * Widgets that show the next calendar alarm that will ring, with its place (for example the meeting room) on the next alarm widget. Alarms that stay quiet because you are away from the profile's Wi‑Fi are skipped, so the widget shows the next one that really rings; it updates when the Wi‑Fi changes, at the latest at the next calendar check. Quick settings tiles
 * Light, dark or system theme, AMOLED mode, accent colors (Blue by default)
@@ -302,7 +309,7 @@ same one your calendar apps use). Keeping that storage in sync with Google Calen
 CalDAV or an ICS link is done by your accounts and their apps (Android's Google account, the
 Outlook app, DAVx⁵, ICSx⁵ …), not by this app. To pick up changes to shared
 calendars sooner, the app only asks Android to sync (when you open the Calendar tab or a
-profile, and at the calendar sync interval in Settings, 1 hour by default).
+profile, and at the sync interval in Settings > Calendars, 1 hour by default).
 
 | Permission | What it is used for |
 | --- | --- |
@@ -327,7 +334,7 @@ See [Privacy and permissions](#-privacy-and-permissions) for what the app asks f
 
 * Disable battery optimization for the app, otherwise some phones delay the calendar check or the alarm.
 * A calendar is missing from the profile's calendar list: the account or app that provides it doesn't sync it to the phone. See [Which calendars work](#which-calendars-work) and, for Outlook, [Using Outlook / Microsoft 365 calendars](#using-outlook--microsoft-365-calendars).
-* Changes made by others in a shared calendar arrive at the next calendar sync. If you need them now, tap the sync button on the Calendar tab. If they often arrive too late, set a shorter **Calendar sync interval** in Settings. While the phone is in deep sleep, Android may still hold a sync back for a while.
+* Changes made by others in a shared calendar arrive at the next calendar sync. If you need them now, tap the sync button on the Calendar tab. If they often arrive too late, set a shorter sync interval in Settings > Calendars. While the phone is in deep sleep, Android may still hold a sync back for a while.
 * On Android 14 and newer some phones (for example with HyperOS) revoke the "Full screen notification" permission. Allow it again in the app's permission settings.
 
 ## 📜 License

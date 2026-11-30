@@ -1,0 +1,434 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.best.deskclock.settings;
+
+import static com.best.deskclock.settings.PreferencesKeys.*;
+import static com.best.deskclock.utils.NotificationUtils.EXTRA_UPDATE_ALARM_NOTIFICATIONS;
+import static com.best.deskclock.utils.WidgetUtils.EXTRA_UPDATE_WIDGETS;
+import static com.best.deskclock.settings.PreferencesDefaultValues.DEFAULT_TAB_TO_DISPLAY_INTEGER;
+
+import android.annotation.SuppressLint;
+import android.app.Activity;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Bundle;
+import android.service.quicksettings.TileService;
+import android.text.format.DateFormat;
+
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
+import androidx.preference.ListPreference;
+import androidx.preference.Preference;
+import androidx.preference.SwitchPreferenceCompat;
+
+import com.best.deskclock.DeskClock;
+import com.best.deskclock.R;
+import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.base.KeepAliveService;
+import com.best.deskclock.data.DataModel;
+import com.best.deskclock.data.SettingsDAO;
+import com.best.deskclock.mighty.backup.BackupWorker;
+import com.best.deskclock.mighty.backup.JsonBackupManager;
+import com.best.deskclock.tiles.StopwatchTileService;
+import com.best.deskclock.tiles.TimerTileService;
+import com.best.deskclock.uicomponents.toast.CustomToast;
+import com.best.deskclock.uidata.UiDataModel;
+import com.best.deskclock.utils.BackupAndRestoreUtils;
+import com.best.deskclock.utils.LogUtils;
+import com.best.deskclock.utils.NotificationUtils;
+import com.best.deskclock.utils.SdkUtils;
+import com.best.deskclock.utils.Utils;
+
+import org.json.JSONException;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.OutputStream;
+import java.util.Date;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipInputStream;
+
+/**
+ * Settings > Backup &amp; Restore: back up everything to a ZIP file or restore it from one, and the
+ * automatic backup into a folder. Both write the same full backup.
+ */
+public class BackupRestoreFragment extends ScreenFragment
+    implements Preference.OnPreferenceClickListener, Preference.OnPreferenceChangeListener {
+
+    private static final String BACKUP_JSON_FILE_NAME = "settings.json";
+
+    Preference mBackupToFilePref;
+    Preference mRestoreFromFilePref;
+    Preference mBackupFolderPref;
+    SwitchPreferenceCompat mBackupScheduleEnabledPref;
+    ListPreference mBackupIntervalPref;
+    Preference mBackupNowPref;
+
+    private AlertDialog mRestartDialog;
+
+    /**
+     * Callback for getting the backup result.
+     */
+    private final ActivityResultLauncher<Intent> backupToFile = registerForActivityResult(
+        new ActivityResultContracts.StartActivityForResult(), (result) -> {
+            if (result.getResultCode() != Activity.RESULT_OK) {
+                return;
+            }
+
+            Intent intent = result.getData();
+            final Uri uri = intent == null ? null : intent.getData();
+            if (uri == null) {
+                return;
+            }
+
+            final Context appContext = requireContext().getApplicationContext();
+
+            AppExecutors.getDiskIO().execute(() -> {
+                try {
+                    backupPreferences(appContext, uri);
+
+                    AppExecutors.getMainThread().post(() -> CustomToast.show(appContext, R.string.toast_message_for_backup));
+                } catch (Exception e) {
+                    LogUtils.e("Error during backup", e);
+
+                    AppExecutors.getMainThread().post(() -> CustomToast.show(appContext, R.string.toast_message_backup_error));
+                }
+            });
+        });
+
+    /**
+     * Callback for getting the restoration result.
+     */
+    private final ActivityResultLauncher<Intent> restoreFromFile = registerForActivityResult(
+        new ActivityResultContracts.StartActivityForResult(), (result) -> {
+            if (result.getResultCode() != Activity.RESULT_OK) {
+                return;
+            }
+
+            Intent intent = result.getData();
+            final Uri uri = intent == null ? null : intent.getData();
+            if (uri == null) {
+                return;
+            }
+
+            final Context appContext = requireContext().getApplicationContext();
+
+            BackupAndRestoreUtils.isRestoringBackupOrIsResettingApp = true;
+
+            AppExecutors.getDiskIO().execute(() -> {
+                try {
+                    wipeCustomMediaBeforeRestore(appContext);
+
+                    restorePreferences(appContext, uri);
+
+                    AppExecutors.getMainThread().post(() -> {
+                        applySettingsAfterRestore(appContext);
+
+                        BackupAndRestoreUtils.appNeedsRestart = true;
+
+                        if (isAdded() && getActivity() != null && !getActivity().isFinishing()) {
+                            mRestartDialog = restartAppDialog(appContext, false);
+                            mRestartDialog.show();
+                        } else {
+                            // If the user has left the screen, clear the notifications and force a restart without the dialog.
+                            NotificationUtils.clearAllNotifications(appContext);
+
+                            Utils.applyAppLanguage(appContext, false);
+
+                            Intent restartIntent = new Intent(appContext, DeskClock.class);
+                            restartIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+                            restartIntent.putExtra(EXTRA_UPDATE_WIDGETS, true);
+                            restartIntent.putExtra(EXTRA_UPDATE_ALARM_NOTIFICATIONS, true);
+
+                            appContext.startActivity(restartIntent);
+                            Runtime.getRuntime().exit(0);
+                        }
+                    });
+                } catch (Exception e) {
+                    LogUtils.e("Error reading the restore file", e);
+
+                    AppExecutors.getMainThread().post(() -> {
+                        BackupAndRestoreUtils.isRestoringBackupOrIsResettingApp = false;
+
+                        CustomToast.show(appContext, R.string.toast_message_restore_error);
+                    });
+                }
+            });
+        });
+
+    private final ActivityResultLauncher<Intent> mBackupFolderPicker = registerForActivityResult(
+        new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
+                return;
+            }
+            final Uri treeUri = result.getData().getData();
+            if (treeUri == null) {
+                return;
+            }
+            requireContext().getContentResolver().takePersistableUriPermission(treeUri,
+                Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+            JsonBackupManager.setTreeUri(requireContext(), treeUri);
+            refreshSummaries();
+        });
+
+    @Override
+    protected String getFragmentTitle() {
+        return getString(R.string.backup_restore_title);
+    }
+
+    @Override
+    public void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        addPreferencesFromResource(R.xml.settings_backup_restore);
+
+        mBackupToFilePref = findPreference(KEY_BACKUP_TO_FILE);
+        mRestoreFromFilePref = findPreference(KEY_RESTORE_FROM_FILE);
+        mBackupFolderPref = findPreference(KEY_MIGHTY_BACKUP_FOLDER);
+        mBackupScheduleEnabledPref = findPreference(KEY_MIGHTY_BACKUP_SCHEDULE_ENABLED);
+        mBackupIntervalPref = findPreference(KEY_MIGHTY_BACKUP_INTERVAL_HOURS);
+        mBackupNowPref = findPreference(KEY_MIGHTY_BACKUP_NOW);
+
+        mBackupToFilePref.setOnPreferenceClickListener(this);
+        mRestoreFromFilePref.setOnPreferenceClickListener(this);
+        mBackupFolderPref.setOnPreferenceClickListener(this);
+        mBackupScheduleEnabledPref.setOnPreferenceChangeListener(this);
+        mBackupIntervalPref.setOnPreferenceChangeListener(this);
+        mBackupNowPref.setOnPreferenceClickListener(this);
+
+        refreshSummaries();
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+
+        if (BackupAndRestoreUtils.appNeedsRestart && (mRestartDialog == null || !mRestartDialog.isShowing())) {
+            mRestartDialog = restartAppDialog(requireContext().getApplicationContext(), false);
+            mRestartDialog.show();
+        }
+
+        refreshSummaries();
+    }
+
+    @Override
+    public void onDestroyView() {
+        if (mRestartDialog != null && mRestartDialog.isShowing()) {
+            mRestartDialog.dismiss();
+            mRestartDialog = null;
+        }
+
+        super.onDestroyView();
+    }
+
+    @Override
+    public void onDestroy() {
+        nullifyPreferenceListeners(mBackupToFilePref, mRestoreFromFilePref, mBackupFolderPref,
+            mBackupScheduleEnabledPref, mBackupIntervalPref, mBackupNowPref);
+
+        mBackupToFilePref = null;
+        mRestoreFromFilePref = null;
+        mBackupFolderPref = null;
+        mBackupScheduleEnabledPref = null;
+        mBackupIntervalPref = null;
+        mBackupNowPref = null;
+
+        super.onDestroy();
+    }
+
+    private void refreshSummaries() {
+        if (!isAdded() || mBackupFolderPref == null) {
+            return;
+        }
+        final Context context = requireContext();
+        final Uri backupUri = JsonBackupManager.getTreeUri(context);
+        mBackupFolderPref.setSummary(backupUri != null ? backupUri.toString() : getString(R.string.mighty_backup_folder_not_set));
+        mBackupScheduleEnabledPref.setChecked(JsonBackupManager.isScheduleEnabled(context));
+        mBackupIntervalPref.setValue(String.valueOf(JsonBackupManager.getIntervalHours(context)));
+        mBackupIntervalPref.setSummary(mBackupIntervalPref.getEntry());
+    }
+
+    @Override
+    public boolean onPreferenceClick(@NonNull Preference pref) {
+        final Context context = requireContext();
+
+        switch (pref.getKey()) {
+            case KEY_BACKUP_TO_FILE -> {
+                final String currentDateAndTime = DateFormat.format("yyyy_MM_dd_HH-mm-ss", new Date()).toString();
+                final Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .putExtra(Intent.EXTRA_TITLE, context.getString(R.string.app_label)
+                        + "_backup_" + currentDateAndTime + ".zip")
+                    .setType("application/zip");
+                backupToFile.launch(intent);
+            }
+
+            case KEY_RESTORE_FROM_FILE -> {
+                final Intent intent = new Intent(Intent.ACTION_OPEN_DOCUMENT)
+                    .addCategory(Intent.CATEGORY_OPENABLE)
+                    .setType("application/zip");
+                restoreFromFile.launch(intent);
+            }
+
+            case KEY_MIGHTY_BACKUP_FOLDER -> mBackupFolderPicker.launch(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION
+                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION
+                    | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION));
+
+            case KEY_MIGHTY_BACKUP_NOW -> {
+                final Context appContext = context.getApplicationContext();
+                AppExecutors.getDiskIO().execute(() -> {
+                    final boolean success = JsonBackupManager.exportNow(appContext);
+                    AppExecutors.getMainThread().post(() ->
+                        CustomToast.show(appContext, success ? R.string.mighty_backup_now_success : R.string.mighty_backup_now_failure));
+                });
+            }
+        }
+
+        return true;
+    }
+
+    @Override
+    public boolean onPreferenceChange(@NonNull Preference pref, Object newValue) {
+        final Context context = requireContext();
+
+        switch (pref.getKey()) {
+            case KEY_MIGHTY_BACKUP_SCHEDULE_ENABLED -> {
+                final boolean enabled = (boolean) newValue;
+                JsonBackupManager.setScheduleEnabled(context, enabled);
+                if (enabled) {
+                    BackupWorker.schedulePeriodic(context, JsonBackupManager.getIntervalHours(context));
+                } else {
+                    BackupWorker.cancel(context);
+                }
+            }
+
+            case KEY_MIGHTY_BACKUP_INTERVAL_HOURS -> {
+                final int hours = Integer.parseInt((String) newValue);
+                JsonBackupManager.setIntervalHours(context, hours);
+                if (JsonBackupManager.isScheduleEnabled(context)) {
+                    BackupWorker.schedulePeriodic(context, hours);
+                }
+                final int index = mBackupIntervalPref.findIndexOfValue((String) newValue);
+                if (index >= 0) {
+                    mBackupIntervalPref.setSummary(mBackupIntervalPref.getEntries()[index]);
+                }
+            }
+        }
+
+        return true;
+    }
+
+    private void backupPreferences(Context context, Uri uri) throws IOException, JSONException {
+        try (OutputStream outputStream = context.getContentResolver().openOutputStream(uri)) {
+            BackupAndRestoreUtils.writeFullBackup(context, mPrefs, outputStream);
+        }
+    }
+
+    @SuppressLint("ApplySharedPref")
+    private void wipeCustomMediaBeforeRestore(Context context) {
+        SharedPreferences.Editor editor = mPrefs.edit();
+        editor.remove(KEY_GENERAL_FONT);
+        editor.remove(KEY_ALARM_FONT);
+        editor.remove(KEY_ALARM_BACKGROUND_IMAGE);
+        editor.remove(KEY_TIMER_DURATION_FONT);
+        editor.remove(KEY_TIMER_BACKGROUND_IMAGE);
+        editor.remove(KEY_SW_FONT);
+        editor.remove(KEY_DIGITAL_CLOCK_FONT);
+        editor.commit();
+
+        wipeAllCustomFiles(context);
+    }
+
+    private void restorePreferences(Context context, Uri uri) throws IOException, JSONException {
+        try (InputStream inputStream = context.getContentResolver().openInputStream(uri);
+             ZipInputStream zipInputStream = new ZipInputStream(inputStream)) {
+
+            ZipEntry zipEntry;
+
+            while ((zipEntry = zipInputStream.getNextEntry()) != null) {
+                if (zipEntry.getName().equals(BACKUP_JSON_FILE_NAME)) {
+                    BackupAndRestoreUtils.readJson(context, mPrefs, zipInputStream);
+                } else {
+                    restoreFileFromZip(context, zipInputStream, zipEntry.getName());
+                }
+
+                zipInputStream.closeEntry();
+            }
+        }
+    }
+
+    private void restoreFileFromZip(Context context, ZipInputStream zipInputStream, String fileName)
+        throws IOException {
+
+        if (fileName.startsWith("screensaver_")) {
+            // Font or background of the removed screensaver, from an older backup.
+            return;
+        }
+
+        File outputFile = new File(context.getFilesDir(), fileName);
+        // Only files inside the app's folder, such as the custom sounds in their own folder.
+        final String base = context.getFilesDir().getCanonicalPath() + File.separator;
+        if (!outputFile.getCanonicalPath().startsWith(base)) {
+            LogUtils.w("Backup entry outside the app's folder ignored: " + fileName);
+            return;
+        }
+        final File parent = outputFile.getParentFile();
+        if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
+            LogUtils.e("Could not create the folder for " + fileName);
+            return;
+        }
+
+        try (FileOutputStream fos = new FileOutputStream(outputFile)) {
+            byte[] buffer = new byte[4096];
+            int length;
+            while ((length = zipInputStream.read(buffer)) > 0) {
+                fos.write(buffer, 0, length);
+            }
+        }
+
+        final String prefKey = getCustomFilePrefKey(fileName);
+
+        if (prefKey != null) {
+            String oldFilePath = mPrefs.getString(prefKey, null);
+
+            if (oldFilePath != null && !oldFilePath.equals(outputFile.getAbsolutePath())) {
+                clearFile(oldFilePath);
+            }
+
+            mPrefs.edit().putString(prefKey, outputFile.getAbsolutePath()).apply();
+        }
+    }
+
+    private void applySettingsAfterRestore(Context context) {
+        // Required to update the timer list.
+        DataModel.getDataModel().loadTimers();
+
+        // Required to update the tab to display.
+        final int tabToDisplay = SettingsDAO.getTabToDisplay(mPrefs);
+        if (tabToDisplay != DEFAULT_TAB_TO_DISPLAY_INTEGER) {
+            UiDataModel.getUiDataModel().setSelectedTab(UiDataModel.Tab.fromStoredId(tabToDisplay));
+        }
+
+        // Required to start/stop the foreground notification
+        if (SettingsDAO.isForegroundServiceEnabled(mPrefs)) {
+            ContextCompat.startForegroundService(context, new Intent(context, KeepAliveService.class));
+        } else {
+            Utils.stopService(context, KeepAliveService.class);
+        }
+
+        // Required to update the tiles
+        if (SdkUtils.isAtLeastAndroid7()) {
+            TileService.requestListeningState(context, new ComponentName(context, TimerTileService.class));
+            TileService.requestListeningState(context, new ComponentName(context, StopwatchTileService.class));
+        }
+    }
+}

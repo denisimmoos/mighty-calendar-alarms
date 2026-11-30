@@ -19,6 +19,9 @@ import com.best.deskclock.R;
  * The bubbles shown when a profile is long-pressed: Clone profile on the left, Test profile on
  * the right, right below the pressed profile. The rest of the screen dims.
  * They go away when one is tapped, when tapping elsewhere, or with Back.
+ * <p>
+ * For the round + button (long press on the Calendar tab) the bubbles sit above the button, so
+ * they never cover the tab bar, and the button stays undimmed as a circle, not as a square.
  */
 public final class ProfileActionBubbles {
 
@@ -90,14 +93,24 @@ public final class ProfileActionBubbles {
         row.findViewById(R.id.profile_action_test).setOnClickListener(v -> onTest.run());
         layer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
             layer.updateCard();
-            // Right below the pressed profile; above it if there is no room below.
+            // Right below the pressed profile; above it if there is no room below. Above the
+            // round + button, with a gap, so the tab bar below it stays free.
             int top = layer.mCard.bottom;
-            if (top + row.getHeight() > layer.getHeight()) {
+            if (isRoundButton(anchor)) {
+                top = layer.mCard.top - row.getHeight()
+                    - Math.round(12 * anchor.getResources().getDisplayMetrics().density);
+            } else if (top + row.getHeight() > layer.getHeight()) {
                 top = layer.mCard.top - row.getHeight();
             }
             row.setTranslationY(Math.max(0, top));
         });
         return layer;
+    }
+
+    /** @return true for the round + button: a floating action button */
+    @VisibleForTesting
+    static boolean isRoundButton(View anchor) {
+        return anchor instanceof com.google.android.material.floatingactionbutton.FloatingActionButton;
     }
 
     /** Dims the screen except the pressed profile, so it is clear which profile the bubbles are for. */
@@ -138,7 +151,10 @@ public final class ProfileActionBubbles {
                     radii = new float[]{r, r, r, r, r, r, r, r};
                 }
             }
-            if (radii != null && radii.length == 8) {
+            if (isRoundButton(mAnchor)) {
+                // The round + button: a round hole, or a square of its bounds stays undimmed.
+                hole.addOval(rect, android.graphics.Path.Direction.CW);
+            } else if (radii != null && radii.length == 8) {
                 hole.addRoundRect(rect, radii, android.graphics.Path.Direction.CW);
             } else {
                 hole.addRect(rect, android.graphics.Path.Direction.CW);

@@ -24,8 +24,9 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * Settings screen of the alarm log: how long entries are kept, and all entries of all profiles,
- * newest first. Tapping an entry of an existing profile opens that profile with its history.
+ * Settings screen of the alarm log: the device statistics, how long entries are kept, and all
+ * entries of all profiles, newest first. Tapping an entry of an existing profile opens that
+ * profile with its history.
  */
 public class AlarmLogFragment extends ScreenFragment {
 
@@ -52,6 +53,14 @@ public class AlarmLogFragment extends ScreenFragment {
 
         addPreferencesFromResource(R.xml.settings_alarm_log);
 
+        final Preference stats = findPreference(PreferencesKeys.KEY_MIGHTY_DEVICE_STATS);
+        if (stats != null) {
+            stats.setOnPreferenceClickListener(pref -> {
+                MightySettingsRows.showDeviceStatsDialog(requireContext(), pref);
+                return true;
+            });
+        }
+
         final CalendarAlarmLogKeepPreference keep = findPreference(CalendarAlarmLog.KEY_KEEP_DAYS);
         if (keep != null) {
             keep.setOnChanged(() -> {
@@ -71,6 +80,8 @@ public class AlarmLogFragment extends ScreenFragment {
     @Override
     public void onResume() {
         super.onResume();
+        MightySettingsRows.updateDeviceStatsSummary(requireContext(),
+            findPreference(PreferencesKeys.KEY_MIGHTY_DEVICE_STATS));
         reload();
     }
 

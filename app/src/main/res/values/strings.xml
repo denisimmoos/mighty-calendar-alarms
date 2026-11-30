@@ -1301,7 +1301,15 @@
     <!-- Back up & Restore preference title in the settings. -->
     <string name="backup_restore_title">Backup &amp; Restore</string>
     <!-- Back up & Restore preference summary in the settings. -->
-    <string name="backup_restore_summary">Back up or restore application data except custom ringtones</string>
+    <string name="backup_restore_summary">Back up and restore everything, to a file or automatically</string>
+    <string name="backup_manual_category_title">Backup file</string>
+    <string name="backup_to_file_title">Back up to a file</string>
+    <string name="backup_to_file_summary">Saves everything in a ZIP file of your choice</string>
+    <string name="restore_from_file_title">Restore from a file</string>
+    <string name="restore_from_file_summary">Brings everything back from a backup ZIP file</string>
+    <string name="mighty_backup_now_summary">Saves a backup in the backup folder right away</string>
+    <string name="calendars_title">Calendars</string>
+    <string name="calendars_summary">Sync every %1$s · default calendar: %2$s · finished series: %3$s</string>
     <!-- Back up & Restore dialog message -->
     <string name="backup_restore_dialog_message">Do you want to back up or restore application data?</string>
     <!-- Back up button in the Backup and Restore dialog -->
@@ -1331,10 +1339,6 @@
     <!-- Filter chip label: only show one-shot (non-repeating) alarms -->
     <!-- Chip that clears active list filters and tag selection (sort order is kept) -->
 
-    <!-- Title of the "More settings" settings entry -->
-    <string name="mighty_features_title">More settings</string>
-    <!-- Summary of the "More settings" settings entry -->
-    <string name="mighty_features_summary">Statistics, global mute, automatic backup and globe</string>
 
     <string name="mighty_category_stats">Statistics</string>
     <!-- Title of the device statistics preference -->
@@ -1379,7 +1383,6 @@
     <!-- Inbox item: %1$s = folder, %2$s = sender, %3$s = alarm summary -->
     <!-- Inbox item with explicit recipient: %1$s = folder, %2$s = sender, %3$s = recipient, %4$s = alarm summary -->
 
-    <string name="mighty_category_clock">Clock</string>
     <string name="mighty_display_timezone_globe_title">Show timezone globe</string>
 
     <!-- Extra alarm sort spinner options -->
@@ -1597,11 +1600,9 @@
     <string name="next_alarm_menu_enable_profile">Enable profile</string>
     <string name="next_alarm_menu_profile_disabled">Profile switched off. Its events no longer ring.</string>
     <string name="next_alarm_menu_profile_enabled">Profile switched on</string>
-    <string name="calendar_sync_interval_title">Calendar sync interval</string>
     <string name="calendar_sync_now">Sync calendars now</string>
     <string name="calendar_sync_running">Calendars are syncing…</string>
     <string name="calendar_sync_interval_slider_title">Interval</string>
-    <string name="calendar_sync_interval_entry_summary">Set how often your calendars are synced (currently every %s)</string>
     <string name="calendar_sync_category_title">Sync</string>
     <string name="calendar_sync_good_to_know_category_title">Good to know</string>
     <string name="calendar_sync_battery_title">Battery use</string>
@@ -1939,8 +1940,6 @@
     <string name="series_untitled">(No title)</string>
     <string name="series_cannot_edit_short">The board cannot show this rule</string>
     <string name="series_ended_on">Ended on %1$s</string>
-    <string name="calendars_series_title">Calendars &amp; series</string>
-    <string name="calendars_series_summary">Default calendar: %1$s · finished series: %2$s</string>
     <string name="calendars_series_new_profiles_category">New profiles and series</string>
     <string name="calendars_series_edit_category">Edit an existing series</string>
     <string name="finished_series_slider_title">Show finished series for</string>

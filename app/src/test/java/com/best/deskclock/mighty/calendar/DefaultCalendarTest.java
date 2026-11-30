@@ -193,7 +193,7 @@ public class DefaultCalendarTest {
         }
     }
 
-    /** Main settings: "Calendars & series" after "Calendar sync interval", with what is set. */
+    /** Main settings: "Calendars" between Backup & Restore and Clock, with what is set. */
     @Test
     public void mainSettingsEntry() throws Exception {
         DefaultCalendar.set(mContext, FAMILY);
@@ -206,16 +206,16 @@ public class DefaultCalendarTest {
                 }
             }
             assertNotNull(fragment);
-            final androidx.preference.Preference pref = fragment.findPreference("key_calendars_series_settings");
-            assertEquals("Calendars & series", pref.getTitle().toString());
-            assertEquals("Default calendar: Family · finished series: 30 days", pref.getSummary().toString());
+            final androidx.preference.Preference pref = fragment.findPreference("key_calendars_settings");
+            assertEquals("Calendars", pref.getTitle().toString());
+            assertEquals("Sync every 1 h · default calendar: Family · finished series: 30 days", pref.getSummary().toString());
             final androidx.preference.PreferenceScreen screen = fragment.getPreferenceScreen();
             final java.util.List<String> keys = new java.util.ArrayList<>();
             for (int i = 0; i < screen.getPreferenceCount(); i++) {
                 keys.add(screen.getPreference(i).getKey());
             }
-            assertEquals(keys.indexOf("key_calendar_sync_settings") + 1, keys.indexOf("key_calendars_series_settings"));
-            assertEquals(keys.indexOf("key_clock_settings") - 1, keys.indexOf("key_calendars_series_settings"));
+            assertEquals(keys.indexOf("key_backup_restore_preferences") + 1, keys.indexOf("key_calendars_settings"));
+            assertEquals(keys.indexOf("key_clock_settings") - 1, keys.indexOf("key_calendars_settings"));
         }
     }
 
@@ -224,8 +224,8 @@ public class DefaultCalendarTest {
     public void settingsEntry() throws Exception {
         try (ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             settle();
-            final com.best.deskclock.settings.CalendarsSeriesSettingsFragment fragment =
-                new com.best.deskclock.settings.CalendarsSeriesSettingsFragment();
+            final com.best.deskclock.settings.CalendarsSettingsFragment fragment =
+                new com.best.deskclock.settings.CalendarsSettingsFragment();
             c.get().getSupportFragmentManager().beginTransaction().replace(R.id.content_frame, fragment).commitNow();
             settle();
             final androidx.preference.Preference pref = fragment.findPreference("key_default_calendar");

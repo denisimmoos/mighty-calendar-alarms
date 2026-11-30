@@ -68,10 +68,10 @@ public final class CalendarSyncInterval {
     }
 
     /**
-     * @return for example "Every 1 h 30 min", for the entry in the main settings
+     * @return for example "1 h 30 min", for the Calendars entry in the main settings
      */
-    public static String describeShort(Context context, int minutes) {
-        return context.getString(R.string.calendar_sync_interval_entry_summary, length(context, minutes));
+    public static String describeLength(Context context, int minutes) {
+        return length(context, minutes);
     }
 
     /**

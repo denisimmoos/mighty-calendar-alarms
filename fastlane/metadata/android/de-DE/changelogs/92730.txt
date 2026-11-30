@@ -1,0 +1,2 @@
+• Einstellungen neu gruppiert, 11 statt 13 Einträge: Kalender (Synchronisierung, Standardkalender, beendete Serien), Sichern & Wiederherstellen mit automatischem Backup, Globaler Stummmodus unter Wecker, Globus unter Uhr, Statistik im Alarm-Protokoll. Weitere Einstellungen entfällt. Nichts entfernt, Backups unverändert.
+• + lange drücken: kein heller Kasten mehr hinter dem Knopf, Blasen verdecken die Tableiste nicht mehr.
