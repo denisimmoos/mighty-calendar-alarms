@@ -21,8 +21,11 @@ import java.util.List;
  */
 public final class TimerDiskVibrations {
 
-    private static final long[] ONE = {0, 70};
-    private static final long[] TWO = {0, 70, 130, 70};
+    // Long, full-strength pulses so they are felt in a pocket (Denis: 70 ms was too weak).
+    private static final long[] ONE = {0, 450};
+    private static final long[] TWO = {0, 450, 250, 450};
+    private static final int[] ONE_AMPLITUDES = {0, 255};
+    private static final int[] TWO_AMPLITUDES = {0, 255, 0, 255};
 
     /** Minute count of each running timer at the last check (left, or since the start). */
     private final SparseIntArray mLastMinutes = new SparseIntArray();
@@ -86,7 +89,7 @@ public final class TimerDiskVibrations {
             mLastMinutes.put(now.keyAt(i), now.valueAt(i));
         }
         if (result > 0) {
-            vibrate(context, result == 2 ? TWO : ONE);
+            vibrate(context, result == 2 ? TWO : ONE, result == 2 ? TWO_AMPLITUDES : ONE_AMPLITUDES);
         }
         return result;
     }
@@ -96,15 +99,26 @@ public final class TimerDiskVibrations {
     }
 
     @SuppressWarnings("deprecation")
-    private static void vibrate(Context context, long[] pattern) {
+    private static void vibrate(Context context, long[] pattern, int[] amplitudes) {
         final Vibrator vibrator = context.getSystemService(Vibrator.class);
         if (vibrator == null || !vibrator.hasVibrator()) {
             return;
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            vibrator.vibrate(android.os.VibrationEffect.createWaveform(pattern, -1));
+            final android.os.VibrationEffect effect = vibrator.hasAmplitudeControl()
+                ? android.os.VibrationEffect.createWaveform(pattern, amplitudes, -1)
+                : android.os.VibrationEffect.createWaveform(pattern, -1);
+            // Alarm usage: not damped or blocked like touch feedback.
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                vibrator.vibrate(effect, android.os.VibrationAttributes.createForUsage(
+                    android.os.VibrationAttributes.USAGE_ALARM));
+            } else {
+                vibrator.vibrate(effect, new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_ALARM).build());
+            }
         } else {
-            vibrator.vibrate(pattern, -1);
+            vibrator.vibrate(pattern, -1, new android.media.AudioAttributes.Builder()
+                .setUsage(android.media.AudioAttributes.USAGE_ALARM).build());
         }
     }
 }
