@@ -253,12 +253,25 @@ public final class CalendarAlarmSync {
      * @param resync {@code false} to skip the calendar check afterwards, when the caller runs one
      */
     static void deleteProfile(Context context, long profileId, boolean resync) {
+        deleteProfile(context, profileId, resync, false);
+    }
+
+    /**
+     * @param keepLog {@code true} only while a restore replaces the profiles: the entries stay
+     *                under the profile's name until the restore decides about them. Otherwise a
+     *                deleted profile is gone entirely, its alarm log entries included (Denis
+     *                2026-11-30), so it is in no later backup either.
+     */
+    static void deleteProfile(Context context, long profileId, boolean resync, boolean keepLog) {
         synchronized (LOCK) {
             try {
                 final Context appContext = context.getApplicationContext();
                 final ContentResolver cr = appContext.getContentResolver();
-                // Its alarm log entries stay, under the profile's name.
-                CalendarAlarmLog.detachProfile(appContext, profileId);
+                if (keepLog) {
+                    CalendarAlarmLog.detachProfile(appContext, profileId);
+                } else {
+                    CalendarAlarmLog.deleteProfileEntries(appContext, profileId);
+                }
                 // The profile goes first, so it is gone even if stopping an alarm fails.
                 CalendarProfile.deleteProfile(cr, profileId);
                 final List<CalendarAlarmEvent> events = CalendarAlarmEvent.getEventsForProfile(cr, profileId);

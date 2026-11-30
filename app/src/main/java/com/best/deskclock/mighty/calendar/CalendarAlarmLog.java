@@ -271,6 +271,33 @@ public final class CalendarAlarmLog {
         } catch (Exception e) {
             LogUtils.e("CalendarAlarmLog: could not remove old entries", e);
         }
+        removeDeletedProfileEntries(context);
+    }
+
+    /**
+     * Removes the entries of profiles that no longer exist. Versions before 0.9.22 kept them under
+     * the profile's name; Denis 2026-11-30: a deleted profile is gone entirely, also from the log
+     * and from backups. Calendar checks belong to no profile and stay.
+     */
+    static void removeDeletedProfileEntries(Context context) {
+        try {
+            context.getContentResolver().delete(EventLogStore.CONTENT_URI,
+                EventLogStore.EVENT_TYPE + " LIKE '" + TYPE_PREFIX + "%' AND " + EventLogStore.PROFILE_ID + "=? AND "
+                    + EventLogStore.PROFILE_NAME + " IS NOT NULL",
+                new String[]{String.valueOf(CalendarProfile.INVALID_ID)});
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not remove entries of deleted profiles", e);
+        }
+    }
+
+    /** A profile was deleted: its entries go with it (Denis 2026-11-30). */
+    static void deleteProfileEntries(Context context, long profileId) {
+        try {
+            context.getContentResolver().delete(EventLogStore.CONTENT_URI,
+                EventLogStore.PROFILE_ID + "=?", new String[]{String.valueOf(profileId)});
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not remove the entries of profile " + profileId, e);
+        }
     }
 
     // ---------------------------------------------------------------------------------------
@@ -641,8 +668,9 @@ public final class CalendarAlarmLog {
     }
 
     /**
-     * A deleted profile's entries stay in the log under the name the profile had, and no longer
-     * belong to an id that a new profile could get.
+     * While a restore replaces the profiles: the old profile's entries are kept under its name for
+     * a moment, so a backup without a log can give them to the restored profile of the same name.
+     * Entries left over after the restore are removed.
      */
     static void detachProfile(Context context, long profileId) {
         try {
@@ -993,8 +1021,8 @@ public final class CalendarAlarmLog {
                 if (entry.profileId != CalendarProfile.INVALID_ID) {
                     json.put(JSON_PROFILE_ID, entry.profileId);
                 } else if (entry.profileName != null) {
-                    // A profile that was deleted; its entries stay under its name.
-                    json.put(JSON_PROFILE_DELETED, true);
+                    // A profile that was deleted (kept by versions before 0.9.22): never in a backup.
+                    continue;
                 }
                 if (entry.profileName != null) {
                     json.put(JSON_PROFILE_NAME, entry.profileName);
@@ -1038,6 +1066,8 @@ public final class CalendarAlarmLog {
         final ContentResolver cr = context.getContentResolver();
         if (entries == null) {
             reattachByName(context);
+            // Entries of profiles that were not restored are gone with them.
+            removeDeletedProfileEntries(context);
             return;
         }
         cr.delete(EventLogStore.CONTENT_URI,
@@ -1056,6 +1086,10 @@ public final class CalendarAlarmLog {
                 : json.has(JSON_DETAILS) ? json.optString(JSON_DETAILS) : null;
             final long oldId = json.optLong(JSON_PROFILE_ID, CalendarProfile.INVALID_ID);
             final Long newId = newProfileId.get(oldId);
+            if (json.optBoolean(JSON_PROFILE_DELETED) || (oldId != CalendarProfile.INVALID_ID && newId == null)) {
+                // A deleted profile's entry in an older backup, or one of a profile not in it.
+                continue;
+            }
             entry.profileId = newId == null ? CalendarProfile.INVALID_ID : newId;
             entry.profileName = json.has(JSON_PROFILE_NAME) ? json.optString(JSON_PROFILE_NAME) : null;
             entry.eventKey = json.has(JSON_EVENT_KEY) ? json.optString(JSON_EVENT_KEY) : null;

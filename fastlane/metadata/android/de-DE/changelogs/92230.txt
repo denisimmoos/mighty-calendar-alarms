@@ -1,4 +1,5 @@
-• Behoben: Ein Profil wieder einschalten lässt nicht mehr sofort einen Wecker für einen inzwischen begonnenen Termin klingeln.
-• Behoben: Ein Ersatzprofil (WLAN) folgt seinen eigenen Optionen (abgelehnte, vorläufige, ganztägige Termine).
-• Behoben: Verlängern beim Schlummern folgt dem Profil, mit dem der Wecker klingelt.
-• Behoben: Kein verspäteter Wecker direkt nach einer Wiederherstellung; kein Absturz, wenn die Uhr zurückgestellt wird.
+• Ein gelöschtes Profil verschwindet ganz, auch aus Protokoll und Sicherungen.
+• Behoben: Profil wieder einschalten weckt nicht mehr sofort für einen inzwischen begonnenen Termin.
+• Behoben: WLAN-Ersatzprofil folgt seinen eigenen Optionen (abgelehnt, vorläufig, ganztägig).
+• Behoben: Verlängern beim Schlummern folgt dem klingelnden Profil.
+• Behoben: Kein verspäteter Wecker nach Wiederherstellung; kein Absturz bei zurückgestellter Uhr.

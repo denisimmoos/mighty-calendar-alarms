@@ -164,7 +164,7 @@ public final class CalendarProfileRestore {
             for (CalendarProfile profile : CalendarProfile.getProfiles(cr)) {
                 // Also removes their events and alarms now. The restored profiles often get the same
                 // ids, and a restored event row would otherwise replace one that still has an alarm.
-                CalendarAlarmSync.deleteProfile(context, profile.id, false);
+                CalendarAlarmSync.deleteProfile(context, profile.id, false, true);
             }
             final java.util.Map<Long, Long> newIds = insertAll(context, profiles);
             CalendarAlarmLog.restore(context, log, newIds);

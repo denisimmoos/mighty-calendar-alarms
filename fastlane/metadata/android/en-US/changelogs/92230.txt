@@ -1,3 +1,4 @@
+• Deleting a profile removes it entirely, its alarm log entries and backups included.
 • Fixed: switching a profile back on no longer rings at once for an event that started meanwhile.
 • Fixed: a Wi-Fi stand-in profile follows its own options (declined, tentative, all-day events).
 • Fixed: extend on snooze follows the profile the alarm rings with.
