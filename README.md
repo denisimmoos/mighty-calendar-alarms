@@ -18,7 +18,7 @@ It is a fork of [mighty-alarm-clock](https://github.com/RapidAppCoder/mighty-ala
 * [📅 Calendar alarms](#-calendar-alarms)
   * [Quick start](#quick-start) · [See it in action](#see-it-in-action) · [Calendar tab](#calendar-tab) · [Upcoming alarms of a profile](#upcoming-alarms-of-a-profile)
   * [Turn a profile off until a set time](#turn-a-profile-off-until-a-set-time) · [What a profile can do](#what-a-profile-can-do) · [All profile options](#all-profile-options)
-  * [The title filter](#the-title-filter-regular-expressions) · [When several profiles match the same event](#when-several-profiles-match-the-same-event)
+  * [The title filter](#the-title-filter-regular-expressions) · [Location and description filters](#location-and-description-filters) · [When several profiles match the same event](#when-several-profiles-match-the-same-event)
 * [📆 Calendars](#-calendars): [Which calendars work](#which-calendars-work) · [Using Outlook / Microsoft 365 calendars](#using-outlook--microsoft-365-calendars)
 * [🤫 Hidden functions](#-hidden-functions)
 * [🌍 Clock](#-clock) · [⌛ Timer and stopwatch](#-timer-and-stopwatch) · [🔧 Settings and more](#-settings-and-more)
@@ -114,12 +114,21 @@ An invalid filter is shown as an error in the editor and never rings.
 
 Each profile has its own filter, so you can use several profiles with different filters, sounds and settings on the same calendar.
 
+### Location and description filters
+Next to the title filter, each profile has a **location filter** and a **description filter**. They are regular expressions too, empty by default, and an empty filter is not used.
+
+* The location filter matches the event's location, or else the meeting room booked for it (Outlook and Exchange list rooms that way).
+* The description filter matches the event's description (notes).
+* By default **one** filled-in filter is enough: title `^Alarm:` with location `Room 5` rings for every "Alarm:" event and for every event in Room 5.
+* With two or more filters filled in, the switch **All filters must match** appears. Switched on, an event rings only if every filled-in filter matches: only "Alarm:" events in Room 5.
+* **Ignore upper and lower case** applies to all three filters. A profile needs at least one filter, so the title filter may stay empty when another one is filled in.
+
 ### When several profiles match the same event
 An event rings only once, with the **first matching profile in the list**. Change the order by dragging a profile by its **≡ handle** on the Calendar tab: the profile on top wins.
 The other profiles still show the event in their upcoming alarms, grayed out, with **Rings with profile X**.
 If the winning profile has a Wi‑Fi condition and you are not near that network, the event falls through to the next matching profile, and the alarm log notes which profile rang instead.
 
-A profile that loses events this way shows a red note on its card, with how many events ring with which profile, and its regex. Change the regex or drag the profile higher; the note goes away by itself.
+A profile that loses events this way shows a red note on its card, with how many events ring with which profile, and its filters. Change the filters or drag the profile higher; the note goes away by itself.
 
 <img src="docs/screenshots/profile-overlap-notice.jpg" width="300" alt="Red note on a profile whose events ring with a profile higher in the list" />
 

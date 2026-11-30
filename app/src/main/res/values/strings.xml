@@ -1443,6 +1443,20 @@
     <string name="calendar_alarm_title_regex">Title filter (regular expression)</string>
     <string name="calendar_alarm_title_regex_help">Events whose title contains a match ring as alarms. Example: ^Alarm: matches titles starting with \"Alarm:\".</string>
     <string name="calendar_alarm_title_regex_invalid">This is not a valid regular expression.</string>
+    <string name="calendar_alarm_location_regex">Location filter (regular expression)</string>
+    <string name="calendar_alarm_location_regex_help">Optional. Matches the event\'s location, or else its booked meeting room. Leave empty to not use it.</string>
+    <string name="calendar_alarm_description_regex">Description filter (regular expression)</string>
+    <string name="calendar_alarm_description_regex_help">Optional. Matches the event\'s description. Leave empty to not use it.</string>
+    <string name="calendar_alarm_match_all">All filters must match</string>
+    <string name="calendar_alarm_match_any_help">An event rings when one of the filled-in filters matches.</string>
+    <string name="calendar_alarm_match_all_help">An event rings only when every filled-in filter matches.</string>
+    <string name="calendar_alarm_error_no_filter">Fill in at least one filter.</string>
+    <string name="calendar_alarm_filter_title">title “%1$s”</string>
+    <string name="calendar_alarm_filter_place">place “%1$s”</string>
+    <string name="calendar_alarm_filter_description">description “%1$s”</string>
+    <string name="calendar_alarm_filter_or">"%1$s or %2$s"</string>
+    <string name="calendar_alarm_filter_and">"%1$s and %2$s"</string>
+    <string name="calendar_alarm_events_subtitle_filters">Events from %1$s matching %2$s</string>
     <string name="calendar_alarm_section_sound">Sound and vibration</string>
     <string name="calendar_alarm_volume">Volume: %1$d%% of the alarm volume</string>
     <string name="calendar_alarm_volume_help">The alarm volume is set in Settings, Alarms. This profile rings at this share of it.</string>
@@ -1697,6 +1711,10 @@
     <plurals name="calendar_alarm_profile_overlap">
         <item quantity="one">%1$d matching event rings with “%2$s” instead, because the first matching profile in the list wins. Change this profile\'s regex “%3$s”, or drag the profile above “%2$s” with ≡.</item>
         <item quantity="other">%1$d matching events ring with “%2$s” instead, because the first matching profile in the list wins. Change this profile\'s regex “%3$s”, or drag the profile above “%2$s” with ≡.</item>
+    </plurals>
+    <plurals name="calendar_alarm_profile_overlap_filters">
+        <item quantity="one">%1$d matching event rings with “%2$s” instead, because the first matching profile in the list wins. Change this profile\'s filters (%3$s), or drag the profile above “%2$s” with ≡.</item>
+        <item quantity="other">%1$d matching events ring with “%2$s” instead, because the first matching profile in the list wins. Change this profile\'s filters (%3$s), or drag the profile above “%2$s” with ≡.</item>
     </plurals>
     <!-- Timer style (disk timer) -->
     <string name="timer_style_title">Timer style</string>

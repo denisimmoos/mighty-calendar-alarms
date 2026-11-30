@@ -535,7 +535,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                     source.append(" · ").append(profile.calendarName);
                 }
             }
-            source.append(" · ").append(profile.titleRegex);
+            source.append(" · ").append(CalendarProfileFilters.describe(context, profile));
             mItem.profileCalendar.setText(source);
 
             final String wifi = CalendarWifiGate.describe(context, row.wifiStatus());
@@ -543,7 +543,10 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
 
             if (row.takenCount() > 0) {
                 mItem.profileOverlap.setText(context.getResources().getQuantityString(
-                    R.plurals.calendar_alarm_profile_overlap, row.takenCount(), row.takenCount(), row.takenBy(), profile.titleRegex));
+                    CalendarProfileFilters.hasMoreThanTitle(profile)
+                        ? R.plurals.calendar_alarm_profile_overlap_filters : R.plurals.calendar_alarm_profile_overlap,
+                    row.takenCount(), row.takenCount(), row.takenBy(),
+                    CalendarProfileFilters.describe(context, profile)));
                 mItem.profileOverlap.setVisibility(VISIBLE);
             } else {
                 mItem.profileOverlap.setVisibility(GONE);

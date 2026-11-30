@@ -311,6 +311,9 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mBinding.enabledSwitch.setOnCheckedChangeListener((button, checked) -> bindOffUntil());
         if (fillInputs) {
             mBinding.regexInput.setText(mProfile.titleRegex);
+            mBinding.locationRegexInput.setText(mProfile.locationRegex);
+            mBinding.descriptionRegexInput.setText(mProfile.descriptionRegex);
+            mBinding.matchAllSwitch.setChecked(mProfile.matchAll);
             mBinding.ignoreCaseSwitch.setChecked(mProfile.ignoreCase);
             mBinding.skipDeclinedSwitch.setChecked(mProfile.skipDeclined);
             mBinding.skipTentativeSwitch.setChecked(mProfile.skipTentative);
@@ -428,7 +431,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         });
 
         // Regex validation as the user types
-        mBinding.regexInput.addTextChangedListener(new TextWatcher() {
+        final TextWatcher filterWatcher = new TextWatcher() {
             @Override
             public void beforeTextChanged(CharSequence s, int start, int count, int after) {
             }
@@ -440,8 +443,14 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             @Override
             public void afterTextChanged(Editable s) {
                 validateRegex();
+                updateMatchAll();
             }
-        });
+        };
+        mBinding.regexInput.addTextChangedListener(filterWatcher);
+        mBinding.locationRegexInput.addTextChangedListener(filterWatcher);
+        mBinding.descriptionRegexInput.addTextChangedListener(filterWatcher);
+        mBinding.matchAllSwitch.setOnCheckedChangeListener((button, checked) -> updateMatchAll());
+        updateMatchAll();
 
         bindCalendar();
         bindRingtone();
@@ -773,11 +782,49 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mBinding.ringtoneButton.setText(DataModel.getDataModel().getRingtoneTitle(uri));
     }
 
+    /**
+     * Checks the title, location and description filters: each one filled in must be a valid
+     * regular expression, and at least one must be filled in.
+     *
+     * @return {@code true} if the filters can be saved
+     */
     private boolean validateRegex() {
-        final String regex = textOf(mBinding.regexInput.getText());
-        final boolean valid = CalendarProfile.compileTitlePattern(regex, mBinding.ignoreCaseSwitch.isChecked()) != null;
-        mBinding.regexLayout.setError(valid ? null : getString(R.string.calendar_alarm_title_regex_invalid));
+        final boolean ignoreCase = mBinding.ignoreCaseSwitch.isChecked();
+        final String title = textOf(mBinding.regexInput.getText());
+        final String location = textOf(mBinding.locationRegexInput.getText());
+        final String description = textOf(mBinding.descriptionRegexInput.getText());
+        final boolean none = title.isEmpty() && location.isEmpty() && description.isEmpty();
+        boolean valid = !none;
+        if (none) {
+            mBinding.regexLayout.setError(getString(R.string.calendar_alarm_error_no_filter));
+        } else {
+            valid &= showRegexError(mBinding.regexLayout, title, ignoreCase);
+        }
+        valid &= showRegexError(mBinding.locationRegexLayout, location, ignoreCase);
+        valid &= showRegexError(mBinding.descriptionRegexLayout, description, ignoreCase);
         return valid;
+    }
+
+    /** @return {@code true} if the regex is empty or valid; shows an error on the field if not. */
+    private boolean showRegexError(com.google.android.material.textfield.TextInputLayout layout,
+                                   String regex, boolean ignoreCase) {
+        final boolean valid = regex.isEmpty() || CalendarProfile.compileTitlePattern(regex, ignoreCase) != null;
+        layout.setError(valid ? null : getString(R.string.calendar_alarm_title_regex_invalid));
+        return valid;
+    }
+
+    /** "All filters must match" only matters, and is only shown, with more than one filter. */
+    private void updateMatchAll() {
+        int filled = 0;
+        for (android.widget.EditText input : new android.widget.EditText[]{mBinding.regexInput,
+            mBinding.locationRegexInput, mBinding.descriptionRegexInput}) {
+            if (!textOf(input.getText()).isEmpty()) {
+                filled++;
+            }
+        }
+        mBinding.matchAllFields.setVisibility(filled > 1 ? VISIBLE : GONE);
+        mBinding.matchAllHelp.setText(mBinding.matchAllSwitch.isChecked()
+            ? R.string.calendar_alarm_match_all_help : R.string.calendar_alarm_match_any_help);
     }
 
     private void chooseCalendar() {
@@ -830,7 +877,13 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             return;
         }
         if (!validateRegex()) {
-            mBinding.regexInput.requestFocus();
+            if (mBinding.locationRegexLayout.getError() != null) {
+                mBinding.locationRegexInput.requestFocus();
+            } else if (mBinding.descriptionRegexLayout.getError() != null) {
+                mBinding.descriptionRegexInput.requestFocus();
+            } else {
+                mBinding.regexInput.requestFocus();
+            }
             return;
         }
 
@@ -889,6 +942,9 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             CalendarAlarmSync.EXECUTOR.execute(() -> CalendarProfilePause.recordManualResume(appContext, paused));
         }
         mProfile.titleRegex = textOf(mBinding.regexInput.getText());
+        mProfile.locationRegex = textOf(mBinding.locationRegexInput.getText());
+        mProfile.descriptionRegex = textOf(mBinding.descriptionRegexInput.getText());
+        mProfile.matchAll = mBinding.matchAllSwitch.isChecked();
         mProfile.ignoreCase = mBinding.ignoreCaseSwitch.isChecked();
         mProfile.skipDeclined = mBinding.skipDeclinedSwitch.isChecked();
         mProfile.skipTentative = mBinding.skipTentativeSwitch.isChecked();

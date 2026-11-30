@@ -15,6 +15,7 @@ import android.provider.CalendarContract;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
+import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.LogUtils;
 
 import java.util.ArrayList;
@@ -66,6 +67,10 @@ public final class DeviceCalendars {
         public final int selfAttendeeStatus;
         /** When the event ends, 0 if unknown or for all-day events. */
         public final long end;
+        /** The event's location field, empty if not set. See {@link #placeOf} for booked rooms. */
+        public final String location;
+        /** The event's description, empty if not set. */
+        public final String description;
 
         EventInstance(long eventId, long begin, String title) {
             this(eventId, begin, title, CalendarContract.Attendees.ATTENDEE_STATUS_NONE, 0);
@@ -76,11 +81,18 @@ public final class DeviceCalendars {
         }
 
         EventInstance(long eventId, long begin, String title, int selfAttendeeStatus, long end) {
+            this(eventId, begin, title, selfAttendeeStatus, end, "", "");
+        }
+
+        EventInstance(long eventId, long begin, String title, int selfAttendeeStatus, long end,
+                      String location, String description) {
             this.eventId = eventId;
             this.begin = begin;
             this.title = title == null ? "" : title;
             this.selfAttendeeStatus = selfAttendeeStatus;
             this.end = end;
+            this.location = location == null ? "" : location.trim();
+            this.description = description == null ? "" : description.trim();
         }
     }
 
@@ -201,7 +213,9 @@ public final class DeviceCalendars {
             CalendarContract.Instances.TITLE,
             CalendarContract.Instances.ALL_DAY,
             CalendarContract.Instances.SELF_ATTENDEE_STATUS,
-            CalendarContract.Instances.END
+            CalendarContract.Instances.END,
+            CalendarContract.Instances.EVENT_LOCATION,
+            CalendarContract.Instances.DESCRIPTION
         };
         final String selection = CalendarContract.Instances.CALENDAR_ID + "=? AND "
             + (includeAllDay ? "" : CalendarContract.Instances.ALL_DAY + "=0 AND ")
@@ -221,6 +235,8 @@ public final class DeviceCalendars {
                 final int allDayIndex = c.getColumnIndex(CalendarContract.Instances.ALL_DAY);
                 final int statusIndex = c.getColumnIndex(CalendarContract.Instances.SELF_ATTENDEE_STATUS);
                 final int endIndex = c.getColumnIndex(CalendarContract.Instances.END);
+                final int locationIndex = c.getColumnIndex(CalendarContract.Instances.EVENT_LOCATION);
+                final int descriptionIndex = c.getColumnIndex(CalendarContract.Instances.DESCRIPTION);
                 while (c.moveToNext()) {
                     final boolean allDay = allDayIndex >= 0 && c.getInt(allDayIndex) == 1;
                     if (allDay && !includeAllDay) {
@@ -233,7 +249,12 @@ public final class DeviceCalendars {
                     if ((begin > fromMillis || end > fromMillis) && begin <= toMillis) {
                         final int status = statusIndex >= 0 && !c.isNull(statusIndex)
                             ? c.getInt(statusIndex) : CalendarContract.Attendees.ATTENDEE_STATUS_NONE;
-                        result.add(new EventInstance(c.getLong(0), begin, c.getString(2), status, end));
+                        final String location = locationIndex < 0 || c.isNull(locationIndex)
+                            ? "" : c.getString(locationIndex);
+                        final String description = descriptionIndex < 0 || c.isNull(descriptionIndex)
+                            ? "" : c.getString(descriptionIndex);
+                        result.add(new EventInstance(c.getLong(0), begin, c.getString(2), status, end,
+                            location, description));
                     }
                 }
             }
@@ -466,6 +487,29 @@ public final class DeviceCalendars {
             }
         }
         return result;
+    }
+
+    /**
+     * @return where the event takes place, as the app shows it: its location, or else the rooms
+     * booked for it. Reads the rooms only when the location is empty, so call it off the main
+     * thread.
+     */
+    @NonNull
+    public static String placeOf(Context context, EventInstance instance) {
+        if (!instance.location.isEmpty()) {
+            return instance.location;
+        }
+        return instance.eventId < 0 ? "" : getRoomAttendees(context, instance.eventId);
+    }
+
+    /**
+     * @return whether the profile's filters match the event occurrence, or {@code null} if that
+     * is unknown. The place is read only when the profile has a location filter.
+     */
+    @androidx.annotation.Nullable
+    public static Boolean matches(Context context, CalendarProfile.EventFilter filter, EventInstance instance) {
+        final String place = filter.usesLocation() ? placeOf(context, instance) : "";
+        return filter.match(instance.title, place, instance.description);
     }
 
     /**

@@ -60,6 +60,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
 
     /** Titles are cut to this length before matching, which keeps a bad regex from taking long. */
     private static final int MAX_MATCHED_TITLE_LENGTH = 500;
+    /** Descriptions are longer than titles; the read budget below still bounds the time. */
+    private static final int MAX_MATCHED_DESCRIPTION_LENGTH = 5000;
     /**
      * Characters the regex engine may read for one title before the match is given up. Counting
      * reads instead of clock time gives the same answer on a slow or paused phone. Normal
@@ -107,7 +109,10 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         SNOOZE_MINUTES_3,
         SORT_ORDER,
         OFF_UNTIL,
-        DELETED_AT
+        DELETED_AT,
+        LOCATION_REGEX,
+        DESCRIPTION_REGEX,
+        MATCH_ALL
     };
 
     // These must be kept in sync with QUERY_COLUMNS above.
@@ -151,6 +156,9 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     private static final int SORT_ORDER_INDEX = 37;
     private static final int OFF_UNTIL_INDEX = 38;
     private static final int DELETED_AT_INDEX = 39;
+    private static final int LOCATION_REGEX_INDEX = 40;
+    private static final int DESCRIPTION_REGEX_INDEX = 41;
+    private static final int MATCH_ALL_INDEX = 42;
 
     public long id;
     public String name;
@@ -159,6 +167,15 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     public String accountName;
     public String calendarName;
     public String titleRegex;
+    /** Regular expression for the event's place, see {@link #LOCATION_REGEX}. Empty when not used. */
+    public String locationRegex;
+    /** Regular expression for the event's description. Empty when not used. */
+    public String descriptionRegex;
+    /**
+     * {@code true}: every filled-in filter must match. {@code false} (the default): one matching
+     * filter is enough. Empty filters never count.
+     */
+    public boolean matchAll;
     /** Alarm sound, or {@code null} for the app's default alarm sound. */
     @Nullable
     public Uri ringtone;
@@ -239,6 +256,9 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         accountName = "";
         calendarName = "";
         titleRegex = "^Alarm:";
+        locationRegex = "";
+        descriptionRegex = "";
+        matchAll = false;
         ringtone = null;
         volumePercent = DEFAULT_VOLUME_PERCENT;
         vibrate = true;
@@ -313,6 +333,9 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         sortOrder = c.getInt(SORT_ORDER_INDEX);
         offUntil = enabled ? 0 : Math.max(0, c.getLong(OFF_UNTIL_INDEX));
         deletedAt = Math.max(0, c.getLong(DELETED_AT_INDEX));
+        locationRegex = c.isNull(LOCATION_REGEX_INDEX) ? "" : c.getString(LOCATION_REGEX_INDEX);
+        descriptionRegex = c.isNull(DESCRIPTION_REGEX_INDEX) ? "" : c.getString(DESCRIPTION_REGEX_INDEX);
+        matchAll = c.getInt(MATCH_ALL_INDEX) == 1;
     }
 
     /** @return {@code true} if the profile is in Settings > Deleted profiles. */
@@ -372,6 +395,9 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         // Switching a profile on, in any way, ends its pause.
         values.put(OFF_UNTIL, enabled ? 0 : Math.max(0, offUntil));
         values.put(DELETED_AT, Math.max(0, deletedAt));
+        values.put(LOCATION_REGEX, locationRegex == null ? "" : locationRegex);
+        values.put(DESCRIPTION_REGEX, descriptionRegex == null ? "" : descriptionRegex);
+        values.put(MATCH_ALL, matchAll ? 1 : 0);
         values.put(CREATED_AT, createdAt);
         values.put(UPDATED_AT, updatedAt);
         return values;
@@ -404,6 +430,105 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         }
     }
 
+    /** @return the profile's title, location and description filters, ready to match events. */
+    @NonNull
+    public EventFilter compileFilter() {
+        return new EventFilter(this);
+    }
+
+    /** @return {@code true} if at least one of the title, location and description filters is filled in. */
+    public boolean hasAnyFilter() {
+        return !TextUtils.isEmpty(titleRegex) || !TextUtils.isEmpty(locationRegex)
+            || !TextUtils.isEmpty(descriptionRegex);
+    }
+
+    /**
+     * The title, location and description filters of a profile. A filter that is empty doesn't
+     * count. With "one filter is enough" (the default) an event matches if any filled-in filter
+     * matches; with {@link #matchAll} every filled-in filter must match. A profile without any
+     * filter matches no event, and a filter that is not a valid regular expression never matches.
+     */
+    public static final class EventFilter {
+        private final boolean mUsesTitle;
+        private final boolean mUsesLocation;
+        private final boolean mUsesDescription;
+        @Nullable
+        private final Pattern mTitle;
+        @Nullable
+        private final Pattern mLocation;
+        @Nullable
+        private final Pattern mDescription;
+        private final boolean mMatchAll;
+
+        EventFilter(CalendarProfile profile) {
+            mUsesTitle = !TextUtils.isEmpty(profile.titleRegex);
+            mUsesLocation = !TextUtils.isEmpty(profile.locationRegex);
+            mUsesDescription = !TextUtils.isEmpty(profile.descriptionRegex);
+            mTitle = compileTitlePattern(profile.titleRegex, profile.ignoreCase);
+            mLocation = compileTitlePattern(profile.locationRegex, profile.ignoreCase);
+            mDescription = compileTitlePattern(profile.descriptionRegex, profile.ignoreCase);
+            mMatchAll = profile.matchAll;
+        }
+
+        /** @return whether the event's place is needed to match; reading rooms costs a query. */
+        public boolean usesLocation() {
+            return mUsesLocation;
+        }
+
+        public boolean usesDescription() {
+            return mUsesDescription;
+        }
+
+        /** @return {@code true} if only the title filter is filled in, as before the other filters. */
+        public boolean usesOnlyTitle() {
+            return !mUsesLocation && !mUsesDescription;
+        }
+
+        /**
+         * @param location    the event's place, {@code null} if unknown
+         * @param description the event's description, {@code null} if unknown
+         * @return whether the event matches, or {@code null} if that is unknown: a regex gave up
+         * (catastrophic backtracking) or the place or description could not be read, and the
+         * other filters don't settle it.
+         */
+        @Nullable
+        public Boolean match(@Nullable String title, @Nullable String location, @Nullable String description) {
+            // Counts of matched, failed and unknown filters.
+            final int[] counts = new int[3];
+            if (mUsesTitle) {
+                count(counts, mTitle == null ? Boolean.FALSE
+                    : matchText(mTitle, title, MAX_MATCHED_TITLE_LENGTH));
+            }
+            if (mUsesLocation) {
+                count(counts, mLocation == null ? Boolean.FALSE
+                    : location == null ? null : matchText(mLocation, location, MAX_MATCHED_TITLE_LENGTH));
+            }
+            if (mUsesDescription) {
+                count(counts, mDescription == null ? Boolean.FALSE
+                    : description == null ? null : matchText(mDescription, description, MAX_MATCHED_DESCRIPTION_LENGTH));
+            }
+            final int matched = counts[0];
+            final int failed = counts[1];
+            final int unknown = counts[2];
+            if (matched + failed + unknown == 0) {
+                return false;
+            }
+            if (mMatchAll) {
+                return failed > 0 ? Boolean.FALSE : unknown > 0 ? null : Boolean.TRUE;
+            }
+            return matched > 0 ? Boolean.TRUE : unknown > 0 ? null : Boolean.FALSE;
+        }
+
+        private static void count(int[] counts, @Nullable Boolean result) {
+            counts[result == null ? 2 : result ? 0 : 1]++;
+        }
+
+        /** @return {@code true} only if the event surely matches. */
+        public boolean matches(@Nullable String title, @Nullable String location, @Nullable String description) {
+            return Boolean.TRUE.equals(match(title, location, description));
+        }
+    }
+
     /**
      * @return {@code true} if the event title matches this profile's regex. A regex that runs away
      * on a title (catastrophic backtracking) counts as no match instead of blocking the app.
@@ -421,8 +546,15 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         if (pattern == null || title == null) {
             return false;
         }
-        final String cut = title.length() > MAX_MATCHED_TITLE_LENGTH
-            ? title.substring(0, MAX_MATCHED_TITLE_LENGTH) : title;
+        return matchText(pattern, title, MAX_MATCHED_TITLE_LENGTH);
+    }
+
+    @Nullable
+    private static Boolean matchText(@NonNull Pattern pattern, @Nullable String text, int maxLength) {
+        if (text == null) {
+            return false;
+        }
+        final String cut = text.length() > maxLength ? text.substring(0, maxLength) : text;
         try {
             return pattern.matcher(new BudgetCharSequence(cut, new int[]{MAX_MATCH_READS})).find();
         } catch (MatchTimeoutException e) {

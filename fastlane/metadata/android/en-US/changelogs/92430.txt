@@ -1,0 +1,4 @@
+• Location filter and description filter per profile (regular expressions), empty by default, so existing profiles ring as before.
+• The location filter also matches the booked meeting room.
+• One filled-in filter is enough by default; switch on "All filters must match" to need every one.
+• Profile card, upcoming alarms and the red note show all filters.

@@ -1,0 +1,4 @@
+• Ortsfilter und Beschreibungsfilter pro Profil (reguläre Ausdrücke), standardmäßig leer, damit bestehende Profile wie bisher wecken.
+• Der Ortsfilter passt auch auf den gebuchten Besprechungsraum.
+• Standardmäßig reicht ein ausgefüllter Filter; mit „Alle Filter müssen passen“ müssen alle passen.
+• Profilkarte, kommende Wecker und der rote Hinweis zeigen alle Filter.

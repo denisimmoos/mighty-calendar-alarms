@@ -30,7 +30,6 @@ import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
-import java.util.regex.Pattern;
 
 /**
  * Turns matching calendar events into alarms.
@@ -449,7 +448,7 @@ public final class CalendarAlarmSync {
         // shows up only now arrived late.
         final long previousCheck = getProfileCheck(context, profile.id);
 
-        final Pattern pattern = profile.compileTitlePattern();
+        final CalendarProfile.EventFilter filter = profile.compileFilter();
         final long until = now + TimeUnit.DAYS.toMillis(CalendarProfile.clampLookaheadDays(profile.lookaheadDays));
         // A removed calendar, or a new calendar that got the number of a removed one, has no
         // events for this profile.
@@ -478,9 +477,13 @@ public final class CalendarAlarmSync {
         final Map<Long, Integer> matchesPerEvent = new HashMap<>();
         for (DeviceCalendars.EventInstance instance : instances) {
             final String key = CalendarAlarmEvent.buildKey(instance.eventId, instance.begin);
-            final Boolean titleMatch = CalendarProfile.matchTitle(pattern, instance.title);
+            if (claimedKeys.contains(key)) {
+                // An earlier profile already rings for this event; no need to read its rooms.
+                continue;
+            }
+            final Boolean titleMatch = DeviceCalendars.matches(context, filter, instance);
             if (titleMatch == null) {
-                // The regex gave up on this title, so whether it matches is unknown: keep the
+                // A regex gave up on this event, so whether it matches is unknown: keep the
                 // event's alarm as it is instead of removing it.
                 if (existingByKey.containsKey(key) && !claimedKeys.contains(key)) {
                     matchedKeys.add(key);

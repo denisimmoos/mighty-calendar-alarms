@@ -632,6 +632,20 @@
     <string name="calendar_alarm_title_regex">Titelfilter (regulärer Ausdruck)</string>
     <string name="calendar_alarm_title_regex_help">Termine, deren Titel einen Treffer enthält, klingeln als Wecker. Beispiel: ^Alarm: passt auf Titel, die mit „Alarm:“ beginnen.</string>
     <string name="calendar_alarm_title_regex_invalid">Das ist kein gültiger regulärer Ausdruck.</string>
+    <string name="calendar_alarm_location_regex">Ortsfilter (regulärer Ausdruck)</string>
+    <string name="calendar_alarm_location_regex_help">Optional. Passt auf den Ort des Termins oder sonst auf den gebuchten Besprechungsraum. Leer lassen, um ihn nicht zu nutzen.</string>
+    <string name="calendar_alarm_description_regex">Beschreibungsfilter (regulärer Ausdruck)</string>
+    <string name="calendar_alarm_description_regex_help">Optional. Passt auf die Beschreibung des Termins. Leer lassen, um ihn nicht zu nutzen.</string>
+    <string name="calendar_alarm_match_all">Alle Filter müssen passen</string>
+    <string name="calendar_alarm_match_any_help">Ein Termin klingelt, wenn einer der ausgefüllten Filter passt.</string>
+    <string name="calendar_alarm_match_all_help">Ein Termin klingelt nur, wenn alle ausgefüllten Filter passen.</string>
+    <string name="calendar_alarm_error_no_filter">Fülle mindestens einen Filter aus.</string>
+    <string name="calendar_alarm_filter_title">Titel „%1$s“</string>
+    <string name="calendar_alarm_filter_place">Ort „%1$s“</string>
+    <string name="calendar_alarm_filter_description">Beschreibung „%1$s“</string>
+    <string name="calendar_alarm_filter_or">"%1$s oder %2$s"</string>
+    <string name="calendar_alarm_filter_and">"%1$s und %2$s"</string>
+    <string name="calendar_alarm_events_subtitle_filters">Termine aus %1$s mit %2$s</string>
     <string name="calendar_alarm_section_sound">Ton und Vibration</string>
     <string name="calendar_alarm_volume">Lautstärke: %1$d %% der Weckerlautstärke</string>
     <string name="calendar_alarm_volume_help">Die Weckerlautstärke stellst du in Einstellungen, Wecker ein. Dieses Profil klingelt mit diesem Anteil davon.</string>
@@ -896,6 +910,10 @@
     <plurals name="calendar_alarm_profile_overlap">
         <item quantity="one">%1$d passender Termin klingelt stattdessen mit „%2$s“, weil das erste passende Profil in der Liste gewinnt. Ändere die Regex „%3$s“ dieses Profils oder zieh das Profil mit ≡ über „%2$s“.</item>
         <item quantity="other">%1$d passende Termine klingeln stattdessen mit „%2$s“, weil das erste passende Profil in der Liste gewinnt. Ändere die Regex „%3$s“ dieses Profils oder zieh das Profil mit ≡ über „%2$s“.</item>
+    </plurals>
+    <plurals name="calendar_alarm_profile_overlap_filters">
+        <item quantity="one">%1$d passender Termin klingelt stattdessen mit „%2$s“, weil das erste passende Profil in der Liste gewinnt. Ändere die Filter dieses Profils (%3$s) oder zieh das Profil mit ≡ über „%2$s“.</item>
+        <item quantity="other">%1$d passende Termine klingeln stattdessen mit „%2$s“, weil das erste passende Profil in der Liste gewinnt. Ändere die Filter dieses Profils (%3$s) oder zieh das Profil mit ≡ über „%2$s“.</item>
     </plurals>
     <!-- Timer style (disk timer) -->
     <string name="timer_style_title">Timer-Stil</string>

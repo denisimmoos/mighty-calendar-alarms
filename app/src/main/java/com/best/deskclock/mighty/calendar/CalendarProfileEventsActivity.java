@@ -303,9 +303,10 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                     mBinding.eventsEmpty.setVisibility(history.isEmpty() ? VISIBLE : GONE);
                     return;
                 }
-                mBinding.eventsSubtitle.setText(getString(R.string.calendar_alarm_events_subtitle,
+                mBinding.eventsSubtitle.setText(getString(CalendarProfileFilters.hasMoreThanTitle(profile)
+                        ? R.string.calendar_alarm_events_subtitle_filters : R.string.calendar_alarm_events_subtitle,
                     profile.calendarName.isEmpty() ? profile.accountName : profile.calendarName,
-                    profile.titleRegex));
+                    CalendarProfileFilters.describe(this, profile)));
                 final String wifi = CalendarWifiGate.describe(this, wifiStatus);
                 CalendarWifiGate.showStatus(mBinding.eventsWifi, wifiStatus, wifi);
                 mBinding.eventsHistoryButton.setText(getResources().getQuantityString(
@@ -359,12 +360,12 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         if (instances == null) {
             return result;
         }
-        final java.util.regex.Pattern pattern = profile.compileTitlePattern();
+        final CalendarProfile.EventFilter filter = profile.compileFilter();
         for (DeviceCalendars.EventInstance instance : instances) {
             final String key = CalendarAlarmEvent.buildKey(instance.eventId, instance.begin);
             final String owner = ringsWith.get(key);
             if (owner == null || ownKeys.contains(key) || instance.begin <= now
-                || !Boolean.TRUE.equals(CalendarProfile.matchTitle(pattern, instance.title))
+                || !Boolean.TRUE.equals(DeviceCalendars.matches(context, filter, instance))
                 || CalendarAlarmSync.isSkipped(profile, instance)) {
                 continue;
             }

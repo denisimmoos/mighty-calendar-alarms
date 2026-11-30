@@ -180,7 +180,7 @@ public class NextAlarmMenuActivity extends BaseActivity {
         if (!TextUtils.isEmpty(profile.name)) {
             return profile.name;
         }
-        return profile.titleRegex == null ? "" : profile.titleRegex;
+        return CalendarProfileFilters.describe(this, profile);
     }
 
     private void addItem(LinearLayout items, @DrawableRes int icon, int label, Runnable action) {

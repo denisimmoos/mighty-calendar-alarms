@@ -60,7 +60,9 @@ public final class CalendarAlarmFallback {
             if (!profile.enabled || profile.calendarId != own.calendarId) {
                 continue;
             }
-            if (!Boolean.TRUE.equals(CalendarProfile.matchTitle(profile.compileTitlePattern(), event.title))) {
+            final CalendarProfile.EventFilter filter = profile.compileFilter();
+            if (filter.usesOnlyTitle() && !filter.matches(event.title, "", "")) {
+                // Quick answer without reading the calendar.
                 continue;
             }
             if (!ringsForOccurrence(context, profile, event)) {
@@ -75,7 +77,8 @@ public final class CalendarAlarmFallback {
     }
 
     /**
-     * @return {@code false} if the profile's own options leave out this occurrence: it skips
+     * @return {@code false} if the profile's filters don't match this occurrence (its title,
+     * place or description), or its own options leave it out: it skips
      * declined or tentative events and the user answered so, or it ignores all-day events (or
      * rings for them at another time of day). The profile must not ring for an event it would
      * never have picked itself. {@code true} if the calendar can't be read right now: then it
@@ -85,12 +88,15 @@ public final class CalendarAlarmFallback {
     static boolean ringsForOccurrence(Context context, CalendarProfile profile, CalendarAlarmEvent event) {
         final List<DeviceCalendars.EventInstance> instances = DeviceCalendars.getEventInstances(context,
             profile.calendarId, event.begin - 1, event.begin, profile.allDayMinutes);
+        final CalendarProfile.EventFilter filter = profile.compileFilter();
         if (instances == null) {
-            return true;
+            // Only the title is known; rings unless that alone rules the event out.
+            return !Boolean.FALSE.equals(filter.match(event.title, null, null));
         }
         for (DeviceCalendars.EventInstance instance : instances) {
             if (instance.eventId == event.eventId && instance.begin == event.begin) {
-                return !CalendarAlarmSync.isSkipped(profile, instance);
+                return Boolean.TRUE.equals(DeviceCalendars.matches(context, filter, instance))
+                    && !CalendarAlarmSync.isSkipped(profile, instance);
             }
         }
         return false;

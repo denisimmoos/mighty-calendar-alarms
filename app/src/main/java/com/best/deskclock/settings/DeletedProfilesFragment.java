@@ -210,8 +210,8 @@ public class DeletedProfilesFragment extends ScreenFragment {
     static String describe(Context context, CalendarProfile profile) {
         final String calendar = profile.calendarName == null || profile.calendarName.isEmpty()
             ? "–" : profile.calendarName;
-        final String filter = profile.titleRegex == null || profile.titleRegex.isEmpty()
-            ? "–" : profile.titleRegex;
+        final String described = com.best.deskclock.mighty.calendar.CalendarProfileFilters.describe(context, profile);
+        final String filter = described.isEmpty() ? "–" : described;
         final String when = android.text.format.DateUtils.formatDateTime(context, profile.deletedAt,
             android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_SHOW_YEAR
                 | android.text.format.DateUtils.FORMAT_ABBREV_MONTH | android.text.format.DateUtils.FORMAT_SHOW_TIME);

@@ -779,6 +779,26 @@ public final class ClockContract {
         String DELETED_AT = "deleted_at";
 
         /**
+         * Regular expression for the event's place (its location, or else the meeting rooms booked
+         * for it). Empty when not used.
+         * <p>Type: TEXT</p>
+         */
+        String LOCATION_REGEX = "location_regex";
+
+        /**
+         * Regular expression for the event's description. Empty when not used.
+         * <p>Type: TEXT</p>
+         */
+        String DESCRIPTION_REGEX = "description_regex";
+
+        /**
+         * 1 if every filled-in filter (title, location, description) must match, 0 if one
+         * matching filter is enough (the default).
+         * <p>Type: INTEGER</p>
+         */
+        String MATCH_ALL = "match_all";
+
+        /**
          * Volume of the profile's alarms in percent of the alarm volume set in the app (10 to 100,
          * in steps of 10). Replaces {@link #ALARM_VOLUME}, which held absolute volume steps.
          * <p>Type: INTEGER</p>

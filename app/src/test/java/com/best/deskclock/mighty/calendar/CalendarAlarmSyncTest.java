@@ -187,6 +187,11 @@ public class CalendarAlarmSyncTest {
                             case CalendarContract.Instances.TITLE -> row[i] = event.title();
                             case CalendarContract.Instances.ALL_DAY -> row[i] = event.allDay();
                             case CalendarContract.Instances.SELF_ATTENDEE_STATUS -> row[i] = event.status();
+                            // Description and location as in EVENT_DETAILS: {description, location}.
+                            case CalendarContract.Instances.DESCRIPTION -> row[i] =
+                                EVENT_DETAILS.containsKey(event.id()) ? EVENT_DETAILS.get(event.id())[0] : null;
+                            case CalendarContract.Instances.EVENT_LOCATION -> row[i] =
+                                EVENT_DETAILS.containsKey(event.id()) ? EVENT_DETAILS.get(event.id())[1] : null;
                             default -> row[i] = null;
                         }
                     }
