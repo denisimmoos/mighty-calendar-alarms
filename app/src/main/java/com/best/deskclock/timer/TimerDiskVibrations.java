@@ -18,6 +18,11 @@ import java.util.List;
  * each full minute left. With "every 5 minutes" on, two short vibrations at 55, 50 ... 5 minutes
  * left. With both on, minutes that are a multiple of 5 get two, the others one. Nothing at 0: the
  * timer's own alert takes over.
+ *
+ * <p>The signal also plays once when a timer starts (start button, resume) and when the time of a
+ * running timer is changed by dragging the handle: at the mark the timer starts on, or once if
+ * that is not a mark (Denis, 2026-11-30). The drag only changes the timer when the finger is
+ * lifted, so nothing plays while dragging.
  */
 public final class TimerDiskVibrations {
 
@@ -30,6 +35,9 @@ public final class TimerDiskVibrations {
     /** Minute count of each running timer at the last check (left, or since the start). */
     private final SparseIntArray mLastMinutes = new SparseIntArray();
 
+    /** True once a check has run since the tab was opened: a timer not seen then is new. */
+    private boolean mPrimed;
+
     /** Number of short vibrations when {@code minutesLeft} full minutes are left. */
     static int buzzes(int minutesLeft, boolean everyMinute, boolean everyFive) {
         if (minutesLeft <= 0) {
@@ -40,6 +48,47 @@ public final class TimerDiskVibrations {
             return 2;
         }
         return everyMinute ? 1 : 0;
+    }
+
+    /** Number of short vibrations when a timer starts at {@code count}. Never 0: the start is always signalled. */
+    static int startBuzzes(int count, boolean sinceStart, boolean everyMinute, boolean everyFive) {
+        if (!everyMinute && !everyFive) {
+            return 0;
+        }
+        if (sinceStart) {
+            // The start is minute 0, a multiple of 5.
+            return everyFive ? 2 : 1;
+        }
+        return Math.max(1, buzzes(count, everyMinute, everyFive));
+    }
+
+    /** Marker for a timer that was seen but not running at the last check. */
+    static final int NOT_RUNNING = Integer.MAX_VALUE;
+
+    /** Marker for a timer that was not seen at the last check. */
+    static final int UNSEEN = Integer.MIN_VALUE;
+
+    /**
+     * Number of short vibrations for a running timer whose count was {@code last} at the previous
+     * check (200 ms ago) and is {@code count} now.
+     *
+     * @param primed false for the first check after the Timer tab was opened
+     */
+    static int signals(int last, int count, boolean primed, TimerDiskVibrationChoice choice) {
+        if (!choice.any() || (last == UNSEEN && !primed)) {
+            // Off, or nothing to compare with yet.
+            return 0;
+        }
+        // Since the start the count goes up (+1), minutes left go down (-1).
+        final int step = choice.sinceStart() ? -1 : 1;
+        if (last == count + step) {
+            return buzzes(count, choice.everyMinute(), choice.everyFive());
+        }
+        if (last == count) {
+            return 0;
+        }
+        // New timer, started or resumed, or the time was changed (drag, "+1:00"): signal once.
+        return startBuzzes(count, choice.sinceStart(), choice.everyMinute(), choice.everyFive());
     }
 
     /** Whole minutes that have passed since the start: set 4:23, at 3:23 left it is 1. */
@@ -66,29 +115,23 @@ public final class TimerDiskVibrations {
         final SparseIntArray now = new SparseIntArray();
         for (Timer timer : timers) {
             if (!timer.isRunning()) {
+                now.put(timer.getId(), NOT_RUNNING);
                 continue;
             }
             final TimerDiskVibrationChoice choice = choices.apply(timer.getId());
-            if (!choice.any()) {
-                continue;
-            }
             final long remaining = timer.getRemainingTime();
-            // Since the start the count goes up (+1), minutes left go down (-1).
             final int count = choice.sinceStart()
                 ? minutesSinceStart(timer.getTotalLength(), remaining)
                 : minutesLeftRoundedUp(remaining);
-            final int step = choice.sinceStart() ? -1 : 1;
-            final int last = mLastMinutes.get(timer.getId(), Integer.MIN_VALUE);
+            final int last = mLastMinutes.get(timer.getId(), UNSEEN);
             now.put(timer.getId(), count);
-            // Only when the time moved by exactly one step; not after a drag or "+1:00".
-            if (last != Integer.MIN_VALUE && last == count + step && remaining > 0) {
-                final int n = buzzes(count, choice.everyMinute(), choice.everyFive());
-                if (n > result) {
-                    result = n;
-                    vibrate = choice.vibrate();
-                }
+            final int n = remaining <= 0 ? 0 : signals(last, count, mPrimed, choice);
+            if (n > result) {
+                result = n;
+                vibrate = choice.vibrate();
             }
         }
+        mPrimed = true;
         mLastMinutes.clear();
         for (int i = 0; i < now.size(); i++) {
             mLastMinutes.put(now.keyAt(i), now.valueAt(i));
@@ -104,6 +147,7 @@ public final class TimerDiskVibrations {
     }
 
     public void clear() {
+        mPrimed = false;
         mLastMinutes.clear();
     }
 
