@@ -618,7 +618,7 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             return null;
         }
         for (CalendarProfile profile : mProfiles) {
-            if (profile.calendarId == mCalendar.id && profile.compileFilter().matches(title(),
+            if (profile.enabled && profile.calendarId == mCalendar.id && profile.compileFilter().matches(title(),
                 text(mBinding.seriesLocationInput), text(mBinding.seriesDescriptionInput))) {
                 return profile;
             }
@@ -841,7 +841,8 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         final android.net.Uri uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId);
         final long calendarId = changed.getAsLong(CalendarContract.Events.CALENDAR_ID);
         try {
-            if (oldStart >= now) {
+            final long localStart = oldAllDay ? AlarmSeries.fromUtcDay(oldStart) : oldStart;
+            if (localStart >= (oldAllDay ? localMidnight(now) : now)) {
                 if (resolver.update(uri, changed, null, null) <= 0) {
                     return false;
                 }
@@ -876,8 +877,9 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
                 parts.add(part);
             }
         }
+        // All-day series end yesterday; others just before now, so today's past dates stay.
         final Calendar yesterday = Calendar.getInstance();
-        yesterday.setTimeInMillis(localMidnight(now) - 1000L);
+        yesterday.setTimeInMillis(allDay ? localMidnight(now) - 1000L : now - 1000L);
         final String until;
         if (allDay) {
             until = String.format(Locale.ROOT, "%04d%02d%02d", yesterday.get(Calendar.YEAR),
@@ -1102,7 +1104,9 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
                 final String sentence = sentences.get(event.id());
                 note.setText(sentence != null ? sentence : !event.isCurrent(now)
                     ? context.getString(R.string.series_ended_on, android.text.format.DateFormat
-                        .getMediumDateFormat(context).format(event.lastDate()))
+                        .getMediumDateFormat(context).format(event.allDay()
+                            // All-day: the provider's last date is the UTC midnight after the last day.
+                            ? AlarmSeries.fromUtcDay(event.lastDate() - 86_400_000L) : event.lastDate()))
                     : context.getString(R.string.series_cannot_edit_short));
                 note.setVisibility(VISIBLE);
                 item.findViewById(R.id.picker_check).setVisibility(GONE);
@@ -1124,14 +1128,17 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         final long now = System.currentTimeMillis();
         final long today = localMidnight(now);
         final long first = event.allDay() ? AlarmSeries.fromUtcDay(event.start()) : event.start();
+        // Dates before this have passed (the same line as in saveNow): now, or for all-day
+        // series the start of today, as today's all-day date still counts.
+        final long boundary = event.allDay() ? today : now;
         parsed.setAnchor(first);
         long start = 0;
-        if (first >= today) {
+        if (first >= boundary) {
             // Not begun yet: it keeps its start date.
             start = localMidnight(first);
         } else if (parsed.count() > 0) {
             // Begun: the changed series goes on with the times that are left.
-            final int left = parsed.count() - parsed.countBetween(first, today);
+            final int left = parsed.count() - parsed.countBetween(first, boundary);
             if (left <= 0) {
                 CustomToast.showLong(this, getString(R.string.series_already_ended));
                 return false;

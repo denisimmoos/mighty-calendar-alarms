@@ -599,7 +599,8 @@ public class AlarmSeriesTest {
         assertTrue(AlarmSeriesActivity.saveNow(context(), 42, oldStart, "FREQ=MONTHLY;BYDAY=-1WE;COUNT=20", false,
             changed, now()));
         assertEquals(List.of("42"), UPDATED);
-        assertEquals("FREQ=MONTHLY;BYDAY=-1WE;UNTIL=20261129T225959Z",
+        // Ends just before now, so today's past dates stay in the old series.
+        assertEquals("FREQ=MONTHLY;BYDAY=-1WE;UNTIL=20261130T182959Z",
             UPDATES.get(0).getAsString(CalendarContract.Events.RRULE));
         assertEquals(oldStart, (long) UPDATES.get(0).getAsLong(CalendarContract.Events.DTSTART));
         assertEquals(1, INSERTED.size());

@@ -168,12 +168,43 @@ public final class AlarmSeries {
 
     /** How many dates of the series (skipped ones too) begin from {@code from} up to before {@code before}. */
     public int countBetween(long from, long before) {
+        if (!hasPattern()) {
+            return 0;
+        }
+        // Day by day, without the look-ahead limit of nextDates: a series may run for decades.
+        final int minutes = timeMinutes();
+        final int interval = how() == ON ? 1 : interval();
+        final Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(from);
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        long firstPeriod = Long.MIN_VALUE;
+        if (mAnchor != 0) {
+            final Calendar anchor = Calendar.getInstance();
+            anchor.setTimeInMillis(mAnchor);
+            firstPeriod = period(anchor);
+        }
         int n = 0;
-        for (long begin : nextDates(from - 1, MAX_COUNT + 1, true)) {
+        while (n <= MAX_COUNT) {
+            c.set(Calendar.HOUR_OF_DAY, minutes / 60);
+            c.set(Calendar.MINUTE, minutes % 60);
+            final long begin = c.getTimeInMillis();
             if (begin >= before) {
                 break;
             }
-            n++;
+            // Dates are whole minutes: a start with seconds still counts its own minute.
+            if (begin >= from - Math.floorMod(from, 60_000L) && matchesDay(c)) {
+                final long period = period(c);
+                if (firstPeriod == Long.MIN_VALUE) {
+                    firstPeriod = period;
+                }
+                if ((period - firstPeriod) % interval == 0) {
+                    n++;
+                }
+            }
+            c.add(Calendar.DAY_OF_YEAR, 1);
         }
         return n;
     }

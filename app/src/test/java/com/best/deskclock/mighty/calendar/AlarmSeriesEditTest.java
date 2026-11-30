@@ -104,9 +104,11 @@ public class AlarmSeriesEditTest {
     /** "10 times" that already rang 6 times goes on with 4. */
     @Test
     public void aCountGoesOnWithWhatIsLeft() {
+        // Six Mondays before this week, and this Monday too once its 09:00 has passed.
+        final int left = 10 - 6 - (monday(0) < System.currentTimeMillis() ? 1 : 0);
         open(event("FREQ=WEEKLY;BYDAY=MO;COUNT=10", monday(-6)), activity -> {
-            assertEquals(4, activity.getSeries().count());
-            assertTrue(activity.getSeries().sentence(context()).endsWith("4 times"));
+            assertEquals(left, activity.getSeries().count());
+            assertTrue(activity.getSeries().sentence(context()).endsWith(left + " times"));
         });
     }
 
@@ -125,7 +127,7 @@ public class AlarmSeriesEditTest {
         final long now = at(2026, Calendar.NOVEMBER, 30, 19, 30);
         assertEquals("FREQ=WEEKLY;BYDAY=MO;UNTIL=20260301T000000Z",
             AlarmSeriesActivity.endedRule("FREQ=WEEKLY;BYDAY=MO;UNTIL=20260301T000000Z", now, false));
-        assertEquals("FREQ=WEEKLY;BYDAY=MO;UNTIL=20261129T225959Z",
+        assertEquals("FREQ=WEEKLY;BYDAY=MO;UNTIL=20261130T182959Z",
             AlarmSeriesActivity.endedRule("FREQ=WEEKLY;BYDAY=MO;UNTIL=20270301T000000Z", now, false));
     }
 
@@ -264,5 +266,57 @@ public class AlarmSeriesEditTest {
         assertEquals(1, AlarmSeriesActivity.loadSeriesEvents(context(), calendars, now).size());
         FinishedSeries.setDays(context(), 365);
         assertEquals(3, AlarmSeriesActivity.loadSeriesEvents(context(), calendars, now).size());
+    }
+
+    private static long localDay(int days) {
+        final Calendar c = Calendar.getInstance();
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        c.add(Calendar.DAY_OF_YEAR, days);
+        return c.getTimeInMillis();
+    }
+
+    /** Second review: an all-day series counts its dates from its first day, today still to come. */
+    @Test
+    public void allDayCountGoesOnWithWhatIsLeft() {
+        final AlarmSeriesActivity.SeriesEvent event = new AlarmSeriesActivity.SeriesEvent(42, 1, "Alarm: Pills",
+            "FREQ=DAILY;COUNT=10", AlarmSeries.toUtcDay(localDay(-3)), "P1D", true, "", "", null);
+        open(event, activity -> assertEquals(7, activity.getSeries().count()));
+        final AlarmSeriesActivity.SeriesEvent four = new AlarmSeriesActivity.SeriesEvent(42, 1, "Alarm: Pills",
+            "FREQ=DAILY;COUNT=4", AlarmSeries.toUtcDay(localDay(-3)), "P1D", true, "", "", null);
+        open(four, activity -> assertEquals(1, activity.getSeries().count()));
+    }
+
+    /** Counting is not limited to the 10 years the next dates look ahead. */
+    @Test
+    public void longSeriesCountAllTheirDates() {
+        final AlarmSeries s = AlarmSeries.fromEvent("FREQ=MONTHLY;BYMONTHDAY=1;COUNT=200",
+            at(2014, Calendar.JANUARY, 1, 9, 0), "PT60M", false, null);
+        s.setAnchor(at(2014, Calendar.JANUARY, 1, 9, 0));
+        assertEquals(144, s.countBetween(at(2014, Calendar.JANUARY, 1, 9, 0), at(2026, Calendar.JANUARY, 1, 0, 0)));
+        // Every 2nd week from the anchor.
+        final AlarmSeries weeks = AlarmSeries.fromEvent("FREQ=WEEKLY;INTERVAL=2;BYDAY=MO;WKST=MO",
+            at(2026, Calendar.JANUARY, 5, 9, 0), "PT60M", false, null);
+        weeks.setAnchor(at(2026, Calendar.JANUARY, 5, 9, 0));
+        assertEquals(3, weeks.countBetween(at(2026, Calendar.JANUARY, 5, 9, 0), at(2026, Calendar.FEBRUARY, 3, 0, 0)));
+    }
+
+    /** A date earlier today has passed: it counts as done and stays in the old series. */
+    @Test
+    public void aDateEarlierTodayIsDone() {
+        final Calendar c = Calendar.getInstance();
+        final long now = c.getTimeInMillis();
+        c.add(Calendar.MINUTE, -1);
+        final long justBefore = c.getTimeInMillis();
+        final int minute = c.get(Calendar.HOUR_OF_DAY) * 60 + c.get(Calendar.MINUTE);
+        final AlarmSeries s = AlarmSeries.fromEvent("FREQ=DAILY;COUNT=5", justBefore - 2 * 86_400_000L, "PT1M",
+            false, null);
+        if (s.timeMinutes() != minute) {
+            return; // a clock change in the last days
+        }
+        s.setAnchor(justBefore - 2 * 86_400_000L);
+        assertEquals(3, s.countBetween(justBefore - 2 * 86_400_000L, now));
     }
 }
