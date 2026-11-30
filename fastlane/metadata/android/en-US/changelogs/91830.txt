@@ -1,0 +1,1 @@
+• Clearer backup files: consistent names for profiles, snooze lengths and ring time, readable calendar checks in the alarm log, and no leftover settings. Older backups still restore completely.

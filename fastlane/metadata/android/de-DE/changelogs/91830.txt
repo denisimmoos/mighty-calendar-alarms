@@ -1,0 +1,1 @@
+• Übersichtlichere Backup-Dateien: einheitliche Namen für Profile, Schlummerzeiten und Klingeldauer, lesbare Kalenderprüfungen im Alarm-Protokoll und keine übrig gebliebenen Einstellungen mehr. Ältere Backups lassen sich weiterhin vollständig wiederherstellen.
