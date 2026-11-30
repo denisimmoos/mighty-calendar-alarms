@@ -88,6 +88,18 @@ public class CalendarAlarmSyncTest {
                 owner.addRow(java.util.Arrays.copyOf(new Object[]{OWNER, null}, projection.length));
                 return owner;
             }
+            if (uri.getPathSegments().get(0).equals("attendees") && selection != null
+                && selection.contains(CalendarContract.Attendees.ATTENDEE_TYPE)) {
+                // The rooms booked for the event: name and address.
+                final MatrixCursor rooms = new MatrixCursor(projection);
+                final List<String[]> booked = ROOMS.get(Long.parseLong(args[0]));
+                if (booked != null) {
+                    for (String[] room : booked) {
+                        rooms.addRow(new Object[]{room[0], room[1]});
+                    }
+                }
+                return rooms;
+            }
             if (uri.getPathSegments().get(0).equals("attendees")) {
                 // The owner is always an attendee; guests come on top.
                 final MatrixCursor attendees = new MatrixCursor(projection);
@@ -285,6 +297,8 @@ public class CalendarAlarmSyncTest {
 
     /** Description and location by event id. */
     static final java.util.Map<Long, String[]> EVENT_DETAILS = new java.util.HashMap<>();
+    /** Rooms booked for an event, as resource attendees: name and address. */
+    static final java.util.Map<Long, List<String[]>> ROOMS = new java.util.HashMap<>();
 
     static void clearEvents() {
         INSTANCE_QUERIES = 0;
@@ -292,6 +306,7 @@ public class CalendarAlarmSyncTest {
         EVENTS.clear();
         GUESTS.clear();
         EVENT_DETAILS.clear();
+        ROOMS.clear();
         DELETED_IDS.clear();
         RECURRING.clear();
         ENDS.clear();

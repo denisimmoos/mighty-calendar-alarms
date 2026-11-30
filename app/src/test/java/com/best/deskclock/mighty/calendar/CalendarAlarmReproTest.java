@@ -426,6 +426,42 @@ public class CalendarAlarmReproTest {
     }
 
     @Test(timeout = 60000)
+    public void placeIsTheLocationOrElseTheBookedRooms() {
+        assertEquals("", DeviceCalendars.getEventLocation(mContext, 1));
+        CalendarAlarmSyncTest.EVENT_DETAILS.put(1L, new String[]{"", null});
+        assertEquals("", DeviceCalendars.getEventLocation(mContext, 1));
+        // An Outlook meeting with only a booked room: the room's name, or its address.
+        CalendarAlarmSyncTest.ROOMS.put(1L, java.util.List.of(
+            new String[]{"Room 3.14 (Zürich)", "room314@example.com"}, new String[]{"", "beamer@example.com"}));
+        assertEquals("Room 3.14 (Zürich); beamer@example.com", DeviceCalendars.getEventLocation(mContext, 1));
+        // The event's own location wins.
+        CalendarAlarmSyncTest.EVENT_DETAILS.put(1L, new String[]{"", "Konferenzraum Säntis"});
+        assertEquals("Konferenzraum Säntis", DeviceCalendars.getEventLocation(mContext, 1));
+    }
+
+    @Test(timeout = 60000)
+    public void nextAlarmWidgetAndUpcomingListShowThePlace() throws Exception {
+        assertEquals("", com.best.deskclock.widgets.NextAlarmAppWidgetProvider.getNextAlarmLocation(mContext));
+        CalendarAlarmSyncTest.EVENT_DETAILS.put(1L, new String[]{"", "Room 3.14"});
+        assertEquals("Room 3.14", com.best.deskclock.widgets.NextAlarmAppWidgetProvider.getNextAlarmLocation(mContext));
+
+        try (org.robolectric.android.controller.ActivityController<CalendarProfileEventsActivity> controller =
+                 Robolectric.buildActivity(CalendarProfileEventsActivity.class,
+                     CalendarProfileEventsActivity.createIntent(mContext, mProfile.id)).setup()) {
+            com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+            ShadowLooper.idleMainLooper();
+            final androidx.recyclerview.widget.RecyclerView list =
+                controller.get().findViewById(com.best.deskclock.R.id.events_list);
+            list.measure(android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY),
+                android.view.View.MeasureSpec.makeMeasureSpec(2000, android.view.View.MeasureSpec.EXACTLY));
+            list.layout(0, 0, 1080, 2000);
+            final android.widget.TextView place = list.getChildAt(0).findViewById(com.best.deskclock.R.id.event_location);
+            assertEquals(android.view.View.VISIBLE, place.getVisibility());
+            assertEquals("Room 3.14", place.getText().toString());
+        }
+    }
+
+    @Test(timeout = 60000)
     public void alarmShowsDescriptionAndOpensLocationInMaps() throws Exception {
         CalendarAlarmSyncTest.EVENT_DETAILS.put(1L, new String[]{"Bring the <b>insurance card</b><br>Room 3",
             "Bahnhofstrasse 1, Zürich"});

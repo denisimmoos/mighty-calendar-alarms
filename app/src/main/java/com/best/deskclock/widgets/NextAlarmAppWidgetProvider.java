@@ -60,7 +60,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
      * @return where the event of the next alarm takes place, for example the meeting room of an
      * Outlook meeting, or an empty string if the next alarm is no calendar alarm or has no place.
      */
-    static String getNextAlarmLocation(Context context) {
+    public static String getNextAlarmLocation(Context context) {
         try {
             final com.best.deskclock.provider.AlarmInstance instance =
                 com.best.deskclock.alarms.AlarmStateManager.getNextFiringAlarm(context);
@@ -420,9 +420,12 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         // The default icon is tinted by the layout, so it follows light and dark mode.
         final int color = defaultColor ? android.graphics.Color.WHITE
             : WidgetDAO.getNextAlarmWidgetCustomAlarmTitleColor(prefs);
-        final android.graphics.Bitmap icon = createLocationIcon(mContext, Math.max(1, sizes.mFontSizePx), color);
+        // As large as the alarm and label icons above, with the same padding.
+        final android.graphics.Bitmap icon = createLocationIcon(mContext, Math.max(1, sizes.mIconFontSizePx), color);
+        final int iconId = defaultColor ? R.id.nextAlarmLocationIcon : R.id.nextAlarmLocationIconForCustomColor;
         if (icon != null) {
-            rv.setImageViewBitmap(defaultColor ? R.id.nextAlarmLocationIcon : R.id.nextAlarmLocationIconForCustomColor, icon);
+            rv.setImageViewBitmap(iconId, icon);
+            rv.setViewPadding(iconId, sizes.mIconPaddingPx, 0, sizes.mIconPaddingPx, 0);
         }
     }
 
