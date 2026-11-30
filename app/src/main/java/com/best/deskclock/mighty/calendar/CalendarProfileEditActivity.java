@@ -808,9 +808,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             paused.id = mProfile.id;
             paused.name = mProfile.name;
             paused.calendarName = mProfile.calendarName;
+            paused.enabled = false;
+            paused.offUntil = mProfile.offUntil;
             final android.content.Context appContext = getApplicationContext();
-            CalendarAlarmSync.EXECUTOR.execute(() -> CalendarAlarmLog.recordPause(appContext, paused,
-                CalendarAlarmLog.RESUMED, CalendarAlarmLog.RESUMED_MANUAL));
+            CalendarAlarmSync.EXECUTOR.execute(() -> CalendarProfilePause.recordManualResume(appContext, paused));
         }
         mProfile.titleRegex = textOf(mBinding.regexInput.getText());
         mProfile.ignoreCase = mBinding.ignoreCaseSwitch.isChecked();

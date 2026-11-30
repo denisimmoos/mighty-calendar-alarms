@@ -515,6 +515,14 @@ public final class CalendarAlarmSync {
         }
     }
 
+    /**
+     * A profile switched on after a pause: events that started during the pause did not arrive
+     * late, they fell into the pause. Counting the profile as checked now keeps them quiet.
+     */
+    static void markProfileChecked(Context context, long profileId, long time) {
+        setProfileCheck(context, profileId, time);
+    }
+
     private static void setProfileCheck(Context context, long profileId, long time) {
         try {
             com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, STATE_PREFS).edit()

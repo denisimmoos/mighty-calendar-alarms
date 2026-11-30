@@ -123,6 +123,8 @@ public final class CalendarProfilePause {
      */
     static void recordManualResume(Context context, CalendarProfile stored) {
         if (stored != null && stored.isPaused()) {
+            // As at the end of a pause: what started during it doesn't ring late.
+            CalendarAlarmSync.markProfileChecked(context, stored.id, System.currentTimeMillis());
             CalendarAlarmLog.recordPause(context, stored, CalendarAlarmLog.RESUMED, CalendarAlarmLog.RESUMED_MANUAL);
         }
     }
@@ -139,6 +141,8 @@ public final class CalendarProfilePause {
                 profile.enabled = true;
                 profile.offUntil = 0;
                 profile.updateProfile(context.getContentResolver());
+                // Events that started during the pause must not ring now as "arrived late".
+                CalendarAlarmSync.markProfileChecked(context, profile.id, now);
                 CalendarAlarmLog.recordPause(context, profile, CalendarAlarmLog.RESUMED, CalendarAlarmLog.RESUMED_AUTO);
                 LogUtils.i("CalendarProfilePause: profile " + profile.id + " is on again");
                 resumed = true;

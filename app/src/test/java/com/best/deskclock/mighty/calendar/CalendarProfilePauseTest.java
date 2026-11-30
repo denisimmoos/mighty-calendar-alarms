@@ -219,6 +219,31 @@ public class CalendarProfilePauseTest {
         assertEquals(CalendarAlarmLog.RESUMED_AUTO, entries.get(0).details);
     }
 
+    /**
+     * An event added during the pause that started shortly before the pause ended is not an event
+     * that "arrived late": it must not ring when the profile comes back on.
+     */
+    @Test
+    public void eventsFromDuringThePauseDontRingLateWhenItEnds() throws Exception {
+        // Checked while on: the profile remembers when.
+        CalendarAlarmSync.syncAll(mContext);
+        CalendarProfilePause.pause(mContext, mProfile.id, System.currentTimeMillis() + DAY);
+        drain();
+        // The last check while on was long ago (here: an hour).
+        com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(mContext, "calendar_alarm_sync_state")
+            .edit().putLong("p" + mProfile.id, System.currentTimeMillis() - HOUR).commit();
+        // Added during the pause, started 5 minutes ago; no check ran since.
+        CalendarAlarmSyncTest.addEvent(5, CALENDAR_ID, System.currentTimeMillis() - 5 * 60_000L, "Alarm: during pause");
+        final CalendarProfile paused = reload();
+        paused.offUntil = System.currentTimeMillis() - 1000;
+        paused.updateProfile(mCr);
+        new CalendarProfilePause.ResumeReceiver().onReceive(mContext, new android.content.Intent());
+        drain();
+        assertTrue(reload().enabled);
+        assertTrue("no late alarm", Alarm.getAlarms(mCr, null).isEmpty());
+        assertTrue("not logged as arrived late", log(CalendarAlarmLog.SKIPPED).isEmpty());
+    }
+
     @Test
     public void anyCalendarCheckEndsAPauseThatIsOver() {
         // For example the check after a restart, when the wake-up was lost.
