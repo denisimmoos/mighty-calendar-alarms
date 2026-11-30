@@ -36,33 +36,9 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="14sp" />
 
-    <!-- Hours and days add up: 1 h and 2 h make 3 h. Chips that would go past 23 h or 6 days are
-         grayed out. A week chip replaces them. -->
     <com.google.android.material.textview.MaterialTextView
         style="@style/CalendarPauseSection"
         android:layout_marginTop="16dp"
-        android:text="@string/calendar_pause_hours" />
-
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/pause_hours"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:chipSpacingHorizontal="4dp"
-        app:chipSpacingVertical="0dp" />
-
-    <com.google.android.material.textview.MaterialTextView
-        style="@style/CalendarPauseSection"
-        android:text="@string/calendar_pause_days" />
-
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/pause_days"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        app:chipSpacingHorizontal="4dp"
-        app:chipSpacingVertical="0dp" />
-
-    <com.google.android.material.textview.MaterialTextView
-        style="@style/CalendarPauseSection"
         android:text="@string/calendar_pause_weeks" />
 
     <com.google.android.material.chip.ChipGroup
@@ -84,7 +60,7 @@
         app:chipSpacingHorizontal="4dp"
         app:chipSpacingVertical="0dp" />
 
-    <!-- Stepper: minus / "Back on" date and time / plus. Each press moves the end by one hour while it is under a day away, else by one day. -->
+    <!-- When the profile is on again. Any other time than the chips: Date and Time below. -->
     <com.google.android.material.card.MaterialCardView
         style="@style/Widget.Material3.CardView.Filled"
         android:layout_width="match_parent"
@@ -98,15 +74,6 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:padding="12dp">
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/pause_minus"
-                style="@style/Widget.Material3.Button.IconButton.Filled"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:contentDescription="@string/calendar_pause_minus"
-                app:icon="@drawable/ic_slider_remove"
-                app:iconSize="28dp" />
 
             <LinearLayout
                 android:layout_width="0dp"
@@ -147,15 +114,6 @@
                     android:textSize="13sp" />
 
             </LinearLayout>
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/pause_plus"
-                style="@style/Widget.Material3.Button.IconButton.Filled"
-                android:layout_width="56dp"
-                android:layout_height="56dp"
-                android:contentDescription="@string/calendar_pause_plus"
-                app:icon="@drawable/ic_slider_add"
-                app:iconSize="28dp" />
 
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>

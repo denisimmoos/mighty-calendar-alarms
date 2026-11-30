@@ -1727,8 +1727,6 @@
     <!-- Turn off until a set time (long press on a profile switch) -->
     <string name="calendar_pause_title">Turn off “%s” until…</string>
     <string name="calendar_pause_hint">Turns back on by itself. Switching it on earlier clears the date.</string>
-    <string name="calendar_pause_minus">Back on earlier</string>
-    <string name="calendar_pause_plus">Back on later</string>
     <string name="calendar_pause_back_on">Back on</string>
     <string name="calendar_pause_pick_date">Date</string>
     <string name="calendar_pause_pick_time">Time</string>
@@ -1742,15 +1740,11 @@
     <string name="alarm_log_paused">Turned off until %s</string>
     <string name="alarm_log_resumed_auto">On again: pause ended</string>
     <string name="alarm_log_resumed_manual">Switched on by hand: pause ended early</string>
-    <string name="calendar_pause_hours">Hours: tap several to add them up (up to 23 h)</string>
-    <string name="calendar_pause_days">Days: tap several to add them up (up to 6 days)</string>
     <string name="calendar_pause_weeks">Week</string>
     <string name="calendar_pause_until_sunday">Until Sunday</string>
     <string name="calendar_pause_reset">Reset</string>
-    <string name="calendar_pause_choose">Choose how long</string>
     <string name="calendar_pause_today">Today</string>
     <string name="calendar_pause_tomorrow">Tomorrow</string>
-    <string name="calendar_pause_too_soon">Choose a time in the future</string>
     <string name="calendar_pause_turned_off">%1$s is off until %2$s</string>
     <string name="calendar_pause_hint_long_press">Long press the switch to turn off until a set time</string>
     <plurals name="calendar_pause_days_count">

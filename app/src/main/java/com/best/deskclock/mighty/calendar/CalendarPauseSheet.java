@@ -17,6 +17,7 @@ import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.databinding.CalendarPauseSheetBinding;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
 import com.google.android.material.chip.Chip;
@@ -36,16 +37,13 @@ import java.util.concurrent.TimeUnit;
 /**
  * The "Turn off until..." picker, opened by a long press on a profile's switch.
  * <p>
- * Hour chips (1 to 8) add up to at most 23 hours, day chips (1 to 6) to at most 6 days; chips that
- * would go past that are grayed out. Work week chips (1 to 5, Monday to Friday) add up to at most 5
- * work weeks; they and "Until Sunday" replace the hours and days.
- * The minus and plus buttons move the end by an hour while it is less than a day away, else by a
- * day; Date and Time set it exactly. Both replace the chips.
+ * Two kinds of chips (Denis 2026-11-30): "Until Sunday" (back on Monday 00:00) and work weeks 1 to 5
+ * (Monday to Friday, back on Saturday 00:00), which add up to at most 5 work weeks. Any other end is
+ * set with Date and Time, which replace the chips. "Until Sunday" is chosen when the picker opens,
+ * so it can always be saved, also when no alarm falls into the pause: events may still be added.
  */
 public final class CalendarPauseSheet {
 
-    private static final int HOUR_CHIPS = 8;
-    private static final int DAY_CHIPS = 6;
     /** Work weeks that can be added up. */
     static final int MAX_WORK_WEEKS = 5;
 
@@ -54,14 +52,12 @@ public final class CalendarPauseSheet {
     private final CalendarProfile mProfile;
     private final CalendarPauseSheetBinding mBinding;
     private final BottomSheetDialog mDialog;
-    private final List<Chip> mHourChips = new ArrayList<>();
-    private final List<Chip> mDayChips = new ArrayList<>();
     /** "Until Sunday". */
     private Chip mSundayChip;
     private final List<Chip> mWorkWeekChips = new ArrayList<>();
     /** Begins of the profile's switched-on alarms, to say how many the pause skips. */
     private final List<Long> mAlarmTimes = new ArrayList<>();
-    /** Chosen with the buttons or pickers instead of the chips; 0 when the chips decide. */
+    /** Set with Date or Time instead of the chips; 0 when the chips decide. */
     private long mCustomEnd;
     /** Set while the chips are changed from code, so their listeners don't react. */
     private boolean mUpdating;
@@ -96,46 +92,31 @@ public final class CalendarPauseSheet {
     }
 
     private void bind() {
-        final String name = CalendarAlarmLog.displayName(mProfile);
-        mBinding.pauseTitle.setText(mContext.getString(R.string.calendar_pause_title, name));
+        mBinding.pauseTitle.setText(mContext.getString(R.string.calendar_pause_title,
+            CalendarAlarmLog.displayName(mProfile)));
         final LayoutInflater inflater = LayoutInflater.from(mContext);
-        for (int i = 1; i <= HOUR_CHIPS; i++) {
-            mHourChips.add(addChip(inflater, mBinding.pauseHours, String.valueOf(i), i,
-                mContext.getResources().getQuantityString(R.plurals.calendar_pause_hours_count, i, i)));
-        }
-        for (int i = 1; i <= DAY_CHIPS; i++) {
-            mDayChips.add(addChip(inflater, mBinding.pauseDays, String.valueOf(i), i,
-                mContext.getResources().getQuantityString(R.plurals.calendar_pause_days_count, i, i)));
-        }
         mSundayChip = addChip(inflater, mBinding.pauseWeeks, mContext.getString(R.string.calendar_pause_until_sunday),
-            1, null);
+            0, null);
         for (int i = 1; i <= MAX_WORK_WEEKS; i++) {
             mWorkWeekChips.add(addChip(inflater, mBinding.pauseWorkWeeks, String.valueOf(i), i,
                 mContext.getResources().getQuantityString(R.plurals.calendar_pause_work_weeks_count, i, i)));
-        }
-
-        for (Chip chip : mHourChips) {
-            chip.setOnCheckedChangeListener((c, checked) -> onChipChanged(c, checked));
-        }
-        for (Chip chip : mDayChips) {
-            chip.setOnCheckedChangeListener((c, checked) -> onChipChanged(c, checked));
         }
         mSundayChip.setOnCheckedChangeListener((c, checked) -> onChipChanged(c, checked));
         for (Chip chip : mWorkWeekChips) {
             chip.setOnCheckedChangeListener((c, checked) -> onChipChanged(c, checked));
         }
 
-        mBinding.pauseMinus.setOnClickListener(v -> stepBy(-1));
-        mBinding.pausePlus.setOnClickListener(v -> stepBy(1));
         mBinding.pausePickDate.setOnClickListener(v -> pickDate());
         mBinding.pausePickTime.setOnClickListener(v -> pickTime());
         mBinding.pauseReset.setOnClickListener(v -> reset());
         mBinding.pauseCancel.setOnClickListener(v -> mDialog.dismiss());
         mBinding.pauseConfirm.setOnClickListener(v -> confirm());
 
-        // A paused profile starts with its current end, to change it.
         if (mProfile.isPaused() && mProfile.offUntil > System.currentTimeMillis()) {
+            // A paused profile starts with its current end, to change it.
             mCustomEnd = mProfile.offUntil;
+        } else {
+            checkSundayOnly();
         }
         update();
         loadAlarmTimes();
@@ -173,9 +154,9 @@ public final class CalendarPauseSheet {
 
     // Choosing
 
-    private static int sumOf(List<Chip> chips) {
+    private int workWeeks() {
         int sum = 0;
-        for (Chip chip : chips) {
+        for (Chip chip : mWorkWeekChips) {
             if (chip.isChecked()) {
                 sum += (Integer) chip.getTag();
             }
@@ -184,8 +165,8 @@ public final class CalendarPauseSheet {
     }
 
     /**
-     * Hours and days add up with each other; work weeks add up with each other; "Until Sunday"
-     * stands alone. Checking a chip of one kind clears the chips of the other kinds.
+     * Work weeks add up; "Until Sunday" stands alone. With no chip left and no date of its own,
+     * "Until Sunday" comes back, so there is always an end to save.
      */
     private void onChipChanged(android.widget.CompoundButton changed, boolean checked) {
         if (mUpdating) {
@@ -194,18 +175,13 @@ public final class CalendarPauseSheet {
         mUpdating = true;
         mCustomEnd = 0;
         if (checked) {
-            if (mHourChips.contains(changed) || mDayChips.contains(changed)) {
-                mSundayChip.setChecked(false);
-                uncheck(mWorkWeekChips);
-            } else if (changed == mSundayChip) {
-                uncheck(mHourChips);
-                uncheck(mDayChips);
+            if (changed == mSundayChip) {
                 uncheck(mWorkWeekChips);
             } else {
-                uncheck(mHourChips);
-                uncheck(mDayChips);
                 mSundayChip.setChecked(false);
             }
+        } else if (workWeeks() == 0) {
+            mSundayChip.setChecked(true);
         }
         mUpdating = false;
         update();
@@ -217,32 +193,32 @@ public final class CalendarPauseSheet {
         }
     }
 
-    /** @return the chosen end, or 0 if nothing is chosen yet */
+    private void checkSundayOnly() {
+        mUpdating = true;
+        uncheck(mWorkWeekChips);
+        mSundayChip.setChecked(true);
+        mUpdating = false;
+    }
+
+    /** @return the chosen end */
     @VisibleForTesting
     long getEnd() {
-        final long now = System.currentTimeMillis();
         if (mCustomEnd > 0) {
             return mCustomEnd;
         }
-        return endFor(now, sumOf(mDayChips), sumOf(mHourChips), mSundayChip.isChecked(), sumOf(mWorkWeekChips));
+        return endFor(System.currentTimeMillis(), workWeeks());
     }
 
-    /** @return the end for the chips, or 0 if none is checked */
-    static long endFor(long now, int days, int hours, boolean untilSunday, int workWeeks) {
-        if (untilSunday) {
-            return CalendarProfilePause.untilSunday(now);
-        }
-        if (workWeeks > 0) {
-            return CalendarProfilePause.workWeeks(now, Math.min(workWeeks, MAX_WORK_WEEKS));
-        }
-        return days == 0 && hours == 0 ? 0 : CalendarProfilePause.endAfter(now, days, hours);
+    /** @return the end for the chips: the work weeks, or "Until Sunday" when none is checked */
+    static long endFor(long now, int workWeeks) {
+        return workWeeks > 0
+            ? CalendarProfilePause.workWeeks(now, Math.min(workWeeks, MAX_WORK_WEEKS))
+            : CalendarProfilePause.untilSunday(now);
     }
 
     /** Switches from the chips to an end of its own. */
     private void setCustomEnd(long end) {
         mUpdating = true;
-        uncheck(mHourChips);
-        uncheck(mDayChips);
         uncheck(mWorkWeekChips);
         mSundayChip.setChecked(false);
         mUpdating = false;
@@ -250,39 +226,16 @@ public final class CalendarPauseSheet {
         update();
     }
 
-    private static boolean byHour(long end, long now) {
-        return end - now < TimeUnit.DAYS.toMillis(1);
-    }
-
-    private void stepBy(int direction) {
-        final long now = System.currentTimeMillis();
-        final long end = getEnd();
-        if (end <= 0) {
-            // Nothing chosen yet: start one hour from now.
-            setCustomEnd(CalendarProfilePause.endAfter(now, 0, 1));
-            return;
-        }
-        // Under a day away: by hours. Going down from just over a day also steps by hours.
-        final long left = end - now;
-        final boolean hour = direction > 0 ? byHour(end, now)
-            : left <= TimeUnit.DAYS.toMillis(1) + TimeUnit.HOURS.toMillis(1);
-        if (direction < 0 && !CalendarProfilePause.canStepDown(end, now, hour)) {
-            return;
-        }
-        setCustomEnd(CalendarProfilePause.step(end, now, hour, direction));
-    }
-
     private void pickDate() {
-        final long now = System.currentTimeMillis();
-        final long end = getEnd() > 0 ? getEnd() : CalendarProfilePause.endAfter(now, 1, 0);
+        final long end = getEnd();
         // The date picker works in UTC days.
         final Calendar local = Calendar.getInstance();
         local.setTimeInMillis(end);
         final Calendar utc = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         utc.clear();
         utc.set(local.get(Calendar.YEAR), local.get(Calendar.MONTH), local.get(Calendar.DAY_OF_MONTH));
-        final Calendar today = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         final Calendar localToday = Calendar.getInstance();
+        final Calendar today = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         today.clear();
         today.set(localToday.get(Calendar.YEAR), localToday.get(Calendar.MONTH), localToday.get(Calendar.DAY_OF_MONTH));
         final MaterialDatePicker<Long> picker = MaterialDatePicker.Builder.datePicker()
@@ -298,6 +251,7 @@ public final class CalendarPauseSheet {
             }
             final Calendar picked = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
             picked.setTimeInMillis(selection);
+            // The day changes, the time of day stays.
             final Calendar result = Calendar.getInstance();
             result.setTimeInMillis(end);
             result.set(picked.get(Calendar.YEAR), picked.get(Calendar.MONTH), picked.get(Calendar.DAY_OF_MONTH));
@@ -307,8 +261,7 @@ public final class CalendarPauseSheet {
     }
 
     private void pickTime() {
-        final long now = System.currentTimeMillis();
-        final long end = getEnd() > 0 ? getEnd() : CalendarProfilePause.endAfter(now, 0, 1);
+        final long end = getEnd();
         final Calendar c = Calendar.getInstance();
         c.setTimeInMillis(end);
         final MaterialTimePicker picker = new MaterialTimePicker.Builder()
@@ -316,42 +269,39 @@ public final class CalendarPauseSheet {
             .setHour(c.get(Calendar.HOUR_OF_DAY))
             .setMinute(c.get(Calendar.MINUTE))
             .build();
-        picker.addOnPositiveButtonClickListener(v -> {
-            final Calendar result = Calendar.getInstance();
-            result.setTimeInMillis(end);
-            result.set(Calendar.HOUR_OF_DAY, picker.getHour());
-            result.set(Calendar.MINUTE, picker.getMinute());
-            result.set(Calendar.SECOND, 0);
-            result.set(Calendar.MILLISECOND, 0);
-            if (result.getTimeInMillis() <= System.currentTimeMillis()) {
-                // A time already past today means tomorrow.
-                result.add(Calendar.DAY_OF_YEAR, 1);
-            }
-            setCustomEnd(result.getTimeInMillis());
-        });
+        picker.addOnPositiveButtonClickListener(v -> setCustomEnd(withTime(end, picker.getHour(), picker.getMinute(),
+            System.currentTimeMillis())));
         picker.show(mFragmentManager, "calendar_pause_time");
     }
 
+    /** @return the day of {@code end} at the time; a time already past today means tomorrow */
+    static long withTime(long end, int hour, int minute, long now) {
+        final Calendar result = Calendar.getInstance();
+        result.setTimeInMillis(end);
+        result.set(Calendar.HOUR_OF_DAY, hour);
+        result.set(Calendar.MINUTE, minute);
+        result.set(Calendar.SECOND, 0);
+        result.set(Calendar.MILLISECOND, 0);
+        if (result.getTimeInMillis() <= now) {
+            result.add(Calendar.DAY_OF_YEAR, 1);
+        }
+        return result.getTimeInMillis();
+    }
+
     private void reset() {
-        mUpdating = true;
-        uncheck(mHourChips);
-        uncheck(mDayChips);
-        uncheck(mWorkWeekChips);
-        mSundayChip.setChecked(false);
-        mUpdating = false;
         mCustomEnd = 0;
+        checkSundayOnly();
         update();
     }
 
     private void confirm() {
-        final long end = getEnd();
+        long end = getEnd();
         if (end <= System.currentTimeMillis()) {
-            com.best.deskclock.uicomponents.toast.CustomToast.show(mContext, R.string.calendar_pause_too_soon);
-            update();
-            return;
+            // Only a date and time chosen long ago and saved later: the soonest possible end.
+            end = CalendarProfilePause.clampEnd(end, System.currentTimeMillis());
         }
         CalendarProfilePause.pause(mContext, mProfile.id, end);
-        com.best.deskclock.uicomponents.toast.CustomToast.show(mContext, mContext.getString(R.string.calendar_pause_turned_off,
+        CustomToast.show(mContext, mContext.getString(R.string.calendar_pause_turned_off,
             CalendarAlarmLog.displayName(mProfile), CalendarProfilePause.formatEnd(mContext, end)));
         mDialog.dismiss();
     }
@@ -360,41 +310,20 @@ public final class CalendarPauseSheet {
 
     private void update() {
         final long now = System.currentTimeMillis();
-        final int hours = sumOf(mHourChips);
-        final int days = sumOf(mDayChips);
-        // Gray out what would go past 23 hours or 6 days; checked chips can always be unchecked.
-        for (Chip chip : mHourChips) {
-            chip.setEnabled(chip.isChecked() || hours + (Integer) chip.getTag() <= CalendarProfilePause.MAX_HOURS);
-        }
-        for (Chip chip : mDayChips) {
-            chip.setEnabled(chip.isChecked() || days + (Integer) chip.getTag() <= CalendarProfilePause.MAX_DAYS);
-        }
-        final int workWeeks = sumOf(mWorkWeekChips);
+        // Gray out work weeks that would go past 5; checked ones can always be unchecked.
+        final int workWeeks = workWeeks();
         for (Chip chip : mWorkWeekChips) {
             chip.setEnabled(chip.isChecked() || workWeeks + (Integer) chip.getTag() <= MAX_WORK_WEEKS);
         }
+        mBinding.pauseReset.setEnabled(mCustomEnd > 0 || workWeeks > 0);
 
         final long end = getEnd();
-        final boolean chosen = end > now;
-        mBinding.pauseConfirm.setEnabled(chosen);
-        mBinding.pauseReset.setEnabled(end > 0);
-        if (!chosen) {
-            mBinding.pauseEndDate.setText(R.string.calendar_pause_choose);
-            mBinding.pauseEndTime.setText("");
-            mBinding.pauseEndTime.setVisibility(View.GONE);
-            mBinding.pauseDuration.setVisibility(View.GONE);
-            mBinding.pauseSkipped.setVisibility(View.GONE);
-            mBinding.pauseMinus.setEnabled(false);
-            return;
-        }
         mBinding.pauseEndDate.setText(formatDay(mContext, end, now));
         mBinding.pauseEndTime.setText(DateUtils.formatDateTime(mContext, end, DateUtils.FORMAT_SHOW_TIME));
-        mBinding.pauseEndTime.setVisibility(View.VISIBLE);
         mBinding.pauseDuration.setText(mContext.getString(R.string.calendar_pause_duration,
             formatDuration(mContext, end - now)));
-        mBinding.pauseDuration.setVisibility(View.VISIBLE);
-        mBinding.pauseMinus.setEnabled(CalendarProfilePause.canStepDown(end, now, true));
 
+        // Only for information: saving works the same with no alarm in the pause.
         int skipped = 0;
         for (long time : mAlarmTimes) {
             if (time >= now && time < end) {
@@ -405,25 +334,27 @@ public final class CalendarPauseSheet {
             ? mContext.getString(R.string.calendar_pause_none_skipped, CalendarAlarmLog.displayName(mProfile))
             : mContext.getResources().getQuantityString(R.plurals.calendar_pause_skipped,
                 skipped, skipped, CalendarAlarmLog.displayName(mProfile)));
-        mBinding.pauseSkipped.setVisibility(View.VISIBLE);
     }
 
     /** @return "Today", "Tomorrow" or the weekday and date */
     static String formatDay(Context context, long end, long now) {
-        if (DateUtils.isToday(end)) {
-            return context.getString(R.string.calendar_pause_today);
-        }
-        final Calendar tomorrow = Calendar.getInstance();
-        tomorrow.setTimeInMillis(now);
-        tomorrow.add(Calendar.DAY_OF_YEAR, 1);
         final Calendar c = Calendar.getInstance();
         c.setTimeInMillis(end);
-        if (c.get(Calendar.YEAR) == tomorrow.get(Calendar.YEAR)
-            && c.get(Calendar.DAY_OF_YEAR) == tomorrow.get(Calendar.DAY_OF_YEAR)) {
+        final Calendar day = Calendar.getInstance();
+        day.setTimeInMillis(now);
+        if (sameDay(c, day)) {
+            return context.getString(R.string.calendar_pause_today);
+        }
+        day.add(Calendar.DAY_OF_YEAR, 1);
+        if (sameDay(c, day)) {
             return context.getString(R.string.calendar_pause_tomorrow);
         }
         return DateUtils.formatDateTime(context, end, DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_ABBREV_WEEKDAY
             | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH);
+    }
+
+    private static boolean sameDay(Calendar a, Calendar b) {
+        return a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR);
     }
 
     /** @return for example "6 days, 12 h" or "2 h, 30 min", rounded to the minute */

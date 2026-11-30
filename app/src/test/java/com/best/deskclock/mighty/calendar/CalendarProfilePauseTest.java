@@ -111,15 +111,6 @@ public class CalendarProfilePauseTest {
     // Times
 
     @Test
-    public void hoursAndDaysAddUpFromNowToTheNextMinute() {
-        final long now = at(2026, 12, 2, 10, 17) + 20_000; // Wednesday 10:17:20
-        assertEquals(at(2026, 12, 2, 13, 18), CalendarProfilePause.endAfter(now, 0, 3));
-        assertEquals(at(2026, 12, 4, 10, 18), CalendarProfilePause.endAfter(now, 2, 0));
-        assertEquals(at(2026, 12, 3, 9, 18), CalendarProfilePause.endAfter(now, 0, 23));
-        assertEquals(at(2026, 12, 8, 15, 18), CalendarProfilePause.endAfter(now, 6, 5));
-    }
-
-    @Test
     public void untilSundayIncludesSunday() {
         // Wednesday, Saturday and Sunday: back on the coming Monday at 00:00.
         assertEquals(at(2026, 12, 7, 0, 0), CalendarProfilePause.untilSunday(at(2026, 12, 2, 10, 0)));
@@ -144,35 +135,31 @@ public class CalendarProfilePauseTest {
     }
 
     @Test
-    public void daysKeepTheTimeOfDayAcrossAClockChange() {
+    public void weeksEndAtMidnightAcrossAClockChange() {
         // Zurich switches to summer time in the night to Sunday 29 March 2026.
         final long saturday = at(2026, 3, 28, 7, 0);
-        assertEquals(at(2026, 3, 29, 7, 0), CalendarProfilePause.endAfter(saturday, 1, 0));
         assertEquals(at(2026, 3, 30, 0, 0), CalendarProfilePause.untilSunday(saturday));
+        assertEquals(at(2026, 4, 4, 0, 0), CalendarProfilePause.workWeeks(saturday, 1));
     }
 
     @Test
-    public void stepsStayInTheFuture() {
+    public void endsStayInRange() {
         final long now = at(2026, 12, 2, 10, 0);
-        assertEquals(now + 3 * HOUR, CalendarProfilePause.step(now + 2 * HOUR, now, true, 1));
-        assertEquals(now + HOUR, CalendarProfilePause.step(now + 2 * HOUR, now, true, -1));
-        assertFalse(CalendarProfilePause.canStepDown(now + HOUR, now, true));
-        assertTrue(CalendarProfilePause.canStepDown(now + 2 * DAY, now, false));
-        assertEquals(now + DAY, CalendarProfilePause.step(now + 2 * DAY, now, false, -1));
-        // Never more than a year, never in the past.
         assertEquals(now + CalendarProfilePause.MAX_PAUSE_MS, CalendarProfilePause.clampEnd(now + 400 * DAY, now));
         assertEquals(now + TimeUnit.MINUTES.toMillis(1), CalendarProfilePause.clampEnd(now - HOUR, now));
+        // A time already past today means tomorrow.
+        assertEquals(at(2026, 12, 3, 9, 30), CalendarPauseSheet.withTime(now, 9, 30, now));
+        assertEquals(at(2026, 12, 2, 18, 15), CalendarPauseSheet.withTime(now, 18, 15, now));
+        assertEquals(at(2026, 12, 9, 18, 15), CalendarPauseSheet.withTime(at(2026, 12, 9, 0, 0), 18, 15, now));
     }
 
     @Test
     public void chipEndsAndDurations() {
         final long now = at(2026, 12, 2, 10, 0);
-        assertEquals(0, CalendarPauseSheet.endFor(now, 0, 0, false, 0));
-        assertEquals(now + 3 * HOUR, CalendarPauseSheet.endFor(now, 0, 3, false, 0));
-        assertEquals(at(2026, 12, 7, 0, 0), CalendarPauseSheet.endFor(now, 2, 3, true, 0));
-        assertEquals(at(2026, 12, 5, 0, 0), CalendarPauseSheet.endFor(now, 0, 0, false, 1));
+        assertEquals(at(2026, 12, 7, 0, 0), CalendarPauseSheet.endFor(now, 0));
+        assertEquals(at(2026, 12, 5, 0, 0), CalendarPauseSheet.endFor(now, 1));
         // 5 work weeks from a Wednesday: this one and four more.
-        assertEquals(at(2027, 1, 2, 0, 0), CalendarPauseSheet.endFor(now, 0, 0, false, 5));
+        assertEquals(at(2027, 1, 2, 0, 0), CalendarPauseSheet.endFor(now, 5));
         assertEquals("1 day, 2 h", CalendarPauseSheet.formatDuration(mContext, DAY + 2 * HOUR));
         assertEquals("2 h, 30 min", CalendarPauseSheet.formatDuration(mContext, 150 * 60_000L));
         assertEquals("6 days, 14 h", CalendarPauseSheet.formatDuration(mContext, 6 * DAY + 14 * HOUR + 20 * 60_000L));
@@ -355,7 +342,7 @@ public class CalendarProfilePauseTest {
     }
 
     @Test
-    public void chipsAddUpAndConfirmPauses() throws Exception {
+    public void workWeeksAddUpAndItCanAlwaysBeSaved() throws Exception {
         try (ActivityController<androidx.appcompat.app.AppCompatActivity> controller =
                  Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class)) {
             controller.get().setTheme(R.style.Theme_DeskClock);
@@ -363,71 +350,43 @@ public class CalendarProfilePauseTest {
             final CalendarPauseSheet sheet = CalendarPauseSheet.show(controller.get(),
                 controller.get().getSupportFragmentManager(), reload());
             final var b = sheet.getBinding();
-            assertEquals(8, b.pauseHours.getChildCount());
-            assertEquals(6, b.pauseDays.getChildCount());
             assertEquals(1, b.pauseWeeks.getChildCount());
             assertEquals(5, b.pauseWorkWeeks.getChildCount());
-            assertEquals(0, sheet.getEnd());
-            assertFalse("nothing chosen yet", b.pauseConfirm.isEnabled());
-
-            // 1 h + 2 h = 3 h.
-            long before = System.currentTimeMillis();
-            chip(b.pauseHours, 0).performClick();
-            chip(b.pauseHours, 1).performClick();
-            assertEquals(CalendarProfilePause.endAfter(before, 0, 3), sheet.getEnd(), 60_000);
-            assertTrue(b.pauseConfirm.isEnabled());
-
-            // 3 + 8 + 7 + 5 = 23 h: the remaining chips would go past 23 h.
-            chip(b.pauseHours, 7).performClick();
-            chip(b.pauseHours, 6).performClick();
-            chip(b.pauseHours, 4).performClick();
-            assertEquals(CalendarProfilePause.endAfter(before, 0, 23), sheet.getEnd(), 60_000);
-            for (int i = 0; i < 8; i++) {
-                final Chip c = chip(b.pauseHours, i);
-                assertEquals("hour chip " + (i + 1), c.isChecked(), c.isEnabled());
-            }
-
-            // Days add up as well, up to 6.
-            chip(b.pauseDays, 0).performClick();
-            chip(b.pauseDays, 1).performClick();
-            chip(b.pauseDays, 2).performClick();
-            assertFalse(chip(b.pauseDays, 3).isEnabled());
-            assertEquals(CalendarProfilePause.endAfter(before, 6, 23), sheet.getEnd(), 60_000);
-
-            // A week chip replaces them.
-            chip(b.pauseWeeks, 0).performClick();
-            for (int i = 0; i < 8; i++) {
-                assertFalse(chip(b.pauseHours, i).isChecked());
-                assertTrue(chip(b.pauseHours, i).isEnabled());
-            }
+            // Opens with "Until Sunday", ready to save (no alarm in the range needed).
+            assertTrue(chip(b.pauseWeeks, 0).isChecked());
             assertEquals(CalendarProfilePause.untilSunday(System.currentTimeMillis()), sheet.getEnd());
-            // And hours replace the week chip.
-            chip(b.pauseHours, 1).performClick();
-            assertFalse(chip(b.pauseWeeks, 0).isChecked());
+            assertTrue(b.pauseConfirm.isEnabled());
+            assertFalse(b.pauseReset.isEnabled());
 
-            // Work weeks add up to 5 and replace hours and days.
+            // Work weeks add up to 5 and replace "Until Sunday".
             chip(b.pauseWorkWeeks, 0).performClick();
             chip(b.pauseWorkWeeks, 2).performClick();
-            assertFalse(chip(b.pauseHours, 1).isChecked());
+            assertFalse(chip(b.pauseWeeks, 0).isChecked());
             assertEquals(CalendarProfilePause.workWeeks(System.currentTimeMillis(), 4), sheet.getEnd());
             assertTrue(chip(b.pauseWorkWeeks, 0).isEnabled());
             assertFalse("4 + 2 > 5", chip(b.pauseWorkWeeks, 1).isEnabled());
+            assertFalse("4 + 5 > 5", chip(b.pauseWorkWeeks, 4).isEnabled());
+            assertTrue(b.pauseReset.isEnabled());
+
+            // Unchecking the last work week brings back "Until Sunday".
+            chip(b.pauseWorkWeeks, 0).performClick();
+            chip(b.pauseWorkWeeks, 2).performClick();
+            assertTrue(chip(b.pauseWeeks, 0).isChecked());
+            // "Until Sunday" replaces the work weeks.
+            chip(b.pauseWorkWeeks, 4).performClick();
+            assertEquals(CalendarProfilePause.workWeeks(System.currentTimeMillis(), 5), sheet.getEnd());
             chip(b.pauseWeeks, 0).performClick();
-            assertFalse(chip(b.pauseWorkWeeks, 0).isChecked());
+            assertFalse(chip(b.pauseWorkWeeks, 4).isChecked());
             assertEquals(CalendarProfilePause.untilSunday(System.currentTimeMillis()), sheet.getEnd());
-            chip(b.pauseHours, 1).performClick();
 
-            // Plus: one hour more, the chips go.
-            before = System.currentTimeMillis();
-            b.pausePlus.performClick();
-            assertEquals(CalendarProfilePause.endAfter(before, 0, 3), sheet.getEnd(), 60_000);
-            assertFalse(chip(b.pauseHours, 1).isChecked());
-
-            // Reset.
+            // Reset goes back to "Until Sunday".
+            chip(b.pauseWorkWeeks, 1).performClick();
             b.pauseReset.performClick();
-            assertEquals(0, sheet.getEnd());
+            assertTrue(chip(b.pauseWeeks, 0).isChecked());
+            assertFalse(chip(b.pauseWorkWeeks, 1).isChecked());
 
-            chip(b.pauseDays, 1).performClick();
+            // No alarm in the range (none at all here): saving works.
+            chip(b.pauseWorkWeeks, 1).performClick();
             final long end = sheet.getEnd();
             b.pauseConfirm.performClick();
             drain();

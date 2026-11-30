@@ -26,10 +26,6 @@ import java.util.concurrent.TimeUnit;
  */
 public final class CalendarProfilePause {
 
-    /** Hours that can be added up in the picker; longer pauses use the days. */
-    public static final int MAX_HOURS = 23;
-    /** Days that can be added up in the picker; longer pauses use the weeks. */
-    public static final int MAX_DAYS = 6;
     /** A pause ends at most this far ahead. */
     public static final long MAX_PAUSE_MS = TimeUnit.DAYS.toMillis(366);
 
@@ -37,16 +33,6 @@ public final class CalendarProfilePause {
     }
 
     // Times for the picker
-
-    /** @return now plus the days and hours, to the next full minute */
-    public static long endAfter(long now, int days, int hours) {
-        final Calendar c = Calendar.getInstance();
-        c.setTimeInMillis(ceilMinute(now));
-        // Days as calendar days, so a day across a clock change keeps the time of day.
-        c.add(Calendar.DAY_OF_YEAR, days);
-        c.add(Calendar.HOUR_OF_DAY, hours);
-        return c.getTimeInMillis();
-    }
 
     /** @return the Monday after this week at 00:00: Sunday is still off. */
     public static long untilSunday(long now) {
@@ -76,25 +62,6 @@ public final class CalendarProfilePause {
         }
         c.add(Calendar.DAY_OF_YEAR, 7 * (weeks - 1));
         return c.getTimeInMillis();
-    }
-
-    /**
-     * @return the end moved by one step: an hour for pauses under a day, else a day. Never earlier
-     * than one step from now, never more than {@link #MAX_PAUSE_MS} ahead.
-     */
-    public static long step(long end, long now, boolean byHour, int direction) {
-        final Calendar c = Calendar.getInstance();
-        c.setTimeInMillis(end);
-        c.add(byHour ? Calendar.HOUR_OF_DAY : Calendar.DAY_OF_YEAR, direction);
-        return clampEnd(c.getTimeInMillis(), now);
-    }
-
-    /** @return {@code true} if one step less still ends in the future */
-    public static boolean canStepDown(long end, long now, boolean byHour) {
-        final Calendar c = Calendar.getInstance();
-        c.setTimeInMillis(end);
-        c.add(byHour ? Calendar.HOUR_OF_DAY : Calendar.DAY_OF_YEAR, -1);
-        return c.getTimeInMillis() > now;
     }
 
     /** @return the end brought into the allowed range: at least a minute ahead, at most a year */

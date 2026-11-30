@@ -926,8 +926,6 @@
     <!-- Turn off until a set time (long press on a profile switch) -->
     <string name="calendar_pause_title">„%s“ ausschalten bis…</string>
     <string name="calendar_pause_hint">Schaltet sich von selbst wieder ein. Früher einschalten löscht das Datum.</string>
-    <string name="calendar_pause_minus">Früher wieder an</string>
-    <string name="calendar_pause_plus">Später wieder an</string>
     <string name="calendar_pause_back_on">Wieder an</string>
     <string name="calendar_pause_pick_date">Datum</string>
     <string name="calendar_pause_pick_time">Uhrzeit</string>
@@ -941,15 +939,11 @@
     <string name="alarm_log_paused">Ausgeschaltet bis %s</string>
     <string name="alarm_log_resumed_auto">Wieder an: Pause zu Ende</string>
     <string name="alarm_log_resumed_manual">Von Hand eingeschaltet: Pause früher beendet</string>
-    <string name="calendar_pause_hours">Stunden: mehrere antippen zählt sie zusammen (bis 23 Std.)</string>
-    <string name="calendar_pause_days">Tage: mehrere antippen zählt sie zusammen (bis 6 Tage)</string>
     <string name="calendar_pause_weeks">Woche</string>
     <string name="calendar_pause_until_sunday">Bis Sonntag</string>
     <string name="calendar_pause_reset">Zurücksetzen</string>
-    <string name="calendar_pause_choose">Dauer wählen</string>
     <string name="calendar_pause_today">Heute</string>
     <string name="calendar_pause_tomorrow">Morgen</string>
-    <string name="calendar_pause_too_soon">Wähle einen Zeitpunkt in der Zukunft</string>
     <string name="calendar_pause_turned_off">%1$s ist aus bis %2$s</string>
     <string name="calendar_pause_hint_long_press">Schalter lange drücken, um bis zu einem Zeitpunkt auszuschalten</string>
     <plurals name="calendar_pause_days_count">

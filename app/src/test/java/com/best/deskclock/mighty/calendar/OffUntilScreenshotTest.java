@@ -143,10 +143,7 @@ public class OffUntilScreenshotTest {
                 drain();
                 final CalendarPauseSheet pause = fragment.getPauseSheet();
                 final var b = pause.getBinding();
-                if (scene == 0) {
-                    click(b.pauseHours, 0);
-                    click(b.pauseHours, 1);
-                } else {
+                if (scene == 1) {
                     click(b.pauseWorkWeeks, 0);
                     click(b.pauseWorkWeeks, 1);
                 }
@@ -195,14 +192,14 @@ public class OffUntilScreenshotTest {
     }
 
     @Test
-    public void hoursEn() throws Exception {
-        shoot("off-until-hours.png", 0);
+    public void sundayEn() throws Exception {
+        shoot("off-until-sunday.png", 0);
     }
 
     @Test
     @Config(qualifiers = "de-w411dp-h891dp-xxhdpi")
-    public void hoursDe() throws Exception {
-        shoot("off-until-hours-de.png", 0);
+    public void sundayDe() throws Exception {
+        shoot("off-until-sunday-de.png", 0);
     }
 
     @Test
