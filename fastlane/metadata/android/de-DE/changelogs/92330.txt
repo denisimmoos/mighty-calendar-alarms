@@ -1,0 +1,4 @@
+• Gelöschte Profile: Ein gelöschtes Profil kommt nach Einstellungen > Gelöschte Profile, weckt nicht mehr, behält aber Einstellungen und Verlauf.
+• Tippen zeigt seine Einstellungen mit Wiederherstellen; lange drücken: Löschen oder Wiederherstellen.
+• Profile aufräumen löscht alle; höchstens 50 bleiben (1 bis 100), gekürzt beim Verlassen des Menüs.
+• Enthält die Korrekturen von 0.9.22-beta.

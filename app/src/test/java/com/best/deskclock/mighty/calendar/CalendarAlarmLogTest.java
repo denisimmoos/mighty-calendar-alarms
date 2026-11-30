@@ -3,6 +3,9 @@
 package com.best.deskclock.mighty.calendar;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.Manifest;
@@ -427,5 +430,139 @@ public class CalendarAlarmLogTest {
         CalendarAlarmSync.syncAll(mContext, CalendarAlarmLog.TRIGGER_INTERVAL);
         assertEquals(2, checks().size());
         assertTrue(CalendarAlarmLog.isProblem(checks().get(0)));
+    }
+    // ---- Settings > Deleted profiles (Denis 2026-11-30) ----
+
+    private void addLaterWorkEvent() {
+        final Calendar c = Calendar.getInstance();
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        c.add(Calendar.HOUR_OF_DAY, 5);
+        CalendarAlarmSyncTest.addEvent(3, 7, c.getTimeInMillis(), "Alarm: Review");
+        CalendarAlarmSync.syncAll(mContext);
+    }
+
+    @Test(timeout = 120000)
+    public void deletedProfileKeepsItsHistoryAndRingsNoMore() {
+        ringSnoozeRingDismiss(mProfile);
+        addLaterWorkEvent();
+        assertFalse(CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).isEmpty());
+
+        CalendarAlarmSync.moveToDeleted(mContext, mProfile.id);
+
+        assertTrue(CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).isEmpty());
+        assertNull(CalendarProfile.getProfile(mCr, mProfile.id));
+        assertEquals(1, CalendarProfile.getProfiles(mCr).size());
+        final List<CalendarProfile> deleted = CalendarProfile.getDeletedProfiles(mCr);
+        assertEquals(1, deleted.size());
+        assertEquals("Work", deleted.get(0).name);
+        assertFalse(deleted.get(0).enabled);
+        // Its history stays with it, shown as deleted in the log.
+        final List<CalendarAlarmLog.Entry> history = CalendarAlarmLog.getEntries(mContext, mProfile.id);
+        assertEquals(4, history.size());
+        assertEquals("Work (deleted)", CalendarAlarmLog.profileLabel(mContext, history.get(0),
+            CalendarAlarmLog.currentProfileNames(mCr)));
+        // A later check doesn't bring its alarms back.
+        CalendarAlarmSync.syncAll(mContext);
+        assertTrue(CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).isEmpty());
+    }
+
+    @Test(timeout = 120000)
+    public void restoredProfileComesBackSwitchedOffAtTheEndWithItsHistory() {
+        ringSnoozeRingDismiss(mProfile);
+        CalendarAlarmSync.moveToDeleted(mContext, mProfile.id);
+        CalendarAlarmSync.restoreDeleted(mContext, mProfile.id);
+
+        final List<CalendarProfile> profiles = CalendarProfile.getProfiles(mCr);
+        assertEquals(2, profiles.size());
+        assertEquals("Home", profiles.get(0).name);
+        assertEquals("Work", profiles.get(1).name);
+        assertFalse(profiles.get(1).enabled);
+        assertTrue(CalendarProfile.getDeletedProfiles(mCr).isEmpty());
+        assertEquals(4, CalendarAlarmLog.getEntries(mContext, mProfile.id).size());
+        assertEquals("Work", CalendarAlarmLog.profileLabel(mContext, CalendarAlarmLog.getEntries(mContext, mProfile.id).get(0),
+            CalendarAlarmLog.currentProfileNames(mCr)));
+    }
+
+    @Test(timeout = 120000)
+    public void deletingPermanentlyRemovesTheProfileAndItsEntries() {
+        ringSnoozeRingDismiss(mProfile);
+        ringSnoozeRingDismiss(mOther);
+        // Only a deleted profile can be deleted permanently.
+        CalendarAlarmSync.deletePermanently(mContext, mProfile.id);
+        assertNotNull(CalendarProfile.getProfile(mCr, mProfile.id));
+
+        CalendarAlarmSync.moveToDeleted(mContext, mProfile.id);
+        CalendarAlarmSync.deletePermanently(mContext, mProfile.id);
+
+        assertNull(CalendarProfile.getProfileOrDeleted(mCr, mProfile.id));
+        assertEquals(0, CalendarAlarmLog.getEntries(mContext, mProfile.id).size());
+        assertEquals(4, CalendarAlarmLog.getEntries(mContext, mOther.id).size());
+    }
+
+    @Test(timeout = 120000)
+    public void cleanUpDeletesAllDeletedProfiles() {
+        CalendarAlarmSync.moveToDeleted(mContext, mProfile.id);
+        CalendarAlarmSync.moveToDeleted(mContext, mOther.id);
+        CalendarAlarmSync.deleteAllPermanently(mContext);
+        assertTrue(CalendarProfile.getProfilesAndDeleted(mCr).isEmpty());
+    }
+
+    @Test(timeout = 120000)
+    public void onlyTheSetNumberOfDeletedProfilesIsKept() {
+        final long now = System.currentTimeMillis();
+        for (int i = 0; i < 4; i++) {
+            final CalendarProfile p = profile("Old " + i, 9);
+            // "Old 0" was deleted longest ago.
+            CalendarProfile.markDeleted(mCr, p.id, now - (10 - i) * 60_000L);
+        }
+        DeletedProfiles.setKeep(mContext, 2);
+        DeletedProfiles.trim(mContext);
+
+        final List<CalendarProfile> deleted = CalendarProfile.getDeletedProfiles(mCr);
+        assertEquals(2, deleted.size());
+        assertEquals("Old 3", deleted.get(0).name);
+        assertEquals("Old 2", deleted.get(1).name);
+        // The limit is 50 by default, at most 100.
+        DeletedProfiles.setKeep(mContext, 500);
+        assertEquals(100, DeletedProfiles.getKeep(mContext));
+    }
+
+    @Test(timeout = 120000)
+    public void deletingOverTheLimitDropsTheOldest() {
+        final CalendarProfile old = profile("Old", 9);
+        CalendarProfile.markDeleted(mCr, old.id, System.currentTimeMillis() - 60_000L);
+        DeletedProfiles.setKeep(mContext, 1);
+        CalendarAlarmSync.moveToDeleted(mContext, mProfile.id);
+        final List<CalendarProfile> deleted = CalendarProfile.getDeletedProfiles(mCr);
+        assertEquals(1, deleted.size());
+        assertEquals("Work", deleted.get(0).name);
+    }
+
+    @Test(timeout = 120000)
+    public void aProfileReadBeforeItWasDeletedCantBringItBack() {
+        final CalendarProfile stale = CalendarProfile.getProfile(mCr, mProfile.id);
+        CalendarAlarmSync.moveToDeleted(mContext, mProfile.id);
+        stale.enabled = true;
+        stale.updateProfile(mCr);
+        assertNull(CalendarProfile.getProfile(mCr, mProfile.id));
+        assertEquals(1, CalendarProfile.getDeletedProfiles(mCr).size());
+    }
+
+    @Test(timeout = 120000)
+    public void backupKeepsDeletedProfilesWithTheirHistory() throws Exception {
+        ringSnoozeRingDismiss(mProfile);
+        CalendarAlarmSync.moveToDeleted(mContext, mProfile.id);
+        final org.json.JSONArray profiles = CalendarProfileRestore.exportProfiles(mCr);
+        final org.json.JSONArray log = CalendarAlarmLog.export(mContext);
+
+        CalendarProfileRestore.replaceAll(mContext, profiles, log);
+
+        assertEquals(1, CalendarProfile.getProfiles(mCr).size());
+        final List<CalendarProfile> deleted = CalendarProfile.getDeletedProfiles(mCr);
+        assertEquals(1, deleted.size());
+        assertEquals("Work", deleted.get(0).name);
+        assertEquals(4, CalendarAlarmLog.getEntries(mContext, deleted.get(0).id).size());
+        assertTrue(CalendarAlarmEvent.getEventsForProfile(mCr, deleted.get(0).id).isEmpty());
     }
 }

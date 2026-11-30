@@ -1,0 +1,4 @@
+• Deleted profiles: deleting a profile moves it to Settings > Deleted profiles, where it rings nothing but keeps its settings and history.
+• Tap one to see its settings with Restore; long press for Delete or Restore.
+• Clean up profiles deletes all of them; at most 50 are kept (1 to 100), trimmed when you leave the menu.
+• Includes the fixes of 0.9.22-beta.
