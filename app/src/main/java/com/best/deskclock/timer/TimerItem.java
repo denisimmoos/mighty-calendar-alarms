@@ -197,12 +197,58 @@ public class TimerItem extends ConstraintLayout {
             mBinding.timerViewButton.setImageResource(disk ? R.drawable.ic_timer_view_disk
                 : digital ? R.drawable.ic_timer_view_digital : R.drawable.ic_timer_view_ring);
         }
+        updateVibrationRow();
         fitTextToStyle();
     }
 
     /**
      * Shows the button that switches the view of the timers; without a listener it is hidden.
      */
+    /** The timer card shows the vibration switches below the disk; not in the preview. */
+    public void setVibrationRowEnabled(boolean enabled) {
+        mVibrationRowEnabled = enabled;
+        updateVibrationRow();
+    }
+
+    private boolean mVibrationRowEnabled;
+
+    private void updateVibrationRow() {
+        if (mBinding.timerDiskVibrationRow == null) {
+            return;
+        }
+        final boolean show = mVibrationRowEnabled && mIsDiskStyle && mTimerId >= 0;
+        mBinding.timerDiskVibrationRow.setVisibility(show ? VISIBLE : GONE);
+        if (!show) {
+            return;
+        }
+        final android.content.SharedPreferences prefs =
+            com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(getContext());
+        final TimerDiskVibrationChoice c = TimerDiskVibrationChoice.get(prefs, mTimerId);
+        mBinding.timerVibrateMinuteChip.setOnCheckedChangeListener(null);
+        mBinding.timerVibrateFiveChip.setOnCheckedChangeListener(null);
+        mBinding.timerVibrateMinuteChip.setChecked(c.everyMinute());
+        mBinding.timerVibrateFiveChip.setChecked(c.everyFive());
+        mBinding.timerVibrateCountChip.setText(c.sinceStart()
+            ? R.string.timer_disk_count_elapsed : R.string.timer_disk_count_left);
+        final int id = mTimerId;
+        mBinding.timerVibrateMinuteChip.setOnCheckedChangeListener((b, checked) -> {
+            final TimerDiskVibrationChoice now = TimerDiskVibrationChoice.get(prefs, id);
+            new TimerDiskVibrationChoice(checked, now.everyFive(), now.sinceStart()).save(prefs, id);
+        });
+        mBinding.timerVibrateFiveChip.setOnCheckedChangeListener((b, checked) -> {
+            final TimerDiskVibrationChoice now = TimerDiskVibrationChoice.get(prefs, id);
+            new TimerDiskVibrationChoice(now.everyMinute(), checked, now.sinceStart()).save(prefs, id);
+        });
+        mBinding.timerVibrateCountChip.setOnClickListener(v -> {
+            final TimerDiskVibrationChoice now = TimerDiskVibrationChoice.get(prefs, id);
+            final TimerDiskVibrationChoice next =
+                new TimerDiskVibrationChoice(now.everyMinute(), now.everyFive(), !now.sinceStart());
+            next.save(prefs, id);
+            mBinding.timerVibrateCountChip.setText(next.sinceStart()
+                ? R.string.timer_disk_count_elapsed : R.string.timer_disk_count_left);
+        });
+    }
+
     public void setOnViewSwitchListener(@androidx.annotation.Nullable OnClickListener listener) {
         if (mBinding.timerViewButton != null) {
             mBinding.timerViewButton.setOnClickListener(listener);
@@ -335,7 +381,10 @@ public class TimerItem extends ConstraintLayout {
      * Initializes the {@code timer} static visual elements when binding to a ViewHolder.
      */
     public void bindTimer(Timer timer, boolean animate) {
-        mTimerId = timer.getId();
+        if (mTimerId != timer.getId()) {
+            mTimerId = timer.getId();
+            updateVibrationRow();
+        }
 
         // Initialize the label
         final String label = timer.getLabel();

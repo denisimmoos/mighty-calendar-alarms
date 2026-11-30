@@ -1706,8 +1706,17 @@
     <string name="timer_disk_screen_on_warning">In the disk view the screen stays on while the Timer tab is open and a timer is running, paused or ringing, and for 5 more seconds after the last timer has ended. This uses more battery.</string>
     <string name="timer_view_category_title">Timer view</string>
     <string name="timer_disk_vibrate_minute_title">Vibrate every minute</string>
-    <string name="timer_disk_vibrate_minute_summary">Disk view: one short vibration at each full minute left</string>
+    <string name="timer_disk_vibrate_minute_summary">Disk view: one short vibration each minute</string>
     <string name="timer_disk_vibrate_five_title">Vibrate every 5 minutes</string>
-    <string name="timer_disk_vibrate_five_summary">Disk view: two short vibrations at 55, 50, 45 … 5 minutes left</string>
+    <string name="timer_disk_vibrate_five_summary">Disk view: two short vibrations every 5 minutes</string>
+    <string name="timer_disk_chip_every_minute">1 min</string>
+    <string name="timer_disk_chip_every_five">5 min</string>
+    <string name="timer_disk_count_left">Min. left</string>
+    <string name="timer_disk_count_elapsed">Since start</string>
+    <string name="timer_disk_vibration_row_description">Vibrations for this timer</string>
+    <string name="timer_disk_vibrate_count_title">Count the minutes</string>
+    <string name="timer_disk_vibrate_count_left">Full minutes left (25:00, 24:00 …)</string>
+    <string name="timer_disk_vibrate_count_elapsed">Minutes since the start (set 4:23: at 3:23, 2:23 …)</string>
+    <string name="timer_disk_vibration_defaults_note">These are the defaults for new timers. In the disk view each timer has its own switches below the disk.</string>
     <string name="timer_disk_description">Drag the handle to change the time. Long press the disk to reset the timer.</string>
 </resources>

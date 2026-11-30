@@ -273,6 +273,15 @@
         <item>disk</item>
     </string-array>
 
+    <string-array name="timer_disk_vibrate_count_entries">
+        <item>@string/timer_disk_vibrate_count_left</item>
+        <item>@string/timer_disk_vibrate_count_elapsed</item>
+    </string-array>
+    <string-array name="timer_disk_vibrate_count_values" translatable="false">
+        <item>left</item>
+        <item>elapsed</item>
+    </string-array>
+
     <!-- Entries listed in the ListPreference when invoking the clock dial preference. -->
     <string-array name="clock_dial_entries">
         <item>@string/clock_dial_with_numbers</item>

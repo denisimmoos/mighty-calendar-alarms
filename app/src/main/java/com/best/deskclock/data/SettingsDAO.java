@@ -648,6 +648,11 @@ public final class SettingsDAO {
         return prefs.getBoolean(KEY_TIMER_DISK_VIBRATE_EVERY_FIVE_MINUTES, false);
     }
 
+    /** Disk view: count minutes since the start instead of full minutes left (default left). */
+    public static boolean isTimerDiskVibrateSinceStart(SharedPreferences prefs) {
+        return "elapsed".equals(prefs.getString(KEY_TIMER_DISK_VIBRATE_COUNT, "left"));
+    }
+
     /**
      * @return the timer view that follows {@code style}: ring, digital countdown, disk, ring...
      */

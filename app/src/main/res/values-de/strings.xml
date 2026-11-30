@@ -905,8 +905,17 @@
     <string name="timer_disk_screen_on_warning">In der Scheibenansicht bleibt der Bildschirm an, solange der Timer-Tab offen ist und ein Timer läuft, pausiert oder klingelt, und noch 5 Sekunden, nachdem der letzte Timer beendet ist. Das braucht mehr Akku.</string>
     <string name="timer_view_category_title">Timer-Ansicht</string>
     <string name="timer_disk_vibrate_minute_title">Jede Minute vibrieren</string>
-    <string name="timer_disk_vibrate_minute_summary">Scheibenansicht: einmal kurz vibrieren bei jeder vollen Minute Restzeit</string>
+    <string name="timer_disk_vibrate_minute_summary">Scheibenansicht: jede Minute einmal kurz vibrieren</string>
     <string name="timer_disk_vibrate_five_title">Alle 5 Minuten vibrieren</string>
-    <string name="timer_disk_vibrate_five_summary">Scheibenansicht: zweimal kurz vibrieren bei 55, 50, 45 … 5 Minuten Restzeit</string>
+    <string name="timer_disk_vibrate_five_summary">Scheibenansicht: alle 5 Minuten zweimal kurz vibrieren</string>
+    <string name="timer_disk_chip_every_minute">1 Min.</string>
+    <string name="timer_disk_chip_every_five">5 Min.</string>
+    <string name="timer_disk_count_left">Restzeit</string>
+    <string name="timer_disk_count_elapsed">Seit Start</string>
+    <string name="timer_disk_vibration_row_description">Vibrationen für diesen Timer</string>
+    <string name="timer_disk_vibrate_count_title">Minuten zählen</string>
+    <string name="timer_disk_vibrate_count_left">Volle Minuten Restzeit (25:00, 24:00 …)</string>
+    <string name="timer_disk_vibrate_count_elapsed">Minuten seit dem Start (4:23 gestellt: bei 3:23, 2:23 …)</string>
+    <string name="timer_disk_vibration_defaults_note">Das sind die Standardwerte für neue Timer. In der Scheibenansicht hat jeder Timer eigene Schalter unter der Scheibe.</string>
     <string name="timer_disk_description">Zieh den Griff, um die Zeit zu ändern. Lange auf die Scheibe drücken setzt den Timer zurück.</string>
 </resources>

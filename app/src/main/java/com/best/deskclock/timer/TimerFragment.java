@@ -113,12 +113,11 @@ public final class TimerFragment extends DeskClockFragment implements RunnableFr
             if (!isResumed() || mPrefs == null) {
                 return;
             }
-            final boolean everyMinute = SettingsDAO.isTimerDiskVibrateEveryMinute(mPrefs);
-            final boolean everyFive = SettingsDAO.isTimerDiskVibrateEveryFiveMinutes(mPrefs);
             final boolean disk = com.best.deskclock.settings.PreferencesDefaultValues.TIMER_STYLE_DISK
                 .equals(SettingsDAO.getTimerStyle(mPrefs));
-            if (disk && isTabSelected() && (everyMinute || everyFive)) {
-                mDiskVibrations.check(requireContext(), DataModel.getDataModel().getTimers(), everyMinute, everyFive);
+            if (disk && isTabSelected()) {
+                mDiskVibrations.check(requireContext(), DataModel.getDataModel().getTimers(),
+                    id -> TimerDiskVibrationChoice.get(mPrefs, id));
             } else {
                 mDiskVibrations.clear();
             }
@@ -957,6 +956,8 @@ public final class TimerFragment extends DeskClockFragment implements RunnableFr
 
         @Override
         public void timerRemoved(Timer timer) {
+            TimerDiskVibrationChoice.remove(mPrefs, timer.getId());
+
             updateFab(FAB_AND_BUTTONS_IMMEDIATE);
 
             if (mCurrentView == mBinding.timerContentView && mAdapter.getItemCount() == 0) {

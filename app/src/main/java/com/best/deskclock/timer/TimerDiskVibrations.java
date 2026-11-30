@@ -24,7 +24,7 @@ public final class TimerDiskVibrations {
     private static final long[] ONE = {0, 70};
     private static final long[] TWO = {0, 70, 130, 70};
 
-    /** Whole minutes left (rounded up) of each running timer at the last check. */
+    /** Minute count of each running timer at the last check (left, or since the start). */
     private final SparseIntArray mLastMinutes = new SparseIntArray();
 
     /** Number of short vibrations when {@code minutesLeft} full minutes are left. */
@@ -39,6 +39,12 @@ public final class TimerDiskVibrations {
         return everyMinute ? 1 : 0;
     }
 
+    /** Whole minutes that have passed since the start: set 4:23, at 3:23 left it is 1. */
+    static int minutesSinceStart(long totalLength, long remaining) {
+        final long elapsed = totalLength - remaining;
+        return elapsed <= 0 ? 0 : (int) (elapsed / MINUTE_IN_MILLIS);
+    }
+
     static int minutesLeftRoundedUp(long remaining) {
         if (remaining <= 0) {
             return 0;
@@ -51,19 +57,28 @@ public final class TimerDiskVibrations {
      *
      * @return the number of short vibrations played (0, 1 or 2)
      */
-    public int check(Context context, List<Timer> timers, boolean everyMinute, boolean everyFive) {
+    public int check(Context context, List<Timer> timers, java.util.function.IntFunction<TimerDiskVibrationChoice> choices) {
         int result = 0;
         final SparseIntArray now = new SparseIntArray();
         for (Timer timer : timers) {
             if (!timer.isRunning()) {
                 continue;
             }
-            final int minutes = minutesLeftRoundedUp(timer.getRemainingTime());
-            final int last = mLastMinutes.get(timer.getId(), -1);
-            now.put(timer.getId(), minutes);
-            // Only when the time ran down by exactly one step; not after a drag or "+1:00".
-            if (last == minutes + 1) {
-                result = Math.max(result, buzzes(minutes, everyMinute, everyFive));
+            final TimerDiskVibrationChoice choice = choices.apply(timer.getId());
+            if (!choice.any()) {
+                continue;
+            }
+            final long remaining = timer.getRemainingTime();
+            // Since the start the count goes up (+1), minutes left go down (-1).
+            final int count = choice.sinceStart()
+                ? minutesSinceStart(timer.getTotalLength(), remaining)
+                : minutesLeftRoundedUp(remaining);
+            final int step = choice.sinceStart() ? -1 : 1;
+            final int last = mLastMinutes.get(timer.getId(), Integer.MIN_VALUE);
+            now.put(timer.getId(), count);
+            // Only when the time moved by exactly one step; not after a drag or "+1:00".
+            if (last != Integer.MIN_VALUE && last == count + step && remaining > 0) {
+                result = Math.max(result, buzzes(count, choice.everyMinute(), choice.everyFive()));
             }
         }
         mLastMinutes.clear();

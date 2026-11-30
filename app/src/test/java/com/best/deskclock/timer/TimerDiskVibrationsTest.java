@@ -39,4 +39,13 @@ public class TimerDiskVibrationsTest {
         assertEquals(25, TimerDiskVibrations.minutesLeftRoundedUp(24 * 60_000L + 1));
         assertEquals(0, TimerDiskVibrations.minutesLeftRoundedUp(0));
     }
+
+    @Test
+    public void sinceStartCountsMinutesFromTheSetTime() {
+        final long set = 4 * 60_000L + 23_000L;
+        // Set 4:23: one minute has passed at 3:23 left, two at 2:23.
+        assertEquals(0, TimerDiskVibrations.minutesSinceStart(set, 3 * 60_000L + 23_001L));
+        assertEquals(1, TimerDiskVibrations.minutesSinceStart(set, 3 * 60_000L + 23_000L));
+        assertEquals(2, TimerDiskVibrations.minutesSinceStart(set, 2 * 60_000L + 23_000L));
+    }
 }

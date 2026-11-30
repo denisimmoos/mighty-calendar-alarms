@@ -45,7 +45,9 @@ public class TimerDiskScreenshotTest {
         final Application context = ApplicationProvider.getApplicationContext();
         DeskClockApplication.getDefaultSharedPreferences(context).edit()
             .putString("key_timer_style", style)
-            .putBoolean("key_display_low_alarm_volume_warning", false).commit();
+            .putBoolean("key_display_low_alarm_volume_warning", false)
+            .putBoolean("key_timer_disk_vibrate_every_minute", true)
+            .putString("key_timer_disk_vibrate_count", "left").commit();
         for (Timer t : new java.util.ArrayList<>(DataModel.getDataModel().getTimers())) {
             DataModel.getDataModel().removeTimer(t);
         }
@@ -58,6 +60,8 @@ public class TimerDiskScreenshotTest {
             Timer b = model.addTimer(45 * 60_000L, "Pasta", "60", false);
             Timer d = model.addTimer(90 * 60_000L, "Bread", "60", false);
             model.startTimer(a);
+            new TimerDiskVibrationChoice(true, true, true).save(
+                DeskClockApplication.getDefaultSharedPreferences(context), a.getId());
             ShadowLooper.idleMainLooper(7 * 60_000L + 18_000L, java.util.concurrent.TimeUnit.MILLISECONDS);
             model.pauseTimer(model.getTimer(a.getId()));
             model.startTimer(d);

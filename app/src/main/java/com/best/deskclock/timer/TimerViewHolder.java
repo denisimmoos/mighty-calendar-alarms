@@ -159,6 +159,7 @@ public class TimerViewHolder extends RecyclerView.ViewHolder {
             mTimerItem.setIndicatorColors(settings.colorPaused, settings.colorRunning, settings.colorExpired, settings.colorMissed);
             mTimerItem.setIndicatorStateDisplay(settings.isIndicatorStateDisplay);
             mTimerItem.setTimerStyle(settings.timerStyle);
+            mTimerItem.setVibrationRowEnabled(true);
         } else if (mTimerItemCompact != null) {
             mTimerItemCompact.setTimerTimeFont(settings.timerTimeTypeface);
             mTimerItemCompact.setTimerEndTimeFormatPattern(settings.timerEndTimeFormatPattern);
