@@ -67,5 +67,26 @@
             app:layout_constraintTop_toBottomOf="@id/event_title"
             tools:text="Next: Wed, 25 Nov" />
 
+        <!-- Where the event takes place, for example the meeting room. Hidden when empty. -->
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/event_location"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:drawableStart="@drawable/ic_calendar_alarm_location_small"
+            android:drawablePadding="4dp"
+            android:drawableTint="?attr/colorOnSurfaceVariant"
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxLines="2"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="14sp"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/event_date"
+            tools:text="Room 3.14 (Zürich)"
+            tools:visibility="visible" />
+
     </androidx.constraintlayout.widget.ConstraintLayout>
 </com.google.android.material.card.MaterialCardView>

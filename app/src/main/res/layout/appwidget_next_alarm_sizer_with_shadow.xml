@@ -195,4 +195,42 @@
 
     </LinearLayout>
 
+    <LinearLayout
+        android:id="@+id/nextAlarmLocationRow"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="10dp"
+        android:layout_marginBottom="10dp"
+        android:gravity="center"
+        android:baselineAligned="false"
+        android:visibility="gone">
+
+        <!-- Only gives the icon its size; the icon is drawn from a vector. -->
+        <TextView
+            android:id="@+id/nextAlarmLocationIcon"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center_vertical"
+            android:ellipsize="none"
+            android:maxLines="1"
+            android:text="@string/label_emoji"
+            android:includeFontPadding="false" />
+
+        <TextView
+            android:id="@+id/nextAlarmLocation"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:paddingHorizontal="3dp"
+            android:gravity="start|center_vertical"
+            android:ellipsize="end"
+            android:includeFontPadding="false"
+            android:maxLines="1"
+            android:shadowRadius="2.75"
+            android:shadowColor="@android:color/black"
+            android:shadowDx="2"
+            android:shadowDy="2"
+            tools:text="Room 3.14" />
+
+    </LinearLayout>
+
 </LinearLayout>

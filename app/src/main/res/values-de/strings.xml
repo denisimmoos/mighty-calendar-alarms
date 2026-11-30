@@ -641,6 +641,7 @@
     <string name="calendar_alarm_flash_only">Nur Taschenlampe (kein Ton, keine Vibration)</string>
     <string name="calendar_alarm_profile_deleted">Profil gelöscht</string>
     <string name="calendar_alarm_open_location">%s in Karten öffnen</string>
+    <string name="calendar_alarm_location_description">Ort: %s</string>
     <string name="calendar_alarm_no_maps_app">Keine Karten-App und kein Browser gefunden, um diesen Ort zu zeigen</string>
     <string name="calendar_alarm_status_channel">Kalender-Alarme</string>
     <string name="calendar_alarm_permission_lost_title">Kalender-Alarme können den Kalender nicht lesen</string>

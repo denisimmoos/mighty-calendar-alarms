@@ -275,6 +275,12 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                 events.addAll(eventsOfOtherProfiles(appContext, profile, ownKeys, now));
                 events.sort((a, b) -> Long.compare(eventOf(a).begin, eventOf(b).begin));
             }
+            // Where each event takes place, for example the meeting room of an Outlook meeting.
+            final java.util.List<Long> eventIds = new ArrayList<>();
+            for (Object item : events) {
+                eventIds.add(eventOf(item).eventId);
+            }
+            final java.util.Map<Long, String> locations = DeviceCalendars.getEventLocations(appContext, eventIds);
 
             AppExecutors.getMainThread().post(() -> {
                 if (mBinding == null) {
@@ -305,6 +311,7 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                 mBinding.eventsHistoryButton.setText(getResources().getQuantityString(
                     R.plurals.alarm_log_history_button, history.size(), history.size()));
                 setHistoryButtonEnabled(!history.isEmpty());
+                mAdapter.setLocations(locations);
                 mAdapter.setItems(events, profile);
                 mBinding.eventsEmpty.setText(getString(R.string.calendar_alarm_no_events,
                     CalendarProfile.clampLookaheadDays(profile.lookaheadDays)));
@@ -408,6 +415,11 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
 
         private final List<Object> mItems = new ArrayList<>();
         private CalendarProfile mProfile = new CalendarProfile();
+        private java.util.Map<Long, String> mLocations = java.util.Collections.emptyMap();
+
+        void setLocations(java.util.Map<Long, String> locations) {
+            mLocations = locations;
+        }
 
         @android.annotation.SuppressLint("NotifyDataSetChanged")
         void setItems(List<?> items, CalendarProfile profile) {
@@ -436,8 +448,10 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             final Object item = mItems.get(position);
             if (holder instanceof EventViewHolder eventHolder && item instanceof OtherProfileEvent other) {
                 eventHolder.bindOther(other);
+                eventHolder.bindLocation(mLocations.get(other.event().eventId));
             } else if (holder instanceof EventViewHolder eventHolder) {
                 eventHolder.bind((CalendarAlarmEvent) item, mProfile);
+                eventHolder.bindLocation(mLocations.get(((CalendarAlarmEvent) item).eventId));
             } else {
                 ((HistoryViewHolder) holder).bind((CalendarAlarmLog.Entry) item);
             }
@@ -499,6 +513,7 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                     : com.google.android.material.R.attr.colorOnSurfaceVariant);
             mItem.eventDate.setTextColor(color);
             mItem.eventSwitch.setVisibility(GONE);
+            mItem.eventLocation.setVisibility(GONE);
             if (CalendarLogEventOpener.canOpen(entry)) {
                 // Opens the calendar entry of that occurrence, whatever happened to the alarm.
                 itemView.setOnClickListener(v -> CalendarLogEventOpener.open(context, entry));
@@ -516,6 +531,18 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         EventViewHolder(CalendarEventItemBinding binding) {
             super(binding.getRoot());
             mItem = binding;
+        }
+
+        /** Shows where the event takes place, for example the meeting room, or hides the line. */
+        void bindLocation(String location) {
+            if (location == null || location.isEmpty()) {
+                mItem.eventLocation.setVisibility(GONE);
+                return;
+            }
+            mItem.eventLocation.setText(location);
+            mItem.eventLocation.setContentDescription(
+                itemView.getContext().getString(R.string.calendar_alarm_location_description, location));
+            mItem.eventLocation.setVisibility(android.view.View.VISIBLE);
         }
 
         /** An event that rings with a profile higher up in the list: shown, but grayed out. */

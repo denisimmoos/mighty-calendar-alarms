@@ -461,10 +461,17 @@ public final class AlarmNotifications {
                 context.getPackageName(), R.layout.calendar_alarm_notification);
             final android.widget.RemoteViews small = new android.widget.RemoteViews(
                 context.getPackageName(), R.layout.calendar_alarm_notification_small);
-            big.setTextViewText(R.id.time, AlarmUtils.getFormattedTime(localizedContext, instance.getAlarmTime()));
-            // Below the bubbles: snoozing extends the event, if the profile does that.
             final com.best.deskclock.provider.CalendarAlarmEvent calendarEvent =
                 com.best.deskclock.provider.CalendarAlarmEvent.getEventForAlarm(context.getContentResolver(), alarm.id);
+            // The time, and where the event takes place, for example the meeting room.
+            final String location = calendarEvent == null || calendarEvent.isTest() ? ""
+                : com.best.deskclock.mighty.calendar.DeviceCalendars.getEventLocation(context, calendarEvent.eventId);
+            final String time = AlarmUtils.getFormattedTime(localizedContext, instance.getAlarmTime());
+            big.setTextViewText(R.id.time, location.isEmpty() ? time : time + " · " + location);
+            if (!location.isEmpty()) {
+                notification.setContentText(time + " · " + location);
+            }
+            // Below the bubbles: snoozing extends the event, if the profile does that.
             final boolean extendsEvent = calendarEvent != null && calendarEvent.endAlarmId == alarm.id
                 && calendarProfile.extendOnSnooze
                 && com.best.deskclock.mighty.calendar.CalendarEventExtender.hasPermission(context);

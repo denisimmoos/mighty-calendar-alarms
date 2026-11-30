@@ -400,11 +400,80 @@ public final class DeviceCalendars {
                 return null;
             }
             final String description = c.isNull(0) ? "" : c.getString(0).trim();
-            final String location = c.isNull(1) ? "" : c.getString(1).trim();
+            String location = c.isNull(1) ? "" : c.getString(1).trim();
+            if (location.isEmpty()) {
+                location = getRoomAttendees(context, eventId);
+            }
             return new EventDetails(description, location);
         } catch (Exception e) {
             LogUtils.e("DeviceCalendars: could not read event details", e);
             return null;
         }
+    }
+
+    /**
+     * @return where the event takes place: its location, for example the meeting room an Outlook
+     * or Exchange calendar puts there, or else the names of the rooms booked for it (attendees of
+     * the resource type). Empty when the event has none or can't be read. Does provider queries,
+     * so call it off the main thread.
+     */
+    @NonNull
+    public static String getEventLocation(Context context, long eventId) {
+        final EventDetails details = getEventDetails(context, eventId);
+        return details == null ? "" : details.location();
+    }
+
+    /**
+     * @return the locations of the given events, by event id. Events without a location are left
+     * out. Reads each event once, so call it off the main thread.
+     */
+    @NonNull
+    public static java.util.Map<Long, String> getEventLocations(Context context, java.util.Collection<Long> eventIds) {
+        final java.util.Map<Long, String> result = new java.util.HashMap<>();
+        if (!hasPermission(context)) {
+            return result;
+        }
+        for (Long eventId : new java.util.LinkedHashSet<>(eventIds)) {
+            if (eventId == null || eventId < 0) {
+                continue;
+            }
+            final String location = getEventLocation(context, eventId);
+            if (!location.isEmpty()) {
+                result.put(eventId, location);
+            }
+        }
+        return result;
+    }
+
+    /**
+     * @return the names of the rooms booked for the event, separated by "; ", or an empty string.
+     * Exchange and Outlook list a booked room as an attendee of the resource type.
+     */
+    @NonNull
+    static String getRoomAttendees(Context context, long eventId) {
+        final String[] projection = {CalendarContract.Attendees.ATTENDEE_NAME, CalendarContract.Attendees.ATTENDEE_EMAIL};
+        final String selection = CalendarContract.Attendees.EVENT_ID + "=? AND "
+            + CalendarContract.Attendees.ATTENDEE_TYPE + "=?";
+        final String[] args = {String.valueOf(eventId), String.valueOf(CalendarContract.Attendees.TYPE_RESOURCE)};
+        final List<String> rooms = new ArrayList<>();
+        try (Cursor c = context.getContentResolver().query(CalendarContract.Attendees.CONTENT_URI,
+            projection, selection, args, null)) {
+            if (c == null) {
+                return "";
+            }
+            while (c.moveToNext()) {
+                String name = c.isNull(0) ? "" : c.getString(0).trim();
+                if (name.isEmpty()) {
+                    name = c.isNull(1) ? "" : c.getString(1).trim();
+                }
+                if (!name.isEmpty() && !rooms.contains(name)) {
+                    rooms.add(name);
+                }
+            }
+        } catch (Exception e) {
+            LogUtils.e("DeviceCalendars: could not read the rooms of an event", e);
+            return "";
+        }
+        return TextUtils.join("; ", rooms);
     }
 }
