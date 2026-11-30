@@ -115,6 +115,15 @@ public class TimerViewHolder extends RecyclerView.ViewHolder {
         if (circleContainer != null) {
             circleContainer.setOnClickListener(playPauseListener);
             circleContainer.setOnTouchListener(new Utils.CircleTouchListener());
+            // Disk style: a long press resets the timer.
+            circleContainer.setOnLongClickListener(v -> {
+                if (mTimerItem == null || !mTimerItem.isDiskStyle() || getTimer().isReset()) {
+                    return false;
+                }
+                Utils.performHapticFeedback(v, HapticFeedbackConstantsCompat.LONG_PRESS);
+                timerClickHandler.onResetClicked(getTimer());
+                return true;
+            });
         } else {
             timerTimeText.setOnClickListener(playPauseListener);
         }
@@ -137,6 +146,7 @@ public class TimerViewHolder extends RecyclerView.ViewHolder {
             mTimerItem.setButtonPosition(settings.areTimerButtonPositionsInverted);
             mTimerItem.setIndicatorColors(settings.colorPaused, settings.colorRunning, settings.colorExpired, settings.colorMissed);
             mTimerItem.setIndicatorStateDisplay(settings.isIndicatorStateDisplay);
+            mTimerItem.setDiskStyle(settings.isDiskStyle);
         } else if (mTimerItemCompact != null) {
             mTimerItemCompact.setTimerTimeFont(settings.timerTimeTypeface);
             mTimerItemCompact.setTimerEndTimeFormatPattern(settings.timerEndTimeFormatPattern);

@@ -1696,4 +1696,9 @@
         <item quantity="one">%1$d matching event rings with “%2$s” instead, because the first matching profile in the list wins. Change this profile\'s regex “%3$s”, or drag the profile above “%2$s” with ≡.</item>
         <item quantity="other">%1$d matching events ring with “%2$s” instead, because the first matching profile in the list wins. Change this profile\'s regex “%3$s”, or drag the profile above “%2$s” with ≡.</item>
     </plurals>
+    <!-- Timer style (disk timer) -->
+    <string name="timer_style_title">Timer style</string>
+    <string name="timer_style_ring">Ring</string>
+    <string name="timer_style_disk">Disk (60-minute face)</string>
+    <string name="timer_disk_description">Drag the handle to change the time. Long press the disk to reset the timer.</string>
 </resources>

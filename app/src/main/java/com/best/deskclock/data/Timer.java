@@ -140,6 +140,22 @@ public record Timer(int mId, State mState, long mLength, long mTotalLength, long
     }
 
     /**
+     * Used by the disk timer handle: a reset timer gets {@code target} as its new duration, any
+     * other timer gets {@code target} as the time left from now.
+     *
+     * @return a copy of this timer showing {@code target} as its remaining time
+     */
+    Timer setRemainingTimeTo(long target) {
+        if (mState == RESET) {
+            return setNewDuration(target);
+        }
+        if (mState == EXPIRED || mState == MISSED) {
+            return setRemainingTime(target);
+        }
+        return setRemainingTime(mRemainingTime + (target - getRemainingTime()));
+    }
+
+    /**
      * @return a copy of this timer with the given button time
      */
     Timer setButtonTime(String buttonTime) {

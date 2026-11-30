@@ -496,6 +496,15 @@ public final class DataModel {
     }
 
     /**
+     * @param timer  the timer changed with the disk timer handle
+     * @param millis the new duration of a reset timer, or the time left from now otherwise
+     */
+    public void setTimerRemainingTimeTo(Timer timer, long millis) {
+        enforceMainLooper();
+        mTimerModel.updateTimer(timer.setRemainingTimeTo(millis));
+    }
+
+    /**
      * @param timer      the timer to which the new {@code buttonTime} belongs
      * @param buttonTime the new add button text to store for the {@code timer}
      */

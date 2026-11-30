@@ -48,6 +48,9 @@ public class TimerItem extends ConstraintLayout {
 
     private boolean mIsTimerEndTimeDisplayed;
     private boolean mIsIndicatorStateDisplayed;
+    private boolean mIsDiskStyle;
+    private int mTimerId = -1;
+    private int mDefaultTextPadding;
 
     private Drawable mIconPlay;
     private Drawable mIconPause;
@@ -100,6 +103,23 @@ public class TimerItem extends ConstraintLayout {
         mBinding = TimerItemBinding.bind(this);
 
         mTimerTextController = new TimerTextController(mBinding.timerTimeText);
+        mDefaultTextPadding = mBinding.timerTimeText.getPaddingLeft();
+
+        if (mBinding.timerDisk != null) {
+            mBinding.timerDisk.setOnTimeDragListener(new TimerDiskView.OnTimeDragListener() {
+                @Override
+                public void onTimeDragging(long millis) {
+                    mTimerTextController.setTimeString(millis);
+                }
+
+                @Override
+                public void onTimeDragged(long millis) {
+                    applyDraggedTime(millis);
+                }
+            });
+            // Keep the time text inside the hub of the disk.
+            mBinding.circleContainer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> fitTextToStyle());
+        }
 
         final Drawable drawable = ThemeUtils.circleDrawable();
         mBinding.timerIndicatorState.setBackground(drawable);
@@ -155,6 +175,68 @@ public class TimerItem extends ConstraintLayout {
         mIsIndicatorStateDisplayed = isIndicatorStateDisplayed;
     }
 
+    /**
+     * Shows the timer as a shrinking disk on a 60-minute face instead of the ring.
+     */
+    public void setDiskStyle(boolean isDiskStyle) {
+        if (mBinding.timerDisk == null) {
+            return;
+        }
+        mIsDiskStyle = isDiskStyle;
+        mBinding.timerDisk.setVisibility(isDiskStyle ? VISIBLE : GONE);
+        if (mBinding.circularProgressIndicator != null) {
+            mBinding.circularProgressIndicator.setVisibility(isDiskStyle ? INVISIBLE : VISIBLE);
+        }
+        mBinding.circleContainer.setContentDescription(isDiskStyle
+            ? getContext().getString(R.string.timer_disk_description) : null);
+        fitTextToStyle();
+    }
+
+    /** The settings preview shows the disk without a handle. */
+    public void setDiskDragEnabled(boolean enabled) {
+        if (mBinding.timerDisk != null) {
+            mBinding.timerDisk.setDragEnabled(enabled);
+        }
+    }
+
+    public boolean isDiskStyle() {
+        return mIsDiskStyle;
+    }
+
+    private void fitTextToStyle() {
+        int padding = mDefaultTextPadding;
+        if (mIsDiskStyle && mBinding.timerDisk != null) {
+            final int width = mBinding.circleContainer.getWidth();
+            final float hub = mBinding.timerDisk.getHubDiameter() * 0.86f;
+            if (width > 0 && hub > 0) {
+                padding = (int) Math.max(0, (width - hub) / 2f);
+            }
+        }
+        if (mBinding.timerTimeText.getPaddingLeft() != padding) {
+            mBinding.timerTimeText.setPadding(padding, 0, padding, 0);
+        }
+    }
+
+    private void applyDraggedTime(long millis) {
+        final com.best.deskclock.data.DataModel model = com.best.deskclock.data.DataModel.getDataModel();
+        final Timer timer = model.getTimer(mTimerId);
+        if (timer == null) {
+            return;
+        }
+        if (timer.isReset()) {
+            final String oldDefaultLabel = com.best.deskclock.utils.Utils.buildDefaultTimerLabel(getContext(), timer.getLength());
+            final boolean updateLabel = oldDefaultLabel.equals(timer.getLabel());
+            model.setTimerRemainingTimeTo(timer, millis);
+            if (updateLabel) {
+                final Timer updated = model.getTimer(mTimerId);
+                model.setTimerLabel(updated != null ? updated : timer,
+                    com.best.deskclock.utils.Utils.buildDefaultTimerLabel(getContext(), millis));
+            }
+        } else {
+            model.setTimerRemainingTimeTo(timer, millis);
+        }
+    }
+
     public void setIndicatorColors(int colorPaused, int colorRunning, int colorExpired, int colorMissed) {
         mColorPaused = colorPaused;
         mColorRunning = colorRunning;
@@ -168,9 +250,19 @@ public class TimerItem extends ConstraintLayout {
     void updateTimeDisplay(Timer timer, boolean animateProgress) {
         final boolean blinkOff = SystemClock.elapsedRealtime() % 1000 < 500;
 
-        mTimerTextController.setTimeString(timer.getRemainingTime());
+        final boolean dragging = mBinding.timerDisk != null && mBinding.timerDisk.isDragging();
+        if (!dragging) {
+            mTimerTextController.setTimeString(timer.getRemainingTime());
+        }
 
-        if (mBinding.circularProgressIndicator != null) {
+        if (mIsDiskStyle && mBinding.timerDisk != null) {
+            final boolean isBlinking = timer.isExpired() || timer.isMissed();
+            final float targetAlpha = isBlinking && blinkOff ? 0.35f : 1f;
+            if (mBinding.timerDisk.getAlpha() != targetAlpha) {
+                mBinding.timerDisk.animate().alpha(targetAlpha).setDuration(300).start();
+            }
+            mBinding.timerDisk.setRemainingTime(timer.getRemainingTime());
+        } else if (mBinding.circularProgressIndicator != null) {
             final boolean isBlinking = timer.isExpired() || timer.isMissed();
             final float targetAlpha = isBlinking
                 ? (blinkOff ? 0f : 1f)
@@ -225,6 +317,8 @@ public class TimerItem extends ConstraintLayout {
      * Initializes the {@code timer} static visual elements when binding to a ViewHolder.
      */
     public void bindTimer(Timer timer, boolean animate) {
+        mTimerId = timer.getId();
+
         // Initialize the label
         final String label = timer.getLabel();
 

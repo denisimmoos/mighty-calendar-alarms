@@ -90,7 +90,7 @@ public final class TimerFragment extends DeskClockFragment implements RunnableFr
                 case KEY_DISPLAY_LOW_ALARM_VOLUME_WARNING, KEY_TIMER_DURATION_FONT, KEY_DISPLAY_COMPACT_TIMERS, KEY_DISPLAY_TIMER_END_TIME,
                      KEY_INVERT_TIMER_BUTTON_POSITIONS, KEY_SINGLE_TIMER_MODE, KEY_SORT_TIMER, KEY_DISPLAY_TIMER_STATE_INDICATOR,
                      KEY_RUNNING_TIMER_INDICATOR_COLOR, KEY_PAUSED_TIMER_INDICATOR_COLOR, KEY_EXPIRED_TIMER_INDICATOR_COLOR,
-                     KEY_MISSED_TIMER_INDICATOR_COLOR -> {
+                     KEY_MISSED_TIMER_INDICATOR_COLOR, KEY_TIMER_STYLE -> {
 
                     mAreSettingsChanged = true;
 
@@ -739,6 +739,7 @@ public final class TimerFragment extends DeskClockFragment implements RunnableFr
         mSettings.isTimerEndTimeDisplayed = SettingsDAO.isTimerEndTimeDisplayed(mPrefs);
         mSettings.areTimerButtonPositionsInverted = SettingsDAO.areTimerButtonPositionsInverted(mPrefs);
         mSettings.isIndicatorStateDisplay = SettingsDAO.isTimerStateIndicatorDisplayed(mPrefs);
+        mSettings.isDiskStyle = SettingsDAO.isTimerDiskStyle(mPrefs);
 
         mSettings.colorPaused = SettingsDAO.getPausedTimerIndicatorColor(mPrefs);
         mSettings.colorRunning = SettingsDAO.getRunningTimerIndicatorColor(mPrefs);

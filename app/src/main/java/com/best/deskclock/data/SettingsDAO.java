@@ -628,6 +628,15 @@ public final class SettingsDAO {
     }
 
     /**
+     * @return {@code true} if timers are shown as a shrinking disk on a 60-minute face instead of
+     * the ring.
+     */
+    public static boolean isTimerDiskStyle(SharedPreferences prefs) {
+        // Default value must match the one in res/xml/settings_timer_display.xml
+        return TIMER_STYLE_DISK.equals(prefs.getString(KEY_TIMER_STYLE, DEFAULT_TIMER_STYLE));
+    }
+
+    /**
      * @return {@code true} if the timer end time is displayed. {@code false} otherwise.
      */
     public static boolean isTimerEndTimeDisplayed(SharedPreferences prefs) {

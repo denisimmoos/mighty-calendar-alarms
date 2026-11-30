@@ -1,0 +1,291 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.best.deskclock.timer;
+
+import static android.text.format.DateUtils.HOUR_IN_MILLIS;
+import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
+
+import android.annotation.SuppressLint;
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.util.AttributeSet;
+import android.view.MotionEvent;
+import android.view.View;
+import android.view.ViewParent;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.view.HapticFeedbackConstantsCompat;
+
+import com.best.deskclock.utils.Utils;
+import com.google.android.material.color.MaterialColors;
+
+/**
+ * Visual timer: a 60-minute face with a colored disk that covers the remaining minutes and
+ * shrinks back to 12 o'clock as time passes. When more than 60 minutes remain the disk is full.
+ *
+ * <p>The edge of the disk carries a round handle. Dragging the handle forwards or backwards
+ * changes the time in whole minutes (1 to 60). While dragging, {@link OnTimeDragListener}
+ * gets the new value; it is applied when the finger is lifted.</p>
+ */
+public class TimerDiskView extends View {
+
+    /** The face always shows one hour. */
+    public static final long FACE_MILLIS = HOUR_IN_MILLIS;
+
+    public interface OnTimeDragListener {
+        /** The value shown while dragging, in whole minutes as milliseconds. */
+        void onTimeDragging(long millis);
+
+        /** The finger was lifted at {@code millis}. */
+        void onTimeDragged(long millis);
+    }
+
+    private final Paint mFacePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mDiskPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mTickPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mHubPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mHandlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final Paint mHandleRingPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final RectF mDiskRect = new RectF();
+
+    private final float mDensity;
+
+    /** Remaining time shown by the disk. */
+    private long mRemainingMillis;
+
+    private boolean mDragEnabled = true;
+    private boolean mDragging;
+    private long mDragMillis;
+    @Nullable
+    private OnTimeDragListener mListener;
+
+    public TimerDiskView(Context context) {
+        this(context, null);
+    }
+
+    public TimerDiskView(Context context, AttributeSet attrs) {
+        super(context, attrs);
+
+        mDensity = context.getResources().getDisplayMetrics().density;
+
+        final int primary = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, Color.BLUE);
+        final int onSurface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
+        final int surface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainerHighest, Color.WHITE);
+        final int background = MaterialColors.getColor(context, android.R.attr.colorBackground, Color.WHITE);
+
+        mFacePaint.setColor(ColorUtils.setAlphaComponent(primary, 0x2E));
+        mDiskPaint.setColor(primary);
+        mTickPaint.setColor(onSurface);
+        mTickPaint.setStrokeCap(Paint.Cap.ROUND);
+        mHubPaint.setColor(surface);
+        mHandlePaint.setColor(background);
+        mHandleRingPaint.setColor(primary);
+        mHandleRingPaint.setStyle(Paint.Style.STROKE);
+        mHandleRingPaint.setStrokeWidth(3 * mDensity);
+    }
+
+    public void setOnTimeDragListener(@Nullable OnTimeDragListener listener) {
+        mListener = listener;
+    }
+
+    /** The settings preview turns dragging off. */
+    public void setDragEnabled(boolean enabled) {
+        mDragEnabled = enabled;
+    }
+
+    public boolean isDragging() {
+        return mDragging;
+    }
+
+    public void setRemainingTime(long remainingMillis) {
+        if (mDragging || mRemainingMillis == remainingMillis) {
+            return;
+        }
+        mRemainingMillis = remainingMillis;
+        invalidate();
+    }
+
+    /** Diameter of the center hub, so the time text can be fitted into it. */
+    public float getHubDiameter() {
+        return 2 * hubRadius(faceRadius());
+    }
+
+    /** Fraction of the face covered by the disk, from 0 to 1. */
+    static float fraction(long remainingMillis) {
+        if (remainingMillis <= 0) {
+            return 0f;
+        }
+        return Math.min(1f, remainingMillis / (float) FACE_MILLIS);
+    }
+
+    /**
+     * Minutes (1 to 60) for a touch angle in degrees, clockwise from 12 o'clock. The disk opens
+     * counter-clockwise, so 15 minutes is at 9 o'clock. {@code previous} stops the value from
+     * jumping across 12 o'clock: it stays at 60 or 1 instead.
+     */
+    static int minutesForAngle(double clockwiseDegrees, int previous) {
+        double ccw = (360 - clockwiseDegrees) % 360;
+        int minutes = (int) Math.round(ccw / 6.0);
+        if (minutes == 0 || minutes == 60) {
+            minutes = previous >= 30 ? 60 : 1;
+        }
+        if (previous >= 45 && minutes <= 15) {
+            minutes = 60;
+        } else if (previous <= 15 && minutes >= 45) {
+            minutes = 1;
+        }
+        return Math.max(1, Math.min(60, minutes));
+    }
+
+    private float faceRadius() {
+        return Math.min(getWidth(), getHeight()) / 2f;
+    }
+
+    private float diskRadius(float face) {
+        return face * 0.84f;
+    }
+
+    private float hubRadius(float face) {
+        return face * 0.40f;
+    }
+
+    private long shownMillis() {
+        return mDragging ? mDragMillis : mRemainingMillis;
+    }
+
+    @Override
+    protected void onDraw(@NonNull Canvas canvas) {
+        final float cx = getWidth() / 2f;
+        final float cy = getHeight() / 2f;
+        final float face = faceRadius();
+        if (face <= 0) {
+            return;
+        }
+        final float disk = diskRadius(face);
+
+        // Face
+        canvas.drawCircle(cx, cy, disk, mFacePaint);
+
+        // Minute ticks around the disk; longer and thicker every 5 minutes.
+        for (int i = 0; i < 60; i++) {
+            final boolean major = i % 5 == 0;
+            final double a = Math.toRadians(i * 6);
+            final float inner = major ? face * 0.88f : face * 0.91f;
+            final float outer = face * 0.98f;
+            mTickPaint.setStrokeWidth((major ? 2.5f : 1.2f) * mDensity);
+            final float sin = (float) Math.sin(a);
+            final float cos = (float) Math.cos(a);
+            canvas.drawLine(cx + sin * inner, cy - cos * inner, cx + sin * outer, cy - cos * outer, mTickPaint);
+        }
+
+        // Disk, opening counter-clockwise from 12 o'clock.
+        final float f = fraction(shownMillis());
+        mDiskRect.set(cx - disk, cy - disk, cx + disk, cy + disk);
+        if (f >= 1f) {
+            canvas.drawCircle(cx, cy, disk, mDiskPaint);
+        } else if (f > 0f) {
+            canvas.drawArc(mDiskRect, -90f, -360f * f, true, mDiskPaint);
+        }
+
+        // Center hub for the time text.
+        canvas.drawCircle(cx, cy, hubRadius(face), mHubPaint);
+
+        // Handle on the edge of the disk.
+        if (mDragEnabled) {
+            final double a = Math.toRadians(-360f * f);
+            final float hr = handleRadius(face);
+            final float hx = cx + (float) Math.sin(a) * disk;
+            final float hy = cy - (float) Math.cos(a) * disk;
+            canvas.drawCircle(hx, hy, hr, mHandlePaint);
+            canvas.drawCircle(hx, hy, hr, mHandleRingPaint);
+        }
+    }
+
+    private float handleRadius(float face) {
+        return Math.max(9 * mDensity, face * 0.09f);
+    }
+
+    @SuppressLint("ClickableViewAccessibility")
+    @Override
+    public boolean onTouchEvent(MotionEvent event) {
+        if (!mDragEnabled || !isEnabled()) {
+            return false;
+        }
+
+        final float cx = getWidth() / 2f;
+        final float cy = getHeight() / 2f;
+        final float dx = event.getX() - cx;
+        final float dy = event.getY() - cy;
+        final double clockwise = (Math.toDegrees(Math.atan2(dx, -dy)) + 360) % 360;
+
+        switch (event.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN -> {
+                final float face = faceRadius();
+                final float disk = diskRadius(face);
+                final double a = Math.toRadians(-360f * fraction(mRemainingMillis));
+                final float hx = (float) Math.sin(a) * disk;
+                final float hy = -(float) Math.cos(a) * disk;
+                // Generous grab area: the handle plus a finger's width.
+                final float grab = handleRadius(face) + 16 * mDensity;
+                if (Math.hypot(dx - hx, dy - hy) > grab) {
+                    return false;
+                }
+                mDragging = true;
+                mDragMillis = startMinutes() * MINUTE_IN_MILLIS;
+                disallowIntercept(true);
+                return true;
+            }
+
+            case MotionEvent.ACTION_MOVE -> {
+                if (!mDragging) {
+                    return false;
+                }
+                final int previous = (int) (mDragMillis / MINUTE_IN_MILLIS);
+                final int minutes = minutesForAngle(clockwise, previous);
+                if (minutes != previous) {
+                    mDragMillis = minutes * MINUTE_IN_MILLIS;
+                    Utils.performHapticFeedback(this, HapticFeedbackConstantsCompat.CLOCK_TICK);
+                    invalidate();
+                    if (mListener != null) {
+                        mListener.onTimeDragging(mDragMillis);
+                    }
+                }
+                return true;
+            }
+
+            case MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
+                if (!mDragging) {
+                    return false;
+                }
+                mDragging = false;
+                disallowIntercept(false);
+                mRemainingMillis = mDragMillis;
+                invalidate();
+                if (mListener != null) {
+                    mListener.onTimeDragged(mDragMillis);
+                }
+                return true;
+            }
+        }
+        return mDragging;
+    }
+
+    /** Whole minutes where a drag starts: the remaining time rounded up, 1 to 60. */
+    private int startMinutes() {
+        final long remaining = Math.max(0, Math.min(FACE_MILLIS, mRemainingMillis));
+        final int minutes = (int) ((remaining + MINUTE_IN_MILLIS - 1) / MINUTE_IN_MILLIS);
+        return Math.max(1, Math.min(60, minutes));
+    }
+
+    private void disallowIntercept(boolean disallow) {
+        final ViewParent parent = getParent();
+        if (parent != null) {
+            parent.requestDisallowInterceptTouchEvent(disallow);
+        }
+    }
+}
