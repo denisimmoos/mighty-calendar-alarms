@@ -1704,5 +1704,10 @@
     <string name="timer_view_switch">Switch the timer view (ring, digital countdown, disk)</string>
     <string name="timer_disk_screen_on_title">The screen stays on</string>
     <string name="timer_disk_screen_on_warning">In the disk view the screen stays on while the Timer tab is open and a timer is running, paused or ringing, and for 5 more seconds after the last timer has ended. This uses more battery.</string>
+    <string name="timer_view_category_title">Timer view</string>
+    <string name="timer_disk_vibrate_minute_title">Vibrate every minute</string>
+    <string name="timer_disk_vibrate_minute_summary">Disk view: one short vibration at each full minute left</string>
+    <string name="timer_disk_vibrate_five_title">Vibrate every 5 minutes</string>
+    <string name="timer_disk_vibrate_five_summary">Disk view: two short vibrations at 55, 50, 45 … 5 minutes left</string>
     <string name="timer_disk_description">Drag the handle to change the time. Long press the disk to reset the timer.</string>
 </resources>

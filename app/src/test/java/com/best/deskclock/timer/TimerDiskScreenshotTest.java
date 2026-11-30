@@ -86,12 +86,13 @@ public class TimerDiskScreenshotTest {
         final String out = dir();
         final Application context = ApplicationProvider.getApplicationContext();
         DeskClockApplication.getDefaultSharedPreferences(context).edit()
-            .putString("key_timer_style", "disk").commit();
+            .putString("key_timer_style", "disk")
+            .putBoolean("key_timer_disk_vibrate_every_minute", true).commit();
         try (ActivityController<com.best.deskclock.settings.SettingsActivity> c =
                  Robolectric.buildActivity(com.best.deskclock.settings.SettingsActivity.class).setup()) {
             c.get().getSupportFragmentManager().beginTransaction()
                 .replace(com.best.deskclock.R.id.content_frame,
-                    new com.best.deskclock.settings.TimerDisplayCustomizationFragment()).commitNow();
+                    new com.best.deskclock.settings.TimerSettingsFragment()).commitNow();
             ShadowLooper.idleMainLooper(1000, java.util.concurrent.TimeUnit.MILLISECONDS);
             save(c.get().getWindow().getDecorView(), out, name);
         }

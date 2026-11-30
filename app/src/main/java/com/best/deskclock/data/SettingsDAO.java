@@ -638,6 +638,16 @@ public final class SettingsDAO {
         return TIMER_STYLE_DIGITAL.equals(style) || TIMER_STYLE_DISK.equals(style) ? style : TIMER_STYLE_RING;
     }
 
+    /** Disk view: one short vibration at each full minute left (default off). */
+    public static boolean isTimerDiskVibrateEveryMinute(SharedPreferences prefs) {
+        return prefs.getBoolean(KEY_TIMER_DISK_VIBRATE_EVERY_MINUTE, false);
+    }
+
+    /** Disk view: two short vibrations at every 5 full minutes left (default off). */
+    public static boolean isTimerDiskVibrateEveryFiveMinutes(SharedPreferences prefs) {
+        return prefs.getBoolean(KEY_TIMER_DISK_VIBRATE_EVERY_FIVE_MINUTES, false);
+    }
+
     /**
      * @return the timer view that follows {@code style}: ring, digital countdown, disk, ring...
      */

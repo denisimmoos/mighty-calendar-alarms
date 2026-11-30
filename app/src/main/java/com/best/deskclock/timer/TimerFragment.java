@@ -104,6 +104,28 @@ public final class TimerFragment extends DeskClockFragment implements RunnableFr
 
     private TimerFragmentBinding mBinding;
 
+    /** Disk view: short vibrations at full minutes while the Timer tab is shown. */
+    private final TimerDiskVibrations mDiskVibrations = new TimerDiskVibrations();
+    private final android.os.Handler mDiskVibrationHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable mDiskVibrationCheck = new Runnable() {
+        @Override
+        public void run() {
+            if (!isResumed() || mPrefs == null) {
+                return;
+            }
+            final boolean everyMinute = SettingsDAO.isTimerDiskVibrateEveryMinute(mPrefs);
+            final boolean everyFive = SettingsDAO.isTimerDiskVibrateEveryFiveMinutes(mPrefs);
+            final boolean disk = com.best.deskclock.settings.PreferencesDefaultValues.TIMER_STYLE_DISK
+                .equals(SettingsDAO.getTimerStyle(mPrefs));
+            if (disk && isTabSelected() && (everyMinute || everyFive)) {
+                mDiskVibrations.check(requireContext(), DataModel.getDataModel().getTimers(), everyMinute, everyFive);
+            } else {
+                mDiskVibrations.clear();
+            }
+            mDiskVibrationHandler.postDelayed(this, 200);
+        }
+    };
+
     private SharedPreferences mPrefs;
     private final TimerSettings mSettings = new TimerSettings();
     private boolean mIsManualSorting;
@@ -296,6 +318,9 @@ public final class TimerFragment extends DeskClockFragment implements RunnableFr
     public void onResume() {
         super.onResume();
 
+        mDiskVibrationHandler.removeCallbacks(mDiskVibrationCheck);
+        mDiskVibrationHandler.post(mDiskVibrationCheck);
+
         boolean isSystem24Hour = DataModel.getDataModel().is24HourFormat();
 
         if (mAreSettingsChanged || mSettings.is24HourFormat != isSystem24Hour) {
@@ -360,6 +385,9 @@ public final class TimerFragment extends DeskClockFragment implements RunnableFr
     @Override
     public void onPause() {
         super.onPause();
+
+        mDiskVibrationHandler.removeCallbacks(mDiskVibrationCheck);
+        mDiskVibrations.clear();
 
         stopUpdatingTime();
     }

@@ -139,6 +139,8 @@ public class TimerSettingsFragment extends ScreenFragment
 
         addPreferencesFromResource(R.xml.settings_timer);
 
+        mDiskScreenOnWarningPref = findPreference("key_timer_disk_screen_on_warning");
+        tintWarningIcon();
         mTimerDisplayCustomizationPref = findPreference(KEY_TIMER_DISPLAY_CUSTOMIZATION);
         mTimerDurationFontPref = findPreference(KEY_TIMER_DURATION_FONT);
         mTimerCreationViewStylePref = findPreference(KEY_TIMER_CREATION_VIEW_STYLE);
@@ -160,6 +162,20 @@ public class TimerSettingsFragment extends ScreenFragment
         }
 
         setupPreferences();
+    }
+
+    private Preference mDiskScreenOnWarningPref;
+
+    /** The warning that the disk view keeps the screen on: always shown, below Timer style. */
+    private void tintWarningIcon() {
+        final android.graphics.drawable.Drawable icon =
+            androidx.appcompat.content.res.AppCompatResources.getDrawable(requireContext(), R.drawable.ic_error);
+        if (icon != null && mDiskScreenOnWarningPref != null) {
+            final android.graphics.drawable.Drawable tinted = icon.mutate();
+            tinted.setTint(com.google.android.material.color.MaterialColors.getColor(
+                requireContext(), androidx.appcompat.R.attr.colorError, android.graphics.Color.RED));
+            mDiskScreenOnWarningPref.setIcon(tinted);
+        }
     }
 
     @Override

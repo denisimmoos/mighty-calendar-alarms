@@ -9,6 +9,53 @@
     xmlns:tools="http://schemas.android.com/tools">
 
     <PreferenceCategory
+        android:key="key_timer_view_category"
+        android:title="@string/timer_view_category_title"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false">
+
+        <ListPreference
+            android:key="key_timer_style"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/timer_style_title"
+            android:defaultValue="ring"
+            android:entries="@array/timer_style_entries"
+            android:entryValues="@array/timer_style_values"
+            app:useSimpleSummaryProvider="true"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <Preference
+            android:key="key_timer_disk_screen_on_warning"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/timer_disk_screen_on_title"
+            android:summary="@string/timer_disk_screen_on_warning"
+            android:icon="@drawable/ic_error"
+            android:persistent="false"
+            android:selectable="false"
+            app:singleLineTitle="false" />
+
+        <SwitchPreferenceCompat
+            android:key="key_timer_disk_vibrate_every_minute"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/timer_disk_vibrate_minute_title"
+            android:summary="@string/timer_disk_vibrate_minute_summary"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <SwitchPreferenceCompat
+            android:key="key_timer_disk_vibrate_every_five_minutes"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/timer_disk_vibrate_five_title"
+            android:summary="@string/timer_disk_vibrate_five_summary"
+            android:defaultValue="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:title="@string/style_category_title"
         app:allowDividerAbove="false"
         app:iconSpaceReserved="false">

@@ -123,8 +123,6 @@ public class TimerDisplayCustomizationFragment extends ScreenFragment
 
         addPreferencesFromResource(R.xml.settings_timer_display);
 
-        mTimerStylePref = findPreference(KEY_TIMER_STYLE);
-        mDiskScreenOnWarningPref = findPreference("key_timer_disk_screen_on_warning");
         mDisplayCompactTimersPref = findPreference(KEY_DISPLAY_COMPACT_TIMERS);
         mDisplayTimerEndTimePref = findPreference(KEY_DISPLAY_TIMER_END_TIME);
         mInvertTimerButtonPositionsPref = findPreference(KEY_INVERT_TIMER_BUTTON_POSITIONS);
@@ -149,19 +147,6 @@ public class TimerDisplayCustomizationFragment extends ScreenFragment
         setupPreferences();
     }
 
-    /** The disk view keeps the screen on; say so right below the setting. */
-    private void showDiskScreenOnWarning(String style) {
-        mDiskScreenOnWarningPref.setVisible(PreferencesDefaultValues.TIMER_STYLE_DISK.equals(style));
-        final android.graphics.drawable.Drawable icon =
-            androidx.appcompat.content.res.AppCompatResources.getDrawable(requireContext(), R.drawable.ic_error);
-        if (icon != null) {
-            final android.graphics.drawable.Drawable tinted = icon.mutate();
-            tinted.setTint(com.google.android.material.color.MaterialColors.getColor(
-                requireContext(), androidx.appcompat.R.attr.colorError, android.graphics.Color.RED));
-            mDiskScreenOnWarningPref.setIcon(tinted);
-        }
-    }
-
     @Override
     public void onResume() {
         super.onResume();
@@ -174,7 +159,7 @@ public class TimerDisplayCustomizationFragment extends ScreenFragment
 
     @Override
     public void onDestroy() {
-        nullifyPreferenceListeners(mTimerStylePref, mDisplayCompactTimersPref, mDisplayTimerEndTimePref, mInvertTimerButtonPositionsPref,
+        nullifyPreferenceListeners(mDisplayCompactTimersPref, mDisplayTimerEndTimePref, mInvertTimerButtonPositionsPref,
             mTransparentBackgroundPref, mDisplayTimerStateIndicatorPref, mDisplayRingtoneTitlePref, mTimerColorCategory,
             mRunningTimerIndicatorColorPref, mPausedTimerIndicatorColorPref, mExpiredTimerIndicatorColorPref,
             mMissedTimerIndicatorColorPref, mRingtoneTitleColorPref, mTimerFontCategory, mDisplayTextShadowPref, mShadowColorPref,
@@ -188,8 +173,6 @@ public class TimerDisplayCustomizationFragment extends ScreenFragment
     @Override
     public boolean onPreferenceChange(Preference pref, Object newValue) {
         switch (pref.getKey()) {
-            case KEY_TIMER_STYLE -> showDiskScreenOnWarning((String) newValue);
-
             case KEY_DISPLAY_COMPACT_TIMERS, KEY_DISPLAY_TIMER_END_TIME, KEY_INVERT_TIMER_BUTTON_POSITIONS ->
                 Utils.performHapticFeedback(getView(), HapticFeedbackConstantsCompat.VIRTUAL_KEY);
 
@@ -295,12 +278,7 @@ public class TimerDisplayCustomizationFragment extends ScreenFragment
         return true;
     }
 
-    private Preference mTimerStylePref;
-    private Preference mDiskScreenOnWarningPref;
-
     private void setupPreferences() {
-        mTimerStylePref.setOnPreferenceChangeListener(this);
-        showDiskScreenOnWarning(SettingsDAO.getTimerStyle(mPrefs));
 
         final boolean isTimerStateIndicatorDisplayed = SettingsDAO.isTimerStateIndicatorDisplayed(mPrefs);
         final boolean isTimerRingtoneTitleDisplayed = SettingsDAO.isTimerRingtoneTitleDisplayed(mPrefs);

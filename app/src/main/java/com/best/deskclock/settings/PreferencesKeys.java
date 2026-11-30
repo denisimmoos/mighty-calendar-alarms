@@ -159,6 +159,8 @@ public class PreferencesKeys {
     public static final String KEY_TIMER_DURATION_FONT = "key_timer_duration_font";
     public static final String KEY_DISPLAY_COMPACT_TIMERS = "key_display_compact_timers";
     public static final String KEY_TIMER_STYLE = "key_timer_style";
+    public static final String KEY_TIMER_DISK_VIBRATE_EVERY_MINUTE = "key_timer_disk_vibrate_every_minute";
+    public static final String KEY_TIMER_DISK_VIBRATE_EVERY_FIVE_MINUTES = "key_timer_disk_vibrate_every_five_minutes";
     public static final String KEY_DISPLAY_TIMER_END_TIME = "key_display_timer_end_time";
     public static final String KEY_INVERT_TIMER_BUTTON_POSITIONS = "key_invert_timer_button_positions";
     public static final String KEY_TRANSPARENT_BACKGROUND_FOR_EXPIRED_TIMER = "key_transparent_background_for_expired_timer";
