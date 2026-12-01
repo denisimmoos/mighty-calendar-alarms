@@ -1135,6 +1135,7 @@
     <string name="default_calendar_title">Standardkalender</string>
     <string name="default_calendar_none_summary">Keiner: für jedes neue Profil wählen</string>
     <string name="default_calendar_none_button">Keiner</string>
+    <string name="default_calendar_hint">Einen Standardkalender für neue Profile und Alarmserien kannst du unter Einstellungen &gt; Kalender festlegen.</string>
     <string name="series_edit_rings_with">Klingelt mit Profil %1$s</string>
     <string name="series_edit_no_profile">Kein Profil klingelt für diesen Titel: Die Wecker würden aufhören.</string>
     <string name="series_already_ended">Diese Serie ist bereits zu Ende.</string>

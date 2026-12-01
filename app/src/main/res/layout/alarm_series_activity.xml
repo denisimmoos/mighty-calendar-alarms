@@ -334,6 +334,17 @@
                 android:text="@string/calendar_alarm_choose_calendar"
                 app:icon="@drawable/ic_calendar_clock" />
 
+            <!-- Where the default calendar is set (Denis 2026-12-01). -->
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/series_default_calendar_hint"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:paddingHorizontal="4dp"
+                android:text="@string/default_calendar_hint"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="13sp" />
+
             <!-- The new profile's offset: ring before the event starts. -->
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/series_offset_title"

@@ -1934,6 +1934,7 @@
     <string name="default_calendar_title">Default calendar</string>
     <string name="default_calendar_none_summary">None: choose it for each new profile</string>
     <string name="default_calendar_none_button">None</string>
+    <string name="default_calendar_hint">You can set a default calendar for new profiles and alarm series in Settings &gt; Calendars.</string>
     <string name="series_edit_rings_with">Rings with profile %1$s</string>
     <string name="series_edit_no_profile">No profile rings for this title: its alarms would stop.</string>
     <string name="series_already_ended">This series has already ended.</string>
