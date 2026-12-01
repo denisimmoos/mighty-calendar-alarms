@@ -303,7 +303,7 @@
         ► Optionale WLAN-Bedingung: klingelt nur in der Nähe eines gewählten Netzwerks; &lt;br&gt; &lt;br&gt;
         ► Kippen, Schütteln, Power- oder Lautstärketasten zum Schlummern oder Beenden; &lt;br&gt; &lt;br&gt;
         ► Timer, Stoppuhr, Weltuhr und Widgets; &lt;br&gt; &lt;br&gt;
-        ► Sichern und Wiederherstellen von Profilen und Einstellungen (außer eigene Wecktöne); &lt;br&gt; &lt;br&gt;
+        ► Alles sichern und wiederherstellen: Profile, Einstellungen, Alarm-Protokoll und eigene Wecktöne, auch automatisch; &lt;br&gt; &lt;br&gt;
         ► %s</string>
     <string name="first_launch_important_info_message">Um sicherzustellen, dass die Anwendung ordnungsgemäß funktioniert, &lt;b&gt;müssen einige Ihrer Geräteeinstellungen geändert werden:&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;AKKU-OPTIMIERUNG;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;BENACHRICHTIGUNGEN;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;KALENDERZUGRIFF;&lt;/b&gt; &lt;br&gt; &lt;br&gt; %s &lt;i&gt;Abhängig von der Android-Version Ihres Geräts sind einige dieser Einstellungen bereits optimiert (z. B. Benachrichtigungen).&lt;/i&gt; &lt;br&gt; &lt;br&gt; Sie können sie jetzt oder später in den Einstellungen zur Berechtigungsverwaltung ändern:</string>
     <string name="dismiss_button_color">Farbe des „Verwerfen“-Buttons</string>

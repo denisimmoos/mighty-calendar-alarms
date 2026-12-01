@@ -1192,7 +1192,7 @@
         ► Optional Wi-Fi condition: rings only near a chosen network; &lt;br&gt; &lt;br&gt;
         ► Flip, shake, power or volume buttons to snooze or dismiss; &lt;br&gt; &lt;br&gt;
         ► Timer, stopwatch, world clock and widgets; &lt;br&gt; &lt;br&gt;
-        ► Back up and restore profiles and settings (except custom ringtones); &lt;br&gt; &lt;br&gt;
+        ► Back up and restore everything: profiles, settings, alarm log and custom sounds, also automatically; &lt;br&gt; &lt;br&gt;
         ► %s</string>
     <!-- Title of the link to the web page inserted in the main features message -->
     <string name="first_launch_main_feature_link">… and much more!</string>
