@@ -89,7 +89,7 @@
 
         </FrameLayout>
 
-        <!-- Description and place of a calendar event (calendar alarms only) -->
+        <!-- Calendar event: place, when it rings, event time, profile (calendar alarms only) -->
         <LinearLayout
             android:id="@+id/calendar_info"
             android:layout_width="0dp"
@@ -103,36 +103,70 @@
             app:layout_constraintBottom_toBottomOf="parent"
             tools:visibility="visible">
 
-            <com.google.android.material.textview.MaterialTextView
-                android:id="@+id/calendar_description"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:gravity="center_horizontal"
-                android:maxLines="3"
-                android:scrollbars="vertical"
-                android:textColor="@android:color/white"
-                android:textSize="16sp"
-                android:visibility="gone"
-                tools:text="Bring the insurance card"
-                tools:visibility="visible" />
-
+            <!-- Where the event takes place, for example all meeting rooms. Never shortened: if
+                 it does not fit, it scrolls slowly. Tapping it opens the map. -->
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/calendar_location"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="4dp"
                 android:background="?attr/selectableItemBackground"
                 android:drawableStart="@drawable/ic_calendar_alarm_location"
                 android:drawablePadding="6dp"
-                android:ellipsize="end"
+                android:ellipsize="marquee"
                 android:gravity="center_vertical"
-                android:maxLines="2"
-                android:minHeight="48dp"
+                android:marqueeRepeatLimit="marquee_forever"
+                android:minHeight="40dp"
                 android:paddingHorizontal="8dp"
+                android:scrollHorizontally="true"
+                android:singleLine="true"
                 android:textColor="@android:color/white"
-                android:textSize="16sp"
+                android:textSize="18sp"
                 android:visibility="gone"
                 tools:text="Bahnhofstrasse 1, Zürich"
+                tools:visibility="visible" />
+
+            <!-- When it rings, relative to the event: "Rings 10 min before · starts in 9 min" -->
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/calendar_countdown"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:drawableStart="@drawable/ic_calendar_info_alarm_large"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
+                android:textColor="@android:color/white"
+                android:textSize="18sp"
+                android:textStyle="bold"
+                android:visibility="gone"
+                tools:text="Rings 10 min before · starts in 9 min"
+                tools:visibility="visible" />
+
+            <!-- Day and event time with its length: "Today · 09:00–10:00 (1 h)" -->
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/calendar_event_time"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:drawableStart="@drawable/ic_calendar_info_event_large"
+                android:drawablePadding="6dp"
+                android:gravity="center_vertical"
+                android:textColor="@android:color/white"
+                android:textSize="18sp"
+                android:visibility="gone"
+                tools:text="Today · 09:00–10:00 (1 h)"
+                tools:visibility="visible" />
+
+            <!-- The profile it rings with, small -->
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/calendar_profile"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:alpha="0.7"
+                android:textColor="@android:color/white"
+                android:textSize="14sp"
+                android:visibility="gone"
+                tools:text="Profile: Work"
                 tools:visibility="visible" />
         </LinearLayout>
 

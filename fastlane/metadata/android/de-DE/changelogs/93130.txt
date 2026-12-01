@@ -1,0 +1,1 @@
+• Gleiche Alarm-Infos im Widget, auf dem Alarmbildschirm und in der Profilliste: Titel, Räume (scrollen, wenn zu lang), wann es relativ zum Termin klingelt, Tag und Terminzeit mit Dauer, Profil. Keine Terminbeschreibungen.

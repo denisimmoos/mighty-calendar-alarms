@@ -1979,4 +1979,25 @@
     <string name="series_cannot_edit">This series can\'t be shown on the board</string>
     <string name="series_bubble_event">Calendar event</string>
     <string name="series_bubble_series">Alarm series</string>
+    <!-- Alarm info, the same in the widget, on the alarm screen and in the upcoming alarms of a profile -->
+    <string name="calendar_info_today">Today</string>
+    <string name="calendar_info_tomorrow">Tomorrow</string>
+    <string name="calendar_info_yesterday">Yesterday</string>
+    <string name="calendar_info_days">%d d</string>
+    <string name="calendar_info_days_hours">%1$d d %2$d h</string>
+    <string name="calendar_info_all_day">All day</string>
+    <string name="calendar_info_day_time">%1$s · %2$s</string>
+    <string name="calendar_info_span">%1$s–%2$s (%3$s)</string>
+    <string name="calendar_info_span_days">%1$s %2$s – %3$s %4$s (%5$s)</string>
+    <string name="calendar_info_before">%s before</string>
+    <string name="calendar_info_at_start">at start</string>
+    <string name="calendar_info_at_end">at end</string>
+    <string name="calendar_info_list_two">%1$s and %2$s</string>
+    <string name="calendar_info_list_three">%1$s, %2$s and %3$s</string>
+    <string name="calendar_info_rings">Rings %s</string>
+    <string name="calendar_info_running">Running · %s</string>
+    <string name="calendar_info_profile">Profile: %s</string>
+    <string name="calendar_info_snoozed_until">Snoozed until %s</string>
+    <string name="calendar_info_starts_in">starts in %s</string>
+    <string name="calendar_info_ended">ended at %s</string>
 </resources>

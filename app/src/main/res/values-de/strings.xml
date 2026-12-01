@@ -1180,4 +1180,24 @@
     <string name="series_cannot_edit">Diese Serie kann nicht auf dem Wortbrett angezeigt werden</string>
     <string name="series_bubble_event">Kalendertermin</string>
     <string name="series_bubble_series">Alarmserie</string>
+    <string name="calendar_info_today">Heute</string>
+    <string name="calendar_info_tomorrow">Morgen</string>
+    <string name="calendar_info_yesterday">Gestern</string>
+    <string name="calendar_info_days">%d Tg.</string>
+    <string name="calendar_info_days_hours">%1$d Tg. %2$d Std.</string>
+    <string name="calendar_info_all_day">Ganztägig</string>
+    <string name="calendar_info_day_time">%1$s · %2$s</string>
+    <string name="calendar_info_span">%1$s–%2$s (%3$s)</string>
+    <string name="calendar_info_span_days">%1$s %2$s – %3$s %4$s (%5$s)</string>
+    <string name="calendar_info_before">%s vorher</string>
+    <string name="calendar_info_at_start">zu Beginn</string>
+    <string name="calendar_info_at_end">am Ende</string>
+    <string name="calendar_info_list_two">%1$s und %2$s</string>
+    <string name="calendar_info_list_three">%1$s, %2$s und %3$s</string>
+    <string name="calendar_info_rings">Klingelt %s</string>
+    <string name="calendar_info_running">Läuft · %s</string>
+    <string name="calendar_info_profile">Profil: %s</string>
+    <string name="calendar_info_snoozed_until">Schlummert bis %s</string>
+    <string name="calendar_info_starts_in">beginnt in %s</string>
+    <string name="calendar_info_ended">endete um %s</string>
 </resources>

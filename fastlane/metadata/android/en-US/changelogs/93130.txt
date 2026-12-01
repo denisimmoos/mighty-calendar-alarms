@@ -1,0 +1,1 @@
+• Same alarm info in the widget, on the alarm screen and in the profile list: title, rooms (scroll if too long), when it rings relative to the event, day and event time with its length, profile. No event descriptions.

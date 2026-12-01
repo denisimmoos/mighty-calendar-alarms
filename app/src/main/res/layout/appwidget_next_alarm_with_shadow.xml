@@ -55,13 +55,148 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_centerInParent="true"
+        android:paddingVertical="10dp"
         android:orientation="vertical">
 
+        <!-- The event title: the same order as on the alarm screen and in the profile list. -->
         <LinearLayout
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="10dp"
-            android:layout_marginTop="10dp"
+            android:gravity="center"
+            android:baselineAligned="false">
+
+            <!-- Do not use the App tint attribute, otherwise the icon will not
+                 change color when the device mode (light or dark) changes. -->
+            <ImageView
+                android:id="@+id/labelIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:tint="@color/next_alarm_widget_title_color"
+                android:tintMode="multiply"
+                tools:src="@drawable/ic_label"
+                tools:paddingEnd="3dp"
+                tools:ignore="UseAppTint" />
+
+            <ImageView
+                android:id="@+id/labelIconForCustomColor"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                tools:visibility="gone" />
+
+            <TextView
+                android:id="@+id/nextAlarmTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="3dp"
+                android:gravity="start|center_vertical"
+                android:includeFontPadding="false"
+                android:textColor="@color/next_alarm_widget_title_color"
+                android:shadowRadius="2.75"
+                android:shadowColor="@android:color/black"
+                android:shadowDx="2"
+                android:shadowDy="2"
+                tools:text="Test"
+                tools:textSize="18sp" />
+
+            <TextView
+                android:id="@+id/nextAlarmTitleForCustomColor"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="3dp"
+                android:gravity="start|center_vertical"
+                android:includeFontPadding="false"
+                android:shadowRadius="2.75"
+                android:shadowColor="@android:color/black"
+                android:shadowDx="2"
+                android:shadowDy="2"
+                tools:visibility="gone" />
+
+        </LinearLayout>
+
+        <!-- Where the next calendar alarm's event takes place, for example the meeting
+             rooms. Never shortened: a place too long for the widget scrolls slowly. -->
+        <LinearLayout
+            android:id="@+id/nextAlarmLocationRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp"
+            android:gravity="center"
+            android:baselineAligned="false"
+            android:visibility="gone">
+
+            <!-- Do not use the App tint attribute, otherwise the icon will not
+                 change color when the device mode (light or dark) changes. -->
+            <ImageView
+                android:id="@+id/nextAlarmLocationIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:tint="@color/next_alarm_widget_title_color"
+                android:tintMode="multiply"
+                tools:ignore="UseAppTint" />
+
+            <ImageView
+                android:id="@+id/nextAlarmLocationIconForCustomColor"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/nextAlarmLocation"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="3dp"
+                android:gravity="start|center_vertical"
+                android:ellipsize="marquee"
+                android:marqueeRepeatLimit="marquee_forever"
+                android:scrollHorizontally="true"
+                android:singleLine="true"
+                android:focusable="true"
+                android:focusableInTouchMode="true"
+                android:duplicateParentState="true"
+                android:includeFontPadding="false"
+                android:textColor="@color/next_alarm_widget_title_color"
+                android:shadowRadius="2.75"
+                android:shadowColor="@android:color/black"
+                android:shadowDx="2"
+                android:shadowDy="2"
+                tools:text="Room 3.14" >
+                <requestFocus
+                    android:focusable="true"
+                    android:focusableInTouchMode="true"
+                    android:duplicateParentState="true" />
+            </TextView>
+
+            <TextView
+                android:id="@+id/nextAlarmLocationForCustomColor"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="3dp"
+                android:gravity="start|center_vertical"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:shadowRadius="2.75"
+                android:shadowColor="@android:color/black"
+                android:shadowDx="2"
+                android:shadowDy="2"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+        <!-- When it rings, relative to the event: "Rings 10 min before". -->
+        <LinearLayout
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp"
             android:gravity="center"
             android:baselineAligned="false">
 
@@ -121,74 +256,12 @@
 
         </LinearLayout>
 
+        <!-- Day and time of the next calendar alarm's event with its length. -->
         <LinearLayout
+            android:id="@+id/nextAlarmEventTimeRow"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginHorizontal="10dp"
-            android:layout_marginBottom="10dp"
-            android:gravity="center"
-            android:baselineAligned="false">
-
-            <!-- Do not use the App tint attribute, otherwise the icon will not
-                 change color when the device mode (light or dark) changes. -->
-            <ImageView
-                android:id="@+id/labelIcon"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:contentDescription="@null"
-                android:scaleType="fitCenter"
-                android:tint="@color/next_alarm_widget_title_color"
-                android:tintMode="multiply"
-                tools:src="@drawable/ic_label"
-                tools:paddingEnd="3dp"
-                tools:ignore="UseAppTint" />
-
-            <ImageView
-                android:id="@+id/labelIconForCustomColor"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:contentDescription="@null"
-                android:scaleType="fitCenter"
-                tools:visibility="gone" />
-
-            <TextView
-                android:id="@+id/nextAlarmTitle"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="3dp"
-                android:gravity="start|center_vertical"
-                android:includeFontPadding="false"
-                android:textColor="@color/next_alarm_widget_title_color"
-                android:shadowRadius="2.75"
-                android:shadowColor="@android:color/black"
-                android:shadowDx="2"
-                android:shadowDy="2"
-                tools:text="Test"
-                tools:textSize="18sp" />
-
-            <TextView
-                android:id="@+id/nextAlarmTitleForCustomColor"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:paddingHorizontal="3dp"
-                android:gravity="start|center_vertical"
-                android:includeFontPadding="false"
-                android:shadowRadius="2.75"
-                android:shadowColor="@android:color/black"
-                android:shadowDx="2"
-                android:shadowDy="2"
-                tools:visibility="gone" />
-
-        </LinearLayout>
-
-        <!-- Where the next calendar alarm's event takes place, for example the meeting room. -->
-        <LinearLayout
-            android:id="@+id/nextAlarmLocationRow"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="10dp"
-            android:layout_marginTop="-10dp"
-            android:layout_marginBottom="10dp"
             android:gravity="center"
             android:baselineAligned="false"
             android:visibility="gone">
@@ -196,7 +269,7 @@
             <!-- Do not use the App tint attribute, otherwise the icon will not
                  change color when the device mode (light or dark) changes. -->
             <ImageView
-                android:id="@+id/nextAlarmLocationIcon"
+                android:id="@+id/nextAlarmEventTimeIcon"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:contentDescription="@null"
@@ -206,7 +279,7 @@
                 tools:ignore="UseAppTint" />
 
             <ImageView
-                android:id="@+id/nextAlarmLocationIconForCustomColor"
+                android:id="@+id/nextAlarmEventTimeIconForCustomColor"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:contentDescription="@null"
@@ -214,7 +287,7 @@
                 android:visibility="gone" />
 
             <TextView
-                android:id="@+id/nextAlarmLocation"
+                android:id="@+id/nextAlarmEventTime"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="3dp"
@@ -230,7 +303,70 @@
                 tools:text="Room 3.14" />
 
             <TextView
-                android:id="@+id/nextAlarmLocationForCustomColor"
+                android:id="@+id/nextAlarmEventTimeForCustomColor"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="3dp"
+                android:gravity="start|center_vertical"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:shadowRadius="2.75"
+                android:shadowColor="@android:color/black"
+                android:shadowDx="2"
+                android:shadowDy="2"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+        <!-- The profile the next calendar alarm rings with, small. -->
+        <LinearLayout
+            android:id="@+id/nextAlarmProfileRow"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="10dp"
+            android:gravity="center"
+            android:baselineAligned="false"
+            android:visibility="gone">
+
+            <!-- Do not use the App tint attribute, otherwise the icon will not
+                 change color when the device mode (light or dark) changes. -->
+            <ImageView
+                android:id="@+id/nextAlarmProfileIcon"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:tint="@color/next_alarm_widget_title_color"
+                android:tintMode="multiply"
+                tools:ignore="UseAppTint" />
+
+            <ImageView
+                android:id="@+id/nextAlarmProfileIconForCustomColor"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@null"
+                android:scaleType="fitCenter"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/nextAlarmProfile"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:paddingHorizontal="3dp"
+                android:gravity="start|center_vertical"
+                android:ellipsize="end"
+                android:includeFontPadding="false"
+                android:maxLines="1"
+                android:textColor="@color/next_alarm_widget_title_color"
+                android:shadowRadius="2.75"
+                android:shadowColor="@android:color/black"
+                android:shadowDx="2"
+                android:shadowDy="2"
+                tools:text="Room 3.14" />
+
+            <TextView
+                android:id="@+id/nextAlarmProfileForCustomColor"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:paddingHorizontal="3dp"

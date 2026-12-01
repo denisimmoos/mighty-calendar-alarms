@@ -482,7 +482,7 @@ public class CalendarAlarmReproTest {
     }
 
     @Test(timeout = 60000)
-    public void alarmShowsDescriptionAndOpensLocationInMaps() throws Exception {
+    public void alarmShowsPlaceRingTimeAndProfileButNoDescription() throws Exception {
         CalendarAlarmSyncTest.EVENT_DETAILS.put(1L, new String[]{"Bring the <b>insurance card</b><br>Room 3",
             "Bahnhofstrasse 1, Zürich"});
         final long alarmId = CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).get(0).alarmId;
@@ -494,11 +494,21 @@ public class CalendarAlarmReproTest {
         com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
         ShadowLooper.idleMainLooper();
 
-        final android.widget.TextView description = activity.findViewById(com.best.deskclock.R.id.calendar_description);
         final android.widget.TextView location = activity.findViewById(com.best.deskclock.R.id.calendar_location);
-        assertEquals(android.view.View.VISIBLE, description.getVisibility());
-        assertEquals("Bring the insurance card\nRoom 3", description.getText().toString());
+        // Descriptions are never shown: only place, ring, event time and profile.
+        org.junit.Assert.assertEquals(0, activity.getResources().getIdentifier("calendar_description", "id",
+            activity.getPackageName()));
         assertEquals(android.view.View.VISIBLE, location.getVisibility());
+        assertEquals(android.text.TextUtils.TruncateAt.MARQUEE, location.getEllipsize());
+        // The test clock is before the event, so it also says how long until it starts.
+        org.junit.Assert.assertTrue(((android.widget.TextView) activity.findViewById(com.best.deskclock.R.id.calendar_countdown))
+            .getText().toString().startsWith(mContext.getString(com.best.deskclock.R.string.calendar_info_rings,
+                mContext.getString(com.best.deskclock.R.string.calendar_info_at_start))));
+        final CalendarAlarmEvent shown = CalendarAlarmEvent.getEventForAlarm(mCr, alarmId);
+        assertEquals(CalendarAlarmInfo.eventTime(mContext, shown, System.currentTimeMillis()),
+            ((android.widget.TextView) activity.findViewById(com.best.deskclock.R.id.calendar_event_time)).getText().toString());
+        assertEquals(CalendarAlarmInfo.profileText(mContext, mProfile.name),
+            ((android.widget.TextView) activity.findViewById(com.best.deskclock.R.id.calendar_profile)).getText().toString());
         assertEquals("Bahnhofstrasse 1, Zürich", location.getText().toString());
 
         location.performClick();
@@ -509,7 +519,7 @@ public class CalendarAlarmReproTest {
     }
 
     @Test(timeout = 60000)
-    public void alarmWithoutDescriptionOrLocationShowsNothingExtra() throws Exception {
+    public void alarmWithoutLocationShowsNoPlaceLine() throws Exception {
         final long alarmId = CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).get(0).alarmId;
         final AlarmInstance instance = AlarmInstance.getInstancesByAlarmId(mCr, alarmId).get(0);
         AlarmStateManager.setFiredState(mContext, instance);
@@ -518,8 +528,10 @@ public class CalendarAlarmReproTest {
                 .setData(AlarmInstance.getContentUri(instance.mId))).create().start().postCreate(null).resume().get();
         com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
         ShadowLooper.idleMainLooper();
-        assertEquals(android.view.View.GONE,
+        assertEquals(android.view.View.VISIBLE,
             activity.findViewById(com.best.deskclock.R.id.calendar_info).getVisibility());
+        assertEquals(android.view.View.GONE,
+            activity.findViewById(com.best.deskclock.R.id.calendar_location).getVisibility());
     }
 
     @Test
@@ -538,7 +550,9 @@ public class CalendarAlarmReproTest {
         ShadowLooper.idleMainLooper();
         final android.widget.TextView countdown = activity.findViewById(com.best.deskclock.R.id.calendar_countdown);
         assertEquals(android.view.View.VISIBLE, countdown.getVisibility());
-        final String expected = mContext.getString(com.best.deskclock.R.string.calendar_alarm_event_in,
+        final String expected = mContext.getString(com.best.deskclock.R.string.calendar_info_rings,
+            mContext.getString(com.best.deskclock.R.string.calendar_info_before, "10 min")) + " · "
+            + mContext.getString(com.best.deskclock.R.string.calendar_info_starts_in,
             CalendarEventText.formatTimeUntil(mContext, event.begin, System.currentTimeMillis()));
         assertEquals(expected, countdown.getText().toString());
         assertEquals(android.view.View.VISIBLE,
@@ -604,8 +618,9 @@ public class CalendarAlarmReproTest {
 
         final android.widget.TextView title = activity.findViewById(com.best.deskclock.R.id.alarm_title);
         assertEquals(mContext.getString(com.best.deskclock.R.string.calendar_alarm_hidden_title), title.getText().toString());
+        // When it rings and the event time are not private, the place is.
         assertEquals(android.view.View.GONE,
-            activity.findViewById(com.best.deskclock.R.id.calendar_info).getVisibility());
+            activity.findViewById(com.best.deskclock.R.id.calendar_location).getVisibility());
 
         // Unlocking shows everything.
         Shadows.shadowOf(keyguard).setKeyguardLocked(false);
@@ -615,7 +630,7 @@ public class CalendarAlarmReproTest {
         ShadowLooper.idleMainLooper();
         assertEquals("🔕 Aufstehen %s 100%", title.getText().toString());
         assertEquals(android.view.View.VISIBLE,
-            activity.findViewById(com.best.deskclock.R.id.calendar_info).getVisibility());
+            activity.findViewById(com.best.deskclock.R.id.calendar_location).getVisibility());
     }
 
     @Test

@@ -15,7 +15,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.provider.CalendarContract;
 import android.text.format.DateFormat;
-import android.text.format.DateUtils;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
@@ -396,15 +395,6 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         }
     }
 
-    private static boolean isSameDay(long a, long b) {
-        final java.util.Calendar first = java.util.Calendar.getInstance();
-        first.setTimeInMillis(a);
-        final java.util.Calendar second = java.util.Calendar.getInstance();
-        second.setTimeInMillis(b);
-        return first.get(java.util.Calendar.YEAR) == second.get(java.util.Calendar.YEAR)
-            && first.get(java.util.Calendar.DAY_OF_YEAR) == second.get(java.util.Calendar.DAY_OF_YEAR);
-    }
-
     /**
      * The upcoming alarms, or in the history screen what happened to the profile's alarms,
      * newest first.
@@ -507,6 +497,12 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             final Context context = itemView.getContext();
             mItem.eventTime.setText(DateFormat.getTimeFormat(context).format(new java.util.Date(entry.time)));
             mItem.eventTime.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 28);
+            mItem.eventTime.setVisibility(android.view.View.VISIBLE);
+            mItem.eventTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 16);
+            mItem.eventTitle.setTypeface(null, android.graphics.Typeface.NORMAL);
+            mItem.eventRing.setVisibility(GONE);
+            mItem.eventProfile.setVisibility(GONE);
+            mItem.eventDate.setCompoundDrawablesRelative(null, null, null, null);
             mItem.eventTitle.setText(CalendarAlarmLog.title(context, entry));
             mItem.eventDate.setText(CalendarAlarmLog.describeLine(context, entry, java.util.Collections.emptyMap(), false));
             final int color = com.google.android.material.color.MaterialColors.getColor(mItem.eventDate,
@@ -534,7 +530,10 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             mItem = binding;
         }
 
-        /** Shows where the event takes place, for example the meeting room, or hides the line. */
+        /**
+         * Shows where the event takes place, for example the meeting rooms, or hides the line. A
+         * place too long for the line scrolls slowly instead of being cut.
+         */
         void bindLocation(String location) {
             if (location == null || location.isEmpty()) {
                 mItem.eventLocation.setVisibility(GONE);
@@ -544,20 +543,37 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             mItem.eventLocation.setContentDescription(
                 itemView.getContext().getString(R.string.calendar_alarm_location_description, location));
             mItem.eventLocation.setVisibility(android.view.View.VISIBLE);
+            // Marquee only runs on a selected view, and only if the text does not fit.
+            mItem.eventLocation.setSelected(true);
+        }
+
+        /** The same lines as the widget and the alarm screen: title, place, ring, event time, profile. */
+        private void bindCommon(Context context, CalendarAlarmEvent event, long now) {
+            mItem.eventTime.setVisibility(GONE);
+            mItem.eventTitle.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18);
+            mItem.eventTitle.setTypeface(null, android.graphics.Typeface.BOLD);
+            mItem.eventTitle.setText(event.title);
+            mItem.eventDate.setText(CalendarAlarmInfo.eventTime(context, event, now));
+            mItem.eventDate.setTextColor(com.google.android.material.color.MaterialColors.getColor(mItem.eventDate,
+                com.google.android.material.R.attr.colorOnSurface));
+            final android.graphics.drawable.Drawable icon = androidx.core.content.ContextCompat.getDrawable(
+                context, R.drawable.ic_calendar_info_event);
+            if (icon != null) {
+                icon.mutate().setTint(com.google.android.material.color.MaterialColors.getColor(mItem.eventDate,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant));
+            }
+            mItem.eventDate.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, null, null, null);
+            mItem.eventRing.setVisibility(android.view.View.VISIBLE);
         }
 
         /** An event that rings with a profile higher up in the list: shown, but grayed out. */
         void bindOther(OtherProfileEvent other) {
             final Context context = itemView.getContext();
             final CalendarAlarmEvent event = other.event();
-            mItem.eventTime.setText(DateFormat.getTimeFormat(context).format(new java.util.Date(event.begin)));
-            mItem.eventTime.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 36);
-            mItem.eventTitle.setText(event.title);
-            final String date = DateUtils.formatDateTime(context, event.begin,
-                DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_ABBREV_WEEKDAY
-                    | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH);
-            mItem.eventDate.setText(date + " · "
-                + context.getString(R.string.calendar_alarm_rings_with_other_profile, other.profileName()));
+            bindCommon(context, event, System.currentTimeMillis());
+            mItem.eventRing.setText(context.getString(R.string.calendar_alarm_rings_with_other_profile, other.profileName()));
+            mItem.eventProfile.setText(CalendarAlarmInfo.profileText(context, other.profileName()));
+            mItem.eventProfile.setVisibility(android.view.View.VISIBLE);
             mItem.eventSwitch.setOnCheckedChangeListener(null);
             mItem.eventSwitch.setVisibility(android.view.View.INVISIBLE);
             itemView.setAlpha(0.6f);
@@ -566,58 +582,24 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
 
         void bind(CalendarAlarmEvent event, CalendarProfile profile) {
             final Context context = itemView.getContext();
+            final long now = System.currentTimeMillis();
             // Off until a set time: alarms after the pause look and work as usual.
             final boolean inPause = profile.isPaused() && event.begin < profile.offUntil;
             final boolean profileEnabled = profile.enabled || (profile.isPaused() && !inPause);
             mItem.eventSwitch.setVisibility(android.view.View.VISIBLE);
+            bindCommon(context, event, now);
 
-            // Events that ring at their end show when they start and end, for example 07:00–09:00.
-            // The end follows the calendar, also after snoozing extended the event.
-            final java.text.DateFormat timeFormat = DateFormat.getTimeFormat(context);
-            final boolean showsEnd = event.end > event.begin && (event.endAlarmId >= 0
-                || CalendarAlarmSync.ringsAtEnd(profile, event, System.currentTimeMillis()));
-            mItem.eventTime.setText(showsEnd
-                ? timeFormat.format(new java.util.Date(event.begin)) + "-" + timeFormat.format(new java.util.Date(event.end))
-                : timeFormat.format(new java.util.Date(event.begin)));
-            mItem.eventTime.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, showsEnd ? 28 : 36);
-            mItem.eventTitle.setText(event.title);
-
-            final String date = DateUtils.formatDateTime(context, event.begin,
-                DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_ABBREV_WEEKDAY
-                    | DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH);
             final boolean consumed = event.userEnabled && event.isDismissed();
-            String dateText = consumed
-                ? date + " · " + context.getString(R.string.calendar_alarm_event_dismissed)
-                : context.getString(R.string.calendar_alarm_next, date);
-            final long now = System.currentTimeMillis();
-            final boolean atEnd = CalendarAlarmSync.ringsAtEnd(profile, event, now);
-            if (event.isRunningWithEndAlarm(now)) {
-                // Already started: only the alarm at the end is left.
-                dateText = date + " · " + context.getString(R.string.calendar_alarm_running_rings_at_end,
-                    DateFormat.getTimeFormat(context).format(new java.util.Date(
-                        CalendarAlarmSync.alarmTimeFor(event.end, now))));
-            } else if (!consumed && (profile.offsetEnabled || atEnd) && event.alarmId != CalendarAlarmEvent.ALARM_CONSUMED) {
-                // With an offset, the alarm rings before the event time shown on the left.
-                final long ringTime = CalendarAlarmSync.ringTimeFor(profile, event.begin, now);
-                final boolean atStart = profile.ringsEarlyAndAtStart();
-                final int text = atEnd
-                    ? (atStart ? R.string.calendar_alarm_rings_at_start_and_end : R.string.calendar_alarm_rings_at_and_end)
-                    : (atStart ? R.string.calendar_alarm_rings_at_and_start : R.string.calendar_alarm_rings_at);
-                dateText += " · " + context.getString(text,
-                    DateFormat.getTimeFormat(context).format(new java.util.Date(ringTime)));
-            }
-            if (showsEnd && !isSameDay(event.begin, event.end)) {
-                // The time on the left only shows the hour, so say on which day the event ends.
-                dateText += " · " + context.getString(R.string.calendar_alarm_ends_on,
-                    DateUtils.formatDateTime(context, event.end, DateUtils.FORMAT_SHOW_WEEKDAY
-                        | DateUtils.FORMAT_ABBREV_WEEKDAY | DateUtils.FORMAT_SHOW_DATE
-                        | DateUtils.FORMAT_ABBREV_MONTH | DateUtils.FORMAT_SHOW_TIME));
-            }
+            String ring = consumed
+                ? context.getString(R.string.calendar_alarm_event_dismissed)
+                : CalendarAlarmInfo.ringText(context, profile, event, now);
             if (inPause) {
-                dateText += " · " + context.getString(R.string.calendar_pause_profile_off_until,
+                ring += " · " + context.getString(R.string.calendar_pause_profile_off_until,
                     CalendarProfilePause.formatEnd(context, profile.offUntil));
             }
-            mItem.eventDate.setText(dateText);
+            mItem.eventRing.setText(ring);
+            mItem.eventProfile.setText(CalendarAlarmInfo.profileText(context, profile.name));
+            mItem.eventProfile.setVisibility(android.view.View.VISIBLE);
 
             mItem.eventSwitch.setOnCheckedChangeListener(null);
             mItem.eventSwitch.setChecked(event.userEnabled && !consumed);

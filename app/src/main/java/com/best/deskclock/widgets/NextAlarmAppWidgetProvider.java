@@ -36,9 +36,11 @@ import com.best.deskclock.utils.WidgetUtils;
  * <p>
  * If an alarm is scheduled to ring in the future:
  * <pre>
- *      ⏰ THU 9:30 AM
- *      🏷️ Alarm title
- *      📍 Meeting room (calendar alarms whose event has a place)
+ *      🏷️ Event title
+ *      📍 Meeting rooms (if the event has a place; scrolls slowly if too long)
+ *      ⏰ Rings 10 min before
+ *      📅 Today · 09:00–10:00 (1 h)
+ *      Profile: Work (small)
  * </pre>
  * <p>
  * If no alarm is scheduled to ring in the future:
@@ -54,6 +56,8 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
     /** Where the next alarm's calendar event takes place, empty if it has no place. */
     private String mLocation = "";
+    /** What is shown about the next calendar alarm, {@code null} for other alarms. */
+    private com.best.deskclock.mighty.calendar.CalendarAlarmInfo.Info mInfo;
     private Context mContext;
 
     /**
@@ -247,7 +251,30 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
     @Override
     protected String getNextAlarmTime(Context context) {
-        return AlarmUtils.getNextAlarm(context);
+        // A calendar alarm says when it rings relative to its event, like the alarm screen and
+        // the upcoming alarms of the profile.
+        mInfo = null;
+        try {
+            final com.best.deskclock.provider.AlarmInstance instance =
+                com.best.deskclock.alarms.AlarmStateManager.getNextRingingAlarm(context);
+            if (instance != null) {
+                mInfo = com.best.deskclock.mighty.calendar.CalendarAlarmInfo.forAlarm(context, instance,
+                    System.currentTimeMillis());
+            }
+        } catch (RuntimeException e) {
+            com.best.deskclock.utils.LogUtils.e("Next alarm widget: could not read the calendar alarm", e);
+        }
+        return mInfo != null ? mInfo.ring() : AlarmUtils.getNextAlarm(context);
+    }
+
+    /** @return the event time line, empty if none */
+    private String eventTimeText() {
+        return mInfo == null ? "" : mInfo.time();
+    }
+
+    /** @return the profile line, empty if none */
+    private String profileText() {
+        return mInfo == null ? "" : mInfo.profile();
     }
 
     @Override
@@ -306,7 +333,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     protected void configureNextAlarm(RemoteViews rv, Context context, SharedPreferences prefs, String nextAlarmTime) {
         final Context localizedContext = Utils.getLocalizedContext(context);
         mContext = context;
-        mLocation = TextUtils.isEmpty(nextAlarmTime) ? "" : getNextAlarmLocation(context);
+        mLocation = TextUtils.isEmpty(nextAlarmTime) ? "" : mInfo != null ? mInfo.location() : getNextAlarmLocation(context);
         final boolean isDefaultTitleColor = WidgetDAO.isNextAlarmWidgetDefaultTitleColor(prefs);
         final int customTitleColor = WidgetDAO.getNextAlarmWidgetCustomTitleColor(prefs);
 
@@ -383,23 +410,65 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
     /** Shows the place of the next alarm's event in the third line, or hides the line. */
     private void configureLocation(RemoteViews rv, SharedPreferences prefs, String nextAlarmTime) {
-        if (TextUtils.isEmpty(nextAlarmTime) || TextUtils.isEmpty(mLocation)) {
-            rv.setViewVisibility(R.id.nextAlarmLocationRow, GONE);
+        final boolean defaultColor = WidgetDAO.isNextAlarmWidgetDefaultAlarmTitleColor(prefs);
+        // The place uses one text view in both color modes: only it holds the focus that lets a
+        // place too long for the widget scroll slowly.
+        rv.setViewVisibility(R.id.nextAlarmLocationForCustomColor, GONE);
+        configureRow(rv, prefs, nextAlarmTime, mLocation, R.id.nextAlarmLocationRow, R.id.nextAlarmLocationIcon,
+            R.id.nextAlarmLocationIconForCustomColor, R.id.nextAlarmLocation);
+        if (!TextUtils.isEmpty(nextAlarmTime) && !TextUtils.isEmpty(mLocation) && mContext != null) {
+            setRowTextColor(rv, R.id.nextAlarmLocation, defaultColor, prefs, 0xFF);
+        }
+        configureRow(rv, prefs, nextAlarmTime, eventTimeText(), R.id.nextAlarmEventTimeRow, R.id.nextAlarmEventTimeIcon,
+            R.id.nextAlarmEventTimeIconForCustomColor, defaultColor ? R.id.nextAlarmEventTime : R.id.nextAlarmEventTimeForCustomColor);
+        rv.setViewVisibility(defaultColor ? R.id.nextAlarmEventTimeForCustomColor : R.id.nextAlarmEventTime, GONE);
+        if (!defaultColor) {
+            rv.setTextColor(R.id.nextAlarmEventTimeForCustomColor, WidgetDAO.getNextAlarmWidgetCustomAlarmTitleColor(prefs));
+        }
+        // The profile: small, without an icon, a little dimmer than the title.
+        configureRow(rv, prefs, nextAlarmTime, profileText(), R.id.nextAlarmProfileRow, 0, 0, R.id.nextAlarmProfile);
+        rv.setViewVisibility(R.id.nextAlarmProfileForCustomColor, GONE);
+        rv.setViewVisibility(R.id.nextAlarmProfileIcon, GONE);
+        rv.setViewVisibility(R.id.nextAlarmProfileIconForCustomColor, GONE);
+        if (!TextUtils.isEmpty(nextAlarmTime) && !TextUtils.isEmpty(profileText()) && mContext != null) {
+            setRowTextColor(rv, R.id.nextAlarmProfile, defaultColor, prefs, 0xB3);
+        }
+    }
+
+    /** Shows one line of the next calendar alarm with its icon, or hides it when there is no text. */
+    private void configureRow(RemoteViews rv, SharedPreferences prefs, String nextAlarmTime, String value,
+                              int rowId, int iconId, int customIconId, int textId) {
+        if (TextUtils.isEmpty(nextAlarmTime) || TextUtils.isEmpty(value)) {
+            rv.setViewVisibility(rowId, GONE);
             return;
         }
-        final String text = isTextUppercase(prefs) ? mLocation.toUpperCase() : mLocation;
         final boolean defaultColor = WidgetDAO.isNextAlarmWidgetDefaultAlarmTitleColor(prefs);
-        rv.setViewVisibility(R.id.nextAlarmLocationRow, VISIBLE);
-        rv.setViewVisibility(R.id.nextAlarmLocationIcon, defaultColor ? VISIBLE : GONE);
-        rv.setViewVisibility(R.id.nextAlarmLocation, defaultColor ? VISIBLE : GONE);
-        rv.setViewVisibility(R.id.nextAlarmLocationIconForCustomColor, defaultColor ? GONE : VISIBLE);
-        rv.setViewVisibility(R.id.nextAlarmLocationForCustomColor, defaultColor ? GONE : VISIBLE);
-        if (defaultColor) {
-            rv.setTextViewText(R.id.nextAlarmLocation, text);
-        } else {
-            rv.setTextColor(R.id.nextAlarmLocationForCustomColor, WidgetDAO.getNextAlarmWidgetCustomAlarmTitleColor(prefs));
-            rv.setTextViewText(R.id.nextAlarmLocationForCustomColor, text);
+        rv.setViewVisibility(rowId, VISIBLE);
+        if (iconId != 0) {
+            rv.setViewVisibility(iconId, defaultColor ? VISIBLE : GONE);
+            rv.setViewVisibility(customIconId, defaultColor ? GONE : VISIBLE);
         }
+        rv.setViewVisibility(textId, VISIBLE);
+        rv.setTextViewText(textId, isTextUppercase(prefs) ? value.toUpperCase() : value);
+    }
+
+    /**
+     * Sets the color of a line that has a single text view for both color modes: the title color
+     * of the widget, or the custom title color, with the given alpha.
+     */
+    private void setRowTextColor(RemoteViews rv, int textId, boolean defaultColor, SharedPreferences prefs, int alpha) {
+        if (!defaultColor) {
+            final int color = WidgetDAO.getNextAlarmWidgetCustomAlarmTitleColor(prefs);
+            rv.setTextColor(textId, (color & 0x00FFFFFF) | (Math.min(alpha, color >>> 24) << 24));
+            return;
+        }
+        if (alpha == 0xFF && SdkUtils.isAtLeastAndroid12()) {
+            // Follows light and dark mode, like the title.
+            rv.setColorStateList(textId, "setTextColor", R.color.next_alarm_widget_title_color);
+            return;
+        }
+        final int color = androidx.core.content.ContextCompat.getColor(mContext, R.color.next_alarm_widget_title_color);
+        rv.setTextColor(textId, (color & 0x00FFFFFF) | (alpha << 24));
     }
 
     @Override
@@ -407,12 +476,20 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         super.configureSizes(rv, sizes);
         rv.setTextViewTextSize(R.id.nextAlarmLocation, COMPLEX_UNIT_PX, sizes.mFontSizePx);
         rv.setTextViewTextSize(R.id.nextAlarmLocationForCustomColor, COMPLEX_UNIT_PX, sizes.mFontSizePx);
+        rv.setTextViewTextSize(R.id.nextAlarmEventTime, COMPLEX_UNIT_PX, sizes.mFontSizePx);
+        rv.setTextViewTextSize(R.id.nextAlarmEventTimeForCustomColor, COMPLEX_UNIT_PX, sizes.mFontSizePx);
+        rv.setTextViewTextSize(R.id.nextAlarmProfile, COMPLEX_UNIT_PX, profileFontSize(sizes.mFontSizePx));
+    }
+
+    /** The profile line is smaller than the others. */
+    private static float profileFontSize(float fontSizePx) {
+        return Math.max(1f, fontSizePx * 0.75f);
     }
 
     @Override
     protected void configureBitmaps(RemoteViews rv, DigitalWidgetSizes sizes) {
         super.configureBitmaps(rv, sizes);
-        if (TextUtils.isEmpty(mLocation) || mContext == null) {
+        if (mContext == null) {
             return;
         }
         final SharedPreferences prefs = com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(mContext);
@@ -420,19 +497,29 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         // The default icon is tinted by the layout, so it follows light and dark mode.
         final int color = defaultColor ? android.graphics.Color.WHITE
             : WidgetDAO.getNextAlarmWidgetCustomAlarmTitleColor(prefs);
-        // As large as the alarm and label icons above, with the same padding.
-        final android.graphics.Bitmap icon = createLocationIcon(mContext, Math.max(1, sizes.mIconFontSizePx), color);
-        final int iconId = defaultColor ? R.id.nextAlarmLocationIcon : R.id.nextAlarmLocationIconForCustomColor;
+        final int size = Math.max(1, sizes.mIconFontSizePx);
+        if (!TextUtils.isEmpty(mLocation)) {
+            // As large as the alarm and label icons, with the same padding.
+            setRowIcon(rv, sizes, createIcon(mContext, R.drawable.ic_calendar_alarm_location, size, color),
+                defaultColor ? R.id.nextAlarmLocationIcon : R.id.nextAlarmLocationIconForCustomColor);
+        }
+        if (!TextUtils.isEmpty(eventTimeText())) {
+            setRowIcon(rv, sizes, createIcon(mContext, R.drawable.ic_calendar_info_event, size, color),
+                defaultColor ? R.id.nextAlarmEventTimeIcon : R.id.nextAlarmEventTimeIconForCustomColor);
+        }
+    }
+
+    private static void setRowIcon(RemoteViews rv, DigitalWidgetSizes sizes, android.graphics.Bitmap icon, int iconId) {
         if (icon != null) {
             rv.setImageViewBitmap(iconId, icon);
             rv.setViewPadding(iconId, sizes.mIconPaddingPx, 0, sizes.mIconPaddingPx, 0);
         }
     }
 
-    /** Draws the place icon as large as the text next to it. */
-    private static android.graphics.Bitmap createLocationIcon(Context context, int sizePx, int color) {
+    /** Draws a line icon as large as the text next to it. */
+    private static android.graphics.Bitmap createIcon(Context context, int drawableId, int sizePx, int color) {
         final android.graphics.drawable.Drawable drawable = androidx.core.content.ContextCompat.getDrawable(
-            context, R.drawable.ic_calendar_alarm_location);
+            context, drawableId);
         if (drawable == null) {
             return null;
         }
@@ -551,15 +638,25 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
     @Override
     protected void configureSizerNextAlarmTitle(View sizer, Context context, SharedPreferences prefs, String nextAlarmTime) {
-        // The place line takes room too, so the fonts shrink to fit it.
-        final boolean hasLocation = !TextUtils.isEmpty(nextAlarmTime) && !TextUtils.isEmpty(mLocation);
-        sizer.findViewById(R.id.nextAlarmLocationRow).setVisibility(hasLocation ? VISIBLE : GONE);
-        if (hasLocation) {
-            ((TextView) sizer.findViewById(R.id.nextAlarmLocation)).setText(
-                isTextUppercase(prefs) ? mLocation.toUpperCase() : mLocation);
-            ((TextView) sizer.findViewById(R.id.nextAlarmLocationIcon)).setTypeface(ClockUtils.getAlarmIconTypeface(context));
-        }
+        // The calendar lines take room too, so the fonts shrink to fit them. A long place does not
+        // make the fonts smaller than the other lines need: it scrolls instead.
+        final boolean hasAlarm = !TextUtils.isEmpty(nextAlarmTime);
+        sizer.findViewById(R.id.nextAlarmTopSpace).setVisibility(hasAlarm ? VISIBLE : GONE);
+        sizer.findViewById(R.id.nextAlarmBottomSpace).setVisibility(hasAlarm ? VISIBLE : GONE);
         final String nextAlarmTitle = AlarmUtils.getNextAlarmTitle(context);
+        int widest = Math.max(nextAlarmTime == null ? 0 : nextAlarmTime.length(),
+            Math.max(nextAlarmTitle == null ? 0 : nextAlarmTitle.length(), eventTimeText().length()));
+        String place = mLocation;
+        if (place.length() > widest) {
+            place = place.substring(0, Math.max(1, widest));
+        }
+        configureSizerRow(sizer, context, prefs, hasAlarm, place, R.id.nextAlarmLocationRow,
+            R.id.nextAlarmLocationIcon, R.id.nextAlarmLocation);
+        configureSizerRow(sizer, context, prefs, hasAlarm, eventTimeText(), R.id.nextAlarmEventTimeRow,
+            R.id.nextAlarmEventTimeIcon, R.id.nextAlarmEventTime);
+        configureSizerRow(sizer, context, prefs, hasAlarm, profileText(), R.id.nextAlarmProfileRow,
+            0, R.id.nextAlarmProfile);
+        sizer.findViewById(R.id.nextAlarmProfileIcon).setVisibility(GONE);
         final TextView labelIcon = sizer.findViewById(getLabelIconViewId());
         final TextView nextAlarmTitleView = sizer.findViewById(getNextAlarmTitleViewId());
         final TextView labelIconForCustomColor = sizer.findViewById(getLabelIconCustomViewId());
@@ -596,6 +693,18 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         }
     }
 
+    private void configureSizerRow(View sizer, Context context, SharedPreferences prefs, boolean hasAlarm,
+                                   String value, int rowId, int iconId, int textId) {
+        final boolean shown = hasAlarm && !TextUtils.isEmpty(value);
+        sizer.findViewById(rowId).setVisibility(shown ? VISIBLE : GONE);
+        if (shown) {
+            ((TextView) sizer.findViewById(textId)).setText(isTextUppercase(prefs) ? value.toUpperCase() : value);
+            if (iconId != 0) {
+                ((TextView) sizer.findViewById(iconId)).setTypeface(ClockUtils.getAlarmIconTypeface(context));
+            }
+        }
+    }
+
     @Override
     protected void configureClockForMeasurement(View sizer, DigitalWidgetSizes measuredSizes, SharedPreferences prefs) {
     }
@@ -611,6 +720,12 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         locationIcon.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mIconFontSizePx);
         locationIcon.setPadding(measuredSizes.mIconPaddingPx, 0, measuredSizes.mIconPaddingPx, 0);
         location.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
+        final TextView eventTimeIcon = sizer.findViewById(R.id.nextAlarmEventTimeIcon);
+        eventTimeIcon.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mIconFontSizePx);
+        eventTimeIcon.setPadding(measuredSizes.mIconPaddingPx, 0, measuredSizes.mIconPaddingPx, 0);
+        ((TextView) sizer.findViewById(R.id.nextAlarmEventTime)).setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
+        ((TextView) sizer.findViewById(R.id.nextAlarmProfile)).setTextSize(COMPLEX_UNIT_PX,
+            profileFontSize(measuredSizes.mFontSizePx));
 
         if (WidgetDAO.isNextAlarmWidgetDefaultAlarmColor(prefs)) {
             final TextView nextAlarm = sizer.findViewById(getNextAlarmViewId());
