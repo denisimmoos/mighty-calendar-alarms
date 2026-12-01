@@ -528,6 +528,15 @@ public class CalendarAlarmLogTest {
         assertEquals(100, DeletedProfiles.getKeep(mContext));
     }
 
+    /** Review 2026-12-01: marking a deleted profile again moved its deletion time. */
+    @Test(timeout = 120000)
+    public void markingAgainKeepsTheFirstDeletionTime() {
+        final CalendarProfile p = profile("Twice", 9);
+        CalendarProfile.markDeleted(mCr, p.id, 1_000_000L);
+        CalendarProfile.markDeleted(mCr, p.id, 2_000_000L);
+        assertEquals(1_000_000L, CalendarProfile.getProfileOrDeleted(mCr, p.id).deletedAt);
+    }
+
     @Test(timeout = 120000)
     public void deletingOverTheLimitDropsTheOldest() {
         final CalendarProfile old = profile("Old", 9);

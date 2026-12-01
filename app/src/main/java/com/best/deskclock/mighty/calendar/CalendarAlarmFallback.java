@@ -47,6 +47,15 @@ public final class CalendarAlarmFallback {
      */
     @Nullable
     static CalendarProfile find(Context context, CalendarAlarmEvent event) {
+        return find(context, event, true);
+    }
+
+    /**
+     * @param readCalendar {@code false} to judge by the title only, without reading the calendar,
+     *                     for example on the main thread
+     */
+    @Nullable
+    static CalendarProfile find(Context context, CalendarAlarmEvent event, boolean readCalendar) {
         final ContentResolver cr = context.getContentResolver();
         final List<CalendarProfile> profiles = CalendarProfile.getProfiles(cr);
         CalendarProfile own = null;
@@ -65,7 +74,11 @@ public final class CalendarAlarmFallback {
                 // Quick answer without reading the calendar.
                 continue;
             }
-            if (!ringsForOccurrence(context, profile, event)) {
+            if (!readCalendar) {
+                if (Boolean.FALSE.equals(filter.match(event.title, null, null))) {
+                    continue;
+                }
+            } else if (!ringsForOccurrence(context, profile, event)) {
                 continue;
             }
             if (CalendarWifiGate.isSkipping(CalendarWifiGate.status(context, profile, false))) {
@@ -86,16 +99,21 @@ public final class CalendarAlarmFallback {
      */
     @VisibleForTesting
     static boolean ringsForOccurrence(Context context, CalendarProfile profile, CalendarAlarmEvent event) {
-        final List<DeviceCalendars.EventInstance> instances = DeviceCalendars.getEventInstances(context,
-            profile.calendarId, event.begin - 1, event.begin, profile.allDayMinutes);
         final CalendarProfile.EventFilter filter = profile.compileFilter();
+        // Without calendar permission the list is empty, not null: that is unknown too.
+        final List<DeviceCalendars.EventInstance> instances = DeviceCalendars.hasPermission(context)
+            ? DeviceCalendars.getEventInstances(context, profile.calendarId, event.begin - 1, event.begin,
+                profile.allDayMinutes)
+            : null;
         if (instances == null) {
             // Only the title is known; rings unless that alone rules the event out.
             return !Boolean.FALSE.equals(filter.match(event.title, null, null));
         }
         for (DeviceCalendars.EventInstance instance : instances) {
             if (instance.eventId == event.eventId && instance.begin == event.begin) {
-                return Boolean.TRUE.equals(DeviceCalendars.matches(context, filter, instance))
+                // A filter that can't decide (a regex that gave up, rooms that can't be read)
+                // rings rather than nothing.
+                return !Boolean.FALSE.equals(DeviceCalendars.matches(context, filter, instance))
                     && !CalendarAlarmSync.isSkipped(profile, instance);
             }
         }

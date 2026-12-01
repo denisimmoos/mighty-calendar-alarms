@@ -520,7 +520,10 @@ public final class DeviceCalendars {
      */
     @androidx.annotation.Nullable
     public static Boolean matches(Context context, CalendarProfile.EventFilter filter, EventInstance instance) {
-        final String place = filter.usesLocation() ? placeOf(context, instance) : "";
+        // Rooms that can't be read are passed as null: unknown, so an existing alarm is kept.
+        final String place = !filter.usesLocation() ? ""
+            : instance.location.isEmpty() && instance.eventId >= 0
+                ? readRoomAttendees(context, instance.eventId) : instance.location;
         return filter.match(instance.title, place, instance.description);
     }
 
@@ -530,6 +533,16 @@ public final class DeviceCalendars {
      */
     @NonNull
     static String getRoomAttendees(Context context, long eventId) {
+        final String rooms = readRoomAttendees(context, eventId);
+        return rooms == null ? "" : rooms;
+    }
+
+    /**
+     * @return the names of the rooms booked for the event, separated by "; ", an empty string if
+     * none are booked, or {@code null} if they could not be read.
+     */
+    @androidx.annotation.Nullable
+    static String readRoomAttendees(Context context, long eventId) {
         final String[] projection = {CalendarContract.Attendees.ATTENDEE_NAME, CalendarContract.Attendees.ATTENDEE_EMAIL};
         final String selection = CalendarContract.Attendees.EVENT_ID + "=? AND "
             + CalendarContract.Attendees.ATTENDEE_TYPE + "=?";
@@ -538,7 +551,7 @@ public final class DeviceCalendars {
         try (Cursor c = context.getContentResolver().query(CalendarContract.Attendees.CONTENT_URI,
             projection, selection, args, null)) {
             if (c == null) {
-                return "";
+                return null;
             }
             while (c.moveToNext()) {
                 String name = c.isNull(0) ? "" : c.getString(0).trim();
@@ -551,7 +564,7 @@ public final class DeviceCalendars {
             }
         } catch (Exception e) {
             LogUtils.e("DeviceCalendars: could not read the rooms of an event", e);
-            return "";
+            return null;
         }
         return TextUtils.join("; ", rooms);
     }

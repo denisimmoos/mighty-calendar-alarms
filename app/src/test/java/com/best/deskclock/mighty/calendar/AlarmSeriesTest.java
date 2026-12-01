@@ -618,6 +618,21 @@ public class AlarmSeriesTest {
         assertTrue(INSERTED.isEmpty());
     }
 
+    /** Review 2026-12-01: editing a series into single dates kept only the first date. */
+    @Test
+    public void saveIntoSingleDatesKeepsEveryDate() {
+        setUpProvider();
+        final List<ContentValues> dates = octoberDates(AlarmSeries.ONCE).eventValues(1, "Alarm: Dentist", null, null, now());
+        assertEquals(3, dates.size());
+        assertTrue(AlarmSeriesActivity.saveNow(context(), 42, at(2027, Calendar.JANUARY, 1, 9, 0),
+            "FREQ=WEEKLY", false, dates, now()));
+        assertEquals(List.of("42"), UPDATED);
+        assertTrue(UPDATES.get(0).containsKey(CalendarContract.Events.RRULE));
+        assertNull(UPDATES.get(0).get(CalendarContract.Events.RRULE));
+        assertNull(UPDATES.get(0).get(CalendarContract.Events.DURATION));
+        assertEquals(2, INSERTED.size());
+    }
+
     @Test
     public void endedRuleForAllDay() {
         assertEquals("FREQ=WEEKLY;BYDAY=MO;UNTIL=20261129",

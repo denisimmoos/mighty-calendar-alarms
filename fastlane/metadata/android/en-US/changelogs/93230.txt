@@ -1,0 +1,1 @@
+• Fixes from a full code review: place filters keep alarms when rooms can't be read, Wi-Fi stand-in profile works without calendar permission, alarm series edited into single dates keeps all dates, deleted profiles fixes.

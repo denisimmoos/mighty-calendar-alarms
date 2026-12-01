@@ -1006,7 +1006,7 @@
     <string name="deleted_profiles_list_category_title">Profile</string>
     <string name="deleted_profiles_empty_title">Keine gelöschten Profile</string>
     <string name="deleted_profiles_empty">Profile, die du im Kalender-Tab löschst, warten hier, bis du sie wiederherstellst oder endgültig löschst.</string>
-    <string name="deleted_profiles_row">%1$s · Titelfilter: %2$s\nGelöscht %3$s</string>
+    <string name="deleted_profiles_row">%1$s · Filter: %2$s\nGelöscht %3$s</string>
     <string name="deleted_profiles_view_title">Gelöschtes Profil</string>
     <string name="deleted_profiles_restore">Wiederherstellen</string>
     <string name="deleted_profiles_delete">Löschen</string>

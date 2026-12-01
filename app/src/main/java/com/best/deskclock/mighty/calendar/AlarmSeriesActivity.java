@@ -634,7 +634,10 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         CalendarProfile winner = null;
         if (mCalendar != null && !title().isEmpty() && !isEditing()) {
             for (CalendarProfile profile : mProfiles) {
-                if (profile.calendarId == mCalendar.id && profile.compileFilter().matches(title(), null, null)) {
+                // Only a switched-on profile takes events, as in the sync; with the place and
+                // description typed, like ringingProfile().
+                if (profile.enabled && profile.calendarId == mCalendar.id && profile.compileFilter().matches(title(),
+                    text(mBinding.seriesLocationInput), text(mBinding.seriesDescriptionInput))) {
                     winner = profile;
                     break;
                 }
@@ -738,7 +741,7 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             if (events.isEmpty()) {
                 result = CalendarProfile.INVALID_ID;
             } else if (editing) {
-                result = saveNow(appContext, eventId, oldStart, oldRule, oldAllDay, events.get(0),
+                result = saveNow(appContext, eventId, oldStart, oldRule, oldAllDay, events,
                     System.currentTimeMillis()) ? eventId : CalendarProfile.INVALID_ID;
             } else {
                 result = createNow(appContext, events, calendar, title, regex, existing, settings);
@@ -837,6 +840,26 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
     @VisibleForTesting
     static boolean saveNow(Context context, long eventId, long oldStart, String oldRule, boolean oldAllDay,
                            ContentValues changed, long now) {
+        return saveNow(context, eventId, oldStart, oldRule, oldAllDay, java.util.List.of(changed), now);
+    }
+
+    /**
+     * Saves the edited series. A series changed into single dates ("on the 7th, 9th and 12th,
+     * once") becomes several events: the first replaces the series, the others are added.
+     */
+    static boolean saveNow(Context context, long eventId, long oldStart, String oldRule, boolean oldAllDay,
+                           List<ContentValues> events, long now) {
+        if (events.isEmpty()) {
+            return false;
+        }
+        // Updating a repeating event into a single one must clear its rule and length.
+        final ContentValues changed = new ContentValues(events.get(0));
+        if (!changed.containsKey(CalendarContract.Events.RRULE)) {
+            changed.putNull(CalendarContract.Events.RRULE);
+        }
+        if (changed.containsKey(CalendarContract.Events.DTEND) && !changed.containsKey(CalendarContract.Events.DURATION)) {
+            changed.putNull(CalendarContract.Events.DURATION);
+        }
         final ContentResolver resolver = context.getContentResolver();
         final android.net.Uri uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId);
         final long calendarId = changed.getAsLong(CalendarContract.Events.CALENDAR_ID);
@@ -855,7 +878,12 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
                 if (resolver.update(uri, end, null, null) <= 0) {
                     return false;
                 }
-                if (resolver.insert(CalendarContract.Events.CONTENT_URI, changed) == null) {
+                if (resolver.insert(CalendarContract.Events.CONTENT_URI, events.get(0)) == null) {
+                    return false;
+                }
+            }
+            for (int i = 1; i < events.size(); i++) {
+                if (resolver.insert(CalendarContract.Events.CONTENT_URI, events.get(i)) == null) {
                     return false;
                 }
             }

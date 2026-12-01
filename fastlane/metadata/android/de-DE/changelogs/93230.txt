@@ -1,0 +1,1 @@
+• Korrekturen aus einer vollständigen Code-Prüfung: Ortsfilter behalten Alarme, wenn Räume nicht lesbar sind, WLAN-Ersatzprofil klingelt auch ohne Kalenderberechtigung, in Einzeltermine geänderte Alarmserien behalten alle Daten, Korrekturen bei gelöschten Profilen.

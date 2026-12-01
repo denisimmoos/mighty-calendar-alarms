@@ -272,11 +272,18 @@ public class DeletedProfilesFragment extends ScreenFragment {
             return;
         }
         final Context appContext = requireContext().getApplicationContext();
+        // Only the profiles the dialog counts: one deleted meanwhile stays in the list.
+        final List<Long> ids = new java.util.ArrayList<>(count);
+        for (CalendarProfile profile : mDeleted) {
+            ids.add(profile.id);
+        }
         new MaterialAlertDialogBuilder(requireContext())
             .setMessage(getResources().getQuantityString(R.plurals.deleted_profiles_cleanup_confirm, count, count))
             .setPositiveButton(R.string.deleted_profiles_delete_permanently, (dialog, which) ->
                 CalendarAlarmSync.EXECUTOR.execute(() -> {
-                    CalendarAlarmSync.deleteAllPermanently(appContext);
+                    for (long id : ids) {
+                        CalendarAlarmSync.deletePermanently(appContext, id);
+                    }
                     AppExecutors.getMainThread().post(() ->
                         CustomToast.show(appContext, appContext.getString(R.string.deleted_profiles_cleaned_up)));
                 }))

@@ -167,7 +167,10 @@ public final class CalendarWifiGate {
                 if (profile == null || !isSkippingNow(profile)) {
                     return false;
                 }
-                return CalendarAlarmFallback.find(mContext, event) == null;
+                // On the main thread (Clock tab) only the titles are compared, so the calendar is
+                // not read there; the widget and the alarm itself check the whole occurrence.
+                final boolean mainThread = android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
+                return CalendarAlarmFallback.find(mContext, event, !mainThread) == null;
             } catch (RuntimeException e) {
                 LogUtils.e("CalendarWifiGate: could not check alarm " + instance.mAlarmId, e);
                 return false;

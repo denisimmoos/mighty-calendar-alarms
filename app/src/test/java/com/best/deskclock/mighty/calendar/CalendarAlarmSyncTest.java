@@ -1804,6 +1804,23 @@ public class CalendarAlarmSyncTest {
         assertTrue(CalendarAlarmFallback.find(mContext, row) == null);
     }
 
+    /** Review 2026-12-01: without calendar permission the title decides, as documented. */
+    @Test
+    public void standInRingsByTitleWithoutCalendarPermission() {
+        final CalendarProfile important = secondProfile("Important", "Important");
+        final long start = System.currentTimeMillis() + TimeUnit.HOURS.toMillis(3);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, start, "Alarm: Important Meeting"));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        org.robolectric.Shadows.shadowOf((android.app.Application) mContext.getApplicationContext())
+            .denyPermissions(android.Manifest.permission.READ_CALENDAR);
+        final CalendarProfile instead = CalendarAlarmFallback.find(mContext, row);
+        assertNotNull(instead);
+        assertEquals(important.id, instead.id);
+        // On the main thread only the title is compared, without reading the calendar.
+        assertEquals(important.id, CalendarAlarmFallback.find(mContext, row, false).id);
+    }
+
     /**
      * Review 2026-11-30: a profile that rings in place of another one follows its own options. A
      * profile that skips declined events never rang for one of them, until it rang as the stand-in.

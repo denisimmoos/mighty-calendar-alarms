@@ -1805,7 +1805,7 @@
     <string name="deleted_profiles_list_category_title">Profiles</string>
     <string name="deleted_profiles_empty_title">No deleted profiles</string>
     <string name="deleted_profiles_empty">Profiles you delete in the Calendar tab wait here until you restore them or delete them permanently.</string>
-    <string name="deleted_profiles_row">%1$s · Title filter: %2$s\nDeleted %3$s</string>
+    <string name="deleted_profiles_row">%1$s · Filters: %2$s\nDeleted %3$s</string>
     <string name="deleted_profiles_view_title">Deleted profile</string>
     <string name="deleted_profiles_restore">Restore</string>
     <string name="deleted_profiles_delete">Delete</string>

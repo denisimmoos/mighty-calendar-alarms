@@ -327,8 +327,10 @@ public class ClockProvider extends ContentProvider {
             }
             case CALENDAR_PROFILES_ID -> {
                 alarmId = uri.getLastPathSegment();
+                // An extra condition, such as "not deleted yet", applies on top of the id.
+                final String byId = ClockContract.CalendarProfilesColumns._ID + "=" + alarmId;
                 count = db.update(CALENDAR_PROFILES_TABLE_NAME, values,
-                    ClockContract.CalendarProfilesColumns._ID + "=" + alarmId, null);
+                    TextUtils.isEmpty(where) ? byId : byId + " AND (" + where + ")", whereArgs);
             }
             case CALENDAR_ALARM_EVENTS_ID -> {
                 alarmId = uri.getLastPathSegment();
