@@ -1,0 +1,1 @@
+• Willkommensbildschirm: Die Funktionsliste sagt jetzt, dass Sicherungen alles enthalten, auch eigene Wecktöne, und automatisch laufen können.
