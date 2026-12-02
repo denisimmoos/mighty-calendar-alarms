@@ -17,6 +17,11 @@ updates:
     directory: "/"
     patterns: ["*"]
     multi-ecosystem-group: "all-updates"
+    ignore:
+      # WorkManager 2.12 and later need minSdk 24; the app supports Android 6 (minSdk 23).
+      # Remove this when minSdk is raised.
+      - dependency-name: "androidx.work:work-runtime"
+        versions: [">=2.12.0"]
 
   # actions/checkout, actions/setup-java, actions/upload-artifact in .github/workflows/.
   - package-ecosystem: "github-actions"
