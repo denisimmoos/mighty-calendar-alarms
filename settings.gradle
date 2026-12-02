@@ -13,10 +13,19 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
+        // The colour picker is only published on JitPack. Asking for it only there keeps Gradle
+        // from trying Maven Central first, whose 429 answer would stop the build.
+        exclusiveContent {
+            forRepository {
+                maven { url = uri("https://jitpack.io") }
+            }
+            filter {
+                includeGroup("com.github.martin-stone")
+            }
+        }
         google()
         maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
-        maven { url = uri("https://jitpack.io") }
         maven { url = uri("https://maven.google.com") }
     }
 }
