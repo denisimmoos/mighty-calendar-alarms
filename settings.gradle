@@ -1,7 +1,11 @@
+// Maven Central is read through Google's official mirror first: the same artifacts, but without
+// the 429 "Too Many Requests" limits that Maven Central puts on shared GitHub runners.
+// mavenCentral() stays as the fallback for anything the mirror does not have (yet).
 pluginManagement {
     repositories {
         gradlePluginPortal()
         google()
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
     }
 }
@@ -10,6 +14,7 @@ dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
         google()
+        maven { url = uri("https://maven-central.storage-download.googleapis.com/maven2/") }
         mavenCentral()
         maven { url = uri("https://jitpack.io") }
         maven { url = uri("https://maven.google.com") }

@@ -1,0 +1,1 @@
+• Build-Bibliotheken werden jetzt über Googles Maven-Central-Spiegel geladen. Keine Änderungen an der App selbst.
