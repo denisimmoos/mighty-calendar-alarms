@@ -8,7 +8,7 @@ multi-ecosystem-groups:
   all-updates:
     schedule:
       interval: "weekly"
-      day: "monday"
+      day: "friday"
 
 updates:
   # Gradle wrapper, Android Gradle Plugin and the libraries in app/build.gradle.
