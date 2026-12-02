@@ -1,7 +1,7 @@
 <!--suppress CheckImageSize -->
 # <img width="28" height="28" alt="App icon" src="fastlane/metadata/android/en-US/images/icon.png" /> Mighty Calendar Alarms
 
-[![Latest release](https://img.shields.io/github/v/release/denisimmoos/mighty-calendar-alarms?include_prereleases&sort=semver)](https://github.com/denisimmoos/mighty-calendar-alarms/releases)
+[![Latest release](https://img.shields.io/github/v/tag/denisimmoos/mighty-calendar-alarms?include_prereleases&sort=semver&label=release)](https://github.com/denisimmoos/mighty-calendar-alarms/releases)
 
 **Mighty Calendar Alarms** turns events in your calendar into real, fullscreen alarms. Profiles decide which events ring: each profile watches one calendar and rings for every event whose title (or place, or description) matches its pattern, for example every title that starts with `Alarm:`.
 It works with every calendar synced to your phone (Google, Outlook / Microsoft 365, Exchange, CalDAV, ICS links, local calendars). Clock, Timer and Stopwatch are included. The app has no internet permission.
@@ -17,10 +17,30 @@ The video (about 4 minutes, demo data) shows the three functions of the **+** bu
 
 ## Contents
 
-* [🚀 Quick start](#-quick-start)
-* [📅 Calendar alarms](#-calendar-alarms): [Calendar tab](#calendar-tab) · [The + button](#the--button) · [Profiles](#profiles) · [Filters](#filters) · [Upcoming alarms and history](#upcoming-alarms-and-history) · [When an alarm rings](#when-an-alarm-rings) · [One event, several profiles](#one-event-several-profiles) · [Off until](#off-until) · [Alarm series](#alarm-series) · [Deleted profiles](#deleted-profiles) · [Next alarm widget](#next-alarm-widget)
-* [📆 Calendars](#-calendars) · [🌍 Clock, timer and stopwatch](#-clock-timer-and-stopwatch) · [🔧 Settings](#-settings) · [🤫 Gestures at a glance](#-gestures-at-a-glance)
-* [🔒 Privacy and permissions](#-privacy-and-permissions) · [📥 Install](#-install) · [🐞 Common issues](#-common-issues) · [📜 License](#-license) · [🏅 Credits](#-credits)
+- [ Mighty Calendar Alarms](#-mighty-calendar-alarms)
+  - [Contents](#contents)
+  - [🚀 Quick start](#-quick-start)
+  - [📅 Calendar alarms](#-calendar-alarms)
+    - [Calendar tab](#calendar-tab)
+    - [The + button](#the--button)
+    - [Profiles](#profiles)
+    - [Filters](#filters)
+    - [Upcoming alarms and history](#upcoming-alarms-and-history)
+    - [When an alarm rings](#when-an-alarm-rings)
+    - [One event, several profiles](#one-event-several-profiles)
+    - [Off until](#off-until)
+    - [Alarm series](#alarm-series)
+    - [Deleted profiles](#deleted-profiles)
+    - [Next alarm widget](#next-alarm-widget)
+  - [📆 Calendars](#-calendars)
+  - [🌍 Clock, timer and stopwatch](#-clock-timer-and-stopwatch)
+  - [🔧 Settings](#-settings)
+  - [🤫 Gestures at a glance](#-gestures-at-a-glance)
+  - [🔒 Privacy and permissions](#-privacy-and-permissions)
+  - [📥 Install](#-install)
+  - [🐞 Common issues](#-common-issues)
+  - [📜 License](#-license)
+  - [🏅 Credits](#-credits)
 
 ## 🚀 Quick start
 
