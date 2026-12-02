@@ -1,0 +1,1 @@
+• Build-Werkzeuge aktualisiert (Gradle 9.9.3, Android Gradle Plugin 9.5.3). Keine Änderungen an der App selbst.
