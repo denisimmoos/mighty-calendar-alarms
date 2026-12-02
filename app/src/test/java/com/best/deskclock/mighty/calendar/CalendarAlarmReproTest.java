@@ -587,6 +587,10 @@ public class CalendarAlarmReproTest {
         final android.app.Dialog dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog();
         org.junit.Assert.assertNotNull(dialog);
         ((androidx.appcompat.app.AlertDialog) dialog).getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick();
+        // The dialog posts its button click to the main looper; run it first, so the deletion is
+        // queued on the disk thread before the test waits for it. Waiting first was a race: the
+        // test could check while moveToDeleted was still running and see the alarms.
+        ShadowLooper.idleMainLooper();
         com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
         ShadowLooper.idleMainLooper();
         CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
