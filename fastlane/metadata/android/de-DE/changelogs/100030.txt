@@ -1,0 +1,2 @@
+• Ab dieser Version wird Android 8.0 oder neuer benötigt. Android 6 und 7 werden nicht mehr unterstützt.
+• Kalenderprüfung im Hintergrund: WorkManager auf 2.12.0 aktualisiert.
