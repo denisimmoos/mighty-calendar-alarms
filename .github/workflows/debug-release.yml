@@ -1,0 +1,57 @@
+# Builds a debug APK and attaches it to a GitHub pre-release, for testing a branch on a phone.
+#
+# Start it by pushing a tag that begins with "debug-", e.g.
+#   git tag debug-gradle-9.9 && git push origin debug-gradle-9.9
+# Remove it again with
+#   gh release delete debug-gradle-9.9 --cleanup-tag
+#
+# The debug app has its own package name (.debug) and is signed with the shared debug.keystore
+# from the repository, so it installs next to the normal app and needs no secrets. It is not a
+# v* tag, so release.yml does not run and F-Droid does not see a new version.
+name: Debug release
+
+on:
+  push:
+    tags:
+      - 'debug-*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: debug-release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  debug-release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: gradle
+
+      - name: Build debug APK
+        run: ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Create pre-release and attach APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          shopt -s nullglob
+          APKS=(app/build/outputs/apk/debug/*.apk)
+          if [ ${#APKS[@]} -eq 0 ]; then
+            echo "::error::No debug APK found in app/build/outputs/apk/debug/"
+            exit 1
+          fi
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" "${APKS[@]}" --clobber
+          else
+            gh release create "$TAG" "${APKS[@]}" --target "$GITHUB_SHA" --prerelease \
+              --title "Debug build $TAG" \
+              --notes "Debug build of $GITHUB_SHA. Installs next to the normal app (package name ends in .debug). Not for regular use."
+          fi
