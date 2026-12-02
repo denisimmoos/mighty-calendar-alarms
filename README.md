@@ -1,6 +1,8 @@
 <!--suppress CheckImageSize -->
 # <img width="28" height="28" alt="App icon" src="fastlane/metadata/android/en-US/images/icon.png" /> Mighty Calendar Alarms
 
+[![Latest release](https://img.shields.io/github/v/release/denisimmoos/mighty-calendar-alarms?include_prereleases&sort=semver)](https://github.com/denisimmoos/mighty-calendar-alarms/releases)
+
 **Mighty Calendar Alarms** turns events in your calendar into real, fullscreen alarms. Profiles decide which events ring: each profile watches one calendar and rings for every event whose title (or place, or description) matches its pattern, for example every title that starts with `Alarm:`.
 It works with every calendar synced to your phone (Google, Outlook / Microsoft 365, Exchange, CalDAV, ICS links, local calendars). Clock, Timer and Stopwatch are included. The app has no internet permission.
 
