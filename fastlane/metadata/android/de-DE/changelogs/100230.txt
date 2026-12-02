@@ -1,0 +1,2 @@
+• Gleiche App wie 0.10.0-beta und 0.10.1-beta, neu veröffentlicht wegen eines GitHub-Problems mit der Release-Liste.
+• Benötigt Android 8.0 oder neuer. Android 6 und 7 werden nicht mehr unterstützt.
