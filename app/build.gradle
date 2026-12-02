@@ -98,7 +98,7 @@ android {
             debuggable = false
             // Keep release APKs bit-stable across machines (F-Droid reproducible builds).
             vcsInfo {
-                include false
+                include = false
             }
             manifestPlaceholders = [appName: "@string/app_label_launcher"]
             if (keystorePropertiesFile.exists()) {
