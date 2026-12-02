@@ -1,0 +1,2 @@
+• Same app as 0.10.0-beta, published again because that release did not show up in GitHub's release list.
+• Needs Android 8.0 or newer. Android 6 and 7 are no longer supported.
