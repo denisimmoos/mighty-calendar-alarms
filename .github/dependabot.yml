@@ -2,6 +2,7 @@
 # the Android Gradle Plugin, the app libraries and the GitHub Actions used by the workflows.
 # Nothing is merged automatically, and a merge does not start a release: the updates go out
 # with the next version raised by hand in app/build.gradle (see release.yml).
+
 version: 2
 
 multi-ecosystem-groups:
