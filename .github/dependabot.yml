@@ -1,0 +1,24 @@
+# Dependabot opens one pull request per week with all available updates: the Gradle wrapper,
+# the Android Gradle Plugin, the app libraries and the GitHub Actions used by the workflows.
+# Nothing is merged automatically, and a merge does not start a release: the updates go out
+# with the next version raised by hand in app/build.gradle (see release.yml).
+version: 2
+
+multi-ecosystem-groups:
+  all-updates:
+    schedule:
+      interval: "weekly"
+      day: "monday"
+
+updates:
+  # Gradle wrapper, Android Gradle Plugin and the libraries in app/build.gradle.
+  - package-ecosystem: "gradle"
+    directory: "/"
+    patterns: ["*"]
+    multi-ecosystem-group: "all-updates"
+
+  # actions/checkout, actions/setup-java, actions/upload-artifact in .github/workflows/.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    patterns: ["*"]
+    multi-ecosystem-group: "all-updates"

@@ -9,6 +9,7 @@ plugins {
 // 50+n for rc (n = the number after the label, 0 to 19) and 90 for the final version.
 // So 0.9.3-beta -> 90330, 1.0.0-rc2 -> 1000052, 1.0.0 -> 1000090. The build stops and names
 // the right code when the two lines don't fit together.
+// Minor and patch go up to 99; after 0.9.99-beta (99930) comes 0.10.0-beta (100030).
 // (Releases up to 0.9.2-beta used a smaller scheme, so these codes are higher than all of them.)
 // The release workflow passes the tag with -PappVersion=0.9.3-beta; it must match versionName.
 def appVersionProperty = project.findProperty("appVersion")?.toString()?.replaceFirst(/^v/, "")
