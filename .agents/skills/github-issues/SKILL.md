@@ -16,12 +16,17 @@ description: >
 
 1. Read every open issue once, with its comments. Read the code it points to.
 2. Group the issues that can be fixed together easily (same file, screen or cause). Show the groups and the order to the user.
-3. Bug first. Suggest to the user to fix bugs before implementing features:
+3. Order. Suggest this order to the user; the user can change it.
+   1. Safety net first: issues that make every later change safer (CI, lint, missing tests for code the next fixes touch, e.g. database upgrades), and repo tasks that get harder the longer they wait (e.g. renaming the default branch). They are usually small.
+   2. Silent failures: bugs where a planned alarm or signal doesn't ring without warning (all major bugs, and minor bugs with the same effect). Group the ones in the same code path. A refactoring of that code path comes right after its bug fixes, never before.
+   3. Mechanical cleanup (imports, removing old Android code): low risk, makes the following diffs smaller.
+   4. Other bugs, grouped by screen or area.
+   5. Features and the remaining tasks. A feature in the same code as a bug of step 4 may ride along with that bug.
+   6. Umbrella issues (collections of findings) last; suggest splitting them into single issues.
    - Bugs: issue type Bug or label `bug`. Features and tasks: everything else.
-   - Order: major bugs, minor bugs, then features and tasks (major before minor).
-   - Ride along: for every bigger fix, check whether smaller bugs can be fixed in the same place (same file, screen or cause). Very small fixes (a few lines) are done in the same pass, right after the bigger fix, but each in its own commit (`Refs #N: …`).
-   - Within each step, groups before single issues.
-   - Show this order, with the ride-alongs, as a suggestion. The user can change it, for example to take a small feature along with a bug in the same file.
+   - Ride along: very small bugs in the same place as a bigger fix are done in the same pass.
+   - Always one commit per issue (`Refs #N: …`).
+   - Show the order with the groups and ride-alongs before starting.
 4. Fix. One commit per issue, also inside a group. Message: `Refs #N: <title without prefix>` and a short body (what was wrong, what changed). Never `Fixes`/`Closes`/`Resolves`: a push to the default branch would close the issue.
 5. Verify each issue as in the `emulator-testing` skill.
 6. Show the commits and the test result. Push only after the user's ok, to the current branch.

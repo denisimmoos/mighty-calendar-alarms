@@ -20,7 +20,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - No phone is connected. Verify as in `.agents/skills/emulator-testing`: unit tests, emulator, then the user tests the downloaded debug build.
 - Push only after the user's ok, to the current branch. Never force.
 - Close issues only when the user says so, always with a comment.
-- Bug first: when working through issues, suggest fixing bugs before features, and fix very small bugs in the same pass as bigger fixes in the same place (one commit per issue).
+- Issue order: safety net, silent failures, cleanup, other bugs, features, umbrella issues last (see `.agents/skills/github-issues`).
 - Dependabot: one weekly group PR (`all-updates`). Run the tests, check that nothing proprietary came in, then ask before merging.
 
 ## Skills
