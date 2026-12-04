@@ -25,9 +25,10 @@ import org.robolectric.annotation.Config;
 public class NewProfileShortcutTest {
 
     @Test
-    public void newProfileShortcutOpensTheProfileEditor() {
+    public void newProfileShortcutOpensTheProfileEditor() throws Exception {
         final Application app = ApplicationProvider.getApplicationContext();
         new ShortcutController().updateShortcuts();
+        waitForShortcutManager();
         ShortcutInfo found = null;
         for (ShortcutInfo info : app.getSystemService(ShortcutManager.class).getDynamicShortcuts()) {
             if ("Create new profile".contentEquals(info.getLongLabel())) {
@@ -39,5 +40,10 @@ public class NewProfileShortcutTest {
         final Intent[] intents = found.getIntents();
         assertEquals(CalendarProfileEditActivity.class.getName(),
             intents[intents.length - 1].getComponent().getClassName());
+    }
+
+    /** ShortcutManager runs on the disk executor; wait until it is done. */
+    static void waitForShortcutManager() throws Exception {
+        com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
     }
 }

@@ -20,10 +20,12 @@ import android.provider.AlarmClock;
 
 import androidx.annotation.RequiresApi;
 import androidx.annotation.StringRes;
+import androidx.annotation.WorkerThread;
 
 import com.best.deskclock.DeskClock;
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
+import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.data.Stopwatch;
@@ -63,32 +65,41 @@ class ShortcutController {
             return;
         }
 
+        SharedPreferences prefs = getDefaultSharedPreferences(appContext);
+
+        // The shortcuts are built here, where the data models may be read; ShortcutManager does
+        // disk and binder work and runs in the background.
+        final List<ShortcutInfo> dynamicShortcuts = new ArrayList<>();
+        final List<String> disabledShortcutIds = new ArrayList<>();
+
+        // The Calendar tab is always there, so this shortcut is too.
+        dynamicShortcuts.add(createNewProfileShortcut());
+
+        if (SettingsDAO.isTimerTabVisible(prefs)) {
+            dynamicShortcuts.add(createNewTimerShortcut());
+        } else {
+            disabledShortcutIds.add(UiDataModel.getUiDataModel().getShortcutId(R.string.category_timer, R.string.action_create));
+        }
+
+        if (SettingsDAO.isStopwatchTabVisible(prefs)) {
+            dynamicShortcuts.add(createStopwatchShortcut());
+        } else {
+            disabledShortcutIds.add(UiDataModel.getUiDataModel().getShortcutId(R.string.category_stopwatch, R.string.action_start));
+            disabledShortcutIds.add(UiDataModel.getUiDataModel().getShortcutId(R.string.category_stopwatch, R.string.action_pause));
+        }
+
+        final String disabledMessage = appContext.getString(R.string.shortcut_disabled);
+        AppExecutors.getDiskIO().execute(() -> applyShortcuts(dynamicShortcuts, disabledShortcutIds, disabledMessage));
+    }
+
+    @WorkerThread
+    private void applyShortcuts(List<ShortcutInfo> dynamicShortcuts, List<String> disabledShortcutIds,
+                                String disabledMessage) {
         try {
-            SharedPreferences prefs = getDefaultSharedPreferences(appContext);
-
-            List<ShortcutInfo> dynamicShortcuts = new ArrayList<>();
-            List<String> disabledShortcutIds = new ArrayList<>();
-
-            // The Calendar tab is always there, so this shortcut is too.
-            dynamicShortcuts.add(createNewProfileShortcut());
-
-            if (SettingsDAO.isTimerTabVisible(prefs)) {
-                dynamicShortcuts.add(createNewTimerShortcut());
-            } else {
-                disabledShortcutIds.add(UiDataModel.getUiDataModel().getShortcutId(R.string.category_timer, R.string.action_create));
-            }
-
-            if (SettingsDAO.isStopwatchTabVisible(prefs)) {
-                dynamicShortcuts.add(createStopwatchShortcut());
-            } else {
-                disabledShortcutIds.add(UiDataModel.getUiDataModel().getShortcutId(R.string.category_stopwatch, R.string.action_start));
-                disabledShortcutIds.add(UiDataModel.getUiDataModel().getShortcutId(R.string.category_stopwatch, R.string.action_pause));
-            }
-
             mShortcutManager.setDynamicShortcuts(dynamicShortcuts);
 
             if (!disabledShortcutIds.isEmpty()) {
-                mShortcutManager.disableShortcuts(disabledShortcutIds, appContext.getString(R.string.shortcut_disabled));
+                mShortcutManager.disableShortcuts(disabledShortcutIds, disabledMessage);
             }
 
             List<String> enabledShortcutIds = new ArrayList<>();
@@ -170,6 +181,15 @@ class ShortcutController {
         return shortcut.setIntent(intent).build();
     }
 
+    @WorkerThread
+    private void updateShortcut(ShortcutInfo shortcut) {
+        try {
+            mShortcutManager.updateShortcuts(Collections.singletonList(shortcut));
+        } catch (IllegalStateException e) {
+            LogUtils.wtf(e);
+        }
+    }
+
     private class StopwatchWatcher implements StopwatchListener {
         @Override
         public void stopwatchUpdated(Stopwatch after) {
@@ -179,11 +199,8 @@ class ShortcutController {
                 return;
             }
 
-            try {
-                mShortcutManager.updateShortcuts(Collections.singletonList(createStopwatchShortcut()));
-            } catch (IllegalStateException e) {
-                LogUtils.wtf(e);
-            }
+            final ShortcutInfo shortcut = createStopwatchShortcut();
+            AppExecutors.getDiskIO().execute(() -> updateShortcut(shortcut));
         }
 
     }
