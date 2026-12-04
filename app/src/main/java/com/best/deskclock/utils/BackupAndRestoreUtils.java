@@ -29,6 +29,9 @@ import com.best.deskclock.mighty.backup.PreferenceCleanup;
 import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.data.Timer;
+import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
+import com.best.deskclock.mighty.calendar.CalendarAlarmStatus;
+import com.best.deskclock.mighty.calendar.CalendarProfileRestore;
 import com.best.deskclock.provider.Alarm;
 
 import org.json.JSONArray;
@@ -318,7 +321,7 @@ public class BackupAndRestoreUtils {
 
         // Calendar alarm profiles; their alarms are rebuilt from the calendar after a restore.
         jsonObject.put(KEY_CALENDAR_ALARM_PROFILES,
-            com.best.deskclock.mighty.calendar.CalendarProfileRestore.exportProfiles(context.getContentResolver()));
+            CalendarProfileRestore.exportProfiles(context.getContentResolver()));
 
         // Custom sounds, with their audio files in the ZIP archive, so they come back on a new phone.
         final JSONArray ringtones = new JSONArray();
@@ -336,7 +339,7 @@ public class BackupAndRestoreUtils {
 
         // The alarm log, linked to the profiles above by their id.
         jsonObject.put(KEY_CALENDAR_ALARM_LOG,
-            com.best.deskclock.mighty.calendar.CalendarAlarmLog.export(context));
+            CalendarAlarmLog.export(context));
 
         out.write(jsonObject.toString(4).getBytes(StandardCharsets.UTF_8));
 
@@ -543,7 +546,7 @@ public class BackupAndRestoreUtils {
         }
 
         // These describe the calendar checks on the phone the backup came from, not this one.
-        com.best.deskclock.mighty.calendar.CalendarAlarmStatus.clearDeviceState(editor);
+        CalendarAlarmStatus.clearDeviceState(editor);
 
         editor.commit();
         PreferenceCleanup.cleanUp(prefs);
@@ -580,7 +583,7 @@ public class BackupAndRestoreUtils {
                 ? jsonObject.optJSONArray(KEY_CALENDAR_ALARM_PROFILES)
                 : jsonObject.optJSONArray(OLD_KEY_CALENDAR_ALARM_PROFILES);
             moveProfileSounds(profiles, newSoundUris);
-            com.best.deskclock.mighty.calendar.CalendarProfileRestore.replaceAll(context,
+            CalendarProfileRestore.replaceAll(context,
                 profiles,
                 jsonObject.optJSONArray(KEY_CALENDAR_ALARM_LOG));
         } catch (Throwable e) {
