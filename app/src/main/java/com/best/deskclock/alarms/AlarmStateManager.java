@@ -1255,6 +1255,41 @@ public final class AlarmStateManager extends BroadcastReceiver {
     }
 
     /**
+     * Sets the AlarmManager wake-ups of the instances that wait to ring again, and the next-alarm
+     * indicator. Android deletes all of the app's alarms on "Force stop" (also by some phone
+     * makers' battery managers) and when "Alarms & reminders" is turned off on Android 12/12L;
+     * the instances stay in the database but nothing would wake them.
+     *
+     * <p>Only instances that are silent, showing their upcoming notification or snoozed, and whose
+     * alarm time is still ahead, are touched: their next state change is set again exactly as
+     * their state set it. Ringing, missed and overdue instances are left alone. Safe to repeat:
+     * the PendingIntent's request code is the instance id, so setting it again replaces it.
+     */
+    public static void rescheduleWaitingInstances(Context context) {
+        final Calendar now = getCurrentTime();
+        int count = 0;
+        for (AlarmInstance instance : AlarmInstance.getInstances(context.getContentResolver(), null)) {
+            final Calendar alarmTime = realAlarmTime(context, instance);
+            if (!now.before(alarmTime)) {
+                continue;
+            }
+            switch (instance.mAlarmState) {
+                case AlarmInstance.SILENT_STATE -> scheduleInstanceStateChange(context,
+                    shiftedToRealTime(context, instance, instance.getNotificationTime(context)),
+                    instance, AlarmInstance.NOTIFICATION_STATE);
+                case AlarmInstance.NOTIFICATION_STATE, AlarmInstance.SNOOZE_STATE ->
+                    scheduleInstanceStateChange(context, alarmTime, instance, AlarmInstance.FIRED_STATE);
+                default -> {
+                    continue;
+                }
+            }
+            count++;
+        }
+        LogUtils.i("Set the wake-ups of %d waiting alarm instances again", count);
+        updateNextAlarm(context);
+    }
+
+    /**
      * Fix and update all alarm instance when a time change event occurs.
      *
      * @param context application context

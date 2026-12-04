@@ -23,12 +23,15 @@ import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.os.Build;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.preference.PreferenceManager;
 
+import com.best.deskclock.alarms.AlarmStateManager;
+import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.controller.Controller;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
@@ -37,6 +40,7 @@ import com.best.deskclock.mighty.backup.BackupWorker;
 import com.best.deskclock.mighty.calendar.CalendarAlarmWorker;
 import com.best.deskclock.mighty.backup.JsonBackupManager;
 import com.best.deskclock.uidata.UiDataModel;
+import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.NotificationUtils;
 import com.best.deskclock.utils.SdkUtils;
@@ -90,11 +94,33 @@ public class DeskClockApplication extends Application implements Application.Act
                 BackupWorker.schedulePeriodic(this, JsonBackupManager.getIntervalHours(this));
             }
             CalendarAlarmWorker.ensureScheduled(this);
+            rescheduleAlarmsAfterForceStop();
             // The next alarm shown in the widgets follows the Wi-Fi of profiles with a Wi-Fi condition.
             com.best.deskclock.mighty.calendar.NextAlarmWifiRefresher.start(this);
         } catch (Exception e) {
             LogUtils.e("DeskClockApplication: failed to schedule Mighty background work", e);
         }
+    }
+
+    /**
+     * Android 8 to 14 delete all of the app's alarms on "Force stop" and don't tell the app when it
+     * runs again; Android 15 and newer send BOOT_COMPLETED then. So on these versions the waiting
+     * alarm instances are set again in the background at every process start (cheap, and safe to
+     * repeat). Waits for the unlocked storage: before that, the database can't be read.
+     */
+    private void rescheduleAlarmsAfterForceStop() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+            || !DeviceUtils.isUserUnlocked(this)) {
+            return;
+        }
+        final Context context = getApplicationContext();
+        AppExecutors.getDiskIO().execute(() -> {
+            try {
+                AlarmStateManager.rescheduleWaitingInstances(context);
+            } catch (Exception e) {
+                LogUtils.e("DeskClockApplication: failed to set the waiting alarms again", e);
+            }
+        });
     }
 
     @Override
