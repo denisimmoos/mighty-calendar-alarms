@@ -14,7 +14,7 @@ This applies to every task.
 
 - Search first (grep for the id, string or method), then read only the lines around the hit. Read a whole file only when it is short or fully needed.
 - Read a file once per task. Note what matters instead of reading it again.
-- Never read large generated or binary files: `build/`, `.gradle/`, `*.jar`, `*.apk`, `app/src/main/assets/globe/*.bin`.
+- Never read generated or binary files: build output in `build/` and `app/build/`, `.gradle/`, `*.jar`, `*.apk`, `app/src/main/assets/globe/*.bin`. Files you wrote into `build/` yourself (issue drafts, screenshots) are fine.
 - `strings.xml` has thousands of lines: grep the key, never read the file.
 
 ## Commands

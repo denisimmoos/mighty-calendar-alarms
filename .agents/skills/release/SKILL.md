@@ -14,7 +14,7 @@ Ask the user which one. Never release without an explicit ok.
 
 - `./gradlew :app:assembleDebug` → `app/build/outputs/apk/debug/`
 - It installs next to the normal app (applicationId `.debug`), so the settings of the normal app stay untouched.
-- The user has no cable: publish a temporary GitHub pre-release with only the debug APK attached, for example tag `debug-<short sha>`. Delete it (release and tag) once the user has tested it.
+- The user has no cable: publish a temporary GitHub pre-release with only the debug APK attached, for example tag `debug-<short sha>`. Delete it (release and tag) once the user has tested it. Not checked yet: whether the README tag badge (`sort=semver`, with pre-releases) shows such a tag. Check on the first debug build and correct this skill.
 
 ## Release
 

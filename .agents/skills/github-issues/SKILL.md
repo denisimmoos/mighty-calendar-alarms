@@ -2,7 +2,8 @@
 name: github-issues
 description: >
   Work through the open GitHub issues of Mighty Calendar Alarms: read them,
-  group the ones that can be fixed together, fix by severity with one commit per
+  group the ones that can be fixed together, fix them in the order of step 3
+  (safety net, silent failures, cleanup, bugs, features) with one commit per
   issue, push after the user's ok, ask before closing, then ask about a debug
   build or release. Also the rules for writing and editing issues.
 ---
@@ -15,7 +16,7 @@ description: >
 ## Check, look at or analyse the issues
 
 1. Read every open issue once, with its comments. Read the code it points to.
-2. Group the issues that can be fixed together easily (same file, screen or cause). Show the groups and the order to the user.
+2. Group the issues that can be fixed together easily (same file, screen or cause).
 3. Order. Suggest this order to the user; the user can change it.
    1. Safety net first: issues that make every later change safer (CI, lint, missing tests for code the next fixes touch, e.g. database upgrades), and repo tasks that get harder the longer they wait (e.g. renaming the default branch). They are usually small.
    2. Silent failures: bugs where a planned alarm or signal doesn't ring without warning (all major bugs, and minor bugs with the same effect). Group the ones in the same code path. A refactoring of that code path comes right after its bug fixes, never before.
@@ -25,7 +26,6 @@ description: >
    6. Umbrella issues (collections of findings) last; suggest splitting them into single issues.
    - Bugs: issue type Bug or label `bug`. Features and tasks: everything else.
    - Ride along: very small bugs in the same place as a bigger fix are done in the same pass.
-   - Always one commit per issue (`Refs #N: …`).
    - Show the order with the groups and ride-alongs before starting.
 4. Fix. One commit per issue, also inside a group. Message: `Refs #N: <title without prefix>` and a short body (what was wrong, what changed). Never `Fixes`/`Closes`/`Resolves`: a push to the default branch would close the issue.
 5. Verify each issue as in the `emulator-testing` skill.
@@ -42,4 +42,3 @@ description: >
 - Issue type Bug, Feature or Task via GraphQL `updateIssueIssueType`.
 - Body short: What happens / Expected / Cause / Fix / Done when. Cause names the file and method. Say what was not verified.
 - Write the body to `build/issueN.md`, run `gh issue edit N --body-file …` in a separate call, then delete the file.
-- Close an issue only when the user says so, always with a comment.
