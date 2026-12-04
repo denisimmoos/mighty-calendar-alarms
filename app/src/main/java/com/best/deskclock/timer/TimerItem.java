@@ -188,6 +188,7 @@ public class TimerItem extends ConstraintLayout {
         final boolean digital = com.best.deskclock.settings.PreferencesDefaultValues.TIMER_STYLE_DIGITAL.equals(style);
         mIsDiskStyle = disk;
         mBinding.timerDisk.setVisibility(disk ? VISIBLE : GONE);
+        updateResetButtonBackground(disk);
         if (mBinding.circularProgressIndicator != null) {
             mBinding.circularProgressIndicator.setVisibility(disk || digital ? INVISIBLE : VISIBLE);
         }
@@ -216,37 +217,31 @@ public class TimerItem extends ConstraintLayout {
         if (mBinding.timerDiskVibrationRow == null) {
             return;
         }
-        final boolean show = mVibrationRowEnabled && mIsDiskStyle && mTimerId >= 0;
-        mBinding.timerDiskVibrationRow.setVisibility(show ? VISIBLE : GONE);
-        if (!show) {
+        mBinding.timerDiskVibrationRow.bind(mVibrationRowEnabled && mIsDiskStyle ? mTimerId : -1);
+    }
+
+    /** The reset/edit button's own background, before the disk style changed it. */
+    private android.content.res.ColorStateList mResetButtonTint;
+
+    /**
+     * On the 60-minute face the reset/edit button sits inside the face, where the filled sector
+     * can lie under it. It gets a round background in the colour of the hub, so it stays visible
+     * at any timer position (issue #4). The button next to the circle in the list keeps its look.
+     */
+    private void updateResetButtonBackground(boolean disk) {
+        final com.google.android.material.button.MaterialButton button = mBinding.resetOrEditButton;
+        if (!(button.getParent() instanceof com.best.deskclock.uicomponents.CircleButtonsLayout)) {
             return;
         }
-        final android.content.SharedPreferences prefs =
-            com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(getContext());
-        final TimerDiskVibrationChoice c = TimerDiskVibrationChoice.get(prefs, mTimerId);
-        mBinding.timerVibrateMinuteChip.setOnCheckedChangeListener(null);
-        mBinding.timerVibrateFiveChip.setOnCheckedChangeListener(null);
-        mBinding.timerVibrateMinuteChip.setChecked(c.everyMinute());
-        mBinding.timerVibrateFiveChip.setChecked(c.everyFive());
-        mBinding.timerVibrateCountChip.setText(c.sinceStart()
-            ? R.string.timer_disk_count_elapsed : R.string.timer_disk_count_left);
-        final int id = mTimerId;
-        mBinding.timerVibrateMinuteChip.setOnCheckedChangeListener((b, checked) -> {
-            final TimerDiskVibrationChoice now = TimerDiskVibrationChoice.get(prefs, id);
-            new TimerDiskVibrationChoice(checked, now.everyFive(), now.sinceStart(), now.vibrate()).save(prefs, id);
-        });
-        mBinding.timerVibrateFiveChip.setOnCheckedChangeListener((b, checked) -> {
-            final TimerDiskVibrationChoice now = TimerDiskVibrationChoice.get(prefs, id);
-            new TimerDiskVibrationChoice(now.everyMinute(), checked, now.sinceStart(), now.vibrate()).save(prefs, id);
-        });
-        mBinding.timerVibrateCountChip.setOnClickListener(v -> {
-            final TimerDiskVibrationChoice now = TimerDiskVibrationChoice.get(prefs, id);
-            final TimerDiskVibrationChoice next =
-                new TimerDiskVibrationChoice(now.everyMinute(), now.everyFive(), !now.sinceStart(), now.vibrate());
-            next.save(prefs, id);
-            mBinding.timerVibrateCountChip.setText(next.sinceStart()
-                ? R.string.timer_disk_count_elapsed : R.string.timer_disk_count_left);
-        });
+        if (mResetButtonTint == null) {
+            mResetButtonTint = button.getBackgroundTintList();
+        }
+        if (disk) {
+            button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                TimerDiskView.hubColor(getContext())));
+        } else {
+            button.setBackgroundTintList(mResetButtonTint);
+        }
     }
 
     public void setOnViewSwitchListener(@androidx.annotation.Nullable OnClickListener listener) {

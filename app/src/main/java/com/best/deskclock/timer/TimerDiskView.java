@@ -75,7 +75,7 @@ public class TimerDiskView extends View {
 
         final int primary = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, Color.BLUE);
         final int onSurface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorOnSurfaceVariant, Color.GRAY);
-        final int surface = MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainerHighest, Color.WHITE);
+        final int surface = hubColor(context);
         final int background = MaterialColors.getColor(context, android.R.attr.colorBackground, Color.WHITE);
 
         mFacePaint.setColor(ColorUtils.setAlphaComponent(primary, 0x2E));
@@ -108,6 +108,11 @@ public class TimerDiskView extends View {
         }
         mRemainingMillis = remainingMillis;
         invalidate();
+    }
+
+    /** The colour of the centre hub; also the background of the reset button inside the face. */
+    public static int hubColor(Context context) {
+        return MaterialColors.getColor(context, com.google.android.material.R.attr.colorSurfaceContainerHighest, Color.WHITE);
     }
 
     /** Diameter of the center hub, so the time text can be fitted into it. */

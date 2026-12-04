@@ -208,7 +208,7 @@
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <HorizontalScrollView
+    <com.best.deskclock.timer.TimerDiskVibrationRow
         android:id="@+id/timer_disk_vibration_row"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
@@ -255,6 +255,6 @@
 
         </LinearLayout>
 
-    </HorizontalScrollView>
+    </com.best.deskclock.timer.TimerDiskVibrationRow>
 
 </com.best.deskclock.timer.TimerItem>
