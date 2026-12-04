@@ -2,6 +2,7 @@
 # Changes to README, docs, fastlane metadata or agent skills start no run.
 # Pull requests from branches of this repo are already tested by their push; only pull requests
 # from forks run here (see the job's if), so nothing is tested twice.
+# It also runs lint on the release variant; lint errors fail the run.
 # It builds nothing for release; releases come from release.yml, which runs the tests itself.
 # A new file outside app/ that the build reads must be added to the paths below.
 name: Tests
@@ -37,7 +38,7 @@ jobs:
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
     # A hanging test stops here instead of after GitHub's 6 hours.
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 
@@ -50,9 +51,15 @@ jobs:
       - name: Run unit tests
         run: ./gradlew --no-daemon :app:testDebugUnitTest
 
+      # Lint errors fail the run (abortOnError in app/build.gradle); warnings don't.
+      - name: Run lint
+        run: ./gradlew --no-daemon :app:lintRelease
+
       - name: Keep the test reports
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: test-reports
-          path: app/build/reports/tests/
+          path: |
+            app/build/reports/tests/
+            app/build/reports/lint-results-release.html

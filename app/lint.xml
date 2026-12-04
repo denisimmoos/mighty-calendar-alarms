@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- The timer and alarm strings (timer_notifications_*, alarm_confirmation_toast_*) take all
+         arguments in one call and each text uses only some of them on purpose. -->
+    <issue id="StringFormatCount" severity="ignore" />
+</lint>
