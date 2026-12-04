@@ -197,7 +197,7 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
 
     protected abstract void configureNextAlarm(RemoteViews rv, Context context, SharedPreferences prefs, String nextAlarmTime);
 
-    protected abstract void configureNextAlarmTitle(RemoteViews rv, SharedPreferences prefs, String nextAlarmTime, String nextAlarmTitle);
+    protected abstract void configureNextAlarmTitle(RemoteViews rv, Context context, SharedPreferences prefs, String nextAlarmTime, String nextAlarmTitle);
 
     protected abstract void configureBackground(RemoteViews rv, Context context, SharedPreferences prefs, int widthPx, int heightPx);
 
@@ -313,7 +313,7 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
         configureClock(rv, context, prefs);
         configureDate(rv, context, prefs);
         configureNextAlarm(rv, context, prefs, nextAlarmTime);
-        configureNextAlarmTitle(rv, prefs, nextAlarmTime, nextAlarmTitle);
+        configureNextAlarmTitle(rv, context, prefs, nextAlarmTime, nextAlarmTitle);
 
         // Fetch the widget size selected by the user.
         final DisplayMetrics displayMetrics = context.getResources().getDisplayMetrics();
@@ -734,7 +734,7 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
 
         // City name
         rowRv.setTextViewTextSize(nameId, TypedValue.COMPLEX_UNIT_PX, cityAndDayFontSize * fontScale);
-        rowRv.setTextViewText(nameId, isTextUppercase ? city.getName().toUpperCase() : city.getName());
+        rowRv.setTextViewText(nameId, isTextUppercase ? WidgetUtils.toUpperCase(context, city.getName()) : city.getName());
         if (!useDefaultCityNameColor) {
             rowRv.setTextColor(nameId, customCityNameColor);
         }
@@ -745,7 +745,7 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
         if (displayDay) {
             String weekday = cityCal.getDisplayName(Calendar.DAY_OF_WEEK, Calendar.SHORT, Locale.getDefault());
             String slashDay = context.getString(R.string.world_day_of_week_label, weekday);
-            rowRv.setTextViewText(dayId, isTextUppercase ? slashDay.toUpperCase() : slashDay);
+            rowRv.setTextViewText(dayId, isTextUppercase ? WidgetUtils.toUpperCase(context, slashDay) : slashDay);
             rowRv.setTextViewTextSize(dayId, TypedValue.COMPLEX_UNIT_PX, cityAndDayFontSize * fontScale);
             if (!useDefaultCityNameColor) {
                 rowRv.setTextColor(dayId, customCityNameColor);
@@ -758,7 +758,7 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
         boolean displayCityNote = cityNote != null && SettingsDAO.isCityNoteEnabled(prefs);
         if (displayCityNote) {
             rowRv.setTextViewTextSize(noteId, TypedValue.COMPLEX_UNIT_PX, cityAndDayFontSize * fontScale);
-            rowRv.setTextViewText(noteId, isTextUppercase ? cityNote.toUpperCase() : cityNote);
+            rowRv.setTextViewText(noteId, isTextUppercase ? WidgetUtils.toUpperCase(context, cityNote) : cityNote);
             if (!useDefaultCityNoteColor) {
                 rowRv.setTextColor(noteId, customCityNoteColor);
             }

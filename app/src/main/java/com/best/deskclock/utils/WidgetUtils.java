@@ -472,4 +472,26 @@ public class WidgetUtils {
             updateWidget(context, provider);
         }
     }
+
+    /**
+     * Upper-cases widget text with the locale of the language the app shows (English or German),
+     * not the phone's default locale. A Turkish or Azerbaijani phone would otherwise turn "i"
+     * into a dotted "İ".
+     */
+    @NonNull
+    public static String toUpperCase(@NonNull Context context, @NonNull String text) {
+        return text.toUpperCase(getAppTextLocale(context));
+    }
+
+    /**
+     * @return the locale of the app's language: German when the app shows German, English otherwise.
+     */
+    @NonNull
+    public static Locale getAppTextLocale(@NonNull Context context) {
+        Locale locale = Utils.getLocalizedContext(context).getResources().getConfiguration().getLocales().get(0);
+        if (locale != null && Locale.GERMAN.getLanguage().equals(locale.getLanguage())) {
+            return Locale.GERMAN;
+        }
+        return Locale.ENGLISH;
+    }
 }

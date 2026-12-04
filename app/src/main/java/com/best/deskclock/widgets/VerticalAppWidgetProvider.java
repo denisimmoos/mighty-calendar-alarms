@@ -297,7 +297,7 @@ public class VerticalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         }
 
         String dateFormat = WidgetUtils.getDateFormat(context);
-        String dateText = isTextUppercase(prefs) ? dateFormat.toUpperCase() : dateFormat;
+        String dateText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, dateFormat) : dateFormat;
 
         if (WidgetDAO.isVerticalWidgetDefaultDateColor(prefs)) {
             rv.setViewVisibility(getDateViewId(), VISIBLE);
@@ -321,7 +321,7 @@ public class VerticalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             return;
         }
 
-        String nextAlarmText = isTextUppercase(prefs) ? nextAlarmTime.toUpperCase() : nextAlarmTime;
+        String nextAlarmText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTime) : nextAlarmTime;
 
         if (WidgetDAO.isVerticalWidgetDefaultNextAlarmColor(prefs)) {
             rv.setViewVisibility(getNextAlarmViewId(), VISIBLE);
@@ -340,7 +340,7 @@ public class VerticalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     }
 
     @Override
-    protected void configureNextAlarmTitle(RemoteViews rv, SharedPreferences prefs, String nextAlarmTime, String nextAlarmTitle) {
+    protected void configureNextAlarmTitle(RemoteViews rv, Context context, SharedPreferences prefs, String nextAlarmTime, String nextAlarmTitle) {
     }
 
     @Override
@@ -416,7 +416,7 @@ public class VerticalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         }
 
         String dateFormat = WidgetUtils.getDateFormat(context);
-        String dateText = isTextUppercase(prefs) ? dateFormat.toUpperCase() : dateFormat;
+        String dateText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, dateFormat) : dateFormat;
 
         if (WidgetDAO.isVerticalWidgetDefaultDateColor(prefs)) {
             date.setVisibility(VISIBLE);
@@ -444,7 +444,7 @@ public class VerticalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             return;
         }
 
-        String nextAlarmText = isTextUppercase(prefs) ? nextAlarmTime.toUpperCase() : nextAlarmTime;
+        String nextAlarmText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTime) : nextAlarmTime;
 
         if (WidgetDAO.isVerticalWidgetDefaultNextAlarmColor(prefs)) {
             nextAlarm.setText(nextAlarmText);

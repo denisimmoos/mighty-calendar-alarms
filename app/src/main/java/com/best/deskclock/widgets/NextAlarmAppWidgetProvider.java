@@ -346,7 +346,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             rv.setViewVisibility(getNextAlarmIconCustomId(), GONE);
 
             String noAlarmTitle = localizedContext.getString(R.string.next_alarm_widget_title_no_alarm);
-            String noAlarmTitleText = isTextUppercase(prefs) ? noAlarmTitle.toUpperCase() : noAlarmTitle;
+            String noAlarmTitleText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, noAlarmTitle) : noAlarmTitle;
 
             if (isDefaultTitleColor) {
                 rv.setViewVisibility(getNoAlarmTitleViewId(), VISIBLE);
@@ -362,7 +362,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             rv.setViewVisibility(getNoAlarmTitleViewId(), GONE);
             rv.setViewVisibility(getNoAlarmTitleCustomViewId(), GONE);
 
-            String nextAlarmText = isTextUppercase(prefs) ? nextAlarmTime.toUpperCase() : nextAlarmTime;
+            String nextAlarmText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTime) : nextAlarmTime;
 
             if (WidgetDAO.isNextAlarmWidgetDefaultAlarmColor(prefs)) {
                 rv.setViewVisibility(getNextAlarmViewId(), VISIBLE);
@@ -382,8 +382,8 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     }
 
     @Override
-    protected void configureNextAlarmTitle(RemoteViews rv, SharedPreferences prefs, String nextAlarmTime, String nextAlarmTitle) {
-        configureLocation(rv, prefs, nextAlarmTime);
+    protected void configureNextAlarmTitle(RemoteViews rv, Context context, SharedPreferences prefs, String nextAlarmTime, String nextAlarmTitle) {
+        configureLocation(rv, context, prefs, nextAlarmTime);
         if (TextUtils.isEmpty(nextAlarmTime) || TextUtils.isEmpty(nextAlarmTitle)) {
             rv.setViewVisibility(getLabelIconViewId(), GONE);
             rv.setViewVisibility(getNextAlarmTitleViewId(), GONE);
@@ -392,7 +392,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             return;
         }
 
-        String nextAlarmTitleText = isTextUppercase(prefs) ? nextAlarmTitle.toUpperCase() : nextAlarmTitle;
+        String nextAlarmTitleText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTitle) : nextAlarmTitle;
 
         if (WidgetDAO.isNextAlarmWidgetDefaultAlarmTitleColor(prefs)) {
             rv.setViewVisibility(getLabelIconViewId(), VISIBLE);
@@ -411,24 +411,24 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     }
 
     /** Shows the place of the next alarm's event in the third line, or hides the line. */
-    private void configureLocation(RemoteViews rv, SharedPreferences prefs, String nextAlarmTime) {
+    private void configureLocation(RemoteViews rv, Context context, SharedPreferences prefs, String nextAlarmTime) {
         final boolean defaultColor = WidgetDAO.isNextAlarmWidgetDefaultAlarmTitleColor(prefs);
         // The place uses one text view in both color modes: only it holds the focus that lets a
         // place too long for the widget scroll slowly.
         rv.setViewVisibility(R.id.nextAlarmLocationForCustomColor, GONE);
-        configureRow(rv, prefs, nextAlarmTime, mLocation, R.id.nextAlarmLocationRow, R.id.nextAlarmLocationIcon,
+        configureRow(rv, context, prefs, nextAlarmTime, mLocation, R.id.nextAlarmLocationRow, R.id.nextAlarmLocationIcon,
             R.id.nextAlarmLocationIconForCustomColor, R.id.nextAlarmLocation);
         if (!TextUtils.isEmpty(nextAlarmTime) && !TextUtils.isEmpty(mLocation) && mContext != null) {
             setRowTextColor(rv, R.id.nextAlarmLocation, defaultColor, prefs, 0xFF);
         }
-        configureRow(rv, prefs, nextAlarmTime, eventTimeText(), R.id.nextAlarmEventTimeRow, R.id.nextAlarmEventTimeIcon,
+        configureRow(rv, context, prefs, nextAlarmTime, eventTimeText(), R.id.nextAlarmEventTimeRow, R.id.nextAlarmEventTimeIcon,
             R.id.nextAlarmEventTimeIconForCustomColor, defaultColor ? R.id.nextAlarmEventTime : R.id.nextAlarmEventTimeForCustomColor);
         rv.setViewVisibility(defaultColor ? R.id.nextAlarmEventTimeForCustomColor : R.id.nextAlarmEventTime, GONE);
         if (!defaultColor) {
             rv.setTextColor(R.id.nextAlarmEventTimeForCustomColor, WidgetDAO.getNextAlarmWidgetCustomAlarmTitleColor(prefs));
         }
         // The profile: small, without an icon, a little dimmer than the title.
-        configureRow(rv, prefs, nextAlarmTime, profileText(), R.id.nextAlarmProfileRow, 0, 0, R.id.nextAlarmProfile);
+        configureRow(rv, context, prefs, nextAlarmTime, profileText(), R.id.nextAlarmProfileRow, 0, 0, R.id.nextAlarmProfile);
         rv.setViewVisibility(R.id.nextAlarmProfileForCustomColor, GONE);
         rv.setViewVisibility(R.id.nextAlarmProfileIcon, GONE);
         rv.setViewVisibility(R.id.nextAlarmProfileIconForCustomColor, GONE);
@@ -438,7 +438,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     }
 
     /** Shows one line of the next calendar alarm with its icon, or hides it when there is no text. */
-    private void configureRow(RemoteViews rv, SharedPreferences prefs, String nextAlarmTime, String value,
+    private void configureRow(RemoteViews rv, Context context, SharedPreferences prefs, String nextAlarmTime, String value,
                               int rowId, int iconId, int customIconId, int textId) {
         if (TextUtils.isEmpty(nextAlarmTime) || TextUtils.isEmpty(value)) {
             rv.setViewVisibility(rowId, GONE);
@@ -451,7 +451,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             rv.setViewVisibility(customIconId, defaultColor ? GONE : VISIBLE);
         }
         rv.setViewVisibility(textId, VISIBLE);
-        rv.setTextViewText(textId, isTextUppercase(prefs) ? value.toUpperCase() : value);
+        rv.setTextViewText(textId, isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, value) : value);
     }
 
     /**
@@ -600,7 +600,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             nextAlarmIconForCustomColor.setVisibility(GONE);
 
             String noAlarm = localizedContext.getString(R.string.next_alarm_widget_title_no_alarm);
-            String noAlarmText = isTextUppercase(prefs) ? noAlarm.toUpperCase() : noAlarm;
+            String noAlarmText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, noAlarm) : noAlarm;
 
             if (isDefaultTitleColor) {
                 noAlarmTitle.setVisibility(VISIBLE);
@@ -616,7 +616,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             noAlarmTitle.setVisibility(GONE);
             noAlarmTitleForCustomColor.setVisibility(GONE);
 
-            String nextAlarmText = isTextUppercase(prefs) ? nextAlarmTime.toUpperCase() : nextAlarmTime;
+            String nextAlarmText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTime) : nextAlarmTime;
 
             if (WidgetDAO.isNextAlarmWidgetDefaultAlarmColor(prefs)) {
                 nextAlarm.setVisibility(VISIBLE);
@@ -672,7 +672,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             return;
         }
 
-        String nextAlarmTitleText = isTextUppercase(prefs) ? nextAlarmTitle.toUpperCase() : nextAlarmTitle;
+        String nextAlarmTitleText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTitle) : nextAlarmTitle;
 
         if (WidgetDAO.isNextAlarmWidgetDefaultAlarmTitleColor(prefs)) {
             labelIcon.setVisibility(VISIBLE);
@@ -700,7 +700,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         final boolean shown = hasAlarm && !TextUtils.isEmpty(value);
         sizer.findViewById(rowId).setVisibility(shown ? VISIBLE : GONE);
         if (shown) {
-            ((TextView) sizer.findViewById(textId)).setText(isTextUppercase(prefs) ? value.toUpperCase() : value);
+            ((TextView) sizer.findViewById(textId)).setText(isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, value) : value);
             if (iconId != 0) {
                 ((TextView) sizer.findViewById(iconId)).setTypeface(ClockUtils.getAlarmIconTypeface(context));
             }

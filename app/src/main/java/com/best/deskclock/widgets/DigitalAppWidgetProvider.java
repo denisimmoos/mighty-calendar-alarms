@@ -301,7 +301,7 @@ public class DigitalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         boolean isTopDateDisplayed = WidgetDAO.isTopDateDisplayedOnDigitalWidget(prefs);
         boolean isDefaultDateColor = WidgetDAO.isDigitalWidgetDefaultDateColor(prefs);
         String dateFormat = WidgetUtils.getDateFormat(context);
-        String dateText = isTextUppercase(prefs) ? dateFormat.toUpperCase() : dateFormat;
+        String dateText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, dateFormat) : dateFormat;
 
         if (isTopDateDisplayed) {
             rv.setViewVisibility(R.id.clockSpacer, GONE);
@@ -346,7 +346,7 @@ public class DigitalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             return;
         }
 
-        String nextAlarmText = isTextUppercase(prefs) ? nextAlarmTime.toUpperCase() : nextAlarmTime;
+        String nextAlarmText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTime) : nextAlarmTime;
 
         if (WidgetDAO.isDigitalWidgetDefaultNextAlarmColor(prefs)) {
             rv.setViewVisibility(getNextAlarmViewId(), VISIBLE);
@@ -365,7 +365,7 @@ public class DigitalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     }
 
     @Override
-    protected void configureNextAlarmTitle(RemoteViews rv, SharedPreferences prefs, String nextAlarmTime, String nextAlarmTitle) {
+    protected void configureNextAlarmTitle(RemoteViews rv, Context context, SharedPreferences prefs, String nextAlarmTime, String nextAlarmTitle) {
         if (!WidgetDAO.isNextAlarmDisplayedOnDigitalWidget(prefs) || !WidgetDAO.isNextAlarmTitleDisplayedOnDigitalWidget(prefs)) {
             rv.setViewVisibility(getLabelIconViewId(), GONE);
             rv.setViewVisibility(getNextAlarmTitleViewId(), GONE);
@@ -382,7 +382,7 @@ public class DigitalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             return;
         }
 
-        String nextAlarmTitleText = isTextUppercase(prefs) ? nextAlarmTitle.toUpperCase() : nextAlarmTitle;
+        String nextAlarmTitleText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTitle) : nextAlarmTitle;
 
         if (WidgetDAO.isDigitalWidgetDefaultNextAlarmTitleColor(prefs)) {
             rv.setViewVisibility(getLabelIconViewId(), VISIBLE);
@@ -471,7 +471,7 @@ public class DigitalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         boolean isTopDateDisplayed = WidgetDAO.isTopDateDisplayedOnDigitalWidget(prefs);
         boolean isDefaultDateColor = WidgetDAO.isDigitalWidgetDefaultDateColor(prefs);
         String dateFormat = WidgetUtils.getDateFormat(context);
-        String dateText = isTextUppercase(prefs) ? dateFormat.toUpperCase() : dateFormat;
+        String dateText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, dateFormat) : dateFormat;
 
         if (isTopDateDisplayed) {
             clockSpacer.setVisibility(GONE);
@@ -519,7 +519,7 @@ public class DigitalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             return;
         }
 
-        String nextAlarmText = isTextUppercase(prefs) ? nextAlarmTime.toUpperCase() : nextAlarmTime;
+        String nextAlarmText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTime) : nextAlarmTime;
 
         if (WidgetDAO.isDigitalWidgetDefaultNextAlarmColor(prefs)) {
             nextAlarm.setText(nextAlarmText);
@@ -563,7 +563,7 @@ public class DigitalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             return;
         }
 
-        String nextAlarmTitleText = isTextUppercase(prefs) ? nextAlarmTitle.toUpperCase() : nextAlarmTitle;
+        String nextAlarmTitleText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTitle) : nextAlarmTitle;
 
         if (WidgetDAO.isDigitalWidgetDefaultNextAlarmTitleColor(prefs)) {
             labelIcon.setVisibility(VISIBLE);
