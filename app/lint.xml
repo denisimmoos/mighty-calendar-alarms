@@ -3,4 +3,9 @@
     <!-- The timer and alarm strings (timer_notifications_*, alarm_confirmation_toast_*) take all
          arguments in one call and each text uses only some of them on purpose. -->
     <issue id="StringFormatCount" severity="ignore" />
+    <!-- The adaptive launcher icon must stay in mipmap-anydpi-v26: in plain mipmap-anydpi the
+         build drops it for the density PNGs, and the launcher shows a tiny icon. -->
+    <issue id="ObsoleteSdkInt">
+        <ignore path="src/main/res/mipmap-anydpi-v26" />
+    </issue>
 </lint>
