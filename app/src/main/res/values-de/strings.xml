@@ -833,6 +833,7 @@
     <string name="alarm_log_rang">Hat geklingelt</string>
     <string name="alarm_log_rang_late">Hat %d Min. zu spät geklingelt</string>
     <string name="alarm_log_rang_fallback">mit Profil %s, weil das WLAN dieses Profils nicht in der Nähe war</string>
+    <string name="alarm_log_rang_wifi_unchecked">WLAN konnte nicht geprüft werden (kein WLAN-Scan im Tiefschlaf), daher geklingelt</string>
     <string name="alarm_log_rang_after_other">Hat nach einem anderen Alarm geklingelt</string>
     <string name="alarm_log_rang_late_after_other">Hat %d Min. zu spät geklingelt, nach einem anderen Alarm</string>
     <string name="alarm_log_dismissed">Verworfen</string>

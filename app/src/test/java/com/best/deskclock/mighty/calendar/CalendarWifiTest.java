@@ -247,8 +247,8 @@ public class CalendarWifiTest {
     public void staysQuietAwayFromTheChosenWifiAndIsUsedUp() {
         useWifi(true, new CalendarWifi.Network("Home", ""));
         connect("Cafe", "11:11:11:11:11:11");
-        // A scan from long ago doesn't count.
-        seeInRange("Home", "aa:bb:cc:dd:ee:ff", 2 * CalendarWifi.MAX_SCAN_AGE_MS);
+        // A fresh scan that sees only the cafe.
+        seeInRange("Cafe", "11:11:11:11:11:11", 60_000);
         final long alarmId = instance().mAlarmId;
         assertEquals(CalendarWifi.Result.NOT_NEAR, CalendarWifiGate.shouldSkip(mContext, instance()));
         assertFalse(fire());
@@ -257,6 +257,68 @@ public class CalendarWifiTest {
         CalendarAlarmSync.syncAll(mContext);
         assertTrue(CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).get(0).isDismissed());
         assertTrue(Alarm.getAlarms(mCr, null).isEmpty());
+    }
+
+    @Test
+    public void oldScanOfTheChosenWifiDoesNotCountButAFreshScanDecides() {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect(null, null);
+        // A scan from long ago doesn't count, and a fresh one without the network means away.
+        final List<ScanResult> results = new ArrayList<>();
+        final ScanResult old = ShadowScanResult.newInstance("Home", "aa:bb:cc:dd:ee:ff", "", -50, 2412);
+        old.timestamp = (SystemClock.elapsedRealtime() - 2 * CalendarWifi.MAX_SCAN_AGE_MS) * 1000L;
+        final ScanResult fresh = ShadowScanResult.newInstance("Cafe", "11:11:11:11:11:11", "", -50, 2412);
+        fresh.timestamp = (SystemClock.elapsedRealtime() - 60_000) * 1000L;
+        results.add(old);
+        results.add(fresh);
+        Shadows.shadowOf(mWifi).setScanResults(results);
+        assertEquals(CalendarWifi.Result.NOT_NEAR, CalendarWifiGate.shouldSkip(mContext, instance()));
+    }
+
+    /** Issue #10: in deep sleep Android has no recent scan; the alarm rings and the log says why. */
+    @Test
+    public void ringsInDeepSleepWhenNoWifiScanIsPossible() {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        // Wi-Fi dropped while asleep, and only a scan from hours ago.
+        connect(null, null);
+        seeInRange("Home", "aa:bb:cc:dd:ee:ff", 2 * CalendarWifi.MAX_SCAN_AGE_MS);
+        assertEquals(CalendarWifi.Result.NO_SCAN, CalendarWifiGate.shouldSkip(mContext, instance()));
+        assertTrue(fire());
+        boolean logged = false;
+        for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(mContext, mProfile.id)) {
+            if (CalendarAlarmLog.RANG.equals(entry.type)) {
+                assertEquals(CalendarAlarmLog.RANG_WIFI_UNCHECKED, entry.details);
+                logged = true;
+            }
+        }
+        assertTrue("no rang entry", logged);
+    }
+
+    @Test
+    public void ringsInDeepSleepWhenConnectedToTheChosenWifi() {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect("Home", "aa:bb:cc:dd:ee:ff");
+        seeInRange("Home", "aa:bb:cc:dd:ee:ff", 2 * CalendarWifi.MAX_SCAN_AGE_MS);
+        assertNull(CalendarWifiGate.shouldSkip(mContext, instance()));
+        assertTrue(fire());
+    }
+
+    @Test
+    public void waitingOffTheMainThreadEndsWithNoScanWhenNoneComes() throws Exception {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect(null, null);
+        final List<CalendarWifi.Network> networks = CalendarWifi.parse(
+            CalendarProfile.getProfile(mCr, mProfile.id).wifiNetworks);
+        final java.util.concurrent.ExecutorService background = java.util.concurrent.Executors.newSingleThreadExecutor();
+        try {
+            assertEquals(CalendarWifi.Result.NO_SCAN,
+                background.submit(() -> CalendarWifi.checkAfterScan(mContext, networks, 2_000)).get());
+            seeInRange("Home", "aa:bb:cc:dd:ee:ff", 1_000);
+            assertEquals(CalendarWifi.Result.NEAR,
+                background.submit(() -> CalendarWifi.checkAfterScan(mContext, networks, 2_000)).get());
+        } finally {
+            background.shutdown();
+        }
     }
 
     @Test

@@ -531,6 +531,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         // snoozed on purpose. The alarm screen then says when the event ended.
         final boolean wasFiring = instance.mAlarmState == AlarmInstance.FIRED_STATE;
         String fallbackName = null;
+        boolean wifiUnchecked = false;
         if (!wasFiring) {
             // The clock time can be an hour early in the repeated hour of autumn: wait for the
             // real moment.
@@ -542,8 +543,13 @@ public final class AlarmStateManager extends BroadcastReceiver {
             }
         }
         if (!wasFiring) {
-            final com.best.deskclock.mighty.calendar.CalendarWifi.Result skip =
+            com.best.deskclock.mighty.calendar.CalendarWifi.Result skip =
                 com.best.deskclock.mighty.calendar.CalendarWifiGate.shouldSkip(context, instance);
+            // No Wi-Fi scan possible (deep sleep): it rings, and the log says so.
+            if (skip == com.best.deskclock.mighty.calendar.CalendarWifi.Result.NO_SCAN) {
+                wifiUnchecked = true;
+                skip = null;
+            }
             // Another profile further down that matches the event may ring instead.
             final com.best.deskclock.provider.CalendarProfile instead = skip == null ? null
                 : com.best.deskclock.mighty.calendar.CalendarAlarmFallback.takeOver(context, instance);
@@ -572,7 +578,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
             final long lateMillis = System.currentTimeMillis() - realAlarmTime(context, instance).getTimeInMillis();
             final int lateMinutes = lateMillis >= LATE_AFTER_MS ? (int) (lateMillis / 60000L) : 0;
             com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG, lateMinutes,
-                fallbackName == null ? null : com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG_FALLBACK_PREFIX + fallbackName);
+                fallbackName != null ? com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG_FALLBACK_PREFIX + fallbackName
+                    : wifiUnchecked ? com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG_WIFI_UNCHECKED : null);
         }
 
         // Update alarm state in db

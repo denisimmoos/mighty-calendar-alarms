@@ -67,7 +67,8 @@ public final class CalendarWifiGate {
         }
         return switch (CalendarWifi.check(context, networks, scan)) {
             case NEAR -> Status.NEAR;
-            case NOT_NEAR -> Status.AWAY;
+            // Shown like away; an alarm about to ring waits for a scan first (shouldSkip).
+            case NOT_NEAR, NO_SCAN -> Status.AWAY;
             case UNKNOWN -> Status.UNKNOWN;
             case WIFI_OFF -> profile.wifiOffRings ? Status.WIFI_OFF_RINGS : Status.WIFI_OFF_SKIPS;
         };
@@ -189,6 +190,7 @@ public final class CalendarWifiGate {
 
     /**
      * @return the reason the alarm must stay quiet, or {@code null} if it may ring.
+     * {@link CalendarWifi.Result#NO_SCAN} means it rings although the Wi-Fi couldn't be checked.
      */
     public static CalendarWifi.Result shouldSkip(Context context, AlarmInstance instance) {
         if (instance.mAlarmId == null) {
@@ -207,7 +209,19 @@ public final class CalendarWifiGate {
             LogUtils.e("CalendarWifiGate: could not read the profile of alarm " + instance.mAlarmId, e);
             return null;
         }
-        final Status status = status(context, profile, true);
+        Status status = status(context, profile, true);
+        if (status == Status.AWAY) {
+            // In deep sleep Android has no recent scan: ask for one and wait a few seconds. If it
+            // still can't be checked, the alarm rings (and the log says so).
+            final CalendarWifi.Result result = CalendarWifi.checkAfterScan(context,
+                CalendarWifi.parse(profile.wifiNetworks), CalendarWifi.SCAN_WAIT_MS);
+            if (result == CalendarWifi.Result.NEAR) {
+                status = Status.NEAR;
+            } else if (result == CalendarWifi.Result.NO_SCAN) {
+                LogUtils.i("CalendarWifiGate: alarm %d, no Wi-Fi scan possible, rings", instance.mAlarmId);
+                return CalendarWifi.Result.NO_SCAN;
+            }
+        }
         if (status != Status.NO_CHECK) {
             LogUtils.i("CalendarWifiGate: alarm %d, Wi-Fi check %s", instance.mAlarmId, status);
         }

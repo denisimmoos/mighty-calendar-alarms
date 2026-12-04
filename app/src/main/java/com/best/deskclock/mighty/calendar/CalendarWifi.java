@@ -54,7 +54,12 @@ public final class CalendarWifi {
         /** Wi-Fi could not be checked: no location permission or location off. */
         UNKNOWN,
         /** The phone's Wi-Fi is turned off, so it is near none of the networks. */
-        WIFI_OFF
+        WIFI_OFF,
+        /**
+         * Not connected to any Wi-Fi, and Android has no recent scan at all (it doesn't scan in
+         * deep sleep), so being in range can't be checked.
+         */
+        NO_SCAN
     }
 
     /**
@@ -254,6 +259,7 @@ public final class CalendarWifi {
         if (wifi == null) {
             return Result.UNKNOWN;
         }
+        boolean fresh = false;
         if (!wifi.isWifiEnabled()) {
             // Old scan results and "Wi-Fi scanning" could still make the phone look near; with
             // Wi-Fi off the alarm only rings if the profile asks for that.
@@ -261,6 +267,8 @@ public final class CalendarWifi {
         }
         try {
             final WifiInfo info = wifi.getConnectionInfo();
+            // Connected to another network: the phone is somewhere else, no scan needed to know.
+            fresh = info != null && info.getSupplicantState() == android.net.wifi.SupplicantState.COMPLETED;
             if (info != null) {
                 for (Network network : networks) {
                     if (network.matches(info.getSSID(), info.getBSSID())) {
@@ -275,6 +283,7 @@ public final class CalendarWifi {
                     if (nowMicros - result.timestamp > MAX_SCAN_AGE_MS * 1000L) {
                         continue;
                     }
+                    fresh = true;
                     for (Network network : networks) {
                         if (network.matches(result.SSID, result.BSSID)) {
                             return Result.NEAR;
@@ -293,7 +302,35 @@ public final class CalendarWifi {
         if (!isLocationEnabled(context)) {
             return Result.UNKNOWN;
         }
-        return Result.NOT_NEAR;
+        return fresh ? Result.NOT_NEAR : Result.NO_SCAN;
+    }
+
+    /** How long an alarm waits for a fresh scan when Android has none (deep sleep). */
+    static final long SCAN_WAIT_MS = TimeUnit.SECONDS.toMillis(8);
+    private static final long SCAN_POLL_MS = 500;
+
+    /**
+     * Like {@link #check(Context, List, boolean)}, but when Android has no recent scan (deep
+     * sleep), asks for one and waits up to {@code waitMs} for its results before deciding. Waits
+     * only off the main thread; the caller holds a wake lock.
+     *
+     * @return {@link Result#NO_SCAN} if there are still no fresh results after waiting.
+     */
+    public static Result checkAfterScan(Context context, List<Network> networks, long waitMs) {
+        Result result = check(context, networks, true);
+        if (result != Result.NO_SCAN || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            return result;
+        }
+        final long until = SystemClock.elapsedRealtime() + waitMs;
+        while (SystemClock.elapsedRealtime() < until) {
+            SystemClock.sleep(SCAN_POLL_MS);
+            result = check(context, networks, false);
+            if (result != Result.NO_SCAN) {
+                break;
+            }
+        }
+        LogUtils.i("CalendarWifi: waited for a Wi-Fi scan, result %s", result);
+        return result;
     }
 
     /**
