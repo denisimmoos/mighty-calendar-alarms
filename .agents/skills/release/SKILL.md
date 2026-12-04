@@ -30,3 +30,4 @@ Ask the user which one. Never release without an explicit ok.
 - The GitHub release list can hide new releases. The README badge uses the tag and links to `/tags`. Check with `gh release view v<version>`.
 - Never reuse or move an existing tag. A failed release gets a new version.
 - Settings, profiles and alarms must survive the update: no destructive database migration, no renamed preference keys without a migration.
+- Every new `DATABASE_VERSION` in `ClockDatabaseHelper` comes with a test for its upgrade step (see `CalendarProfileUpgradeTest`, #33).
