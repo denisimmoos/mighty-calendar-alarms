@@ -32,7 +32,10 @@ import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.events.Events;
+import com.best.deskclock.mighty.calendar.CalendarAlarmHooks;
+import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
 import com.best.deskclock.mighty.calendar.CalendarAlarmRules;
+import com.best.deskclock.mighty.calendar.CalendarWifiGate;
 import com.best.deskclock.mighty.stats.DeviceStats;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
@@ -525,51 +528,24 @@ public final class AlarmStateManager extends BroadcastReceiver {
     public static void setFiredState(Context context, AlarmInstance instance) {
         LogUtils.i("Setting fire state to instance " + instance.mId);
 
-        // A calendar profile may only ring near certain Wi-Fi networks. Checked when the alarm is
-        // about to ring, not again while it is already ringing.
-        // A snoozed early or start alarm still rings once after its event has ended: it was
-        // snoozed on purpose. The alarm screen then says when the event ended.
+        // Calendar decisions: real time in autumn, Wi-Fi condition, hand-over, replaced snoozes.
         final boolean wasFiring = instance.mAlarmState == AlarmInstance.FIRED_STATE;
-        String fallbackName = null;
-        boolean wifiUnchecked = false;
-        if (!wasFiring) {
-            // The clock time can be an hour early in the repeated hour of autumn: wait for the
-            // real moment.
-            final Calendar real = com.best.deskclock.mighty.calendar.CalendarAlarmTimes.getRealTime(context, instance);
-            if (firesBeforeRealTime(instance.getAlarmTime(), real, System.currentTimeMillis())) {
-                LogUtils.i("Alarm instance " + instance.mId + " fired before its real time, waits until " + real.getTime());
-                scheduleInstanceStateChange(context, real, instance, AlarmInstance.FIRED_STATE);
+        final CalendarAlarmHooks.Decision decision = CalendarAlarmHooks.beforeFire(context, instance);
+        switch (decision.action) {
+            case WAIT -> {
+                scheduleInstanceStateChange(context, decision.waitUntil, instance, AlarmInstance.FIRED_STATE);
                 return;
             }
-        }
-        if (!wasFiring) {
-            com.best.deskclock.mighty.calendar.CalendarWifi.Result skip =
-                com.best.deskclock.mighty.calendar.CalendarWifiGate.shouldSkip(context, instance);
-            // No Wi-Fi scan possible (deep sleep): it rings, and the log says so.
-            if (skip == com.best.deskclock.mighty.calendar.CalendarWifi.Result.NO_SCAN) {
-                wifiUnchecked = true;
-                skip = null;
-            }
-            // Another profile further down that matches the event may ring instead.
-            final com.best.deskclock.provider.CalendarProfile instead = skip == null ? null
-                : com.best.deskclock.mighty.calendar.CalendarAlarmFallback.takeOver(context, instance);
-            if (instead != null) {
-                fallbackName = instead.name.isEmpty() ? instead.calendarName : instead.name;
-            } else if (skip != null) {
-                LogUtils.i("Calendar alarm instance " + instance.mId + " stays quiet: " + skip);
-                com.best.deskclock.mighty.calendar.CalendarWifiGate.notifySkipped(context, instance, skip);
+            case SKIP -> {
+                CalendarWifiGate.notifySkipped(context, instance, decision.skipReason);
                 // Like a dismissed alarm: the one-time calendar alarm is used up.
                 deleteInstanceAndUpdateParent(context, instance, false, false);
                 return;
             }
+            default -> {
+            }
         }
-
-        // This calendar alarm takes over from earlier alarms of its event that are still snoozed,
-        // so they don't ring again later.
-        for (AlarmInstance replaced
-            : com.best.deskclock.mighty.calendar.CalendarAlarmSlots.getReplacedSnoozes(context, instance)) {
-            LogUtils.i("Calendar alarm instance " + replaced.mId + " replaced by " + instance.mId);
-            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, replaced, com.best.deskclock.mighty.calendar.CalendarAlarmLog.REPLACED, 0, null);
+        for (AlarmInstance replaced : decision.replaced) {
             deleteInstanceAndUpdateParent(context, replaced, false, false);
         }
 
@@ -577,9 +553,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
             // Rang late if the phone could not wake the app in time, for example in deep sleep.
             final long lateMillis = System.currentTimeMillis() - realAlarmTime(context, instance).getTimeInMillis();
             final int lateMinutes = lateMillis >= LATE_AFTER_MS ? (int) (lateMillis / 60000L) : 0;
-            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG, lateMinutes,
-                fallbackName != null ? com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG_FALLBACK_PREFIX + fallbackName
-                    : wifiUnchecked ? com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG_WIFI_UNCHECKED : null);
+            CalendarAlarmLog.record(context, instance, CalendarAlarmLog.RANG, lateMinutes, decision.logDetails);
         }
 
         // Update alarm state in db

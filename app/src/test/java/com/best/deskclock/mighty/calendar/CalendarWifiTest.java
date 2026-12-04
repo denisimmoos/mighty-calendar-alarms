@@ -321,6 +321,48 @@ public class CalendarWifiTest {
         }
     }
 
+    // Issue #32: the decisions before a calendar alarm rings, in CalendarAlarmHooks.beforeFire.
+
+    @Test
+    public void beforeFireRingsNearTheChosenWifi() {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect("Home", "aa:bb:cc:dd:ee:ff");
+        final CalendarAlarmHooks.Decision decision = CalendarAlarmHooks.beforeFire(mContext, instance());
+        assertEquals(CalendarAlarmHooks.Decision.Action.RING, decision.action);
+        assertNull(decision.logDetails);
+        assertTrue(decision.replaced.isEmpty());
+    }
+
+    @Test
+    public void beforeFireSkipsAwayFromTheChosenWifi() {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect("Cafe", "11:11:11:11:11:11");
+        final CalendarAlarmHooks.Decision decision = CalendarAlarmHooks.beforeFire(mContext, instance());
+        assertEquals(CalendarAlarmHooks.Decision.Action.SKIP, decision.action);
+        assertEquals(CalendarWifi.Result.NOT_NEAR, decision.skipReason);
+        assertFalse(decision.rings());
+    }
+
+    @Test
+    public void beforeFireRingsWithoutWifiScanAndSaysSo() {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect(null, null);
+        final CalendarAlarmHooks.Decision decision = CalendarAlarmHooks.beforeFire(mContext, instance());
+        assertEquals(CalendarAlarmHooks.Decision.Action.RING, decision.action);
+        assertEquals(CalendarAlarmLog.RANG_WIFI_UNCHECKED, decision.logDetails);
+    }
+
+    @Test
+    public void beforeFireDoesNotCheckAnAlarmThatAlreadyRings() {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect("Cafe", "11:11:11:11:11:11");
+        final AlarmInstance instance = instance();
+        instance.mAlarmState = AlarmInstance.FIRED_STATE;
+        assertEquals(CalendarAlarmHooks.Decision.Action.RING,
+            CalendarAlarmHooks.beforeFire(mContext, instance).action);
+    }
+
+
     @Test
     public void staysQuietWhenWifiCannotBeChecked() {
         useWifi(true, new CalendarWifi.Network("Home", ""));
