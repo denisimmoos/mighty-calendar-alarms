@@ -40,6 +40,7 @@ import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.LogUtils;
+import com.best.deskclock.utils.PermissionUtils;
 import com.best.deskclock.utils.RingtoneUtils;
 import com.best.deskclock.utils.Utils;
 import com.best.deskclock.utils.WidgetUtils;
@@ -257,7 +258,13 @@ public final class AlarmStateManager extends BroadcastReceiver {
     }
 
     private static void updateNextAlarm(AlarmManager am, AlarmClockInfo info, PendingIntent op) {
-        am.setAlarmClock(info, op);
+        // Without "Alarms & reminders" (Android 12/12L) setAlarmClock throws. The alarms themselves
+        // are still set (inexactly), only the system's next-alarm indicator is missing then.
+        try {
+            am.setAlarmClock(info, op);
+        } catch (SecurityException e) {
+            LogUtils.w("Cannot set the next alarm indicator without exact alarm access", e);
+        }
     }
 
     /**
@@ -1522,8 +1529,14 @@ public final class AlarmStateManager extends BroadcastReceiver {
                 stateChangeIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
             final AlarmManager am = context.getApplicationContext().getSystemService(AlarmManager.class);
-            // Ensure the alarm fires even if the device is dozing.
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeInMillis, pendingIntent);
+            // Ensure the alarm fires even if the device is dozing. On Android 12/12L without
+            // "Alarms & reminders" an exact alarm would throw: set it inexactly instead of losing it.
+            if (PermissionUtils.canScheduleExactAlarms(context)) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeInMillis, pendingIntent);
+            } else {
+                LogUtils.w("No exact alarm access: instance %d is set inexactly", instance.mId);
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeInMillis, pendingIntent);
+            }
         }
 
         @Override

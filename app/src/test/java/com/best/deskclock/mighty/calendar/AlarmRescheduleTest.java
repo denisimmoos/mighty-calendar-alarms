@@ -3,20 +3,24 @@
 package com.best.deskclock.mighty.calendar;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
 import android.Manifest;
 import android.app.AlarmManager;
 import android.app.Application;
 import android.content.ContentResolver;
+import android.content.Intent;
 import android.provider.CalendarContract;
 
 import androidx.test.core.app.ApplicationProvider;
 
 import com.best.deskclock.alarms.AlarmStateManager;
+import com.best.deskclock.alarms.ExactAlarmPermissionReceiver;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.utils.PermissionUtils;
 
 import org.junit.After;
 import org.junit.Before;
@@ -150,7 +154,7 @@ public class AlarmRescheduleTest {
         AlarmStateManager.rescheduleWaitingInstances(mContext);
 
         assertEquals(stateBefore, AlarmInstance.getInstance(mCr, waiting.get(0).mId).mAlarmState);
-        org.junit.Assert.assertFalse(hasWakeUpAt(notificationTime(waiting.get(0))));
+        assertFalse(hasWakeUpAt(notificationTime(waiting.get(0))));
         assertTrue(hasWakeUpAt(notificationTime(waiting.get(1))));
     }
 
@@ -163,5 +167,48 @@ public class AlarmRescheduleTest {
         AlarmStateManager.rescheduleWaitingInstances(mContext);
         assertEquals(once, mAlarms.getScheduledAlarms().size());
         assertTrue(once >= waiting.size());
+    }
+
+    @Test
+    @Config(sdk = 31)
+    public void android12WithoutExactAlarmsSetsAlarmsInexactlyAndWarns() throws Exception {
+        ShadowAlarmManager.setCanScheduleExactAlarms(false);
+        try {
+            final List<AlarmInstance> waiting = instances();
+            deleteAllAlarms();
+            assertFalse(PermissionUtils.canScheduleExactAlarms(mContext));
+            assertTrue(PermissionUtils.isExactAlarmPermissionRevocable());
+            assertTrue(PermissionUtils.areEssentialPermissionsNotGranted(mContext));
+
+            // Must not throw, and must not lose the alarms.
+            AlarmStateManager.rescheduleWaitingInstances(mContext);
+
+            for (AlarmInstance instance : waiting) {
+                assertTrue(hasWakeUpAt(notificationTime(instance)));
+            }
+        } finally {
+            ShadowAlarmManager.setCanScheduleExactAlarms(true);
+        }
+    }
+
+    @Test
+    @Config(sdk = 31)
+    public void android12AllowedAgainSetsTheDeletedAlarmsAgain() throws Exception {
+        ShadowAlarmManager.setCanScheduleExactAlarms(true);
+        final List<AlarmInstance> waiting = instances();
+        deleteAllAlarms();
+
+        new ExactAlarmPermissionReceiver().onReceive(mContext,
+            new Intent(AlarmManager.ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED));
+        AppExecutors.getDiskIO().submit(() -> { }).get();
+
+        for (AlarmInstance instance : waiting) {
+            assertTrue(hasWakeUpAt(notificationTime(instance)));
+        }
+    }
+
+    @Test
+    public void fromAndroid13TheExactAlarmEntryIsNotShown() {
+        assertFalse(PermissionUtils.isExactAlarmPermissionRevocable());
     }
 }

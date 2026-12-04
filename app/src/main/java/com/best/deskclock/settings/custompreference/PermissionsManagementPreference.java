@@ -6,6 +6,7 @@ import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 import static com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_CALENDAR_PERMISSION;
+import static com.best.deskclock.settings.PreferencesKeys.KEY_EXACT_ALARM_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_FULL_SCREEN_NOTIFICATION_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_IGNORE_BATTERY_OPTIMIZATIONS;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_LOCATION_PERMISSION;
@@ -75,6 +76,8 @@ public class PermissionsManagementPreference extends Preference {
                 setStatusText(PermissionUtils.areNotificationsEnabled(getContext()));
             } else if (isFullScreenNotificationPermissionPreference()) {
                 setStatusText(PermissionUtils.areFullScreenNotificationsEnabled(getContext()));
+            } else if (isExactAlarmPermissionPreference()) {
+                setStatusText(PermissionUtils.canScheduleExactAlarms(getContext()));
             } else if (isCalendarPermissionPreference()) {
                 setStatusText(com.best.deskclock.mighty.calendar.DeviceCalendars.hasPermission(getContext()));
             } else if (isLocationPermissionPreference()) {
@@ -176,6 +179,14 @@ public class PermissionsManagementPreference extends Preference {
     }
 
     /**
+     * @return {@code true} if the current preference is "Alarms & reminders" (Android 12/12L);
+     * {@code false} otherwise.
+     */
+    private boolean isExactAlarmPermissionPreference() {
+        return getKey().equals(KEY_EXACT_ALARM_PERMISSION);
+    }
+
+    /**
      * @return {@code true} if the current preference is related to the calendar permission, which
      * calendar alarms need; {@code false} otherwise.
      */
@@ -219,6 +230,10 @@ public class PermissionsManagementPreference extends Preference {
             iconId = R.drawable.ic_fullscreen;
             titleId = R.string.FSN_dialog_title;
             messageId = R.string.FSN_dialog_text;
+        } else if (isExactAlarmPermissionPreference()) {
+            iconId = R.drawable.ic_calendar_clock;
+            titleId = R.string.exact_alarm_dialog_title;
+            messageId = R.string.exact_alarm_dialog_text;
         } else if (isCalendarPermissionPreference()) {
             iconId = R.drawable.ic_tab_calendar_alarm;
             titleId = R.string.calendar_permission_dialog_title;

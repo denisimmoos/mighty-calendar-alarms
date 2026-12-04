@@ -252,6 +252,15 @@
             android:directBootAware="true"
             android:exported="false" />
 
+        <!-- Android 12/12L: "Alarms & reminders" allowed again; sets the deleted alarms again. -->
+        <receiver
+            android:name="com.best.deskclock.alarms.ExactAlarmPermissionReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name="com.best.deskclock.alarms.AlarmInitReceiver"
             android:directBootAware="true"

@@ -275,6 +275,9 @@
     <string name="city_name_color_title">Stadtnamenfarbe</string>
     <string name="digital_widget_message_summary">„Städte anzeigen“ muss deaktiviert sein, um auf diese Einstellung zugreifen zu können</string>
     <string name="max_clock_font_size_title">Schriftgröße der Hauptuhr</string>
+    <string name="exact_alarm_permission_title">WECKER UND ERINNERUNGEN ERLAUBEN</string>
+    <string name="exact_alarm_dialog_title">Wecker und Erinnerungen</string>
+    <string name="exact_alarm_dialog_text">Unter Android 12 klingeln Kalenderalarme nur pünktlich, wenn \"Wecker und Erinnerungen\" erlaubt ist. Wird es ausgeschaltet, löscht Android die geplanten Alarme; die App plant sie wieder, sobald es erlaubt ist.</string>
     <string name="FSN_dialog_text">Damit der Wecker bei ausgeschaltetem Bildschirm ausgelöst werden kann, muss seit Android 14 die Berechtigung für \"Vollbild-Benachrichtigungen\" aktiviert sein.</string>
     <string name="gnu_gpl">GNU-General-Public-Lizenz v3.0</string>
     <string name="app_slogan">Deine Kalendertermine als Wecker</string>

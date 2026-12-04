@@ -4,9 +4,11 @@ package com.best.deskclock.utils;
 
 import static android.Manifest.permission.POST_NOTIFICATIONS;
 
+import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.content.Context;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.os.PowerManager;
 
 import androidx.core.app.NotificationManagerCompat;
@@ -51,12 +53,33 @@ public class PermissionUtils {
     }
 
     /**
+     * @return {@code true} on Android 12 and 12L, where the user can turn off "Alarms & reminders"
+     * (SCHEDULE_EXACT_ALARM). From Android 13 on, USE_EXACT_ALARM is granted and can't be revoked.
+     */
+    public static boolean isExactAlarmPermissionRevocable() {
+        return Build.VERSION.SDK_INT == Build.VERSION_CODES.S || Build.VERSION.SDK_INT == Build.VERSION_CODES.S_V2;
+    }
+
+    /**
+     * @return {@code true} when the app may set exact alarms: always before Android 12, otherwise
+     * with "Alarms & reminders" allowed or the app exempt from battery optimization.
+     */
+    public static boolean canScheduleExactAlarms(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+            return true;
+        }
+        final AlarmManager am = context.getApplicationContext().getSystemService(AlarmManager.class);
+        return am != null && am.canScheduleExactAlarms();
+    }
+
+    /**
      * @return {@code true} when essential permissions are not granted; {@code false} otherwise.
      */
     public static boolean areEssentialPermissionsNotGranted(Context context) {
         return !isIgnoringBatteryOptimizations(context)
             || !areNotificationsEnabled(context)
-            || SdkUtils.isAtLeastAndroid14() && !areFullScreenNotificationsEnabled(context);
+            || SdkUtils.isAtLeastAndroid14() && !areFullScreenNotificationsEnabled(context)
+            || isExactAlarmPermissionRevocable() && !canScheduleExactAlarms(context);
     }
 
     /**

@@ -1291,6 +1291,10 @@
     <!-- Full screen notifications permission -->
     <string name="FSN_permission_title">ENABLE FULL SCREEN NOTIFICATIONS</string>
     <string name="FSN_dialog_title">Full Screen Notifications</string>
+    <!-- Permissions screen, Android 12/12L only: "Alarms & reminders" is Android's name of the setting. -->
+    <string name="exact_alarm_permission_title">ALLOW ALARMS &amp; REMINDERS</string>
+    <string name="exact_alarm_dialog_title">Alarms &amp; reminders</string>
+    <string name="exact_alarm_dialog_text">On Android 12, calendar alarms only ring on time when \"Alarms &amp; reminders\" is allowed. When it is turned off, Android deletes the planned alarms; the app plans them again as soon as it is allowed.</string>
     <string name="FSN_dialog_text">Since Android 14, in order for the alarm to be triggered when the screen is off, it\'s imperative that \"Full Screen Notifications\" permission is enabled.</string>
     <!-- Shown on lock screen permission (Xiaomi) -->
     <string name="show_lockscreen_permission_title">SHOW ON LOCK SCREEN</string>

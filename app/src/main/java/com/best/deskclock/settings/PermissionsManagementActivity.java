@@ -14,6 +14,7 @@ import static com.best.deskclock.settings.PreferencesKeys.KEY_CALENDAR_PERMISSIO
 import static com.best.deskclock.settings.PreferencesKeys.KEY_LOCATION_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_ENABLE_FOREGROUND_SERVICE;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_ESSENTIAL_PERMISSIONS_GRANTED;
+import static com.best.deskclock.settings.PreferencesKeys.KEY_EXACT_ALARM_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_FULL_SCREEN_NOTIFICATION_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_IGNORE_BATTERY_OPTIMIZATIONS;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_NOTIFICATION_PERMISSION;
@@ -89,7 +90,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             KEY_NOTIFICATION_PERMISSION,
             KEY_CALENDAR_PERMISSION,
             KEY_LOCATION_PERMISSION,
-            KEY_FULL_SCREEN_NOTIFICATION_PERMISSION
+            KEY_FULL_SCREEN_NOTIFICATION_PERMISSION,
+            KEY_EXACT_ALARM_PERMISSION
         };
 
         PermissionsManagementPreference mIgnoreBatteryOptimizationsPref;
@@ -97,6 +99,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
         PermissionsManagementPreference mCalendarPermissionPref;
         PermissionsManagementPreference mLocationPermissionPref;
         PermissionsManagementPreference mFullScreenNotificationPref;
+        PermissionsManagementPreference mExactAlarmPref;
         PermissionsManagementPreference mShowLockScreenPref;
         SwitchPreferenceCompat mEnableForegroundServicePref;
 
@@ -116,6 +119,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             mCalendarPermissionPref = findPreference(KEY_CALENDAR_PERMISSION);
             mLocationPermissionPref = findPreference(KEY_LOCATION_PERMISSION);
             mFullScreenNotificationPref = findPreference(KEY_FULL_SCREEN_NOTIFICATION_PERMISSION);
+            mExactAlarmPref = findPreference(KEY_EXACT_ALARM_PERMISSION);
             mShowLockScreenPref = findPreference(KEY_SHOW_LOCKSCREEN_PERMISSION);
             mEnableForegroundServicePref = findPreference(KEY_ENABLE_FOREGROUND_SERVICE);
 
@@ -154,6 +158,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
                         displayRevocationDialog(KEY_IGNORE_BATTERY_OPTIMIZATIONS, getIgnoreBatteryOptimizationsIntentRevoke());
                     case KEY_FULL_SCREEN_NOTIFICATION_PERMISSION ->
                         displayRevocationDialog(KEY_FULL_SCREEN_NOTIFICATION_PERMISSION, getFullScreenNotificationsIntent());
+                    case KEY_EXACT_ALARM_PERMISSION ->
+                        displayRevocationDialog(KEY_EXACT_ALARM_PERMISSION, getExactAlarmIntent());
                     case KEY_CALENDAR_PERMISSION ->
                         displayRevocationDialog(KEY_CALENDAR_PERMISSION, getAppDetailsIntent());
                     case KEY_LOCATION_PERMISSION ->
@@ -180,7 +186,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
         public void onDestroy() {
             nullifyPreferenceListeners(mIgnoreBatteryOptimizationsPref, mNotificationPermissionPref,
                 mCalendarPermissionPref, mLocationPermissionPref, mFullScreenNotificationPref,
-                mShowLockScreenPref, mEnableForegroundServicePref);
+                mExactAlarmPref, mShowLockScreenPref, mEnableForegroundServicePref);
 
             nullifyAllPrefs();
 
@@ -216,6 +222,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
                 case KEY_CALENDAR_PERMISSION -> grantOrRevokeCalendarPermission();
                 case KEY_LOCATION_PERMISSION -> grantOrRevokeLocationPermission();
                 case KEY_FULL_SCREEN_NOTIFICATION_PERMISSION -> grantOrRevokeFullScreenNotificationsPermission();
+                case KEY_EXACT_ALARM_PERMISSION -> grantOrRevokeExactAlarmPermission();
                 case KEY_SHOW_LOCKSCREEN_PERMISSION -> grantShowOnLockScreenPermissionXiaomi();
             }
 
@@ -234,6 +241,10 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
 
             mFullScreenNotificationPref.setVisible(SdkUtils.isAtLeastAndroid14());
             mFullScreenNotificationPref.setOnPreferenceClickListener(this);
+
+            // Only Android 12 and 12L let the user turn off "Alarms & reminders".
+            mExactAlarmPref.setVisible(PermissionUtils.isExactAlarmPermissionRevocable());
+            mExactAlarmPref.setOnPreferenceClickListener(this);
 
             mShowLockScreenPref.setVisible(DeviceUtils.isMiui());
             mShowLockScreenPref.setOnPreferenceClickListener(this);
@@ -445,6 +456,23 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             }
         }
 
+        /**
+         * Grant or revoke "Alarms & reminders" (Android 12 and 12L only).
+         */
+        private void grantOrRevokeExactAlarmPermission() {
+            if (!PermissionUtils.canScheduleExactAlarms(requireContext())) {
+                startActivity(getExactAlarmIntent());
+            } else {
+                displayRevocationDialog(KEY_EXACT_ALARM_PERMISSION, getExactAlarmIntent());
+            }
+        }
+
+        private Intent getExactAlarmIntent() {
+            return new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
+                .setData(Uri.fromParts("package", requireContext().getPackageName(), null))
+                .addFlags(FLAG_ACTIVITY_NEW_TASK);
+        }
+
         private Intent getFullScreenNotificationsIntent() {
             if (SdkUtils.isAtLeastAndroid14()) {
                 return new Intent(ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT)
@@ -525,6 +553,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             mCalendarPermissionPref = null;
             mLocationPermissionPref = null;
             mFullScreenNotificationPref = null;
+            mExactAlarmPref = null;
             mShowLockScreenPref = null;
             mEnableForegroundServicePref = null;
         }
