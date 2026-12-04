@@ -56,6 +56,7 @@ import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.DialogProgressBinding;
 import com.best.deskclock.databinding.RingtoneAddButtonBinding;
 import com.best.deskclock.databinding.RingtonePickerBinding;
+import com.best.deskclock.mighty.calendar.CalendarAlarmSync;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
 import com.best.deskclock.uicomponents.CustomDialog;
@@ -382,8 +383,8 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
                 // not only at the next calendar check.
                 if (!mSelectedRingtoneUri.equals(previous)) {
                     final android.content.Context appContext = getApplicationContext();
-                    com.best.deskclock.mighty.calendar.CalendarAlarmSync.EXECUTOR.execute(() ->
-                        com.best.deskclock.mighty.calendar.CalendarAlarmSync.syncAll(appContext));
+                    CalendarAlarmSync.EXECUTOR.execute(() ->
+                        CalendarAlarmSync.syncAll(appContext));
                 }
             } else {
                 DataModel.getDataModel().setTimerRingtoneUri(mSelectedRingtoneUri);
@@ -847,8 +848,8 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
 
                 // Rebuild calendar alarms now that the default ringtone setting is up to date.
                 if (syncCalendarAlarms) {
-                    com.best.deskclock.mighty.calendar.CalendarAlarmSync.EXECUTOR.execute(() ->
-                        com.best.deskclock.mighty.calendar.CalendarAlarmSync.syncAll(appContext));
+                    CalendarAlarmSync.EXECUTOR.execute(() ->
+                        CalendarAlarmSync.syncAll(appContext));
                 }
 
                 if (isFinishing() || isDestroyed()) {
