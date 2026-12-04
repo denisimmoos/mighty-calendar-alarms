@@ -34,6 +34,7 @@ public class DefaultAccentColorTest {
         assertFalse(prefs.contains("key_accent_color"));
         final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,
             CalendarProfileEditActivity.createIntent(app, CalendarProfile.INVALID_ID)).setup().get();
+        ProfileEditTestUtil.awaitLoaded();
         final TypedValue value = new TypedValue();
         activity.getTheme().resolveAttribute(androidx.appcompat.R.attr.colorPrimary, value, true);
         assertEquals(ContextCompat.getColor(activity, com.best.deskclock.BuildConfig.IS_DEBUG_BUILD ? R.color.orangeColorPrimary : R.color.blueColorPrimary), value.data);

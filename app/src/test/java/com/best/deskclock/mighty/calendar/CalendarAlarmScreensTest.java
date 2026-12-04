@@ -45,6 +45,7 @@ public class CalendarAlarmScreensTest {
         try (ActivityController<CalendarProfileEditActivity> controller = Robolectric.buildActivity(
             CalendarProfileEditActivity.class,
             CalendarProfileEditActivity.createIntent(context, CalendarProfile.INVALID_ID)).setup()) {
+            ProfileEditTestUtil.awaitLoaded();
             assertNotNull(controller.get().findViewById(R.id.save_button));
         }
 
@@ -58,6 +59,7 @@ public class CalendarAlarmScreensTest {
         try (ActivityController<CalendarProfileEditActivity> controller = Robolectric.buildActivity(
             CalendarProfileEditActivity.class,
             CalendarProfileEditActivity.createIntent(context, profile.id)).setup()) {
+            ProfileEditTestUtil.awaitLoaded();
             final TextView name = controller.get().findViewById(R.id.name_input);
             assertEquals("Work", name.getText().toString());
         }
@@ -80,6 +82,7 @@ public class CalendarAlarmScreensTest {
         try (ActivityController<CalendarProfileEditActivity> controller = Robolectric.buildActivity(
             CalendarProfileEditActivity.class,
             CalendarProfileEditActivity.createCloneIntent(context, profile.id)).setup()) {
+            ProfileEditTestUtil.awaitLoaded();
             final CalendarProfileEditActivity activity = controller.get();
             final TextView name = activity.findViewById(R.id.name_input);
             final TextView regex = activity.findViewById(R.id.regex_input);

@@ -148,6 +148,7 @@ public class DeletedProfilesScreenshotTest {
             c.get().setTheme(R.style.Theme_DeskClock);
             c.get().getTheme().applyStyle(R.style.BlueAccentColor, true);
             c.setup();
+            ProfileEditTestUtil.awaitLoaded();
             drain();
             final View root = c.get().getWindow().getDecorView();
             if (part == 1) {

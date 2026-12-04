@@ -47,6 +47,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private static final String STATE_RINGTONE = "state_ringtone";
     private static final String STATE_WIFI_NETWORKS = "state_wifi_networks";
     private static final String STATE_ALL_DAY_MINUTES = "state_all_day_minutes";
+    private static final String STATE_OPENED_ENABLED = "state_opened_enabled";
+    private static final String STATE_OPENED_CALENDAR_ID = "state_opened_calendar_id";
 
     /** Default time for all-day events when they are first switched on: 8:00. */
     private static final int DEFAULT_ALL_DAY_MINUTES = 8 * 60;
@@ -59,6 +61,14 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private boolean mIsNew;
     /** Shows a profile in Settings > Deleted profiles: its settings can't be changed, only restored. */
     private boolean mDeletedView;
+
+    /**
+     * Whether the profile was on, and its calendar, when this screen read it. On save, the stored
+     * value is kept unless the user changed it here, so a pause that ended or a calendar check
+     * that moved the profile meanwhile is not undone (issue #19).
+     */
+    private boolean mOpenedEnabled;
+    private long mOpenedCalendarId = CalendarProfile.INVALID_ID;
 
     /** Set once Save or Delete was tapped, so a second tap does not save twice. */
     private boolean mFinishing;
@@ -153,26 +163,74 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mBinding = CalendarProfileEditActivityBinding.inflate(getLayoutInflater(), mBaseBinding.contentFrame, true);
 
         final long profileId = getIntent().getLongExtra(EXTRA_PROFILE_ID, CalendarProfile.INVALID_ID);
-        // Reading one row is quick; the form needs it before it can be shown.
-        CalendarProfile stored = profileId == CalendarProfile.INVALID_ID
-            ? null
-            : CalendarProfile.getProfile(getContentResolver(), profileId);
-        if (getIntent().getBooleanExtra(EXTRA_DELETED, false) && profileId != CalendarProfile.INVALID_ID) {
-            final CalendarProfile deleted = CalendarProfile.getProfileOrDeleted(getContentResolver(), profileId);
-            if (deleted == null || !deleted.isDeleted()) {
-                // Restored or deleted permanently meanwhile.
-                finish();
-                return;
+        final boolean deletedExtra = getIntent().getBooleanExtra(EXTRA_DELETED, false);
+        final long cloneFrom = getIntent().getLongExtra(EXTRA_CLONE_FROM, CalendarProfile.INVALID_ID);
+        // Known before the profile is read, so the title is right from the start.
+        mIsNew = profileId == CalendarProfile.INVALID_ID;
+        mDeletedView = deletedExtra && !mIsNew;
+
+        // The form is shown once the profile is read in the background.
+        mBinding.getRoot().setVisibility(android.view.View.INVISIBLE);
+        final android.content.ContentResolver resolver = getContentResolver();
+        AppExecutors.getDiskIO().execute(() -> {
+            final Loaded loaded = load(resolver, profileId, deletedExtra, cloneFrom);
+            AppExecutors.getMainThread().post(() -> {
+                if (mBinding != null && !isFinishing() && !isDestroyed()) {
+                    onLoaded(loaded, savedInstanceState);
+                }
+            });
+        });
+    }
+
+    /** What the form needs from the database. */
+    private static final class Loaded {
+        /** The stored profile, or {@code null} for a new one. */
+        CalendarProfile stored;
+        /** A deleted profile that was restored or deleted permanently meanwhile. */
+        boolean gone;
+        /** The profile to copy, when cloning. */
+        CalendarProfile source;
+    }
+
+    @androidx.annotation.WorkerThread
+    private static Loaded load(android.content.ContentResolver resolver, long profileId, boolean deleted,
+            long cloneFrom) {
+        final Loaded loaded = new Loaded();
+        if (profileId != CalendarProfile.INVALID_ID) {
+            if (deleted) {
+                final CalendarProfile profile = CalendarProfile.getProfileOrDeleted(resolver, profileId);
+                if (profile == null || !profile.isDeleted()) {
+                    loaded.gone = true;
+                } else {
+                    loaded.stored = profile;
+                }
+            } else {
+                loaded.stored = CalendarProfile.getProfile(resolver, profileId);
             }
-            stored = deleted;
-            mDeletedView = true;
         }
+        if (cloneFrom != CalendarProfile.INVALID_ID) {
+            loaded.source = CalendarProfile.getProfile(resolver, cloneFrom);
+        }
+        return loaded;
+    }
+
+    private void onLoaded(Loaded loaded, @Nullable Bundle savedInstanceState) {
+        if (loaded.gone) {
+            // Restored or deleted permanently meanwhile.
+            finish();
+            return;
+        }
+        final CalendarProfile stored = loaded.stored;
         mIsNew = stored == null;
         mProfile = stored != null ? stored : new CalendarProfile();
+        if (stored != null) {
+            mOpenedEnabled = savedInstanceState != null
+                ? savedInstanceState.getBoolean(STATE_OPENED_ENABLED, stored.enabled) : stored.enabled;
+            mOpenedCalendarId = savedInstanceState != null
+                ? savedInstanceState.getLong(STATE_OPENED_CALENDAR_ID, stored.calendarId) : stored.calendarId;
+        }
 
-        final long cloneFrom = getIntent().getLongExtra(EXTRA_CLONE_FROM, CalendarProfile.INVALID_ID);
-        final CalendarProfile source = cloneFrom == CalendarProfile.INVALID_ID
-            ? null : CalendarProfile.getProfile(getContentResolver(), cloneFrom);
+        final CalendarProfile source = loaded.source;
         final boolean cloning = mIsNew && source != null;
         if (cloning) {
             // A copy with every setting, saved as a new profile. Only the title pattern is left
@@ -215,6 +273,9 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mBinding.regexInput.requestFocus();
             getWindow().setSoftInputMode(android.view.WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE);
         }
+        mBinding.getRoot().setVisibility(VISIBLE);
+        mBaseBinding.collapsingToolbar.setTitle(getActivityTitle());
+        updateWifiPermission();
     }
 
     /**
@@ -264,11 +325,16 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
+        if (mProfile == null) {
+            return;
+        }
         outState.putLong(STATE_CALENDAR_ID, mProfile.calendarId);
         outState.putString(STATE_ACCOUNT_NAME, mProfile.accountName);
         outState.putString(STATE_CALENDAR_NAME, mProfile.calendarName);
         outState.putString(STATE_RINGTONE, mProfile.ringtone == null ? null : mProfile.ringtone.toString());
         outState.putInt(STATE_ALL_DAY_MINUTES, mAllDayMinutes);
+        outState.putBoolean(STATE_OPENED_ENABLED, mOpenedEnabled);
+        outState.putLong(STATE_OPENED_CALENDAR_ID, mOpenedCalendarId);
         outState.putString(STATE_WIFI_NETWORKS, CalendarWifi.toJson(mWifiNetworks));
     }
 
@@ -276,7 +342,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     protected void onResume() {
         super.onResume();
         // The user may come back from the app settings with location allowed.
-        if (mBinding != null) {
+        if (mBinding != null && mProfile != null) {
             updateWifiPermission();
             if (mDeletedView) {
                 setEnabledBelow(mBinding.getRoot(), false);
@@ -291,10 +357,6 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         super.onDestroy();
     }
 
-    /**
-     * @param fillInputs {@code false} after a configuration change, where the views restore their
-     *                   own text and checked state
-     */
     /** Shows until when a paused profile is off, while its switch is still off. */
     private void bindOffUntil() {
         final boolean show = mProfile.isPaused() && !mBinding.enabledSwitch.isChecked();
@@ -305,13 +367,35 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         }
     }
 
+    /**
+     * @param fillInputs {@code false} after a configuration change, where the views restore their
+     *                   own text and checked state
+     */
     private void bindForm(boolean fillInputs) {
+        bindNameAndSwitch(fillInputs);
+        bindFilters(fillInputs);
+        bindTimes(fillInputs);
+        bindSound(fillInputs);
+        bindVibration(fillInputs);
+        bindSnooze(fillInputs);
+        bindWifi(fillInputs);
+        bindLookahead(fillInputs);
+        bindCalendarButton();
+        bindButtons();
+    }
+
+    /** Name and the on/off switch. */
+    private void bindNameAndSwitch(boolean fillInputs) {
         if (fillInputs) {
             mBinding.nameInput.setText(mProfile.name);
             mBinding.enabledSwitch.setChecked(mProfile.enabled);
         }
         bindOffUntil();
         mBinding.enabledSwitch.setOnCheckedChangeListener((button, checked) -> bindOffUntil());
+    }
+
+    /** Title, location and description patterns, validated as the user types. */
+    private void bindFilters(boolean fillInputs) {
         if (fillInputs) {
             mBinding.regexInput.setText(mProfile.titleRegex);
             mBinding.locationRegexInput.setText(mProfile.locationRegex);
@@ -321,6 +405,33 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mBinding.skipDeclinedSwitch.setChecked(mProfile.skipDeclined);
             mBinding.skipTentativeSwitch.setChecked(mProfile.skipTentative);
             mBinding.showDetailsLockedSwitch.setChecked(mProfile.showDetailsLocked);
+        }
+        final TextWatcher filterWatcher = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                validateRegex();
+                updateMatchAll();
+            }
+        };
+        mBinding.regexInput.addTextChangedListener(filterWatcher);
+        mBinding.locationRegexInput.addTextChangedListener(filterWatcher);
+        mBinding.descriptionRegexInput.addTextChangedListener(filterWatcher);
+        mBinding.matchAllSwitch.setOnCheckedChangeListener((button, checked) -> updateMatchAll());
+        updateMatchAll();
+        mBinding.ignoreCaseSwitch.setOnCheckedChangeListener((button, checked) -> validateRegex());
+    }
+
+    /** When it rings: offset, at start and end, all-day events, extending on snooze. */
+    private void bindTimes(boolean fillInputs) {
+        if (fillInputs) {
             mBinding.offsetSwitch.setChecked(mProfile.offsetEnabled);
             final int offset = CalendarProfile.clampOffsetMinutes(mProfile.offsetMinutes);
             mBinding.offsetHoursInput.setText(offset >= 60 ? String.valueOf(offset / 60) : "");
@@ -328,10 +439,48 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mBinding.ringAtStartSwitch.setChecked(mProfile.ringAtStart);
             mBinding.ringAtEndSwitch.setChecked(mProfile.ringAtEnd);
             mBinding.extendOnSnoozeSwitch.setChecked(mProfile.extendOnSnooze);
-            mBinding.escalationSwitch.setChecked(mProfile.escalation);
-            mBinding.wifiSwitch.setChecked(mProfile.wifiCheck);
-            mBinding.wifiOffRingsSwitch.setChecked(mProfile.wifiOffRings);
             mBinding.allDaySwitch.setChecked(mProfile.allDayMinutes >= 0);
+            mBinding.maxDurationInput.setText(mProfile.autoSilenceDuration > 0
+                ? String.valueOf(Math.max(1, mProfile.autoSilenceDuration / 60)) : "");
+        }
+
+        // The offset minutes follow the offset switch
+        mBinding.offsetFields.setVisibility(mBinding.offsetSwitch.isChecked() ? VISIBLE : GONE);
+        mBinding.offsetSwitch.setOnCheckedChangeListener((button, checked) ->
+            mBinding.offsetFields.setVisibility(checked ? VISIBLE : GONE));
+
+        // Extending the event on snooze belongs to the alarm at the end, only makes sense when the
+        // profile snoozes, and needs calendar write access.
+        updateExtendOnSnoozeVisibility();
+        mBinding.ringAtEndSwitch.setOnCheckedChangeListener((button, checked) -> updateExtendOnSnoozeVisibility());
+        mBinding.extendOnSnoozeSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (checked && !CalendarEventExtender.hasPermission(this)) {
+                mWriteCalendarLauncher.launch(Manifest.permission.WRITE_CALENDAR);
+            }
+        });
+
+        mBinding.allDaySwitch.setOnCheckedChangeListener((button, checked) -> updateAllDay());
+        mBinding.allDayTimeButton.setOnClickListener(v -> chooseAllDayTime());
+        updateAllDay();
+    }
+
+    /** Volume, alert sound and escalation. */
+    private void bindSound(boolean fillInputs) {
+        if (fillInputs) {
+            mBinding.escalationSwitch.setChecked(mProfile.escalation);
+            mBinding.volumeSlider.setValue(CalendarProfile.clampVolumePercent(mProfile.volumePercent));
+        }
+        updateVolumeLabel();
+        mBinding.volumeSlider.addOnChangeListener((slider, value, fromUser) -> updateVolumeLabel());
+
+        bindRingtone();
+        mBinding.ringtoneButton.setOnClickListener(v -> mRingtonePickerLauncher.launch(
+            RingtonePickerActivity.createCalendarProfileRingtonePickerIntent(this, mProfile.ringtone)));
+    }
+
+    /** Vibration, flash, "only" modes and vibration strength. */
+    private void bindVibration(boolean fillInputs) {
+        if (fillInputs) {
             mBinding.vibrateSwitch.setChecked(mProfile.vibrate);
             mBinding.flashSwitch.setChecked(mProfile.flash);
             mBinding.vibrateOnlySwitch.setChecked(mProfile.vibrateOnly && !mProfile.flashOnly);
@@ -339,38 +488,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             // The slider moves in steps of 10.
             mBinding.vibrationStrengthSlider.setValue(
                 Math.round(CalendarProfile.clampVibrationStrength(mProfile.vibrationStrength) / 10f) * 10f);
-            mBinding.maxDurationInput.setText(mProfile.autoSilenceDuration > 0
-                ? String.valueOf(Math.max(1, mProfile.autoSilenceDuration / 60)) : "");
-
-            final boolean snoozeAllowed = mProfile.snoozeDuration != CalendarProfile.SNOOZE_DISABLED;
-            mBinding.snoozeSwitch.setChecked(snoozeAllowed);
-            mBinding.snoozeMinutesInput.setText(String.valueOf(snoozeAllowed
-                ? mProfile.snoozeDuration : CalendarProfile.DEFAULT_SNOOZE_MINUTES));
-            final int[] choices = snoozeAllowed ? mProfile.getSnoozeChoices() : new int[0];
-            if (choices.length == 3) {
-                mBinding.snoozeMinutesInput.setText(String.valueOf(choices[0]));
-                mBinding.snoozeMinutes2Input.setText(String.valueOf(choices[1]));
-                mBinding.snoozeMinutes3Input.setText(String.valueOf(choices[2]));
-            } else {
-                mBinding.snoozeMinutes2Input.setText(String.valueOf(mProfile.snoozeMinutes2));
-                mBinding.snoozeMinutes3Input.setText(String.valueOf(mProfile.snoozeMinutes3));
-            }
-            mBinding.maxSnoozesInput.setText(mProfile.maxSnoozeCount > 0 ? String.valueOf(mProfile.maxSnoozeCount) : "");
         }
-
-        // Volume
-        if (fillInputs) {
-            mBinding.volumeSlider.setValue(CalendarProfile.clampVolumePercent(mProfile.volumePercent));
-        }
-        updateVolumeLabel();
-        mBinding.volumeSlider.addOnChangeListener((slider, value, fromUser) -> updateVolumeLabel());
-
-        // Lookahead window
-        if (fillInputs) {
-            mBinding.lookaheadSlider.setValue(CalendarProfile.clampLookaheadDays(mProfile.lookaheadDays));
-        }
-        updateLookaheadLabel();
-        mBinding.lookaheadSlider.addOnChangeListener((slider, value, fromUser) -> updateLookaheadLabel());
 
         // Vibrate only hides the sound settings and always vibrates
         updateVibrateOnly();
@@ -398,23 +516,42 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             }
         });
         mBinding.vibrationStrengthHelp.setVisibility(CalendarVibration.hasAmplitudeControl(this) ? GONE : VISIBLE);
+    }
 
-        // The offset minutes follow the offset switch
-        mBinding.offsetFields.setVisibility(mBinding.offsetSwitch.isChecked() ? VISIBLE : GONE);
-        mBinding.offsetSwitch.setOnCheckedChangeListener((button, checked) ->
-            mBinding.offsetFields.setVisibility(checked ? VISIBLE : GONE));
-
-        // Extending the event on snooze belongs to the alarm at the end, only makes sense when the
-        // profile snoozes, and needs calendar write access.
-        updateExtendOnSnoozeVisibility();
-        mBinding.ringAtEndSwitch.setOnCheckedChangeListener((button, checked) -> updateExtendOnSnoozeVisibility());
-        mBinding.extendOnSnoozeSwitch.setOnCheckedChangeListener((button, checked) -> {
-            if (checked && !CalendarEventExtender.hasPermission(this)) {
-                mWriteCalendarLauncher.launch(Manifest.permission.WRITE_CALENDAR);
+    /** The three snooze lengths and the number of snoozes. */
+    private void bindSnooze(boolean fillInputs) {
+        if (fillInputs) {
+            final boolean snoozeAllowed = mProfile.snoozeDuration != CalendarProfile.SNOOZE_DISABLED;
+            mBinding.snoozeSwitch.setChecked(snoozeAllowed);
+            mBinding.snoozeMinutesInput.setText(String.valueOf(snoozeAllowed
+                ? mProfile.snoozeDuration : CalendarProfile.DEFAULT_SNOOZE_MINUTES));
+            final int[] choices = snoozeAllowed ? mProfile.getSnoozeChoices() : new int[0];
+            if (choices.length == 3) {
+                mBinding.snoozeMinutesInput.setText(String.valueOf(choices[0]));
+                mBinding.snoozeMinutes2Input.setText(String.valueOf(choices[1]));
+                mBinding.snoozeMinutes3Input.setText(String.valueOf(choices[2]));
+            } else {
+                mBinding.snoozeMinutes2Input.setText(String.valueOf(mProfile.snoozeMinutes2));
+                mBinding.snoozeMinutes3Input.setText(String.valueOf(mProfile.snoozeMinutes3));
             }
-        });
+            mBinding.maxSnoozesInput.setText(mProfile.maxSnoozeCount > 0 ? String.valueOf(mProfile.maxSnoozeCount) : "");
+        }
 
-        // Wi-Fi: the networks and the permission hint follow the Wi-Fi switch
+        // Snooze fields follow the snooze switch
+        mBinding.snoozeFields.setVisibility(mBinding.snoozeSwitch.isChecked() ? VISIBLE : GONE);
+        mBinding.snoozeSwitch.setOnCheckedChangeListener((button, checked) -> {
+            mBinding.snoozeFields.setVisibility(checked ? VISIBLE : GONE);
+            updateExtendOnSnoozeVisibility();
+        });
+        updateExtendOnSnoozeVisibility();
+    }
+
+    /** Wi-Fi condition: the networks and the permission hint follow the Wi-Fi switch. */
+    private void bindWifi(boolean fillInputs) {
+        if (fillInputs) {
+            mBinding.wifiSwitch.setChecked(mProfile.wifiCheck);
+            mBinding.wifiOffRingsSwitch.setChecked(mProfile.wifiOffRings);
+        }
         mBinding.wifiFields.setVisibility(mBinding.wifiSwitch.isChecked() ? VISIBLE : GONE);
         mBinding.wifiSwitch.setOnCheckedChangeListener((button, checked) -> {
             mBinding.wifiFields.setVisibility(checked ? VISIBLE : GONE);
@@ -425,39 +562,19 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mBinding.wifiPermissionButton.setOnClickListener(v -> requestLocation(false));
         bindWifiNetworks();
         updateWifiPermission();
+    }
 
-        // Snooze fields follow the snooze switch
-        mBinding.snoozeFields.setVisibility(mBinding.snoozeSwitch.isChecked() ? VISIBLE : GONE);
-        mBinding.snoozeSwitch.setOnCheckedChangeListener((button, checked) -> {
-            mBinding.snoozeFields.setVisibility(checked ? VISIBLE : GONE);
-            updateExtendOnSnoozeVisibility();
-        });
+    /** How many days ahead the calendar is read. */
+    private void bindLookahead(boolean fillInputs) {
+        if (fillInputs) {
+            mBinding.lookaheadSlider.setValue(CalendarProfile.clampLookaheadDays(mProfile.lookaheadDays));
+        }
+        updateLookaheadLabel();
+        mBinding.lookaheadSlider.addOnChangeListener((slider, value, fromUser) -> updateLookaheadLabel());
+    }
 
-        // Regex validation as the user types
-        final TextWatcher filterWatcher = new TextWatcher() {
-            @Override
-            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-            }
-
-            @Override
-            public void onTextChanged(CharSequence s, int start, int before, int count) {
-            }
-
-            @Override
-            public void afterTextChanged(Editable s) {
-                validateRegex();
-                updateMatchAll();
-            }
-        };
-        mBinding.regexInput.addTextChangedListener(filterWatcher);
-        mBinding.locationRegexInput.addTextChangedListener(filterWatcher);
-        mBinding.descriptionRegexInput.addTextChangedListener(filterWatcher);
-        mBinding.matchAllSwitch.setOnCheckedChangeListener((button, checked) -> updateMatchAll());
-        updateMatchAll();
-
+    private void bindCalendarButton() {
         bindCalendar();
-        bindRingtone();
-
         mBinding.calendarButton.setOnClickListener(v -> {
             if (DeviceCalendars.hasPermission(this)) {
                 chooseCalendar();
@@ -465,17 +582,11 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                 mPermissionLauncher.launch(Manifest.permission.READ_CALENDAR);
             }
         });
+    }
 
-        mBinding.ringtoneButton.setOnClickListener(v -> mRingtonePickerLauncher.launch(
-            RingtonePickerActivity.createCalendarProfileRingtonePickerIntent(this, mProfile.ringtone)));
-
-        mBinding.ignoreCaseSwitch.setOnCheckedChangeListener((button, checked) -> validateRegex());
-        mBinding.allDaySwitch.setOnCheckedChangeListener((button, checked) -> updateAllDay());
-        mBinding.allDayTimeButton.setOnClickListener(v -> chooseAllDayTime());
-        updateAllDay();
-
+    /** Save and Delete. */
+    private void bindButtons() {
         mBinding.saveButton.setOnClickListener(v -> save());
-
         mBinding.deleteButton.setVisibility(mIsNew ? GONE : VISIBLE);
         mBinding.deleteButton.setOnClickListener(v -> confirmDelete());
     }
@@ -931,7 +1042,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
         final String name = textOf(mBinding.nameInput.getText()).trim();
         mProfile.name = name.isEmpty() ? mProfile.calendarName : name;
-        final boolean wasOff = mProfile.id != CalendarProfile.INVALID_ID && !mProfile.enabled;
+        final boolean wasOff = mProfile.id != CalendarProfile.INVALID_ID && !mOpenedEnabled;
         mProfile.enabled = mBinding.enabledSwitch.isChecked();
         if (wasOff && mProfile.enabled) {
             // Switched on here: what started while it was off doesn't ring late, and a pause
@@ -995,17 +1106,59 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         final Context appContext = getApplicationContext();
         final CalendarProfile profile = mProfile;
         final boolean isNew = mIsNew;
+        final boolean openedEnabled = mOpenedEnabled;
+        final long openedCalendarId = mOpenedCalendarId;
         mFinishing = true;
         CalendarAlarmSync.EXECUTOR.execute(() -> {
             if (isNew) {
                 profile.addProfile(appContext.getContentResolver());
             } else {
+                // Read it again: the app may have changed it while this screen was open.
+                final CalendarProfile current = CalendarProfile.getProfile(appContext.getContentResolver(), profile.id);
+                if (current == null) {
+                    // Deleted meanwhile.
+                    return;
+                }
+                keepConcurrentChanges(profile, current, openedEnabled, openedCalendarId);
                 profile.updateProfile(appContext.getContentResolver());
             }
             CalendarAlarmSync.syncProfile(appContext, profile.id);
             CalendarAlarmWorker.ensureScheduled(appContext);
         });
         finish();
+    }
+
+    /**
+     * Keeps what the app changed while the screen was open: the screen's copy only wins for what
+     * the user changed here (issue #19).
+     *
+     * <ul>
+     *   <li>On/off and the pause end: the stored values, unless the user flipped the switch.
+     *       A pause may have ended, or the widget may have paused the profile.</li>
+     *   <li>The calendar: the stored one, unless the user picked another. The calendar check moves
+     *       a profile to its calendar's new id or name.</li>
+     *   <li>Order in the list and the dates: always the stored ones; the screen doesn't edit them.</li>
+     * </ul>
+     *
+     * @param edited the screen's copy with the form's values, changed in place
+     * @param current the profile as stored now
+     * @param openedEnabled whether the profile was on when the screen read it
+     * @param openedCalendarId the profile's calendar when the screen read it
+     */
+    static void keepConcurrentChanges(CalendarProfile edited, CalendarProfile current, boolean openedEnabled,
+            long openedCalendarId) {
+        if (edited.enabled == openedEnabled) {
+            edited.enabled = current.enabled;
+            edited.offUntil = current.offUntil;
+        }
+        if (edited.calendarId == openedCalendarId) {
+            edited.calendarId = current.calendarId;
+            edited.accountName = current.accountName;
+            edited.calendarName = current.calendarName;
+        }
+        edited.sortOrder = current.sortOrder;
+        edited.deletedAt = current.deletedAt;
+        edited.createdAt = current.createdAt;
     }
 
     private void confirmDelete() {

@@ -120,6 +120,7 @@ public class CalendarAlarmReproTest {
         mProfile.updateProfile(mCr);
         final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,
             CalendarProfileEditActivity.createIntent(mContext, mProfile.id)).setup().get();
+        ProfileEditTestUtil.awaitLoaded();
         com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
         ShadowLooper.idleMainLooper();
         final android.widget.CompoundButton extend = activity.findViewById(com.best.deskclock.R.id.extend_on_snooze_switch);
@@ -136,6 +137,7 @@ public class CalendarAlarmReproTest {
     public void extendOnSnoozeIsOfferedOnlyWithAnEndAlarmAndSnooze() {
         final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,
             CalendarProfileEditActivity.createIntent(mContext, mProfile.id)).setup().get();
+        ProfileEditTestUtil.awaitLoaded();
         final android.view.View extend = activity.findViewById(com.best.deskclock.R.id.extend_on_snooze_switch);
         final android.widget.CompoundButton end = activity.findViewById(com.best.deskclock.R.id.ring_at_end_switch);
         final android.widget.CompoundButton snooze = activity.findViewById(com.best.deskclock.R.id.snooze_switch);
@@ -153,6 +155,7 @@ public class CalendarAlarmReproTest {
     public void openEditScreenAndSave() {
         final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,
             CalendarProfileEditActivity.createIntent(mContext, mProfile.id)).setup().get();
+        ProfileEditTestUtil.awaitLoaded();
         activity.findViewById(com.best.deskclock.R.id.save_button).performClick();
         ShadowLooper.idleMainLooper();
     }
@@ -581,6 +584,7 @@ public class CalendarAlarmReproTest {
         AlarmStateManager.setFiredState(mContext, AlarmInstance.getInstancesByAlarmId(mCr, alarmId).get(0));
         final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,
             CalendarProfileEditActivity.createIntent(mContext, mProfile.id)).setup().get();
+        ProfileEditTestUtil.awaitLoaded();
         ShadowLooper.idleMainLooper();
         activity.findViewById(com.best.deskclock.R.id.delete_button).performClick();
         ShadowLooper.idleMainLooper();
@@ -655,5 +659,72 @@ public class CalendarAlarmReproTest {
                 n.publicVersion.extras.getCharSequence(android.app.Notification.EXTRA_TITLE).toString());
         }
         org.junit.Assert.assertTrue(found);
+    }
+
+    /** Issue #19: a pause that ends while the settings are open stays ended after Save. */
+    @Test
+    public void savingKeepsAPauseThatEndedMeanwhile() throws Exception {
+        mProfile.enabled = false;
+        mProfile.offUntil = System.currentTimeMillis() + 60_000;
+        mProfile.updateProfile(mCr);
+        final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,
+            CalendarProfileEditActivity.createIntent(mContext, mProfile.id)).setup().get();
+        ProfileEditTestUtil.awaitLoaded();
+
+        // The pause ends while the screen is open.
+        final CalendarProfile resumed = CalendarProfile.getProfile(mCr, mProfile.id);
+        resumed.enabled = true;
+        resumed.offUntil = 0;
+        resumed.updateProfile(mCr);
+
+        final android.widget.EditText maxSnoozes = activity.findViewById(com.best.deskclock.R.id.max_snoozes_input);
+        maxSnoozes.setText("7");
+        activity.findViewById(com.best.deskclock.R.id.save_button).performClick();
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+
+        final CalendarProfile saved = CalendarProfile.getProfile(mCr, mProfile.id);
+        org.junit.Assert.assertTrue(saved.enabled);
+        assertEquals(0, saved.offUntil);
+        assertEquals(7, saved.maxSnoozeCount);
+    }
+
+    /** Issue #19: the switch the user flipped in the screen wins over the stored value. */
+    @Test
+    public void savingTakesTheSwitchTheUserFlipped() throws Exception {
+        mProfile.enabled = true;
+        mProfile.updateProfile(mCr);
+        final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,
+            CalendarProfileEditActivity.createIntent(mContext, mProfile.id)).setup().get();
+        ProfileEditTestUtil.awaitLoaded();
+
+        final android.widget.CompoundButton enabled = activity.findViewById(com.best.deskclock.R.id.enabled_switch);
+        enabled.setChecked(false);
+        activity.findViewById(com.best.deskclock.R.id.save_button).performClick();
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+
+        org.junit.Assert.assertFalse(CalendarProfile.getProfile(mCr, mProfile.id).enabled);
+    }
+
+    /** Issue #19: a calendar check that moved the profile to its calendar's new id is kept. */
+    @Test
+    public void keepConcurrentChangesKeepsTheMovedCalendar() {
+        final CalendarProfile edited = new CalendarProfile();
+        edited.calendarId = 7;
+        edited.calendarName = "Old";
+        edited.enabled = true;
+        final CalendarProfile current = new CalendarProfile();
+        current.calendarId = 9;
+        current.calendarName = "New";
+        current.enabled = true;
+        current.sortOrder = 3;
+        CalendarProfileEditActivity.keepConcurrentChanges(edited, current, true, 7);
+        assertEquals(9, edited.calendarId);
+        assertEquals("New", edited.calendarName);
+        assertEquals(3, edited.sortOrder);
+
+        // A calendar the user picked in the screen wins.
+        edited.calendarId = 11;
+        CalendarProfileEditActivity.keepConcurrentChanges(edited, current, true, 7);
+        assertEquals(11, edited.calendarId);
     }
 }

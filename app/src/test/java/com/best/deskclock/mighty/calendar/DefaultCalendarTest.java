@@ -133,6 +133,7 @@ public class DefaultCalendarTest {
         try (ActivityController<CalendarProfileEditActivity> c = Robolectric.buildActivity(
             CalendarProfileEditActivity.class,
             CalendarProfileEditActivity.createIntent(mContext, CalendarProfile.INVALID_ID)).setup()) {
+            ProfileEditTestUtil.awaitLoaded();
             settle();
             final com.google.android.material.button.MaterialButton button =
                 c.get().findViewById(R.id.calendar_button);
@@ -151,6 +152,7 @@ public class DefaultCalendarTest {
         work.addProfile(mContext.getContentResolver());
         try (ActivityController<CalendarProfileEditActivity> c = Robolectric.buildActivity(
             CalendarProfileEditActivity.class, CalendarProfileEditActivity.createIntent(mContext, work.id)).setup()) {
+            ProfileEditTestUtil.awaitLoaded();
             settle();
             assertEquals("Family\nname@gmail.com",
                 ((android.widget.TextView) c.get().findViewById(R.id.calendar_button)).getText().toString());
@@ -158,6 +160,7 @@ public class DefaultCalendarTest {
         try (ActivityController<CalendarProfileEditActivity> c = Robolectric.buildActivity(
             CalendarProfileEditActivity.class,
             CalendarProfileEditActivity.createCloneIntent(mContext, work.id)).setup()) {
+            ProfileEditTestUtil.awaitLoaded();
             settle();
             assertEquals("Family\nname@gmail.com",
                 ((android.widget.TextView) c.get().findViewById(R.id.calendar_button)).getText().toString());
@@ -169,6 +172,7 @@ public class DefaultCalendarTest {
         try (ActivityController<CalendarProfileEditActivity> c = Robolectric.buildActivity(
             CalendarProfileEditActivity.class,
             CalendarProfileEditActivity.createIntent(mContext, CalendarProfile.INVALID_ID)).setup()) {
+            ProfileEditTestUtil.awaitLoaded();
             settle();
             assertEquals(mContext.getString(R.string.calendar_alarm_choose_calendar),
                 ((android.widget.TextView) c.get().findViewById(R.id.calendar_button)).getText().toString());
