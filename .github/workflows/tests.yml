@@ -1,12 +1,25 @@
-# Runs the unit tests on every push and pull request. It builds nothing for release; releases come
-# from release.yml.
+# Runs the unit tests when a change can affect the APK: on pushes to the default branch and on
+# pull requests. Changes to README, docs, fastlane metadata or agent skills start no run.
+# It builds nothing for release; releases come from release.yml, which runs the tests itself.
+# A new file outside app/ that the build reads must be added to the paths below.
 name: Tests
 
 on:
   push:
     branches:
-      - '**'
+      - feature/calendar-only
+      # Name after the planned rename (#11).
+      - feature/development
+    paths: &apk
+      - 'app/**'
+      - 'gradle/**'
+      - '*.gradle'
+      - 'gradle.properties'
+      - 'gradlew'
+      - 'gradlew.bat'
+      - '.github/workflows/tests.yml'
   pull_request:
+    paths: *apk
 
 permissions:
   contents: read
