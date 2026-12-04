@@ -17,6 +17,7 @@ import android.os.Vibrator;
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.SettingsDAO;
+import com.best.deskclock.mighty.calendar.CalendarVibration;
 import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.ringtone.AsyncRingtonePlayer;
@@ -161,14 +162,14 @@ public final class AlarmKlaxon {
             // Calendar alarms vibrate at the strength set in their profile, and can escalate
             // from soft to full strength while the ringtone gets louder.
             final com.best.deskclock.provider.CalendarProfile calendarProfile =
-                com.best.deskclock.mighty.calendar.CalendarVibration
+                CalendarVibration
                     .getProfileForAlarm(appContext.getContentResolver(), alarmInstance.mAlarmId);
             final Integer calendarStrength = calendarProfile == null ? null : calendarProfile.vibrationStrength;
-            final com.best.deskclock.mighty.calendar.CalendarVibration.Escalation escalation =
+            final CalendarVibration.Escalation escalation =
                 calendarProfile != null && calendarProfile.escalation && alarmInstance.mCrescendoDuration > 0
-                    ? com.best.deskclock.mighty.calendar.CalendarVibration.planEscalation(
+                    ? CalendarVibration.planEscalation(
                         alarmInstance.mCrescendoDuration * 1000L, isRingtoneSilent,
-                        com.best.deskclock.mighty.calendar.CalendarVibration.hasAmplitudeControl(appContext),
+                        CalendarVibration.hasAmplitudeControl(appContext),
                         delayInMillis)
                     : null;
             if (escalation != null) {
@@ -187,10 +188,10 @@ public final class AlarmKlaxon {
 
                 VibrationEffect strengthEffect = null;
                 if (escalation != null) {
-                    strengthEffect = com.best.deskclock.mighty.calendar.CalendarVibration
+                    strengthEffect = CalendarVibration
                         .createEscalatingWaveform(appContext, pattern, calendarStrength, escalation);
                 } else if (calendarStrength != null) {
-                    strengthEffect = com.best.deskclock.mighty.calendar.CalendarVibration
+                    strengthEffect = CalendarVibration
                         .createWaveform(appContext, pattern, calendarStrength);
                 }
 

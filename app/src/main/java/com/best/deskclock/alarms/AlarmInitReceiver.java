@@ -27,6 +27,10 @@ import com.best.deskclock.base.KeepAliveService;
 import com.best.deskclock.controller.Controller;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
+import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
+import com.best.deskclock.mighty.calendar.CalendarAlarmSync;
+import com.best.deskclock.mighty.calendar.CalendarAlarmTimes;
+import com.best.deskclock.mighty.calendar.CalendarAlarmWorker;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.NotificationUtils;
@@ -137,7 +141,7 @@ public class AlarmInitReceiver extends BroadcastReceiver {
                             alarmInstance.setAlarmTime(c);
                             alarmInstance.mAlarmState = AlarmInstance.SNOOZE_STATE;
                             alarmInstance.updateInstance(cr);
-                            com.best.deskclock.mighty.calendar.CalendarAlarmTimes.setRealTime(context, alarmInstance);
+                            CalendarAlarmTimes.setRealTime(context, alarmInstance);
                         }
                     }
                 }
@@ -151,7 +155,7 @@ public class AlarmInitReceiver extends BroadcastReceiver {
                 // first: otherwise one can look past and count as missed, or ring hours late.
                 if (Intent.ACTION_TIMEZONE_CHANGED.equals(action)
                     || ACTION_BOOT_COMPLETED.equals(action) || Intent.ACTION_BOOT_COMPLETED.equals(action)) {
-                    com.best.deskclock.mighty.calendar.CalendarAlarmTimes.restoreAfterZoneChange(context);
+                    CalendarAlarmTimes.restoreAfterZoneChange(context);
                 }
 
                 // Update all the alarm instances
@@ -168,10 +172,10 @@ public class AlarmInitReceiver extends BroadcastReceiver {
                     && com.best.deskclock.utils.DeviceUtils.isUserUnlocked(context)) {
                     final boolean timeChange = ACTION_TIME_CHANGED.equals(action)
                         || Intent.ACTION_TIMEZONE_CHANGED.equals(action);
-                    com.best.deskclock.mighty.calendar.CalendarAlarmSync.syncAll(context, timeChange
-                        ? com.best.deskclock.mighty.calendar.CalendarAlarmLog.TRIGGER_TIME_CHANGE
-                        : com.best.deskclock.mighty.calendar.CalendarAlarmLog.TRIGGER_BOOT);
-                    com.best.deskclock.mighty.calendar.CalendarAlarmWorker.ensureScheduled(context);
+                    CalendarAlarmSync.syncAll(context, timeChange
+                        ? CalendarAlarmLog.TRIGGER_TIME_CHANGE
+                        : CalendarAlarmLog.TRIGGER_BOOT);
+                    CalendarAlarmWorker.ensureScheduled(context);
                 }
             } finally {
                 result.finish();

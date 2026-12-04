@@ -57,7 +57,11 @@ import com.best.deskclock.data.DataModel.VolumeButtonBehavior;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.AlarmActivityBinding;
 import com.best.deskclock.events.Events;
+import com.best.deskclock.mighty.calendar.CalendarAlarmInfo;
 import com.best.deskclock.mighty.calendar.CalendarAlarmRules;
+import com.best.deskclock.mighty.calendar.CalendarEventExtender;
+import com.best.deskclock.mighty.calendar.CalendarEventText;
+import com.best.deskclock.mighty.calendar.DeviceCalendars;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarProfile;
@@ -490,23 +494,23 @@ public class AlarmActivity extends BaseActivity {
             final long now = System.currentTimeMillis();
             // The profile it rings with: another one if its own one stayed quiet because of Wi-Fi.
             final com.best.deskclock.provider.CalendarProfile profile =
-                com.best.deskclock.mighty.calendar.CalendarAlarmRules.getProfileForAlarm(appContext.getContentResolver(), alarmId);
+                CalendarAlarmRules.getProfileForAlarm(appContext.getContentResolver(), alarmId);
             final AlarmInstance instance = mAlarmInstance;
             final long alarmTime = instance == null ? now : instance.getAlarmTime().getTimeInMillis();
-            final String ring = com.best.deskclock.mighty.calendar.CalendarAlarmInfo.ringTextForAlarm(
+            final String ring = CalendarAlarmInfo.ringTextForAlarm(
                 context, profile, event, alarmId, alarmTime);
-            final String time = event.isTest() ? "" : com.best.deskclock.mighty.calendar.CalendarAlarmInfo.eventTime(context, event, now);
+            final String time = event.isTest() ? "" : CalendarAlarmInfo.eventTime(context, event, now);
             final String profileText = profile == null ? ""
-                : com.best.deskclock.mighty.calendar.CalendarAlarmInfo.profileText(context, profile.name);
+                : CalendarAlarmInfo.profileText(context, profile.name);
             if (event.endAlarmId == alarmId) {
                 // The alarm at the end of the event says so, also on the lock screen, and how long
                 // a snooze extends the event, if the profile does that.
                 final int snoozeMinutes = instance == null ? 0 : instance.mSnoozeDuration;
                 final boolean extends_ = profile != null && snoozeMinutes > 0
-                    && com.best.deskclock.mighty.calendar.CalendarEventExtender.extendsEvents(appContext, profile)
+                    && CalendarEventExtender.extendsEvents(appContext, profile)
                     && instance != null
-                    && !com.best.deskclock.mighty.calendar.CalendarAlarmRules.isSnoozeLimitReached(profile, instance)
-                    && com.best.deskclock.mighty.calendar.CalendarEventExtender.hasPermission(appContext);
+                    && !CalendarAlarmRules.isSnoozeLimitReached(profile, instance)
+                    && CalendarEventExtender.hasPermission(appContext);
                 com.best.deskclock.base.AppExecutors.getMainThread().post(() ->
                     showCalendarRing(ring, 0, extends_, time, profileText));
             } else if (event.end > event.begin && now >= event.end) {
@@ -531,8 +535,8 @@ public class AlarmActivity extends BaseActivity {
                 com.best.deskclock.base.AppExecutors.getMainThread().post(this::showCalendarEventDetailsAfterUnlock);
                 return;
             }
-            final com.best.deskclock.mighty.calendar.DeviceCalendars.EventDetails details =
-                com.best.deskclock.mighty.calendar.DeviceCalendars.getEventDetails(appContext, event.eventId);
+            final DeviceCalendars.EventDetails details =
+                DeviceCalendars.getEventDetails(appContext, event.eventId);
             if (details == null) {
                 return;
             }
@@ -590,7 +594,7 @@ public class AlarmActivity extends BaseActivity {
         }
         mBinding.calendarCountdown.removeCallbacks(mCountdownUpdater);
         final String timeLeft = mCalendarEventBegin <= 0 ? null
-            : com.best.deskclock.mighty.calendar.CalendarEventText.formatTimeUntil(
+            : CalendarEventText.formatTimeUntil(
                 this, mCalendarEventBegin, System.currentTimeMillis());
         if (timeLeft == null) {
             mBinding.calendarCountdown.setText(mCalendarRing);
@@ -640,7 +644,7 @@ public class AlarmActivity extends BaseActivity {
         }
     }
 
-    private void showCalendarEventDetails(com.best.deskclock.mighty.calendar.DeviceCalendars.EventDetails details) {
+    private void showCalendarEventDetails(DeviceCalendars.EventDetails details) {
         if (isFinishing() || isDestroyed() || mBinding == null) {
             return;
         }
@@ -671,7 +675,7 @@ public class AlarmActivity extends BaseActivity {
      */
     private void openLocation(String location) {
         final Runnable open = () -> {
-            for (Intent intent : com.best.deskclock.mighty.calendar.CalendarEventText.createMapIntents(location)) {
+            for (Intent intent : CalendarEventText.createMapIntents(location)) {
                 try {
                     startActivity(intent);
                     return;

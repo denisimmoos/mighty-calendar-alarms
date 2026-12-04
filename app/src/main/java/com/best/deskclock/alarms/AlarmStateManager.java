@@ -35,7 +35,10 @@ import com.best.deskclock.events.Events;
 import com.best.deskclock.mighty.calendar.CalendarAlarmHooks;
 import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
 import com.best.deskclock.mighty.calendar.CalendarAlarmRules;
+import com.best.deskclock.mighty.calendar.CalendarAlarmTimes;
+import com.best.deskclock.mighty.calendar.CalendarEventExtender;
 import com.best.deskclock.mighty.calendar.CalendarWifiGate;
+import com.best.deskclock.mighty.calendar.CalendarWifiPrescan;
 import com.best.deskclock.mighty.stats.DeviceStats;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
@@ -174,7 +177,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         updateNextAlarmInAlarmManager(context, nextAlarm);
 
         // Profiles with a Wi-Fi condition need a fresh Wi-Fi scan shortly before they ring.
-        com.best.deskclock.mighty.calendar.CalendarWifiPrescan.schedule(context);
+        CalendarWifiPrescan.schedule(context);
 
         // Adding a Handler ensures better fluidity when activating/deactivating the alarm
         AppExecutors.getMainThread().postDelayed(() -> {
@@ -220,8 +223,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
         final String activeAlarmQuery = AlarmInstance.ALARM_STATE + "<" + AlarmInstance.FIRED_STATE;
         final List<AlarmInstance> alarmInstances = new java.util.ArrayList<>(AlarmInstance.getInstances(cr, activeAlarmQuery));
         alarmInstances.sort((a, b) -> a.getAlarmTime().compareTo(b.getAlarmTime()));
-        final com.best.deskclock.mighty.calendar.CalendarWifiGate.QuietCheck quiet =
-            new com.best.deskclock.mighty.calendar.CalendarWifiGate.QuietCheck(context);
+        final CalendarWifiGate.QuietCheck quiet =
+            new CalendarWifiGate.QuietCheck(context);
         for (AlarmInstance instance : alarmInstances) {
             if (!quiet.staysQuiet(instance)) {
                 return instance;
@@ -398,10 +401,10 @@ public final class AlarmStateManager extends BroadcastReceiver {
     /**
      * @return the moment the instance really rings. Its clock time is ambiguous in the repeated
      * hour of autumn and means another moment after a time zone change, so the real moment kept
-     * by {@link com.best.deskclock.mighty.calendar.CalendarAlarmTimes} wins where it fits.
+     * by {@link CalendarAlarmTimes} wins where it fits.
      */
     private static Calendar realAlarmTime(Context context, AlarmInstance instance) {
-        return com.best.deskclock.mighty.calendar.CalendarAlarmTimes.alarmTimeOf(context, instance);
+        return CalendarAlarmTimes.alarmTimeOf(context, instance);
     }
 
     /**
@@ -427,7 +430,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
      * snooze press, or waited for another alarm) or its normal end; {@code null} for never
      */
     private static Calendar timeoutOf(Context context, AlarmInstance instance) {
-        final Calendar moved = com.best.deskclock.mighty.calendar.CalendarAlarmTimes.getRingEnd(context, instance.mId);
+        final Calendar moved = CalendarAlarmTimes.getRingEnd(context, instance.mId);
         if (moved != null) {
             return moved;
         }
@@ -438,7 +441,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
     private static void rememberSnoozeTime(Context context, AlarmInstance instance, Calendar until) {
         final long minute = 60_000L;
         final long millis = until.getTimeInMillis() - Math.floorMod(until.getTimeInMillis(), minute);
-        com.best.deskclock.mighty.calendar.CalendarAlarmTimes.setRealTime(context, instance.mId, millis);
+        CalendarAlarmTimes.setRealTime(context, instance.mId, millis);
     }
 
     /**
@@ -449,9 +452,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
         cancelScheduledInstanceStateChange(context, instance);
         // Should the alarms be registered again while it waits (a change of time or language),
         // it must not end with its old ring time; a day at most, in case it is never started.
-        com.best.deskclock.mighty.calendar.CalendarAlarmTimes.setRingEnd(context, instance.mId,
+        CalendarAlarmTimes.setRingEnd(context, instance.mId,
             System.currentTimeMillis() + java.util.concurrent.TimeUnit.DAYS.toMillis(1));
-        com.best.deskclock.mighty.calendar.CalendarAlarmLog.forgetLastRang(context, instance);
+        CalendarAlarmLog.forgetLastRang(context, instance);
     }
 
     /**
@@ -464,14 +467,14 @@ public final class AlarmStateManager extends BroadcastReceiver {
             final long length = Math.max(0, normalEnd.getTimeInMillis() - instance.getAlarmTime().getTimeInMillis());
             final Calendar end = Calendar.getInstance();
             end.setTimeInMillis(System.currentTimeMillis() + length);
-            com.best.deskclock.mighty.calendar.CalendarAlarmTimes.setRingEnd(context, instance.mId, end.getTimeInMillis());
+            CalendarAlarmTimes.setRingEnd(context, instance.mId, end.getTimeInMillis());
             scheduleInstanceStateChange(context, end, instance, AlarmInstance.MISSED_STATE);
         }
         final long lateMillis = System.currentTimeMillis() - realAlarmTime(context, instance).getTimeInMillis();
-        com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance,
-            com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG,
+        CalendarAlarmLog.record(context, instance,
+            CalendarAlarmLog.RANG,
             lateMillis >= LATE_AFTER_MS ? (int) (lateMillis / 60000L) : 0,
-            com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG_AFTER_OTHER);
+            CalendarAlarmLog.RANG_AFTER_OTHER);
     }
 
     /**
@@ -612,7 +615,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
      */
     public static void setSnoozeState(final Context context, AlarmInstance instance, boolean showToast,
                                       Integer explicitDurationMinutes) {
-        setSnoozeState(context, instance, showToast, explicitDurationMinutes, com.best.deskclock.mighty.calendar.CalendarAlarmLog.SNOOZED);
+        setSnoozeState(context, instance, showToast, explicitDurationMinutes, CalendarAlarmLog.SNOOZED);
     }
 
     /**
@@ -648,7 +651,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
             LogUtils.i("Calendar alarm instance " + stored.mId + " may not be snoozed: keeps ringing until "
                 + end.getTime());
             // Kept, so a re-registration (time or language change) doesn't fall back to the old end.
-            com.best.deskclock.mighty.calendar.CalendarAlarmTimes.setRingEnd(context, stored.mId, end.getTimeInMillis());
+            CalendarAlarmTimes.setRingEnd(context, stored.mId, end.getTimeInMillis());
             scheduleInstanceStateChange(context, end, stored, AlarmInstance.MISSED_STATE);
         } else {
             LogUtils.i("Calendar alarm instance " + stored.mId + " may not be snoozed: keeps ringing");
@@ -686,8 +689,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
         // snoozing dismisses the alarm instead.
         if (CalendarAlarmRules.isSnoozeLimitReached(contentResolver, instance)) {
             LogUtils.i("Snooze limit reached for calendar alarm instance " + instance.mId + ", dismissing");
-            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.DISMISSED, 0,
-                com.best.deskclock.mighty.calendar.CalendarAlarmLog.DISMISSED_SNOOZE_LIMIT);
+            CalendarAlarmLog.record(context, instance, CalendarAlarmLog.DISMISSED, 0,
+                CalendarAlarmLog.DISMISSED_SNOOZE_LIMIT);
             deleteInstanceAndUpdateParent(context, instance, true, false);
             return;
         }
@@ -732,19 +735,19 @@ public final class AlarmStateManager extends BroadcastReceiver {
         instance.mSnoozeCount++;
         instance.updateInstance(contentResolver);
         rememberSnoozeTime(context, instance, newAlarmTime);
-        com.best.deskclock.mighty.calendar.CalendarAlarmTimes.clearRingEnd(context, instance.mId);
+        CalendarAlarmTimes.clearRingEnd(context, instance.mId);
 
         // A calendar alarm at the end of an event may extend the event until it rings again.
         // The instance keeps the snooze time to the minute, which is when it rings again.
         // Logged first: extending a repeating event gives its occurrence a new event id, and the
         // log entries are moved to it, this one included.
         if (logType != null) {
-            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, logType, snoozeMinutes, null);
+            CalendarAlarmLog.record(context, instance, logType, snoozeMinutes, null);
         }
         // Only a snooze by the user extends the event. An alarm that stopped after its maximum
         // ring time without an answer (or did not ring at all) leaves the event as it is.
-        if (com.best.deskclock.mighty.calendar.CalendarAlarmLog.SNOOZED.equals(logType)) {
-            com.best.deskclock.mighty.calendar.CalendarEventExtender.onSnoozed(context, instance,
+        if (CalendarAlarmLog.SNOOZED.equals(logType)) {
+            CalendarEventExtender.onSnoozed(context, instance,
                 realAlarmTime(context, instance).getTimeInMillis());
         }
         DeviceStats.onAlarmSnoozed(context);
@@ -853,13 +856,13 @@ public final class AlarmStateManager extends BroadcastReceiver {
         // Rang without an answer until its maximum ring time, or did not ring at all at its time,
         // for example because the phone was off.
         final boolean rang = instance.mAlarmState == AlarmInstance.FIRED_STATE;
-        com.best.deskclock.mighty.calendar.CalendarAlarmTimes.clearRingEnd(context, instance.mId);
+        CalendarAlarmTimes.clearRingEnd(context, instance.mId);
         if (!rang) {
             final long lateMillis = System.currentTimeMillis() - realAlarmTime(context, instance).getTimeInMillis();
-            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.MISSED,
+            CalendarAlarmLog.record(context, instance, CalendarAlarmLog.MISSED,
                 (int) Math.max(0, lateMillis / 60000L), null);
         }
-        final String snoozeLogType = rang ? com.best.deskclock.mighty.calendar.CalendarAlarmLog.AUTO_SNOOZED : null;
+        final String snoozeLogType = rang ? CalendarAlarmLog.AUTO_SNOOZED : null;
 
         if (instance.mSnoozeDuration != ALARM_SNOOZE_DURATION_DISABLED) {
             // If the "Silence after" or the "Repeat missed alarms" feature has been set to "Never"
@@ -885,8 +888,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
         LogUtils.i("Max count reached. Marking instance as MISSED: " + instance.mId);
 
         if (rang) {
-            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance,
-                com.best.deskclock.mighty.calendar.CalendarAlarmLog.NOT_ANSWERED, 0, null);
+            CalendarAlarmLog.record(context, instance,
+                CalendarAlarmLog.NOT_ANSWERED, 0, null);
         }
 
         // Stop alarm if this instance is firing it
@@ -923,7 +926,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         LogUtils.i("Setting pre-dismissed state to instance " + instance.mId);
         final boolean alreadyPreDismissed = instance.mAlarmState == AlarmInstance.PREDISMISSED_STATE;
         if (!alreadyPreDismissed) {
-            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.DISMISSED_EARLY, 0, null);
+            CalendarAlarmLog.record(context, instance, CalendarAlarmLog.DISMISSED_EARLY, 0, null);
         }
 
         // Stop alarm if this instance is firing it; a single vibration will be performed if enabled in settings
@@ -1006,8 +1009,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
                                                       boolean byUser) {
         if (byUser && (instance.mAlarmState == AlarmInstance.FIRED_STATE
             || instance.mAlarmState == AlarmInstance.SNOOZE_STATE)) {
-            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.DISMISSED, 0,
-                com.best.deskclock.mighty.calendar.CalendarAlarmLog.DISMISSED_BY_USER);
+            CalendarAlarmLog.record(context, instance, CalendarAlarmLog.DISMISSED, 0,
+                CalendarAlarmLog.DISMISSED_BY_USER);
         }
         final boolean wasPreDismissed = instance.mAlarmState == AlarmInstance.PREDISMISSED_STATE;
         LogUtils.i("Deleting instance " + instance.mId
@@ -1042,7 +1045,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         // Delete instance as it is not needed anymore
         AlarmInstance.deleteInstance(contentResolver, instance.mId);
-        com.best.deskclock.mighty.calendar.CalendarAlarmTimes.forget(context, instance.mId);
+        CalendarAlarmTimes.forget(context, instance.mId);
 
         // Instance is not valid anymore, so find next alarm that will fire and notify system
         updateNextAlarm(context);
@@ -1190,7 +1193,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         if (currentTime.after(missedTTL)) {
             // Alarm is so old, just dismiss it
             if (instance.mAlarmState != AlarmInstance.MISSED_STATE) {
-                com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(context, instance, com.best.deskclock.mighty.calendar.CalendarAlarmLog.MISSED,
+                CalendarAlarmLog.record(context, instance, CalendarAlarmLog.MISSED,
                     (int) Math.max(0, (currentTime.getTimeInMillis() - alarmTime.getTimeInMillis()) / 60000L), null);
             }
             deleteInstanceAndUpdateParent(context, instance, false, false);
@@ -1237,7 +1240,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         for (AlarmInstance instance : instances) {
             unregisterInstance(context, instance);
             AlarmInstance.deleteInstance(context.getContentResolver(), instance.mId);
-            com.best.deskclock.mighty.calendar.CalendarAlarmTimes.forget(context, instance.mId);
+            CalendarAlarmTimes.forget(context, instance.mId);
         }
         updateNextAlarm(context);
     }

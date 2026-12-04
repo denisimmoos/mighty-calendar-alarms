@@ -32,6 +32,8 @@ import androidx.core.content.ContextCompat;
 import com.best.deskclock.DeskClock;
 import com.best.deskclock.R;
 import com.best.deskclock.mighty.calendar.CalendarAlarmRules;
+import com.best.deskclock.mighty.calendar.CalendarEventExtender;
+import com.best.deskclock.mighty.calendar.DeviceCalendars;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.utils.AlarmUtils;
@@ -465,7 +467,7 @@ public final class AlarmNotifications {
                 com.best.deskclock.provider.CalendarAlarmEvent.getEventForAlarm(context.getContentResolver(), alarm.id);
             // The time, and where the event takes place, for example the meeting room.
             final String location = calendarEvent == null || calendarEvent.isTest() ? ""
-                : com.best.deskclock.mighty.calendar.DeviceCalendars.getEventLocation(context, calendarEvent.eventId);
+                : DeviceCalendars.getEventLocation(context, calendarEvent.eventId);
             final String time = AlarmUtils.getFormattedTime(localizedContext, instance.getAlarmTime());
             big.setTextViewText(R.id.time, location.isEmpty() ? time : time + " · " + location);
             if (!location.isEmpty()) {
@@ -473,8 +475,8 @@ public final class AlarmNotifications {
             }
             // Below the bubbles: snoozing extends the event, if the profile does that.
             final boolean extendsEvent = calendarEvent != null && calendarEvent.endAlarmId == alarm.id
-                && com.best.deskclock.mighty.calendar.CalendarEventExtender.extendsEvents(context, calendarProfile)
-                && com.best.deskclock.mighty.calendar.CalendarEventExtender.hasPermission(context);
+                && CalendarEventExtender.extendsEvents(context, calendarProfile)
+                && CalendarEventExtender.hasPermission(context);
             for (android.widget.RemoteViews content : new android.widget.RemoteViews[]{small, big}) {
                 content.setTextViewText(R.id.title, instance.getLabelOrDefault(localizedContext));
                 if (extendsEvent) {
