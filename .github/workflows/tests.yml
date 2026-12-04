@@ -24,8 +24,10 @@ on:
 permissions:
   contents: read
 
+# The event is part of the group: when a pull request is merged, GitHub starts a pull_request run
+# whose ref is the base branch. Without the event it would cancel that branch's push run.
 concurrency:
-  group: tests-${{ github.ref }}
+  group: tests-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
@@ -34,6 +36,8 @@ jobs:
     # tested by its push.
     if: github.event_name == 'push' || github.event.pull_request.head.repo.full_name != github.repository
     runs-on: ubuntu-latest
+    # A hanging test stops here instead of after GitHub's 6 hours.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
 
