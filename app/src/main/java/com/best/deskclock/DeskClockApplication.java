@@ -39,6 +39,7 @@ import com.best.deskclock.events.LogEventTracker;
 import com.best.deskclock.mighty.backup.BackupWorker;
 import com.best.deskclock.mighty.calendar.CalendarAlarmWorker;
 import com.best.deskclock.mighty.backup.JsonBackupManager;
+import com.best.deskclock.mighty.calendar.NextAlarmWifiRefresher;
 import com.best.deskclock.uidata.UiDataModel;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.LogUtils;
@@ -98,7 +99,7 @@ public class DeskClockApplication extends Application implements Application.Act
             CalendarAlarmWorker.ensureScheduled(this);
             rescheduleAlarmsAfterForceStop();
             // The next alarm shown in the widgets follows the Wi-Fi of profiles with a Wi-Fi condition.
-            com.best.deskclock.mighty.calendar.NextAlarmWifiRefresher.start(this);
+            NextAlarmWifiRefresher.start(this);
         } catch (Exception e) {
             LogUtils.e("DeskClockApplication: failed to schedule Mighty background work", e);
         }

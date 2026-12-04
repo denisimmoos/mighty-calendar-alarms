@@ -66,6 +66,7 @@ import com.best.deskclock.base.DeskClockFragment;
 import com.best.deskclock.base.KeepAliveService;
 import com.best.deskclock.base.RunnableFragment;
 import com.best.deskclock.data.DataModel;
+import com.best.deskclock.mighty.calendar.CalendarSyncButton;
 import com.best.deskclock.settings.PreferencesDefaultValues;
 import com.best.deskclock.data.DataModel.SilentSetting;
 import com.best.deskclock.data.OnSilentSettingsListener;
@@ -119,7 +120,7 @@ public class DeskClock extends BaseActivity implements FabContainer {
     private SharedPreferences mPrefs;
 
     /** The round sync button in the toolbar of the Calendar tab. */
-    private com.best.deskclock.mighty.calendar.CalendarSyncButton mCalendarSyncButton;
+    private CalendarSyncButton mCalendarSyncButton;
     private Typeface mRegularTypeface;
     private String mFontPath;
     private boolean mIsToolBarDisplayed;
@@ -352,7 +353,7 @@ public class DeskClock extends BaseActivity implements FabContainer {
         final MenuItem syncItem = menu.add(0, MENU_CALENDAR_SYNC, 1, R.string.calendar_sync_now)
             .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS);
         if (mCalendarSyncButton == null) {
-            mCalendarSyncButton = new com.best.deskclock.mighty.calendar.CalendarSyncButton(this);
+            mCalendarSyncButton = new CalendarSyncButton(this);
         }
         mCalendarSyncButton.attach(syncItem, getLayoutInflater());
         updateCalendarSyncButton(menu);
