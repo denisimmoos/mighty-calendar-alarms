@@ -17,6 +17,8 @@ import java.util.List;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
+import com.best.deskclock.mighty.calendar.CalendarWifi;
+
 /**
  * A calendar alarm profile: it watches one device calendar and turns every upcoming event whose
  * title matches {@link #titleRegex} into a fullscreen alarm with the profile's sound settings.
@@ -216,7 +218,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     /** With an offset, also rings again when the event starts. On by default. */
     public boolean ringAtStart;
     /**
-     * Wi-Fi networks to ring near, see {@link com.best.deskclock.mighty.calendar.CalendarWifi}.
+     * Wi-Fi networks to ring near, see {@link CalendarWifi}.
      * Empty to ring anywhere.
      */
     public String wifiNetworks;
