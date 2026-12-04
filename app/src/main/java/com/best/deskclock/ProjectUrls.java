@@ -11,7 +11,7 @@ public final class ProjectUrls {
     public static final String GITHUB_REPO = "https://github.com/denisimmoos/mighty-calendar-alarms";
 
     /** Branch the calendar-only app is built from. */
-    private static final String BRANCH = "feature/calendar-only";
+    private static final String BRANCH = "feature/development";
 
     /** Feature list of the app (README on its branch). */
     public static final String GITHUB_FEATURES = GITHUB_REPO + "/tree/" + BRANCH + "?tab=readme-ov-file#-features";
