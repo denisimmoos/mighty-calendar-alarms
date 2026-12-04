@@ -202,12 +202,10 @@ public final class AlarmKlaxon {
                     VibrationEffect vibrationEffect = strengthEffect != null
                         ? strengthEffect : VibrationEffect.createWaveform(pattern, 0);
                     vibrator.vibrate(vibrationEffect, vibrationAttributes);
-                } else if (SdkUtils.isAtLeastAndroid8()) {
+                } else {
                     VibrationEffect vibrationEffect = strengthEffect != null
                         ? strengthEffect : VibrationEffect.createWaveform(pattern, 0);
                     vibrator.vibrate(vibrationEffect, audioAttributes);
-                } else {
-                    vibrator.vibrate(pattern, 0, audioAttributes);
                 }
             };
 

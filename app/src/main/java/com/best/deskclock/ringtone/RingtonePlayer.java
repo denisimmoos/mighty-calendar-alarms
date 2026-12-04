@@ -515,23 +515,18 @@ public final class RingtonePlayer {
     private void requestAudioFocus(boolean isExternalAudioDevice) {
         android.media.AudioAttributes systemAttributes = buildAudioFocusAttributes(isExternalAudioDevice);
 
-        if (SdkUtils.isAtLeastAndroid8()) {
-            mAudioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                .setAudioAttributes(systemAttributes)
-                .build();
+        mAudioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+            .setAudioAttributes(systemAttributes)
+            .build();
 
-            mAudioManager.requestAudioFocus(mAudioFocusRequest);
-        } else {
-            int streamType = isExternalAudioDevice ? AudioManager.STREAM_MUSIC : AudioManager.STREAM_ALARM;
-            mAudioManager.requestAudioFocus(null, streamType, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
-        }
+        mAudioManager.requestAudioFocus(mAudioFocusRequest);
     }
 
     /**
      * Abandons the previously acquired audio focus.
      */
     private void abandonAudioFocus() {
-        if (SdkUtils.isAtLeastAndroid8() && mAudioFocusRequest != null) {
+        if (mAudioFocusRequest != null) {
             mAudioManager.abandonAudioFocusRequest(mAudioFocusRequest);
             mAudioFocusRequest = null;
         } else {

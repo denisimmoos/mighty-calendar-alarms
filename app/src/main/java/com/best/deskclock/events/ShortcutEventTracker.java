@@ -8,10 +8,8 @@ package com.best.deskclock.events;
 
 import android.content.Context;
 import android.content.pm.ShortcutManager;
-import android.os.Build;
 import android.util.ArraySet;
 
-import androidx.annotation.RequiresApi;
 import androidx.annotation.StringRes;
 
 import com.best.deskclock.DeskClockApplication;
@@ -20,7 +18,6 @@ import com.best.deskclock.uidata.UiDataModel;
 
 import java.util.Set;
 
-@RequiresApi(Build.VERSION_CODES.N_MR1)
 public final class ShortcutEventTracker implements EventTracker {
 
     private final ShortcutManager mShortcutManager;

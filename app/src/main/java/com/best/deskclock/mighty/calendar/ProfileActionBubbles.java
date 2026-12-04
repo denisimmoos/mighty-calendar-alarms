@@ -142,8 +142,7 @@ public final class ProfileActionBubbles {
             if (mAnchor instanceof androidx.cardview.widget.CardView card) {
                 final float r = card.getRadius();
                 radii = new float[]{r, r, r, r, r, r, r, r};
-            } else if (mAnchor.getBackground() instanceof android.graphics.drawable.GradientDrawable shape
-                && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N) {
+            } else if (mAnchor.getBackground() instanceof android.graphics.drawable.GradientDrawable shape) {
                 // A settings row, drawn as a card with rounded corners (rounder at a group's ends).
                 radii = shape.getCornerRadii();
                 if (radii == null) {
@@ -160,11 +159,7 @@ public final class ProfileActionBubbles {
                 hole.addRect(rect, android.graphics.Path.Direction.CW);
             }
             canvas.save();
-            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                canvas.clipOutPath(hole);
-            } else {
-                canvas.clipPath(hole, android.graphics.Region.Op.DIFFERENCE);
-            }
+            canvas.clipOutPath(hole);
             canvas.drawColor(SCRIM);
             canvas.restore();
         }

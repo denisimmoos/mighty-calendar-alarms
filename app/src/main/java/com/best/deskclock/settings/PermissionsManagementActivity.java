@@ -442,11 +442,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
         }
 
         private Intent getNotificationSettingsIntent() {
-            return SdkUtils.isAtLeastAndroid8()
-                ? new Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, requireContext().getPackageName())
-                .addFlags(FLAG_ACTIVITY_NEW_TASK)
-                : new Intent(ACTION_APPLICATION_DETAILS_SETTINGS)
-                .setData(Uri.fromParts("package", requireContext().getPackageName(), null)).addFlags(FLAG_ACTIVITY_NEW_TASK);
+            return new Intent(ACTION_APP_NOTIFICATION_SETTINGS).putExtra(EXTRA_APP_PACKAGE, requireContext().getPackageName())
+                .addFlags(FLAG_ACTIVITY_NEW_TASK);
         }
 
         /**

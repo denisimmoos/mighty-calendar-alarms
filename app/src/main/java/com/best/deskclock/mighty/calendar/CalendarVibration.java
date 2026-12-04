@@ -30,7 +30,7 @@ public final class CalendarVibration {
      */
     public static boolean hasAmplitudeControl(Context context) {
         final Vibrator vibrator = context.getSystemService(Vibrator.class);
-        return vibrator != null && SdkUtils.isAtLeastAndroid8() && vibrator.hasAmplitudeControl();
+        return vibrator != null && vibrator.hasAmplitudeControl();
     }
 
     /**
@@ -216,12 +216,8 @@ public final class CalendarVibration {
             return;
         }
         vibrator.cancel();
-        if (SdkUtils.isAtLeastAndroid8()) {
-            final int amplitude = vibrator.hasAmplitudeControl()
-                ? toAmplitude(percent) : VibrationEffect.DEFAULT_AMPLITUDE;
-            vibrator.vibrate(VibrationEffect.createOneShot(PREVIEW_MS, amplitude));
-        } else {
-            vibrator.vibrate(PREVIEW_MS);
-        }
+        final int amplitude = vibrator.hasAmplitudeControl()
+            ? toAmplitude(percent) : VibrationEffect.DEFAULT_AMPLITUDE;
+        vibrator.vibrate(VibrationEffect.createOneShot(PREVIEW_MS, amplitude));
     }
 }

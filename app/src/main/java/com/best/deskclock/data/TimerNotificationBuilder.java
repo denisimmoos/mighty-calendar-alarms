@@ -31,7 +31,6 @@ import android.text.format.DateUtils;
 import android.widget.RemoteViews;
 
 import androidx.annotation.DrawableRes;
-import androidx.annotation.RequiresApi;
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
 
@@ -219,36 +218,7 @@ class TimerNotificationBuilder {
             notification.addAction(action);
         }
 
-        if (SdkUtils.isAtLeastAndroid7()) {
-            notification.setCustomContentView(buildChronometer(context, base, running, titleText, stateText));
-        } else {
-            final CharSequence preNText = stateText != null
-                ? stateText
-                : TimerStringFormatter.formatTimeRemaining(context, timer.getRemainingTime(), false);
-
-            notification.setContentTitle(titleText).setContentText(preNText);
-
-            final AlarmManager am = context.getApplicationContext().getSystemService(AlarmManager.class);
-            final Intent updateNotification = TimerService.createUpdateNotificationIntent(context);
-            final long remainingTime = timer.getRemainingTime();
-            if (timer.isRunning() && remainingTime > MINUTE_IN_MILLIS) {
-                // Schedule a callback to update the time-sensitive information of the running timer
-                final PendingIntent pi = PendingIntent.getService(context, REQUEST_CODE_UPCOMING, updateNotification,
-                    PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-                final long nextMinuteChange = remainingTime % MINUTE_IN_MILLIS;
-                final long triggerTime = SystemClock.elapsedRealtime() + nextMinuteChange;
-                TimerModel.schedulePendingIntent(am, triggerTime, pi);
-            } else {
-                // Cancel the update notification callback.
-                final PendingIntent pi = PendingIntent.getService(context, 0, updateNotification,
-                    PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
-                if (pi != null) {
-                    am.cancel(pi);
-                    pi.cancel();
-                }
-            }
-        }
+        notification.setCustomContentView(buildChronometer(context, base, running, titleText, stateText));
 
         return notification.build();
     }
@@ -354,15 +324,7 @@ class TimerNotificationBuilder {
             notification.addAction(action);
         }
 
-        if (SdkUtils.isAtLeastAndroid7()) {
-            notification.setCustomContentView(buildChronometer(context, base, true, titleText, stateText));
-        } else {
-            final CharSequence contentTextPreN = count == 1
-                ? localizedContext.getString(R.string.timer_times_up)
-                : null;
-
-            notification.setContentTitle(titleText).setContentText(contentTextPreN);
-        }
+        notification.setCustomContentView(buildChronometer(context, base, true, titleText, stateText));
 
         // Stop and reset the timer if user clears notification.
         notification.setDeleteIntent(resetTimerIntent(context, timerId, false));
@@ -437,12 +399,7 @@ class TimerNotificationBuilder {
         extras.putBoolean(context.getPackageName() + ".timerIsMissed", true);
         notification.addExtras(extras);
 
-        if (SdkUtils.isAtLeastAndroid7()) {
-            notification.setCustomContentView(buildChronometer(context, base, true, contentTitle, contentText));
-        } else {
-            final CharSequence preNText = AlarmUtils.getFormattedTime(localizedContext, timer.getWallClockExpirationTime());
-            notification.setContentTitle(contentTitle).setContentText(preNText);
-        }
+        notification.setCustomContentView(buildChronometer(context, base, true, contentTitle, contentText));
 
         // Reset the timer if user clears notification.
         notification.setDeleteIntent(resetTimerIntent(context, timerId, true));
@@ -484,7 +441,6 @@ class TimerNotificationBuilder {
         return Utils.pendingServiceIntent(context, dismissIntent, timerId);
     }
 
-    @RequiresApi(Build.VERSION_CODES.N)
     private RemoteViews buildChronometer(Context context, long base, boolean running, CharSequence titleText, CharSequence stateText) {
 
         final RemoteViews content = new RemoteViews(context.getPackageName(), R.layout.chronometer_notif_content);

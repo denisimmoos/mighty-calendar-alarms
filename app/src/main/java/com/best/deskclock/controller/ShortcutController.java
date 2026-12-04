@@ -15,10 +15,8 @@ import android.content.SharedPreferences;
 import android.content.pm.ShortcutInfo;
 import android.content.pm.ShortcutManager;
 import android.graphics.drawable.Icon;
-import android.os.Build;
 import android.provider.AlarmClock;
 
-import androidx.annotation.RequiresApi;
 import androidx.annotation.StringRes;
 import androidx.annotation.WorkerThread;
 
@@ -45,7 +43,6 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-@RequiresApi(Build.VERSION_CODES.N_MR1)
 class ShortcutController {
 
     private final ComponentName mComponentName;

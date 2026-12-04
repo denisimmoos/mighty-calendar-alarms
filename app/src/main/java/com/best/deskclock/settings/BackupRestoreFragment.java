@@ -426,9 +426,7 @@ public class BackupRestoreFragment extends ScreenFragment
         }
 
         // Required to update the tiles
-        if (SdkUtils.isAtLeastAndroid7()) {
-            TileService.requestListeningState(context, new ComponentName(context, TimerTileService.class));
-            TileService.requestListeningState(context, new ComponentName(context, StopwatchTileService.class));
-        }
+        TileService.requestListeningState(context, new ComponentName(context, TimerTileService.class));
+        TileService.requestListeningState(context, new ComponentName(context, StopwatchTileService.class));
     }
 }

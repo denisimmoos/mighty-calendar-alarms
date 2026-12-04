@@ -163,12 +163,8 @@ public class VibrationPatternDialogFragment extends DialogFragment {
 
                         long[] pattern = Utils.getVibrationPatternForKey(mSelectedPatternKey);
 
-                        if (SdkUtils.isAtLeastAndroid8()) {
-                            VibrationEffect effect = VibrationEffect.createWaveform(pattern, 0);
-                            mVibrator.vibrate(effect);
-                        } else {
-                            mVibrator.vibrate(pattern, 0);
-                        }
+                        VibrationEffect effect = VibrationEffect.createWaveform(pattern, 0);
+                        mVibrator.vibrate(effect);
                     }
                 });
             },

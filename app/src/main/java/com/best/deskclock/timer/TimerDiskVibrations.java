@@ -180,20 +180,15 @@ public final class TimerDiskVibrations {
         if (vibrator == null || !vibrator.hasVibrator()) {
             return;
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            final android.os.VibrationEffect effect = vibrator.hasAmplitudeControl()
-                ? android.os.VibrationEffect.createWaveform(pattern, amplitudes, -1)
-                : android.os.VibrationEffect.createWaveform(pattern, -1);
-            // Alarm usage: not damped or blocked like touch feedback.
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                vibrator.vibrate(effect, android.os.VibrationAttributes.createForUsage(
-                    android.os.VibrationAttributes.USAGE_ALARM));
-            } else {
-                vibrator.vibrate(effect, new android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_ALARM).build());
-            }
+        final android.os.VibrationEffect effect = vibrator.hasAmplitudeControl()
+            ? android.os.VibrationEffect.createWaveform(pattern, amplitudes, -1)
+            : android.os.VibrationEffect.createWaveform(pattern, -1);
+        // Alarm usage: not damped or blocked like touch feedback.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            vibrator.vibrate(effect, android.os.VibrationAttributes.createForUsage(
+                android.os.VibrationAttributes.USAGE_ALARM));
         } else {
-            vibrator.vibrate(pattern, -1, new android.media.AudioAttributes.Builder()
+            vibrator.vibrate(effect, new android.media.AudioAttributes.Builder()
                 .setUsage(android.media.AudioAttributes.USAGE_ALARM).build());
         }
     }

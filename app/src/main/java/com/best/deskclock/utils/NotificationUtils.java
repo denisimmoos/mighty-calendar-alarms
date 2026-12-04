@@ -16,7 +16,6 @@ import android.content.Context;
 import android.os.Build;
 import android.util.Log;
 
-import androidx.annotation.RequiresApi;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 
@@ -122,7 +121,6 @@ public class NotificationUtils {
         });
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.O)
     public static void createChannel(Context context, String id) {
         if (!CHANNEL_PROPS.containsKey(id)) {
             Log.e(TAG, "Invalid channel requested: " + id);
@@ -157,7 +155,6 @@ public class NotificationUtils {
         nm.createNotificationChannel(channel);
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.O)
     private static void deleteChannel(NotificationManagerCompat nm, String channelId) {
         NotificationChannel channel = nm.getNotificationChannel(channelId);
         if (channel != null) {
@@ -165,7 +162,6 @@ public class NotificationUtils {
         }
     }
 
-    @RequiresApi(api = Build.VERSION_CODES.O)
     public static void updateNotificationChannels(Context context) {
         NotificationManagerCompat nm = NotificationManagerCompat.from(context);
 

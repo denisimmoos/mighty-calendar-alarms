@@ -500,10 +500,8 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
             AppExecutors.getMainThread().post(() -> {
                 Utils.stopService(appContext, KeepAliveService.class);
 
-                if (SdkUtils.isAtLeastAndroid7()) {
-                    TileService.requestListeningState(appContext, new ComponentName(appContext, TimerTileService.class));
-                    TileService.requestListeningState(appContext, new ComponentName(appContext, StopwatchTileService.class));
-                }
+                TileService.requestListeningState(appContext, new ComponentName(appContext, TimerTileService.class));
+                TileService.requestListeningState(appContext, new ComponentName(appContext, StopwatchTileService.class));
 
                 BackupAndRestoreUtils.appNeedsRestart = true;
 

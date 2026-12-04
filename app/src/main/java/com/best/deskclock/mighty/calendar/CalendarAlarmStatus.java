@@ -74,11 +74,9 @@ public final class CalendarAlarmStatus {
                 Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 return false;
             }
-            if (SdkUtils.isAtLeastAndroid8()) {
-                final NotificationManager nm = context.getSystemService(NotificationManager.class);
-                nm.createNotificationChannel(new NotificationChannel(CHANNEL_ID,
-                    context.getString(R.string.calendar_alarm_status_channel), NotificationManager.IMPORTANCE_DEFAULT));
-            }
+            final NotificationManager nm = context.getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL_ID,
+                context.getString(R.string.calendar_alarm_status_channel), NotificationManager.IMPORTANCE_DEFAULT));
             final Intent open = context.getPackageManager().getLaunchIntentForPackage(context.getPackageName());
             final PendingIntent contentIntent = open == null ? null
                 : PendingIntent.getActivity(context, NOTIFICATION_ID, open, PendingIntent.FLAG_IMMUTABLE);

@@ -35,9 +35,6 @@ public class DeviceUtils {
      */
     public static boolean isUserUnlocked(Context context) {
         // Direct Boot doesn't exist before Android 7
-        if (!SdkUtils.isAtLeastAndroid7()) {
-            return true;
-        }
 
         UserManager userManager = context.getApplicationContext().getSystemService(UserManager.class);
         // Can't determine, assume unlocked

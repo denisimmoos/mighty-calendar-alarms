@@ -221,9 +221,7 @@ final class StopwatchModel {
             updateNotification();
         }
 
-        if (SdkUtils.isAtLeastAndroid7()) {
-            TileService.requestListeningState(mContext, new ComponentName(mContext, StopwatchTileService.class));
-        }
+        TileService.requestListeningState(mContext, new ComponentName(mContext, StopwatchTileService.class));
 
         for (StopwatchListener listener : mStopwatchListeners) {
             listener.stopwatchRemoved(stopwatch);
@@ -271,9 +269,7 @@ final class StopwatchModel {
             updateNotification();
         }
 
-        if (SdkUtils.isAtLeastAndroid7()) {
-            TileService.requestListeningState(mContext, new ComponentName(mContext, StopwatchTileService.class));
-        }
+        TileService.requestListeningState(mContext, new ComponentName(mContext, StopwatchTileService.class));
 
         // Resetting the stopwatch implicitly clears the recorded laps.
         if (stopwatch.isReset()) {

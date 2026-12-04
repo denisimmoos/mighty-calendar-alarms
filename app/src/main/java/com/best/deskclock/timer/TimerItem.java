@@ -350,19 +350,11 @@ public class TimerItem extends ConstraintLayout {
                     progress = Math.max(0, Math.min(1000, progress));
 
                     if (mBinding.circularProgressIndicator.getProgress() != progress) {
-                        if (SdkUtils.isAtLeastAndroid7()) {
-                            mBinding.circularProgressIndicator.setProgress(progress, animateProgress);
-                        } else {
-                            mBinding.circularProgressIndicator.setProgressCompat(progress, animateProgress);
-                        }
+                        mBinding.circularProgressIndicator.setProgress(progress, animateProgress);
                     }
                 } else {
                     if (mBinding.circularProgressIndicator.getProgress() != 0) {
-                        if (SdkUtils.isAtLeastAndroid7()) {
-                            mBinding.circularProgressIndicator.setProgress(0, animateProgress);
-                        } else {
-                            mBinding.circularProgressIndicator.setProgressCompat(0, animateProgress);
-                        }
+                        mBinding.circularProgressIndicator.setProgress(0, animateProgress);
                     }
                 }
             }

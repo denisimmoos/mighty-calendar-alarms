@@ -176,13 +176,11 @@ public final class JsonBackupManager {
      */
     private static String deviceNameForFile(Context context) {
         String name = null;
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.N_MR1) {
-            try {
-                name = android.provider.Settings.Global.getString(context.getContentResolver(),
-                    android.provider.Settings.Global.DEVICE_NAME);
-            } catch (Exception ignored) {
-                // Fall back to the model below.
-            }
+        try {
+            name = android.provider.Settings.Global.getString(context.getContentResolver(),
+                android.provider.Settings.Global.DEVICE_NAME);
+        } catch (Exception ignored) {
+            // Fall back to the model below.
         }
         if (name == null || name.trim().isEmpty()) {
             name = android.os.Build.MODEL;

@@ -919,9 +919,7 @@ final class TimerModel {
      * Update the timer tile in the quick settings panel.
      */
     private void updateQuickSettingsTile() {
-        if (SdkUtils.isAtLeastAndroid7()) {
-            TileService.requestListeningState(mContext, new ComponentName(mContext, TimerTileService.class));
-        }
+        TileService.requestListeningState(mContext, new ComponentName(mContext, TimerTileService.class));
     }
 
     /**

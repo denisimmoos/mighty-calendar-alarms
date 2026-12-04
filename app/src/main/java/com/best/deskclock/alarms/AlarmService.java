@@ -596,11 +596,7 @@ public class AlarmService extends Service {
         cleanupAndStop();
 
         if (mVibrator != null) {
-            if (SdkUtils.isAtLeastAndroid8()) {
-                mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{300, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
-            } else {
-                mVibrator.vibrate(new long[]{300, 500}, -1);
-            }
+            mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{300, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
         }
     }
 
@@ -616,11 +612,7 @@ public class AlarmService extends Service {
         cleanupAndStop();
 
         if (mVibrator != null) {
-            if (SdkUtils.isAtLeastAndroid8()) {
-                mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{300, 200, 100, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
-            } else {
-                mVibrator.vibrate(new long[]{300, 200, 100, 500}, -1);
-            }
+            mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{300, 200, 100, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
         }
     }
 
@@ -634,11 +626,7 @@ public class AlarmService extends Service {
         intent.setPackage(getPackageName());
         sendBroadcast(intent);
 
-        if (SdkUtils.isAtLeastAndroid7()) {
-            stopForeground(Service.STOP_FOREGROUND_REMOVE);
-        } else {
-            stopForeground(true);
-        }
+        stopForeground(Service.STOP_FOREGROUND_REMOVE);
 
         mCurrentAlarm = null;
         detachListeners();

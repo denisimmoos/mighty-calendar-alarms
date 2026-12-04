@@ -264,9 +264,7 @@ public class Utils {
      * @return a context suitable for accessing device-protected storage
      */
     public static Context getSafeStorageContext(Context context) {
-        return SdkUtils.isAtLeastAndroid7()
-            ? context.createDeviceProtectedStorageContext()
-            : context;
+        return context.createDeviceProtectedStorageContext();
     }
 
     /**
@@ -279,11 +277,7 @@ public class Utils {
         final boolean isVibrationsEnabled = SettingsDAO.isVibrationsEnabled(getDefaultSharedPreferences(context));
         final Vibrator vibrator = context.getSystemService(Vibrator.class);
         if (isVibrationsEnabled) {
-            if (SdkUtils.isAtLeastAndroid8()) {
-                vibrator.vibrate(VibrationEffect.createOneShot(milliseconds, VibrationEffect.DEFAULT_AMPLITUDE));
-            } else {
-                vibrator.vibrate(milliseconds);
-            }
+            vibrator.vibrate(VibrationEffect.createOneShot(milliseconds, VibrationEffect.DEFAULT_AMPLITUDE));
         }
     }
 

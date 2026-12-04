@@ -113,11 +113,9 @@ public final class TimerKlaxon {
                     .build();
                 VibrationEffect vibrationEffect = VibrationEffect.createWaveform(VIBRATE_PATTERN, 0);
                 vibrator.vibrate(vibrationEffect, vibrationAttributes);
-            } else if (SdkUtils.isAtLeastAndroid8()) {
+            } else {
                 VibrationEffect vibrationEffect = VibrationEffect.createWaveform(VIBRATE_PATTERN, 0);
                 vibrator.vibrate(vibrationEffect, audioAttributes);
-            } else {
-                vibrator.vibrate(VIBRATE_PATTERN, 0, audioAttributes);
             }
         }
 

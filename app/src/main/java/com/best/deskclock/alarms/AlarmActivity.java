@@ -687,7 +687,7 @@ public class AlarmActivity extends BaseActivity {
         };
 
         final android.app.KeyguardManager keyguard = getSystemService(android.app.KeyguardManager.class);
-        if (SdkUtils.isAtLeastAndroid8() && keyguard != null && keyguard.isKeyguardLocked()) {
+        if (keyguard != null && keyguard.isKeyguardLocked()) {
             keyguard.requestDismissKeyguard(this, new android.app.KeyguardManager.KeyguardDismissCallback() {
                 @Override
                 public void onDismissSucceeded() {
@@ -695,11 +695,6 @@ public class AlarmActivity extends BaseActivity {
                 }
             });
         } else {
-            if (!SdkUtils.isAtLeastAndroid8() && keyguard != null && keyguard.isKeyguardLocked()) {
-                // Ask Android 6 and 7 to drop a non-secure lock screen, or to ask for the PIN,
-                // so the map isn't opened behind the lock screen.
-                getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_DISMISS_KEYGUARD);
-            }
             open.run();
         }
     }

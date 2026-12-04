@@ -265,11 +265,7 @@ public class RingtoneUtils {
             return true;
         }
 
-        if (SdkUtils.isAtLeastAndroid8()) {
-            return type == AudioDeviceInfo.TYPE_USB_HEADSET;
-        }
-
-        return false;
+        return type == AudioDeviceInfo.TYPE_USB_HEADSET;
     }
 
     /**

@@ -250,11 +250,9 @@ public final class CalendarWifiGate {
                 Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 return;
             }
-            if (SdkUtils.isAtLeastAndroid8()) {
-                final NotificationManager nm = context.getSystemService(NotificationManager.class);
-                nm.createNotificationChannel(new NotificationChannel(CHANNEL_ID,
-                    context.getString(R.string.calendar_alarm_status_channel), NotificationManager.IMPORTANCE_DEFAULT));
-            }
+            final NotificationManager nm = context.getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL_ID,
+                context.getString(R.string.calendar_alarm_status_channel), NotificationManager.IMPORTANCE_DEFAULT));
             final String text = context.getString(switch (reason) {
                 case UNKNOWN -> R.string.calendar_alarm_wifi_skipped_unknown;
                 case WIFI_OFF -> R.string.calendar_alarm_wifi_skipped_off;

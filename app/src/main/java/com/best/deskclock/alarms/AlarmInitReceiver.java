@@ -54,9 +54,7 @@ public class AlarmInitReceiver extends BroadcastReceiver {
      * When running on N devices, we're interested in the boot completed event that is sent while
      * the user is still locked, so that we can schedule alarms.
      */
-    private static final String ACTION_BOOT_COMPLETED = SdkUtils.isAtLeastAndroid7()
-        ? Intent.ACTION_LOCKED_BOOT_COMPLETED
-        : Intent.ACTION_BOOT_COMPLETED;
+    private static final String ACTION_BOOT_COMPLETED = Intent.ACTION_LOCKED_BOOT_COMPLETED;
 
     /**
      * This receiver handles a variety of actions:
@@ -107,9 +105,7 @@ public class AlarmInitReceiver extends BroadcastReceiver {
             Controller.getController().updateShortcuts();
             DataModel.getDataModel().updateAllNotifications();
 
-            if (SdkUtils.isAtLeastAndroid8()) {
-                NotificationUtils.updateNotificationChannels(context);
-            }
+            NotificationUtils.updateNotificationChannels(context);
         }
 
         // Update alarm status once receive the status update broadcast

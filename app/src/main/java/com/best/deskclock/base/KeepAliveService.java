@@ -50,9 +50,7 @@ public class KeepAliveService extends Service {
 
         sIsRunning = true;
 
-        if (SdkUtils.isAtLeastAndroid8()) {
-            NotificationUtils.createChannel(this, FOREGROUND_SERVICE_CHANNEL_ID);
-        }
+        NotificationUtils.createChannel(this, FOREGROUND_SERVICE_CHANNEL_ID);
     }
 
     @Override

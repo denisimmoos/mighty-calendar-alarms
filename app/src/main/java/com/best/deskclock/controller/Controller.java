@@ -48,9 +48,7 @@ public final class Controller {
     public void init() {
         mEventController = new EventController();
         mVoiceController = new VoiceController();
-        if (SdkUtils.isAtLeastAndroid71()) {
-            mShortcutController = new ShortcutController();
-        }
+        mShortcutController = new ShortcutController();
     }
 
     //
@@ -95,7 +93,7 @@ public final class Controller {
 
     public void updateShortcuts() {
         enforceMainLooper();
-        if (mShortcutController != null && SdkUtils.isAtLeastAndroid71()) {
+        if (mShortcutController != null) {
             mShortcutController.updateShortcuts();
         }
     }

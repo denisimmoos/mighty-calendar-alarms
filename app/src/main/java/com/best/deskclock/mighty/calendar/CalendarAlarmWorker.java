@@ -158,10 +158,6 @@ public final class CalendarAlarmWorker extends Worker {
     }
 
     private static void scheduleOnCalendarChange(Context context, ExistingWorkPolicy policy) {
-        if (!SdkUtils.isAtLeastAndroid7()) {
-            // Content URI triggers need Android 7. Older devices rely on the periodic sync.
-            return;
-        }
         final Constraints constraints = new Constraints.Builder()
             .addContentUriTrigger(CalendarContract.CONTENT_URI, true)
             .setTriggerContentUpdateDelay(30, TimeUnit.SECONDS)

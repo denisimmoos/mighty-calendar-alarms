@@ -1217,10 +1217,8 @@ public final class SettingsDAO {
                 case "Antarctica/Macquarie" -> locationName = context.getString(R.string.timezone_macquarie);
                 default -> {
                     // For all other time zones, retrieve the city name automatically
-                    if (SdkUtils.isAtLeastAndroid7()) {
-                        TimeZoneNames tzNames = TimeZoneNames.getInstance(locale);
-                        locationName = tzNames.getExemplarLocationName(id);
-                    }
+                    TimeZoneNames tzNames = TimeZoneNames.getInstance(locale);
+                    locationName = tzNames.getExemplarLocationName(id);
 
                     // Fallback API < 24
                     // Note: the city name will be in English regardless of the device language.

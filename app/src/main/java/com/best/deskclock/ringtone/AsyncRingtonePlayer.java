@@ -247,29 +247,21 @@ public final class AsyncRingtonePlayer {
         }
 
         private void requestAudioFocus() {
-            if (SdkUtils.isAtLeastAndroid8()) {
-                mAudioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
-                    .setAudioAttributes(new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ALARM)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build())
-                    .build();
+            mAudioFocusRequest = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
+                .setAudioAttributes(new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_ALARM)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build())
+                .build();
 
-                mAudioManager.requestAudioFocus(mAudioFocusRequest);
-            } else {
-                mAudioManager.requestAudioFocus(null, AudioManager.STREAM_ALARM, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
-            }
+            mAudioManager.requestAudioFocus(mAudioFocusRequest);
         }
 
         private void abandonAudioFocus() {
             if (mAudioManager != null) {
-                if (SdkUtils.isAtLeastAndroid8()) {
-                    if (mAudioFocusRequest != null) {
-                        mAudioManager.abandonAudioFocusRequest(mAudioFocusRequest);
-                        mAudioFocusRequest = null;
-                    }
-                } else {
-                    mAudioManager.abandonAudioFocus(null);
+                if (mAudioFocusRequest != null) {
+                    mAudioManager.abandonAudioFocusRequest(mAudioFocusRequest);
+                    mAudioFocusRequest = null;
                 }
             }
         }

@@ -249,10 +249,8 @@ public class InterfaceCustomizationFragment extends ScreenFragment
                     Controller.getController().updateShortcuts();
 
                     // Update the tiles
-                    if (SdkUtils.isAtLeastAndroid7()) {
-                        TileService.requestListeningState(requireContext(), new ComponentName(requireContext(), TimerTileService.class));
-                        TileService.requestListeningState(requireContext(), new ComponentName(requireContext(), StopwatchTileService.class));
-                    }
+                    TileService.requestListeningState(requireContext(), new ComponentName(requireContext(), TimerTileService.class));
+                    TileService.requestListeningState(requireContext(), new ComponentName(requireContext(), StopwatchTileService.class));
                 });
             }
         }

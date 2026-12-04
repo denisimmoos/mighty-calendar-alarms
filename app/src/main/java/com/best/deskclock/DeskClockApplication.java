@@ -78,9 +78,7 @@ public class DeskClockApplication extends Application implements Application.Act
         // Minute and 5-minute signals of the 60-minute timer, also with the screen off.
         com.best.deskclock.timer.TimerSignals.start(this);
 
-        if (SdkUtils.isAtLeastAndroid8()) {
-            NotificationUtils.updateNotificationChannels(this);
-        }
+        NotificationUtils.updateNotificationChannels(this);
 
         registerActivityLifecycleCallbacks(this);
 
@@ -220,9 +218,6 @@ public class DeskClockApplication extends Application implements Application.Act
      */
     public static SharedPreferences getDeviceSharedPreferences(Context context, String name) {
         final Context appContext = context.getApplicationContext();
-        if (!SdkUtils.isAtLeastAndroid7()) {
-            return appContext.getSharedPreferences(name, Context.MODE_PRIVATE);
-        }
         final Context storageContext = appContext.createDeviceProtectedStorageContext();
         if (!sMovedPreferences.contains(name)) {
             try {
@@ -250,21 +245,17 @@ public class DeskClockApplication extends Application implements Application.Act
         final Context appContext = context.getApplicationContext();
         final Context storageContext;
 
-        if (SdkUtils.isAtLeastAndroid7()) {
-            // All N devices have split storage areas. Migrate the existing preferences into the new
-            // device encrypted storage area if that has not yet occurred.
-            storageContext = appContext.createDeviceProtectedStorageContext();
-            final String name = appContext.getPackageName() + "_preferences";
-            final String prefsFilename = storageContext.getDataDir() + "/shared_prefs/" + name + ".xml";
-            final File prefs = new File(Objects.requireNonNull(Uri.parse(prefsFilename).getPath()));
+        // All N devices have split storage areas. Migrate the existing preferences into the new
+        // device encrypted storage area if that has not yet occurred.
+        storageContext = appContext.createDeviceProtectedStorageContext();
+        final String name = appContext.getPackageName() + "_preferences";
+        final String prefsFilename = storageContext.getDataDir() + "/shared_prefs/" + name + ".xml";
+        final File prefs = new File(Objects.requireNonNull(Uri.parse(prefsFilename).getPath()));
 
-            if (!prefs.exists()) {
-                if (!storageContext.moveSharedPreferencesFrom(appContext, name)) {
-                    LogUtils.wtf("Failed to migrate shared preferences");
-                }
+        if (!prefs.exists()) {
+            if (!storageContext.moveSharedPreferencesFrom(appContext, name)) {
+                LogUtils.wtf("Failed to migrate shared preferences");
             }
-        } else {
-            storageContext = appContext;
         }
 
         return PreferenceManager.getDefaultSharedPreferences(storageContext);

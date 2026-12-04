@@ -313,22 +313,14 @@ public class AlarmDisplayPreviewActivity extends BaseActivity {
      * Perform single vibration if alarm is dismissed.
      */
     private void performSingleVibration() {
-        if (SdkUtils.isAtLeastAndroid8()) {
-            mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{700, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
-        } else {
-            mVibrator.vibrate(new long[]{700, 500}, -1);
-        }
+        mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{700, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
     }
 
     /**
      * Perform double vibration if alarm is snoozed.
      */
     private void performDoubleVibration() {
-        if (SdkUtils.isAtLeastAndroid8()) {
-            mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{700, 200, 100, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
-        } else {
-            mVibrator.vibrate(new long[]{700, 200, 100, 500}, -1);
-        }
+        mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{700, 200, 100, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
     }
 
     /**
