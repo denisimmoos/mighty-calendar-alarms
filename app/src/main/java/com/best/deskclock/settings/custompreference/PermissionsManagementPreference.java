@@ -30,6 +30,8 @@ import androidx.preference.PreferenceViewHolder;
 import com.best.deskclock.R;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.SettingsPreferencePermissionBinding;
+import com.best.deskclock.mighty.calendar.CalendarWifi;
+import com.best.deskclock.mighty.calendar.DeviceCalendars;
 import com.best.deskclock.uicomponents.CustomDialog;
 import com.best.deskclock.utils.PermissionUtils;
 import com.best.deskclock.utils.ThemeUtils;
@@ -79,10 +81,10 @@ public class PermissionsManagementPreference extends Preference {
             } else if (isExactAlarmPermissionPreference()) {
                 setStatusText(PermissionUtils.canScheduleExactAlarms(getContext()));
             } else if (isCalendarPermissionPreference()) {
-                setStatusText(com.best.deskclock.mighty.calendar.DeviceCalendars.hasPermission(getContext()));
+                setStatusText(DeviceCalendars.hasPermission(getContext()));
             } else if (isLocationPermissionPreference()) {
                 // Granted only with "Allow all the time", which the Wi-Fi check needs.
-                setStatusText(com.best.deskclock.mighty.calendar.CalendarWifi.hasBackgroundPermission(getContext()));
+                setStatusText(CalendarWifi.hasBackgroundPermission(getContext()));
             }
 
             mBinding.statusState.setVisibility(VISIBLE);

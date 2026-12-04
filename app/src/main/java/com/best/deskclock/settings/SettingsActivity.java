@@ -26,6 +26,10 @@ import androidx.preference.Preference;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.SettingsDAO;
+import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
+import com.best.deskclock.mighty.calendar.CalendarSyncInterval;
+import com.best.deskclock.mighty.calendar.DefaultCalendar;
+import com.best.deskclock.mighty.calendar.FinishedSeries;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
 import com.best.deskclock.utils.BackupAndRestoreUtils;
 import com.best.deskclock.utils.PermissionUtils;
@@ -245,13 +249,13 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mStopwatchSettingsPref.setVisible(SettingsDAO.isStopwatchTabVisible(mPrefs));
             // Shows the chosen interval, also after coming back from its screen.
             mCalendarsPref.setSummary(getString(R.string.calendars_summary,
-                com.best.deskclock.mighty.calendar.CalendarSyncInterval.describeLength(requireContext(),
-                    com.best.deskclock.mighty.calendar.CalendarSyncInterval.getMinutes(requireContext())),
-                com.best.deskclock.mighty.calendar.DefaultCalendar.describeName(requireContext()),
-                com.best.deskclock.mighty.calendar.FinishedSeries.describe(requireContext(),
-                    com.best.deskclock.mighty.calendar.FinishedSeries.getDays(requireContext()))));
-            mAlarmLogPref.setSummary(com.best.deskclock.mighty.calendar.CalendarAlarmLog.describeKeep(
-                requireContext(), com.best.deskclock.mighty.calendar.CalendarAlarmLog.getKeepDays(requireContext())));
+                CalendarSyncInterval.describeLength(requireContext(),
+                    CalendarSyncInterval.getMinutes(requireContext())),
+                DefaultCalendar.describeName(requireContext()),
+                FinishedSeries.describe(requireContext(),
+                    FinishedSeries.getDays(requireContext()))));
+            mAlarmLogPref.setSummary(CalendarAlarmLog.describeKeep(
+                requireContext(), CalendarAlarmLog.getKeepDays(requireContext())));
             final android.content.Context appContext = requireContext().getApplicationContext();
             com.best.deskclock.base.AppExecutors.getDiskIO().execute(() -> {
                 final int count = com.best.deskclock.provider.CalendarProfile

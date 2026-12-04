@@ -27,6 +27,8 @@ import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.mighty.calendar.CalendarAlarmSync;
 import com.best.deskclock.mighty.calendar.CalendarAlarmWorker;
+import com.best.deskclock.mighty.calendar.CalendarProfileEditActivity;
+import com.best.deskclock.mighty.calendar.CalendarProfileFilters;
 import com.best.deskclock.mighty.calendar.DeletedProfiles;
 import com.best.deskclock.mighty.calendar.ProfileActionBubbles;
 import com.best.deskclock.provider.CalendarProfile;
@@ -192,7 +194,7 @@ public class DeletedProfilesFragment extends ScreenFragment {
         }
         for (CalendarProfile profile : deleted) {
             final Preference row = newRow(context, anchor -> showBubbles(anchor, profile),
-                () -> startActivity(com.best.deskclock.mighty.calendar.CalendarProfileEditActivity
+                () -> startActivity(CalendarProfileEditActivity
                     .createDeletedIntent(context, profile.id)));
             row.setTitle(profile.name);
             row.setSummary(describe(context, profile));
@@ -210,7 +212,7 @@ public class DeletedProfilesFragment extends ScreenFragment {
     static String describe(Context context, CalendarProfile profile) {
         final String calendar = profile.calendarName == null || profile.calendarName.isEmpty()
             ? "–" : profile.calendarName;
-        final String described = com.best.deskclock.mighty.calendar.CalendarProfileFilters.describe(context, profile);
+        final String described = CalendarProfileFilters.describe(context, profile);
         final String filter = described.isEmpty() ? "–" : described;
         final String when = android.text.format.DateUtils.formatDateTime(context, profile.deletedAt,
             android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_SHOW_YEAR

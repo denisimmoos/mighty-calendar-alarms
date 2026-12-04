@@ -37,6 +37,10 @@ import androidx.preference.SwitchPreferenceCompat;
 
 import com.best.deskclock.R;
 import com.best.deskclock.base.KeepAliveService;
+import com.best.deskclock.mighty.calendar.CalendarAlarmStatus;
+import com.best.deskclock.mighty.calendar.CalendarAlarmWorker;
+import com.best.deskclock.mighty.calendar.CalendarWifi;
+import com.best.deskclock.mighty.calendar.DeviceCalendars;
 import com.best.deskclock.settings.custompreference.PermissionsManagementPreference;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
 import com.best.deskclock.uicomponents.CustomDialog;
@@ -76,7 +80,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
         private static final String KEY_PENDING_REVOCATION_PREF = "pending_revocation_pref";
         /** Remembers that the calendar permission was asked for once, to tell "never asked" from "don't ask again". */
         private static final String KEY_CALENDAR_PERMISSION_ASKED =
-            com.best.deskclock.mighty.calendar.CalendarAlarmStatus.KEY_CALENDAR_PERMISSION_ASKED;
+            CalendarAlarmStatus.KEY_CALENDAR_PERMISSION_ASKED;
 
         /** Remembers that the location permission was asked for once, like the calendar one. */
         private static final String KEY_LOCATION_PERMISSION_ASKED = "key_location_permission_asked";
@@ -175,10 +179,10 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
                 updateSinglePreference(key);
             }
 
-            if (com.best.deskclock.mighty.calendar.DeviceCalendars.hasPermission(requireContext())) {
+            if (DeviceCalendars.hasPermission(requireContext())) {
                 // Access may have just been given: set the calendar alarms right away.
-                com.best.deskclock.mighty.calendar.CalendarAlarmWorker.ensureScheduled(requireContext());
-                com.best.deskclock.mighty.calendar.CalendarAlarmWorker.syncNow(requireContext());
+                CalendarAlarmWorker.ensureScheduled(requireContext());
+                CalendarAlarmWorker.syncNow(requireContext());
             }
         }
 
@@ -322,7 +326,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
          */
         private void grantOrRevokeCalendarPermission() {
             final Context context = requireContext();
-            if (com.best.deskclock.mighty.calendar.DeviceCalendars.hasPermission(context)) {
+            if (DeviceCalendars.hasPermission(context)) {
                 displayRevocationDialog(KEY_CALENDAR_PERMISSION, getAppDetailsIntent());
             } else if (mPrefs.getBoolean(KEY_CALENDAR_PERMISSION_ASKED, false)
                 && !shouldShowRequestPermissionRationale(android.Manifest.permission.READ_CALENDAR)) {
@@ -342,7 +346,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
         private void updateLocationPrefVisibility() {
             final Context context = requireContext();
             mLocationPermissionPref.setVisible(isLocationPermissionNeeded(context)
-                || com.best.deskclock.mighty.calendar.CalendarWifi.hasForegroundPermission(context));
+                || CalendarWifi.hasForegroundPermission(context));
         }
 
         /**
@@ -365,9 +369,9 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
          */
         private void grantOrRevokeLocationPermission() {
             final Context context = requireContext();
-            if (com.best.deskclock.mighty.calendar.CalendarWifi.hasBackgroundPermission(context)) {
+            if (CalendarWifi.hasBackgroundPermission(context)) {
                 displayRevocationDialog(KEY_LOCATION_PERMISSION, getAppDetailsIntent());
-            } else if (!com.best.deskclock.mighty.calendar.CalendarWifi.hasForegroundPermission(context)) {
+            } else if (!CalendarWifi.hasForegroundPermission(context)) {
                 if (mPrefs.getBoolean(KEY_LOCATION_PERMISSION_ASKED, false)
                     && !shouldShowRequestPermissionRationale(android.Manifest.permission.ACCESS_FINE_LOCATION)) {
                     // "Don't ask again": it can only be given in the app's system settings.
