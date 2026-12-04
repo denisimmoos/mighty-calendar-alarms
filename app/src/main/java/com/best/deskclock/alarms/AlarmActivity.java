@@ -57,11 +57,7 @@ import com.best.deskclock.data.DataModel.VolumeButtonBehavior;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.AlarmActivityBinding;
 import com.best.deskclock.events.Events;
-import com.best.deskclock.mighty.calendar.CalendarAlarmInfo;
 import com.best.deskclock.mighty.calendar.CalendarAlarmRules;
-import com.best.deskclock.mighty.calendar.CalendarEventExtender;
-import com.best.deskclock.mighty.calendar.CalendarEventText;
-import com.best.deskclock.mighty.calendar.DeviceCalendars;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarProfile;
@@ -223,10 +219,9 @@ public class AlarmActivity extends BaseActivity {
                 | WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON);
         }
 
-        // Honor rotation on tablets; fix the orientation on phones.
-        if (ThemeUtils.isPortrait()) {
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_NOSENSOR);
-        }
+        // Always portrait: a phone lying sideways would otherwise open the alarm in landscape,
+        // where the buttons cover the title (issue #9).
+        setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_PORTRAIT);
 
         setContentView(mBinding.getRoot());
 
@@ -314,9 +309,8 @@ public class AlarmActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         if (mBinding != null) {
-            mBinding.calendarCountdown.removeCallbacks(mCountdownUpdater);
+            mBinding.calendarInfo.release();
         }
-        unregisterUnlockReceiver();
 
         if (mPowerBtnReceiverRegistered) {
             unregisterReceiver(PowerBtnReceiver);
@@ -476,145 +470,33 @@ public class AlarmActivity extends BaseActivity {
     }
 
     /**
-     * Shows the calendar event under the alarm title, the same way as the widget and the upcoming
-     * alarms of a profile: place, when it rings, day and event time, profile. Read from the
-     * calendar when the alarm rings, so later edits of the event are shown too. Descriptions are
-     * not shown.
+     * Shows the calendar event under the alarm title; see {@link CalendarInfoView}.
      */
     private void loadCalendarEventDetails() {
-        final android.content.Context appContext = getApplicationContext();
-        final android.content.Context context = this;
-        final long alarmId = mAlarm.id;
-        com.best.deskclock.base.AppExecutors.getDiskIO().execute(() -> {
-            final com.best.deskclock.provider.CalendarAlarmEvent event =
-                com.best.deskclock.provider.CalendarAlarmEvent.getEventForAlarm(appContext.getContentResolver(), alarmId);
-            if (event == null) {
-                return;
+        mBinding.calendarInfo.setTextStyle(mAlarmTitleColor, mIsTextShadowDisplayed, mShadowRadius,
+            mShadowOffset, mShadowColor);
+        mBinding.calendarInfo.show(this, mAlarm.id, mAlarmInstance, new CalendarInfoView.Listener() {
+            @Override
+            public void onUnlocked() {
+                if (mBinding != null && mAlarmInstance != null) {
+                    mBinding.alarmTitle.setText(mAlarmInstance.getLabelOrDefault(AlarmActivity.this));
+                }
             }
-            final long now = System.currentTimeMillis();
-            // The profile it rings with: another one if its own one stayed quiet because of Wi-Fi.
-            final com.best.deskclock.provider.CalendarProfile profile =
-                CalendarAlarmRules.getProfileForAlarm(appContext.getContentResolver(), alarmId);
-            final AlarmInstance instance = mAlarmInstance;
-            final long alarmTime = instance == null ? now : instance.getAlarmTime().getTimeInMillis();
-            final String ring = CalendarAlarmInfo.ringTextForAlarm(
-                context, profile, event, alarmId, alarmTime);
-            final String time = event.isTest() ? "" : CalendarAlarmInfo.eventTime(context, event, now);
-            final String profileText = profile == null ? ""
-                : CalendarAlarmInfo.profileText(context, profile.name);
-            if (event.endAlarmId == alarmId) {
-                // The alarm at the end of the event says so, also on the lock screen, and how long
-                // a snooze extends the event, if the profile does that.
-                final int snoozeMinutes = instance == null ? 0 : instance.mSnoozeDuration;
-                final boolean extends_ = profile != null && snoozeMinutes > 0
-                    && CalendarEventExtender.extendsEvents(appContext, profile)
-                    && instance != null
-                    && !CalendarAlarmRules.isSnoozeLimitReached(profile, instance)
-                    && CalendarEventExtender.hasPermission(appContext);
-                com.best.deskclock.base.AppExecutors.getMainThread().post(() ->
-                    showCalendarRing(ring, 0, extends_, time, profileText));
-            } else if (event.end > event.begin && now >= event.end) {
-                // A snoozed early or start alarm ringing after its event ended says when it ended.
-                final String ended = ring + " · " + getString(R.string.calendar_info_ended,
-                    android.text.format.DateFormat.getTimeFormat(context).format(new java.util.Date(event.end)));
-                com.best.deskclock.base.AppExecutors.getMainThread().post(() ->
-                    showCalendarRing(ended, 0, false, time, profileText));
-            } else {
-                // Before the event, also says how long until it starts. This is not private, so it
-                // shows also on the lock screen.
-                final long begin = event.isTest() ? 0 : event.begin;
-                com.best.deskclock.base.AppExecutors.getMainThread().post(() ->
-                    showCalendarRing(ring, begin, false, time, profileText));
+
+            @Override
+            public void onSnoozeExtendsEvent() {
+                // Below the snooze bubbles: the event is extended by the length picked.
+                if (mBinding == null || mBinding.calendarSnoozeChoices.getVisibility() != VISIBLE) {
+                    return;
+                }
+                mBinding.calendarExtendHint.setTextColor(SettingsDAO.getSnoozeTitleColor(mPrefs));
+                if (mIsTextShadowDisplayed) {
+                    mBinding.calendarExtendHint.setShadowLayer(mShadowRadius, mShadowOffset, mShadowOffset, mShadowColor);
+                }
+                mBinding.calendarExtendHint.setVisibility(VISIBLE);
             }
-            if (event.isTest()) {
-                return;
-            }
-            final android.app.KeyguardManager keyguard = appContext.getSystemService(android.app.KeyguardManager.class);
-            if (profile != null && !profile.showDetailsLocked && keyguard != null && keyguard.isKeyguardLocked()) {
-                // The profile keeps the details private on the lock screen. Show them after unlocking.
-                com.best.deskclock.base.AppExecutors.getMainThread().post(this::showCalendarEventDetailsAfterUnlock);
-                return;
-            }
-            final DeviceCalendars.EventDetails details =
-                DeviceCalendars.getEventDetails(appContext, event.eventId);
-            if (details == null) {
-                return;
-            }
-            com.best.deskclock.base.AppExecutors.getMainThread().post(() -> showCalendarEventDetails(details));
         });
     }
-
-    private long mCalendarEventBegin;
-    private String mCalendarRing = "";
-
-    /** Keeps "starts in …" up to date while the alarm screen is shown. */
-    private final Runnable mCountdownUpdater = this::updateCalendarCountdown;
-
-    /**
-     * Shows when the alarm rings relative to the event, the day and event time, and the profile.
-     *
-     * @param begin the event start, to add how long until it starts; 0 for none
-     */
-    private void showCalendarRing(String ring, long begin, boolean extendsOnSnooze, String time, String profile) {
-        if (isFinishing() || isDestroyed() || mBinding == null) {
-            return;
-        }
-        mCalendarRing = ring;
-        mCalendarEventBegin = begin;
-        final android.widget.TextView[] lines = {mBinding.calendarCountdown, mBinding.calendarEventTime,
-            mBinding.calendarProfile};
-        for (android.widget.TextView line : lines) {
-            if (mIsTextShadowDisplayed) {
-                line.setShadowLayer(mShadowRadius, mShadowOffset, mShadowOffset, mShadowColor);
-            }
-            line.setTextColor(mAlarmTitleColor);
-            androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(line,
-                android.content.res.ColorStateList.valueOf(mAlarmTitleColor));
-        }
-        mBinding.calendarEventTime.setText(time);
-        mBinding.calendarEventTime.setVisibility(time.isEmpty() ? GONE : VISIBLE);
-        mBinding.calendarProfile.setText(profile);
-        mBinding.calendarProfile.setVisibility(profile.isEmpty() ? GONE : VISIBLE);
-        // Below the snooze bubbles: the event is extended by the length picked.
-        if (extendsOnSnooze && mBinding.calendarSnoozeChoices.getVisibility() == VISIBLE) {
-            mBinding.calendarExtendHint.setTextColor(SettingsDAO.getSnoozeTitleColor(mPrefs));
-            if (mIsTextShadowDisplayed) {
-                mBinding.calendarExtendHint.setShadowLayer(mShadowRadius, mShadowOffset, mShadowOffset, mShadowColor);
-            }
-            mBinding.calendarExtendHint.setVisibility(VISIBLE);
-        }
-        mBinding.calendarCountdown.setVisibility(VISIBLE);
-        mBinding.calendarInfo.setVisibility(VISIBLE);
-        updateCalendarCountdown();
-    }
-
-    private void updateCalendarCountdown() {
-        if (isFinishing() || isDestroyed() || mBinding == null) {
-            return;
-        }
-        mBinding.calendarCountdown.removeCallbacks(mCountdownUpdater);
-        final String timeLeft = mCalendarEventBegin <= 0 ? null
-            : CalendarEventText.formatTimeUntil(
-                this, mCalendarEventBegin, System.currentTimeMillis());
-        if (timeLeft == null) {
-            mBinding.calendarCountdown.setText(mCalendarRing);
-            return;
-        }
-        mBinding.calendarCountdown.setText(mCalendarRing + " · " + getString(R.string.calendar_info_starts_in, timeLeft));
-        mBinding.calendarCountdown.postDelayed(mCountdownUpdater, 15_000);
-    }
-
-    private final android.content.BroadcastReceiver mUnlockReceiver = new android.content.BroadcastReceiver() {
-        @Override
-        public void onReceive(Context context, Intent intent) {
-            unregisterUnlockReceiver();
-            if (mBinding != null && mAlarmInstance != null) {
-                mBinding.alarmTitle.setText(mAlarmInstance.getLabelOrDefault(AlarmActivity.this));
-            }
-            loadCalendarEventDetails();
-        }
-    };
-    private boolean mUnlockReceiverRegistered;
 
     private boolean isCalendarTitleHidden() {
         if (!mHideCalendarDetailsLocked) {
@@ -622,81 +504,6 @@ public class AlarmActivity extends BaseActivity {
         }
         final android.app.KeyguardManager keyguard = getSystemService(android.app.KeyguardManager.class);
         return keyguard != null && keyguard.isKeyguardLocked();
-    }
-
-    private void showCalendarEventDetailsAfterUnlock() {
-        if (isFinishing() || isDestroyed() || mUnlockReceiverRegistered) {
-            return;
-        }
-        final IntentFilter filter = new IntentFilter(Intent.ACTION_USER_PRESENT);
-        if (SdkUtils.isAtLeastAndroid13()) {
-            registerReceiver(mUnlockReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(mUnlockReceiver, filter);
-        }
-        mUnlockReceiverRegistered = true;
-    }
-
-    private void unregisterUnlockReceiver() {
-        if (mUnlockReceiverRegistered) {
-            unregisterReceiver(mUnlockReceiver);
-            mUnlockReceiverRegistered = false;
-        }
-    }
-
-    private void showCalendarEventDetails(DeviceCalendars.EventDetails details) {
-        if (isFinishing() || isDestroyed() || mBinding == null) {
-            return;
-        }
-        if (details.location().isEmpty()) {
-            return;
-        }
-        // The whole place, for example all meeting rooms: if it does not fit, it scrolls slowly.
-        final android.text.SpannableString place = new android.text.SpannableString(details.location());
-        place.setSpan(new android.text.style.UnderlineSpan(), 0, place.length(), 0);
-        mBinding.calendarLocation.setText(place);
-        mBinding.calendarLocation.setTextColor(mAlarmTitleColor);
-        androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(mBinding.calendarLocation,
-            android.content.res.ColorStateList.valueOf(mAlarmTitleColor));
-        mBinding.calendarLocation.setContentDescription(
-            getString(R.string.calendar_alarm_open_location, details.location()));
-        mBinding.calendarLocation.setOnClickListener(v -> openLocation(details.location()));
-        mBinding.calendarLocation.setVisibility(VISIBLE);
-        mBinding.calendarLocation.setSelected(true);
-        if (mIsTextShadowDisplayed) {
-            mBinding.calendarLocation.setShadowLayer(mShadowRadius, mShadowOffset, mShadowOffset, mShadowColor);
-        }
-        mBinding.calendarInfo.setVisibility(VISIBLE);
-    }
-
-    /**
-     * Opens the place in Google Maps, or in another maps app if Google Maps is not installed. On
-     * the lock screen the phone is unlocked first. The alarm keeps ringing until it is dismissed.
-     */
-    private void openLocation(String location) {
-        final Runnable open = () -> {
-            for (Intent intent : CalendarEventText.createMapIntents(location)) {
-                try {
-                    startActivity(intent);
-                    return;
-                } catch (android.content.ActivityNotFoundException ignored) {
-                    // Try the next way to show the place.
-                }
-            }
-            com.best.deskclock.uicomponents.toast.CustomToast.showLong(this, getString(R.string.calendar_alarm_no_maps_app));
-        };
-
-        final android.app.KeyguardManager keyguard = getSystemService(android.app.KeyguardManager.class);
-        if (keyguard != null && keyguard.isKeyguardLocked()) {
-            keyguard.requestDismissKeyguard(this, new android.app.KeyguardManager.KeyguardDismissCallback() {
-                @Override
-                public void onDismissSucceeded() {
-                    open.run();
-                }
-            });
-        } else {
-            open.run();
-        }
     }
 
     private void initDefaultSnoozeValue() {

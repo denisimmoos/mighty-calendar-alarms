@@ -49,12 +49,6 @@
             android:layout_height="wrap_content"
             app:layout_constraintGuide_percent="0.95" />
 
-        <androidx.constraintlayout.widget.Guideline
-            android:id="@+id/alarm_horizontal_middle_guide"
-            android:orientation="horizontal"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            app:layout_constraintGuide_percent="0.5" />
 
         <androidx.constraintlayout.widget.Guideline
             android:id="@+id/alarm_horizontal_end_guide"
@@ -93,8 +87,10 @@
 
         </FrameLayout>
 
-        <!-- Calendar event: place, when it rings, event time, profile (calendar alarms only) -->
-        <LinearLayout
+        <!-- Calendar event: place, when it rings, event time, profile (calendar alarms only).
+             Sits directly above the buttons, so the two never overlap; the clock gives up the
+             space (issue #9). -->
+        <com.best.deskclock.alarms.CalendarInfoView
             android:id="@+id/calendar_info"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -104,7 +100,8 @@
             android:visibility="gone"
             app:layout_constraintStart_toEndOf="@+id/alarm_vertical_start_guide"
             app:layout_constraintEnd_toEndOf="@+id/alarm_vertical_end_guide"
-            app:layout_constraintBottom_toTopOf="@+id/alarm_horizontal_middle_guide"
+            app:layout_constraintBottom_toTopOf="@+id/calendar_actions"
+            android:layout_marginBottom="24dp"
             tools:visibility="visible">
 
             <!-- Where the event takes place, for example all meeting rooms. Never shortened: if
@@ -172,7 +169,7 @@
                 android:visibility="gone"
                 tools:text="Profile: Work"
                 tools:visibility="visible" />
-        </LinearLayout>
+        </com.best.deskclock.alarms.CalendarInfoView>
 
         <!-- Alarm title -->
         <com.google.android.material.textview.MaterialTextView

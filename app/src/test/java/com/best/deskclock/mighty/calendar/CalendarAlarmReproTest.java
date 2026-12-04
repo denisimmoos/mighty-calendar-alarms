@@ -727,4 +727,32 @@ public class CalendarAlarmReproTest {
         CalendarProfileEditActivity.keepConcurrentChanges(edited, current, true, 7);
         assertEquals(11, edited.calendarId);
     }
+
+    /** Issue #9: event info and buttons never overlap, and the alarm screen is always portrait. */
+    @Test(timeout = 60000)
+    @org.robolectric.annotation.Config(qualifiers = "w360dp-h640dp-land-mdpi")
+    public void alarmScreenInfoStaysAboveTheButtonsInPortrait() throws Exception {
+        org.robolectric.RuntimeEnvironment.setFontScale(1.3f);
+        final long alarmId = CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).get(0).alarmId;
+        final AlarmInstance instance = AlarmInstance.getInstancesByAlarmId(mCr, alarmId).get(0);
+        AlarmStateManager.setFiredState(mContext, instance);
+        final AlarmActivity activity = Robolectric.buildActivity(AlarmActivity.class,
+            new android.content.Intent(mContext, AlarmActivity.class)
+                .setData(AlarmInstance.getContentUri(instance.mId))).create().start().postCreate(null).resume().get();
+        assertEquals(android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT, activity.getRequestedOrientation());
+        for (int i = 0; i < 3; i++) {
+            com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+            ShadowLooper.idleMainLooper();
+        }
+        final android.view.View info = activity.findViewById(com.best.deskclock.R.id.calendar_info);
+        final android.view.View actions = activity.findViewById(com.best.deskclock.R.id.calendar_actions);
+        assertEquals(android.view.View.VISIBLE, info.getVisibility());
+        final android.view.View root = activity.findViewById(com.best.deskclock.R.id.alarm_root_view);
+        root.measure(android.view.View.MeasureSpec.makeMeasureSpec(360, android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(640, android.view.View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, 360, 640);
+        org.junit.Assert.assertTrue("info bottom " + info.getBottom() + " > buttons top " + actions.getTop(),
+            info.getBottom() <= actions.getTop());
+        org.junit.Assert.assertTrue(activity.findViewById(com.best.deskclock.R.id.alarm_title).getBottom() <= info.getTop());
+    }
 }
