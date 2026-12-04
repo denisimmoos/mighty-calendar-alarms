@@ -222,13 +222,24 @@ public final class JsonBackupManager {
 
     /**
      * Replaces the latest backup only once the new one is complete, so a failed write never
-     * leaves the folder without it.
+     * leaves the folder without it: the old one is renamed away first and only deleted after the
+     * new one is in place, or renamed back if that fails (issue #25).
      */
     private static void writeLatestBackupFile(Context context, DocumentFile dir) throws IOException, JSONException {
         final String partName = LATEST_FILE_NAME + ".part";
-        final DocumentFile stale = dir.findFile(partName);
-        if (stale != null) {
-            stale.delete();
+        final String previousName = LATEST_FILE_NAME + ".previous";
+        final DocumentFile stalePart = dir.findFile(partName);
+        if (stalePart != null) {
+            stalePart.delete();
+        }
+        final DocumentFile stalePrevious = dir.findFile(previousName);
+        if (stalePrevious != null) {
+            // Left over from a write that stopped half-way: it is the latest backup if there is no other.
+            if (dir.findFile(LATEST_FILE_NAME) == null) {
+                stalePrevious.renameTo(LATEST_FILE_NAME);
+            } else {
+                stalePrevious.delete();
+            }
         }
         // A type without a file extension, so the folder keeps the name exactly as given.
         final DocumentFile part = dir.createFile("application/octet-stream", partName);
@@ -247,14 +258,35 @@ public final class JsonBackupManager {
             throw e;
         }
 
-        final DocumentFile old = dir.findFile(LATEST_FILE_NAME);
-        if (old != null) {
-            old.delete();
+        // Keep the old latest backup until the new one is in place.
+        DocumentFile previous = dir.findFile(LATEST_FILE_NAME);
+        if (previous != null && !previous.renameTo(previousName)) {
+            // The folder can't rename files: the old one has to go before the new one takes its name.
+            previous.delete();
+            previous = null;
         }
-        if (!part.renameTo(LATEST_FILE_NAME)) {
-            // Some folders can't rename files; write the latest backup directly instead.
-            part.delete();
+        if (part.renameTo(LATEST_FILE_NAME)) {
+            if (previous != null) {
+                previous.delete();
+            }
+            return;
+        }
+        // Some folders can't rename files; write the latest backup directly instead.
+        part.delete();
+        try {
             writeBackupFile(context, dir, LATEST_FILE_NAME);
+        } catch (IOException | JSONException | RuntimeException e) {
+            if (previous != null) {
+                final DocumentFile broken = dir.findFile(LATEST_FILE_NAME);
+                if (broken != null) {
+                    broken.delete();
+                }
+                previous.renameTo(LATEST_FILE_NAME);
+            }
+            throw e;
+        }
+        if (previous != null) {
+            previous.delete();
         }
     }
 
@@ -269,12 +301,38 @@ public final class JsonBackupManager {
             }
         }
 
-        // Collections.sort: List.sort needs Android 7, and the app runs on Android 6.
-        java.util.Collections.sort(dated, (a, b) -> Long.compare(a.lastModified(), b.lastModified()));
+        // A folder may report no file date (0); then the time stamp in the name counts (issue #25).
+        dated.sort((a, b) -> Long.compare(backupTime(a.getName(), a.lastModified()),
+            backupTime(b.getName(), b.lastModified())));
 
         while (dated.size() > MAX_DATED_BACKUPS) {
             final DocumentFile oldest = dated.remove(0);
             oldest.delete();
         }
+    }
+
+    /**
+     * When a backup was written: the file date, or, when the folder reports none, the time stamp
+     * at the end of its name ({@code …-yyyy-MM-dd_HH-mm-ss.zip}). Read from the end, because the
+     * device name and the old prefix come before it.
+     *
+     * @return the time in milliseconds, or 0 if neither is known
+     */
+    static long backupTime(String name, long lastModified) {
+        if (lastModified > 0) {
+            return lastModified;
+        }
+        final String stampFormat = "yyyy-MM-dd_HH-mm-ss";
+        if (name == null || !name.endsWith(FILE_SUFFIX)
+                || name.length() < stampFormat.length() + FILE_SUFFIX.length()) {
+            return 0;
+        }
+        final int end = name.length() - FILE_SUFFIX.length();
+        final String stamp = name.substring(end - stampFormat.length(), end);
+        final SimpleDateFormat format = new SimpleDateFormat(stampFormat, Locale.US);
+        format.setLenient(false);
+        final java.text.ParsePosition position = new java.text.ParsePosition(0);
+        final Date date = format.parse(stamp, position);
+        return date == null || position.getIndex() != stamp.length() ? 0 : date.getTime();
     }
 }
