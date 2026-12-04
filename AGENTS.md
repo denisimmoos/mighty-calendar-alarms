@@ -19,6 +19,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - Never overwrite user settings on update.
 - Every setting, including each new one, is in the backup and restored on restore.
 - All user-facing text in English and German.
+- Every new `DATABASE_VERSION` comes with a test of its upgrade step (`CalendarProfileUpgradeTest`).
 - Functionality before battery: never lengthen sync or check intervals, never remove features.
 - README and its images: show them to the user before pushing. Email addresses and the user's surname are always pixelated in images.
 - No phone is connected. Verify as in `.agents/skills/emulator-testing`: unit tests, emulator, then the user tests the downloaded debug build.

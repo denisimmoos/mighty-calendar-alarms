@@ -35,6 +35,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
     // Stored name from before the feature was called "Calendar Alarm"; kept so existing data still works.
     static final String CALENDAR_ALARM_EVENTS_TABLE_NAME = "calendar_alert_events";
 
+    // Every new version comes with a test of its upgrade step in CalendarProfileUpgradeTest.
     private static final int DATABASE_VERSION = 50;
     private static final int MINIMUM_SUPPORTED_VERSION = 15;
 

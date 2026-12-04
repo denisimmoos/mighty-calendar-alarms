@@ -211,4 +211,246 @@ public class CalendarProfileUpgradeTest {
         }
         db.close();
     }
+
+    /** A profile table as it looked before the columns added from version 30 on. */
+    private static void createOldProfileTable(SQLiteDatabase db, String extraColumns) {
+        db.execSQL("CREATE TABLE calendar_profiles (_id INTEGER PRIMARY KEY, name TEXT NOT NULL DEFAULT '', "
+            + "enabled INTEGER NOT NULL DEFAULT 1, calendar_id INTEGER NOT NULL DEFAULT -1, "
+            + "account_name TEXT NOT NULL DEFAULT '', calendar_name TEXT NOT NULL DEFAULT '', "
+            + "title_regex TEXT NOT NULL DEFAULT '', ringtone TEXT, alarm_volume INTEGER NOT NULL DEFAULT 5, "
+            + "vibrate INTEGER NOT NULL DEFAULT 1" + extraColumns + ");");
+    }
+
+    private static ClockDatabaseHelper helper() {
+        return new ClockDatabaseHelper(ApplicationProvider.getApplicationContext());
+    }
+
+    private static int maxAlarmVolume() {
+        final android.media.AudioManager am = ApplicationProvider.getApplicationContext()
+            .getSystemService(android.media.AudioManager.class);
+        return Math.max(1, am.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM));
+    }
+
+    @Test
+    public void upgradeFromVersion43TurnsVolumeStepsIntoPercent() {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        createOldProfileTable(db, "");
+        db.execSQL("INSERT INTO calendar_profiles (_id, alarm_volume) VALUES (1, 3);");
+        helper().onUpgrade(db, 43, 44);
+        try (Cursor c = db.rawQuery("SELECT volume_percent, alarm_volume FROM calendar_profiles", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals(CalendarProfile.volumePercentFromSteps(3, maxAlarmVolume()), c.getInt(0));
+            assertEquals(3, c.getInt(1));
+        }
+        db.close();
+    }
+
+    @Test
+    public void upgradeFromVersion44KeepsVolumePercentAsItIs() {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        createOldProfileTable(db, ", volume_percent INTEGER NOT NULL DEFAULT 100");
+        db.execSQL("INSERT INTO calendar_profiles (_id, alarm_volume, volume_percent) VALUES (1, 1, 70);");
+        helper().onUpgrade(db, 44, 45);
+        try (Cursor c = db.rawQuery("SELECT volume_percent FROM calendar_profiles", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals(70, c.getInt(0));
+        }
+        db.close();
+    }
+
+    @Test
+    public void upgradeFromVersion44AddsTheCalendarAlarmLogColumnsAndKeepsOldEntries() {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        createOldProfileTable(db, "");
+        db.execSQL("CREATE TABLE event_log (_id INTEGER PRIMARY KEY, timestamp INTEGER NOT NULL, "
+            + "event_type TEXT NOT NULL, alarm_uuid TEXT, alarm_label TEXT, details TEXT);");
+        db.execSQL("INSERT INTO event_log (_id, timestamp, event_type, details) VALUES (1, 1000, 'ALARM_FIRED', 'd');");
+        final ClockDatabaseHelper helper = helper();
+        helper.onUpgrade(db, 44, 45);
+        helper.onUpgrade(db, 44, 45);
+        try (Cursor c = db.rawQuery("SELECT timestamp, event_type, details, profile_id, profile_name, event_key, "
+            + "minutes, slot FROM event_log", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals(1000, c.getLong(0));
+            assertEquals("ALARM_FIRED", c.getString(1));
+            assertEquals("d", c.getString(2));
+            assertEquals(-1, c.getInt(3));
+            assertTrue(c.isNull(4));
+            assertTrue(c.isNull(5));
+            assertEquals(0, c.getInt(6));
+            assertEquals(0, c.getInt(7));
+        }
+        db.close();
+    }
+
+    @Test
+    public void upgradeFromVersion45AddsRingTimeAndSnoozeColumns() {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        createOldProfileTable(db, "");
+        db.execSQL("CREATE TABLE event_log (_id INTEGER PRIMARY KEY, timestamp INTEGER NOT NULL, "
+            + "event_type TEXT NOT NULL, alarm_uuid TEXT, alarm_label TEXT, details TEXT, "
+            + "profile_id INTEGER NOT NULL DEFAULT -1, profile_name TEXT, event_key TEXT, "
+            + "minutes INTEGER NOT NULL DEFAULT 0, slot INTEGER NOT NULL DEFAULT 0);");
+        db.execSQL("INSERT INTO event_log (_id, timestamp, event_type, profile_id, profile_name, event_key, minutes, slot) "
+            + "VALUES (1, 1000, 'CAL_SNOOZED', 4, 'P', 'k', 10, 2);");
+        helper().onUpgrade(db, 45, 46);
+        try (Cursor c = db.rawQuery("SELECT profile_id, profile_name, event_key, minutes, slot, rang_seconds, "
+            + "snooze_count, snoozes, total_seconds FROM event_log", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals(4, c.getInt(0));
+            assertEquals("P", c.getString(1));
+            assertEquals("k", c.getString(2));
+            assertEquals(10, c.getInt(3));
+            assertEquals(2, c.getInt(4));
+            assertEquals(0, c.getInt(5));
+            assertEquals(0, c.getInt(6));
+            assertTrue(c.isNull(7));
+            assertEquals(0, c.getInt(8));
+        }
+        db.close();
+    }
+
+    @Test
+    public void upgradeFromVersion46AddsSortOrderZero() {
+        assertNewProfileColumn(46, "sort_order", 0);
+    }
+
+    @Test
+    public void upgradeFromVersion47AddsOffUntilZero() {
+        assertNewProfileColumn(47, "off_until", 0);
+    }
+
+    @Test
+    public void upgradeFromVersion48AddsDeletedAtZero() {
+        assertNewProfileColumn(48, "deleted_at", 0);
+    }
+
+    @Test
+    public void upgradeFromVersion49AddsEmptyEventFiltersThatMatchAny() {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        createOldProfileTable(db, ", volume_percent INTEGER NOT NULL DEFAULT 100");
+        db.execSQL("INSERT INTO calendar_profiles (_id, name, title_regex) VALUES (1, 'P', 'Alarm:');");
+        final ClockDatabaseHelper helper = helper();
+        helper.onUpgrade(db, 49, 50);
+        helper.onUpgrade(db, 49, 50);
+        try (Cursor c = db.rawQuery(
+            "SELECT location_regex, description_regex, match_all, name, title_regex FROM calendar_profiles", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals("", c.getString(0));
+            assertEquals("", c.getString(1));
+            assertEquals(0, c.getInt(2));
+            assertEquals("P", c.getString(3));
+            assertEquals("Alarm:", c.getString(4));
+        }
+        db.close();
+    }
+
+    /** Upgrades one step and checks that the new profile column exists with its default. */
+    private static void assertNewProfileColumn(int from, String column, int expected) {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        createOldProfileTable(db, ", volume_percent INTEGER NOT NULL DEFAULT 100");
+        db.execSQL("INSERT INTO calendar_profiles (_id, name, volume_percent) VALUES (1, 'P', 60);");
+        final ClockDatabaseHelper helper = helper();
+        helper.onUpgrade(db, from, from + 1);
+        // Running it again must not fail.
+        helper.onUpgrade(db, from, from + 1);
+        try (Cursor c = db.rawQuery("SELECT " + column + ", name, volume_percent FROM calendar_profiles", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals(expected, c.getInt(0));
+            assertEquals("P", c.getString(1));
+            assertEquals(60, c.getInt(2));
+        }
+        db.close();
+    }
+
+    /**
+     * A database from version 29, the first with calendar profiles, upgraded through every
+     * version to the current one. The alarm tables have not changed since version 28, so they
+     * are created as they are now; the calendar and log tables are created as they were then.
+     */
+    @Test
+    public void upgradeFromVersion29ThroughEveryVersionKeepsProfilesAlarmsAndLog() {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        final ClockDatabaseHelper helper = helper();
+        helper.onCreate(db);
+        db.execSQL("DROP TABLE calendar_profiles;");
+        db.execSQL("DROP TABLE calendar_alert_events;");
+        db.execSQL("DROP TABLE event_log;");
+        createOldProfileTable(db, ", auto_silence_duration INTEGER NOT NULL DEFAULT -1, "
+            + "snooze_duration INTEGER NOT NULL DEFAULT 5, max_snooze_count INTEGER NOT NULL DEFAULT 0");
+        db.execSQL("CREATE TABLE calendar_alert_events (_id INTEGER PRIMARY KEY, profile_id INTEGER NOT NULL, "
+            + "event_key TEXT NOT NULL, event_id INTEGER NOT NULL DEFAULT -1, title TEXT NOT NULL DEFAULT '', "
+            + "begin INTEGER NOT NULL DEFAULT 0, user_enabled INTEGER NOT NULL DEFAULT 1, "
+            + "alarm_id INTEGER NOT NULL DEFAULT -1, UNIQUE(profile_id, event_key));");
+        db.execSQL("CREATE TABLE event_log (_id INTEGER PRIMARY KEY, timestamp INTEGER NOT NULL, "
+            + "event_type TEXT NOT NULL, alarm_uuid TEXT, alarm_label TEXT, details TEXT);");
+
+        db.execSQL("INSERT INTO calendar_profiles (_id, name, title_regex, calendar_id, alarm_volume, vibrate, "
+            + "snooze_duration) VALUES (7, 'Work', 'Alarm:', 3, 2, 0, 15);");
+        // Alarm 1 is a normal alarm, alarm 2 rings for a calendar event of profile 7.
+        for (int id = 1; id <= 2; id++) {
+            final Alarm alarm = new Alarm();
+            alarm.id = id;
+            alarm.enabled = true;
+            db.insert("alarm_templates", null, alarm.createContentValues());
+            db.insert("alarm_instances", null,
+                alarm.createInstanceAfter(java.util.Calendar.getInstance()).createContentValues());
+        }
+        db.execSQL("INSERT INTO calendar_alert_events (_id, profile_id, event_key, title, begin, user_enabled, alarm_id) "
+            + "VALUES (1, 7, 'e1', 'Alarm: train', 5000, 0, 2);");
+        db.execSQL("INSERT INTO event_log (_id, timestamp, event_type, details) VALUES (1, 1000, 'ALARM_FIRED', 'd');");
+
+        for (int version = 29; version < 50; version++) {
+            helper.onUpgrade(db, version, version + 1);
+        }
+
+        try (Cursor c = db.rawQuery("SELECT name, title_regex, calendar_id, vibrate, snooze_duration, enabled, "
+            + "volume_percent, sort_order, off_until, deleted_at, location_regex, match_all, ring_at_start, "
+            + "lookahead_days FROM calendar_profiles WHERE _id = 7", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals("Work", c.getString(0));
+            assertEquals("Alarm:", c.getString(1));
+            assertEquals(3, c.getInt(2));
+            assertEquals(0, c.getInt(3));
+            assertEquals(15, c.getInt(4));
+            assertEquals(1, c.getInt(5));
+            assertEquals(CalendarProfile.volumePercentFromSteps(2, maxAlarmVolume()), c.getInt(6));
+            assertEquals(0, c.getInt(7));
+            assertEquals(0, c.getInt(8));
+            assertEquals(0, c.getInt(9));
+            assertEquals("", c.getString(10));
+            assertEquals(0, c.getInt(11));
+            assertEquals(1, c.getInt(12));
+            assertEquals(7, c.getInt(13));
+        }
+        try (Cursor c = db.rawQuery("SELECT _id FROM alarm_templates", null)) {
+            assertEquals(1, c.getCount());
+            assertTrue(c.moveToFirst());
+            assertEquals(2, c.getInt(0));
+        }
+        try (Cursor c = db.rawQuery("SELECT alarm_id FROM alarm_instances", null)) {
+            assertEquals(1, c.getCount());
+            assertTrue(c.moveToFirst());
+            assertEquals(2, c.getInt(0));
+        }
+        try (Cursor c = db.rawQuery("SELECT title, begin, user_enabled, alarm_id, start_alarm_id, end_alarm_id, "
+            + "event_end FROM calendar_alert_events", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals("Alarm: train", c.getString(0));
+            assertEquals(5000, c.getLong(1));
+            assertEquals(0, c.getInt(2));
+            assertEquals(2, c.getInt(3));
+            assertEquals(-1, c.getInt(4));
+            assertEquals(-1, c.getInt(5));
+            assertEquals(0, c.getLong(6));
+        }
+        try (Cursor c = db.rawQuery("SELECT event_type, details, profile_id, snooze_count FROM event_log", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals("ALARM_FIRED", c.getString(0));
+            assertEquals("d", c.getString(1));
+            assertEquals(-1, c.getInt(2));
+            assertEquals(0, c.getInt(3));
+        }
+        db.close();
+    }
 }
