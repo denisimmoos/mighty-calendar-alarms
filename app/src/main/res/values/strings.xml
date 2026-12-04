@@ -876,6 +876,10 @@
     <string name="shortcut_new_profile_short">New profile</string>
     <!-- Long label of the app shortcut that creates a new calendar profile. -->
     <string name="shortcut_new_profile_long">Create new profile</string>
+    <!-- Short label of the app shortcut that opens the alarm series screen. -->
+    <string name="shortcut_new_series_short">New series</string>
+    <!-- Long label of the app shortcut that opens the alarm series screen. -->
+    <string name="shortcut_new_series_long">New alarm series</string>
     <string name="shortcut_new_timer_short">New timer</string>
     <!-- Long label for a shortcut to create a new timer. The maximum length is ~25 characters
     (longer translations may be truncated). -->

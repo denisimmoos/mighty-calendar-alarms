@@ -31,6 +31,7 @@ public final class ShortcutEventTracker implements EventTracker {
         mShortcutManager = appContext.getSystemService(ShortcutManager.class);
         final UiDataModel uidm = UiDataModel.getUiDataModel();
         shortcuts.add(uidm.getShortcutId(R.string.category_alarm, R.string.action_create));
+        shortcuts.add(uidm.getShortcutId(R.string.category_alarm, R.string.action_create_series));
         shortcuts.add(uidm.getShortcutId(R.string.category_timer, R.string.action_create));
         shortcuts.add(uidm.getShortcutId(R.string.category_stopwatch, R.string.action_pause));
         shortcuts.add(uidm.getShortcutId(R.string.category_stopwatch, R.string.action_start));

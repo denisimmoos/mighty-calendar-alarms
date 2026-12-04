@@ -42,6 +42,27 @@ public class NewProfileShortcutTest {
             intents[intents.length - 1].getComponent().getClassName());
     }
 
+    @Test
+    public void newSeriesShortcutOpensTheSeriesScreenOnTopOfTheApp() throws Exception {
+        final Application app = ApplicationProvider.getApplicationContext();
+        new ShortcutController().updateShortcuts();
+        waitForShortcutManager();
+        ShortcutInfo found = null;
+        for (ShortcutInfo info : app.getSystemService(ShortcutManager.class).getDynamicShortcuts()) {
+            if ("New alarm series".contentEquals(info.getLongLabel())) {
+                found = info;
+            }
+        }
+        assertNotNull(found);
+        assertEquals("New series", found.getShortLabel().toString());
+        assertEquals(1, found.getRank());
+        final Intent[] intents = found.getIntents();
+        assertEquals(2, intents.length);
+        assertEquals(com.best.deskclock.DeskClock.class.getName(), intents[0].getComponent().getClassName());
+        assertEquals(com.best.deskclock.mighty.calendar.AlarmSeriesActivity.class.getName(),
+            intents[1].getComponent().getClassName());
+    }
+
     /** ShortcutManager runs on the disk executor; wait until it is done. */
     static void waitForShortcutManager() throws Exception {
         com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();

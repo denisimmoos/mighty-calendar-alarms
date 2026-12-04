@@ -32,6 +32,7 @@ import com.best.deskclock.data.Stopwatch;
 import com.best.deskclock.data.StopwatchListener;
 import com.best.deskclock.events.Events;
 import com.best.deskclock.events.ShortcutEventTracker;
+import com.best.deskclock.mighty.calendar.AlarmSeriesActivity;
 import com.best.deskclock.mighty.calendar.CalendarProfileEditActivity;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.stopwatch.StopwatchService;
@@ -74,6 +75,7 @@ class ShortcutController {
 
         // The Calendar tab is always there, so this shortcut is too.
         dynamicShortcuts.add(createNewProfileShortcut());
+        dynamicShortcuts.add(createNewSeriesShortcut());
 
         if (SettingsDAO.isTimerTabVisible(prefs)) {
             dynamicShortcuts.add(createNewTimerShortcut());
@@ -136,6 +138,31 @@ class ShortcutController {
             .build();
     }
 
+    /**
+     * Opens the alarm series screen, on top of the app so Back returns to it. The screen itself
+     * decides whether Create adds a new profile or uses one that already rings for the title.
+     */
+    private ShortcutInfo createNewSeriesShortcut() {
+        Context appContext = Utils.getLocalizedContext(DeskClockApplication.getAppContext());
+
+        final Intent main = new Intent(Intent.ACTION_MAIN)
+            .setClass(appContext, DeskClock.class)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        final Intent series = AlarmSeriesActivity.createIntent(appContext)
+            .setAction(Intent.ACTION_VIEW)
+            .putExtra(Events.EXTRA_EVENT_LABEL, R.string.label_shortcut);
+        final String shortcutId = UiDataModel.getUiDataModel().getShortcutId(R.string.category_alarm, R.string.action_create_series);
+
+        return new ShortcutInfo.Builder(appContext, shortcutId)
+            .setIcon(Icon.createWithResource(appContext, R.drawable.shortcut_new_series))
+            .setActivity(mComponentName)
+            .setShortLabel(appContext.getString(R.string.shortcut_new_series_short))
+            .setLongLabel(appContext.getString(R.string.shortcut_new_series_long))
+            .setIntents(new Intent[]{main, series})
+            .setRank(1)
+            .build();
+    }
+
     private ShortcutInfo createNewTimerShortcut() {
         Context appContext = Utils.getLocalizedContext(DeskClockApplication.getAppContext());
 
@@ -151,7 +178,7 @@ class ShortcutController {
             .setShortLabel(appContext.getString(R.string.shortcut_new_timer_short))
             .setLongLabel(appContext.getString(R.string.shortcut_new_timer_long))
             .setIntent(intent)
-            .setRank(1)
+            .setRank(2)
             .build();
     }
 
@@ -165,7 +192,7 @@ class ShortcutController {
         final ShortcutInfo.Builder shortcut = new ShortcutInfo.Builder(appContext, shortcutId)
             .setIcon(Icon.createWithResource(appContext, R.drawable.shortcut_stopwatch))
             .setActivity(mComponentName)
-            .setRank(2);
+            .setRank(3);
         final Intent intent;
 
         if (DataModel.getDataModel().getStopwatch().isRunning()) {

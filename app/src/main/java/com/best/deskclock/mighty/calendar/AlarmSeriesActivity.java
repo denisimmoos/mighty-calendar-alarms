@@ -35,6 +35,7 @@ import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.databinding.AlarmSeriesActivityBinding;
+import com.best.deskclock.events.Events;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
 import com.best.deskclock.uicomponents.toast.CustomToast;
@@ -130,6 +131,11 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mBinding = AlarmSeriesActivityBinding.inflate(getLayoutInflater(), mBaseBinding.contentFrame, true);
+        if (savedInstanceState == null
+            && getIntent().getIntExtra(Events.EXTRA_EVENT_LABEL, 0) == R.string.label_shortcut) {
+            // Lets the launcher rank the "New alarm series" shortcut by use.
+            Events.sendAlarmEvent(R.string.action_create_series, R.string.label_shortcut);
+        }
         mBinding.seriesUndo.setOnClickListener(v -> {
             mSeries.undo();
             update();
