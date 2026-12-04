@@ -1206,4 +1206,6 @@
     <string name="calendar_info_snoozed_until">Schlummert bis %s</string>
     <string name="calendar_info_starts_in">beginnt in %s</string>
     <string name="calendar_info_ended">endete um %s</string>
+    <string name="timer_signals_channel">Timer-Signale</string>
+    <string name="timer_signals_notification">Timer-Signale sind an</string>
 </resources>

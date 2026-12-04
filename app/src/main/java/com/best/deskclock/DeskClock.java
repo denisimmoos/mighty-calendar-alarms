@@ -1013,7 +1013,7 @@ public class DeskClock extends BaseActivity implements FabContainer {
             switch (selectedTab) {
                 case TIMERS -> {
                     final boolean active = DataModel.getDataModel().hasActiveTimer();
-                    final boolean disk = PreferencesDefaultValues.TIMER_STYLE_DISK.equals(SettingsDAO.getTimerStyle(mPrefs));
+                    final boolean disk = SettingsDAO.isTimerDiskStyle(mPrefs);
                     // Disk view (60-minute clock): stay on until 5 s after the last timer ended.
                     if (mTimersWereActive && !active && disk) {
                         mTimerKeepScreenOnUntil = SystemClock.elapsedRealtime() + TIMER_KEEP_SCREEN_ON_AFTER_END;

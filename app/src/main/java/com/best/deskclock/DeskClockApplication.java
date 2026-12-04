@@ -74,6 +74,8 @@ public class DeskClockApplication extends Application implements Application.Act
         Controller.getController().init();
         Controller.getController().addEventTracker(new LogEventTracker());
         Controller.getController().updateShortcuts();
+        // Minute and 5-minute signals of the 60-minute timer, also with the screen off.
+        com.best.deskclock.timer.TimerSignals.start(this);
 
         if (SdkUtils.isAtLeastAndroid8()) {
             NotificationUtils.updateNotificationChannels(this);

@@ -327,6 +327,16 @@
             android:exported="false"
             android:directBootAware="true" />
 
+        <!-- Keeps the 60-minute timer's minute signals on time with the screen off (#8). -->
+        <service
+            android:name="com.best.deskclock.timer.TimerSignalService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Plays the timer's minute signals while the timer runs" />
+        </service>
+
         <service
             android:name="com.best.deskclock.timer.TimerService"
             android:description="@string/timer_service_desc"

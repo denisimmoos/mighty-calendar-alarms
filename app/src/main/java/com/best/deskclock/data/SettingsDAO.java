@@ -632,6 +632,14 @@ public final class SettingsDAO {
      * {@link PreferencesDefaultValues#TIMER_STYLE_DIGITAL digital countdown only} or
      * {@link PreferencesDefaultValues#TIMER_STYLE_DISK disk on a 60-minute face}.
      */
+    /**
+     * @return {@code true} if timers are shown as the 60-minute disk, which has the minute and
+     * 5-minute signals.
+     */
+    public static boolean isTimerDiskStyle(SharedPreferences prefs) {
+        return TIMER_STYLE_DISK.equals(getTimerStyle(prefs));
+    }
+
     public static String getTimerStyle(SharedPreferences prefs) {
         // Default value must match the one in res/xml/settings_timer_display.xml
         final String style = prefs.getString(KEY_TIMER_STYLE, DEFAULT_TIMER_STYLE);

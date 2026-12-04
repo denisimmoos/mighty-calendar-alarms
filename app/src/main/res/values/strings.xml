@@ -2009,4 +2009,7 @@
     <string name="calendar_info_snoozed_until">Snoozed until %s</string>
     <string name="calendar_info_starts_in">starts in %s</string>
     <string name="calendar_info_ended">ended at %s</string>
+    <!-- Notification channel and text while the 60-minute timer plays its minute signals in the background. -->
+    <string name="timer_signals_channel">Timer signals</string>
+    <string name="timer_signals_notification">Timer signals are on</string>
 </resources>
