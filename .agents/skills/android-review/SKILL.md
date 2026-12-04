@@ -20,3 +20,10 @@ For each point: does the change touch it, and is it handled on Android 8 and on 
 - Large screens (16, targetSdk 36): orientation locks are ignored at a smallest width of 600dp or more.
 - Screen off: anything that only runs while a screen is open doesn't run in the background (#8).
 - minSdk 26: no code paths for Android 6 and 7 (#20).
+
+## Project rules for every change
+
+- Functionality comes before battery. Never lengthen sync or check intervals and never remove features to save battery: make each cycle cheaper instead.
+- Every setting, including each new one, is in the backup and restored on restore.
+- All user-facing text in English and German.
+- Settings: main menu and submenu entries sorted alphabetically by English title, fixed in XML (German keeps the English order; the permission warning stays on top). A new submenu follows exactly the pattern of the existing ones.

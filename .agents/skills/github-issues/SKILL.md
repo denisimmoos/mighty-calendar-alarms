@@ -39,6 +39,14 @@ description: >
 - Show the draft first. Edit or file only after ok or yes.
 - Title prefix in lowercase: `major:` or `minor:`. Major: a planned alarm or signal doesn't ring, without warning, in a common situation. The user decides in the end.
 - Labels: `severity: major` or `severity: minor`, plus `bug` for bugs.
-- Issue type Bug, Feature or Task via GraphQL `updateIssueIssueType`.
+- Issue type Bug, Feature or Task via GraphQL `updateIssueIssueType`, or REST where GraphQL is refused: `gh api -X PATCH repos/denisimmoos/mighty-calendar-alarms/issues/N -f type=Bug`.
 - Body short: What happens / Expected / Cause / Fix / Done when. Cause names the file and method. Say what was not verified.
 - Write the body to `build/issueN.md`, run `gh issue edit N --body-file …` in a separate call, then delete the file.
+
+## Where only `gh api` (REST) works
+
+Claude cloud sessions refuse `gh issue …` and GraphQL. Use:
+
+- List: `gh api 'repos/denisimmoos/mighty-calendar-alarms/issues?state=open&per_page=100' -q '.[] | select(.pull_request|not) | "\(.number) \(.title)"'`
+- Edit body: `gh api -X PATCH repos/denisimmoos/mighty-calendar-alarms/issues/N -F body=@build/issueN.md`
+- Close with comment: `gh api repos/denisimmoos/mighty-calendar-alarms/issues/N/comments -f body='…'`, then `gh api -X PATCH repos/denisimmoos/mighty-calendar-alarms/issues/N -f state=closed`

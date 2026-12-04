@@ -13,12 +13,13 @@ Say for each fix which layers were done.
 
 ## 1. Unit tests (always)
 
-- `./gradlew :app:testDebugUnitTest` (JDK 21, Robolectric).
+- Locally run only the tests you wrote or that failed: `./gradlew :app:testDebugUnitTest --tests '<class or pattern>'` (JDK 21, Robolectric).
+- The full suite runs on GitHub, not locally: push the branch and read its check runs (`tests.yml`). The release workflow runs it again.
 - Write a test that fails before the fix and passes after it. Style: `app/src/test/java/com/best/deskclock/mighty/calendar/CalendarAlarmReproTest.java`.
 
 ## 2. Emulator (behaviour on a real Android)
 
-One-time setup, ask the user first (about 3 GB). `sdkmanager`, `avdmanager`, `emulator` and `adb` come from the Android SDK of this machine. `<abi>` is the host's: `arm64-v8a` on ARM, `x86_64` on Intel/AMD.
+Only on a machine with hardware acceleration (KVM, or a Mac/PC with the emulator's hypervisor). Cloud containers have none: there the emulator is too slow to be useful, so skip this layer and say so. One-time setup, ask the user first (about 3 GB). `sdkmanager`, `avdmanager`, `emulator` and `adb` come from the Android SDK of this machine. `<abi>` is the host's: `arm64-v8a` on ARM, `x86_64` on Intel/AMD.
 
 ```sh
 sdkmanager "emulator" "platform-tools" \
@@ -42,14 +43,14 @@ Useful adb commands:
 
 - Doze: `adb shell dumpsys deviceidle force-idle` / `unforce`
 - Screen off: `adb shell input keyevent KEYCODE_SLEEP`
-- Force stop: `adb shell am force-stop com.best.deskclock.debug`
+- Force stop: `adb shell am force-stop redpantyhose.claude.mightycalendaralarm.debug`
 - Wi-Fi: the emulator's network is "AndroidWifi"; `adb shell svc wifi disable` / `enable`
 - Small screen (360x640 dp): `adb shell wm size 720x1280 && adb shell wm density 320`
 - Large font: `adb shell settings put system font_scale 1.3`
 - Sideways: `adb shell settings put system accelerometer_rotation 0 && adb shell settings put system user_rotation 1`
 - Screenshot: `adb exec-out screencap -p > build/shot.png`, then look at it
 - Log: `adb logcat -d -s AlarmStateManager CalendarWifiGate CalendarWifiPrescan | tail -50`
-- Planned alarms: `adb shell dumpsys alarm | grep -A3 com.best.deskclock.debug`
+- Planned alarms: `adb shell dumpsys alarm | grep -A3 redpantyhose.claude.mightycalendaralarm.debug`
 
 Test on `mca36` and, for version-dependent code, on `mca26`. Afterwards reset `wm size`, `wm density` and `font_scale`, and stop the emulator (`adb emu kill`).
 
@@ -59,6 +60,6 @@ Not yet checked on API 26: the "AndroidWifi" network and `KEYCODE_SLEEP`. Check 
 
 OEM battery savers, a real night of Doze, real Wi-Fi networks.
 
-- Build the debug APK and publish it as a temporary GitHub pre-release (see the `release` skill). It installs next to the normal app.
+- Build the debug APK and hand it over as in the `release` skill (Debug build). It installs next to the normal app.
 - Give the user a test plan, max 6 steps: set up, do, expected, then check Settings → Alarm log.
 - Say clearly what stays unverified until the user reports back.
