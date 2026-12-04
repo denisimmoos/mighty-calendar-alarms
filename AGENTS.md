@@ -1,6 +1,6 @@
 # Mighty Calendar Alarms: notes for agents
 
-Android app, FOSS (GPL-3.0). Repo `denisimmoos/mighty-calendar-alarms`, default branch `feature/calendar-only` (planned move to `main`/`minors`: see `.agents/skills/release`). App ID `redpantyhose.claude.mightycalendaralarm`, debug `….debug`.
+Android app, FOSS (GPL-3.0). Repo `denisimmoos/mighty-calendar-alarms`, default branch `feature/development` (planned move to `main`/`minors`: see `.agents/skills/release`). App ID `redpantyhose.claude.mightycalendaralarm`, debug `….debug`.
 
 ## Environment
 

@@ -30,7 +30,7 @@ Ask the user which one. Never release without an explicit ok.
 
 ## Branches
 
-- Today: `feature/calendar-only` is the default branch and the only branch `release.yml` releases from.
+- Today: `feature/development` is the default branch and the only branch `release.yml` releases from.
 - Planned (not set up yet; the user switches the default branch on GitHub): `main` gets major releases only, starting with v1.0.0 "First Light"; `minors`, branched from `main`, gets all other work and the beta/minor releases. `release.yml` must then run on `main` and `minors`.
 - A major release (minors merged into main) gets a codename and a real classic haiku, credited, on top of its release notes (v1.0.0: Issa, "yuki tokete"). Never invent a haiku. Betas and minor releases get no haiku.
 
