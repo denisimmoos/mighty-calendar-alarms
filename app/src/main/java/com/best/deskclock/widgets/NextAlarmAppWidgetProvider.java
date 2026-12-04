@@ -23,6 +23,8 @@ import android.widget.TextView;
 import androidx.annotation.Keep;
 
 import com.best.deskclock.R;
+import com.best.deskclock.mighty.calendar.CalendarAlarmInfo;
+import com.best.deskclock.mighty.calendar.DeviceCalendars;
 import com.best.deskclock.mighty.calendar.NextAlarmMenuActivity;
 import com.best.deskclock.data.WidgetDAO;
 import com.best.deskclock.utils.AlarmUtils;
@@ -57,7 +59,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     /** Where the next alarm's calendar event takes place, empty if it has no place. */
     private String mLocation = "";
     /** What is shown about the next calendar alarm, {@code null} for other alarms. */
-    private com.best.deskclock.mighty.calendar.CalendarAlarmInfo.Info mInfo;
+    private CalendarAlarmInfo.Info mInfo;
     private Context mContext;
 
     /**
@@ -76,7 +78,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             if (event == null || event.isTest()) {
                 return "";
             }
-            return com.best.deskclock.mighty.calendar.DeviceCalendars.getEventLocation(context, event.eventId);
+            return DeviceCalendars.getEventLocation(context, event.eventId);
         } catch (RuntimeException e) {
             com.best.deskclock.utils.LogUtils.e("Next alarm widget: could not read the event's place", e);
             return "";
@@ -258,7 +260,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             final com.best.deskclock.provider.AlarmInstance instance =
                 com.best.deskclock.alarms.AlarmStateManager.getNextRingingAlarm(context);
             if (instance != null) {
-                mInfo = com.best.deskclock.mighty.calendar.CalendarAlarmInfo.forAlarm(context, instance,
+                mInfo = CalendarAlarmInfo.forAlarm(context, instance,
                     System.currentTimeMillis());
             }
         } catch (RuntimeException e) {
