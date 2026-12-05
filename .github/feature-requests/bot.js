@@ -262,6 +262,19 @@ async function diagnoseCopilot() {
       console.error(`diagnose ${url}: ${res.status} ${JSON.stringify(info)}`);
     } catch (e) { console.error(`diagnose ${url}: ${e.message}`); }
   }
+  // Same call with a debug log, then only the lines about requests and errors.
+  const dir = fs.mkdtempSync('/tmp/frb-log-');
+  try {
+    execFileSync('copilot', ['-p', 'Say hi', '-s', '--no-ask-user', '--no-auto-update', '--log-level', 'debug', '--log-dir', dir],
+      { encoding: 'utf8', timeout: 120000, env: { PATH: process.env.PATH, HOME: process.env.HOME, COPILOT_GITHUB_TOKEN: token } });
+    console.error('diagnose: plain prompt worked');
+  } catch { console.error('diagnose: plain prompt failed too'); }
+  for (const f of fs.readdirSync(dir)) {
+    const lines = fs.readFileSync(`${dir}/${f}`, 'utf8').split('\n')
+      .filter(l => /error|fail|status|40\d|http|auth|token|model/i.test(l))
+      .map(l => l.replace(/(github_pat_|gh[pousr]_)[A-Za-z0-9_]+/g, '***').slice(0, 400));
+    console.error(`diagnose log ${f}:\n${lines.slice(-60).join('\n')}`);
+  }
 }
 
 async function ensureLabels() {
