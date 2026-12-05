@@ -69,7 +69,7 @@ public class CircleButtonsLayout extends FrameLayout {
         final View disk = findViewById(R.id.timer_disk);
         if (resetOrEditButton instanceof MaterialButton button && disk != null
                 && disk.getVisibility() == VISIBLE) {
-            placeButtonBesideFace(button, minBound, frameWidth - minBound, frameHeight - minBound);
+            placeButtonOnDisk(button, minBound, frameHeight - minBound);
             return;
         }
         if (resetOrEditButton instanceof MaterialButton button && mButtonDefaults != null) {
@@ -92,15 +92,13 @@ public class CircleButtonsLayout extends FrameLayout {
     private int[] mButtonDefaults;
 
     /**
-     * On the 60-minute face the button sits in the bottom-right corner of the square around the
-     * face, outside the face: it never covers the centre hub or the disk (issue #4). It takes
-     * 28 % of the face radius and is centred 84 % right and below the centre, which keeps it
-     * just outside the face's edge and inside the square.
+     * On the 60-minute face the button is small (28 % of the face radius) and sits on the disk
+     * below the centre hub, at the same distance from the hub and from the disk's edge, so it
+     * touches neither (issue #4).
      *
-     * @param extraWidth how much wider than high the frame is; the face is centred in it
-     * @param extraHeight how much higher than wide the frame is
+     * @param extraHeight how much higher than wide the frame is; the face is centred in it
      */
-    private void placeButtonBesideFace(MaterialButton button, int minBound, int extraWidth, int extraHeight) {
+    private void placeButtonOnDisk(MaterialButton button, int minBound, int extraHeight) {
         final float face = minBound / 2f;
         final int size = Math.round(face * 0.28f);
         final LayoutParams params = (LayoutParams) button.getLayoutParams();
@@ -123,12 +121,13 @@ public class CircleButtonsLayout extends FrameLayout {
         button.setMinimumHeight(0);
         button.setMinWidth(0);
         button.setMinHeight(0);
-        final int edge = Math.round(face - face * 0.84f - size / 2f);
+        // Centred between the bottom of the hub (40 % of the face radius) and the bottom of the
+        // disk (84 %): 62 % below the centre, with the same gap above and below.
         params.width = size;
         params.height = size;
-        params.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.END;
-        params.bottomMargin = Math.max(0, edge) + Math.max(0, extraHeight) / 2;
-        params.setMarginEnd(Math.max(0, edge) + Math.max(0, extraWidth) / 2);
+        params.gravity = android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL;
+        params.bottomMargin = Math.round(face - face * 0.62f - size / 2f) + Math.max(0, extraHeight) / 2;
+        params.setMarginEnd(0);
         button.setLayoutParams(params);
     }
 
