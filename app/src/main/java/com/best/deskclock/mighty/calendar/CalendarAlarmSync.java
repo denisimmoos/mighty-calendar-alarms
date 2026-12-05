@@ -449,7 +449,7 @@ public final class CalendarAlarmSync {
         final long previousCheck = getProfileCheck(context, profile.id);
 
         final CalendarProfile.EventFilter filter = profile.compileFilter();
-        final long until = now + TimeUnit.DAYS.toMillis(CalendarProfile.clampLookaheadDays(profile.lookaheadDays));
+        final long until = now + profile.getLookaheadMillis();
         // A removed calendar, or a new calendar that got the number of a removed one, has no
         // events for this profile.
         final DeviceCalendars.CalendarInfo calendar = DeviceCalendars.findProfileCalendar(context,
@@ -1078,7 +1078,7 @@ public final class CalendarAlarmSync {
         }
 
         static long untilFor(CalendarProfile profile, long now) {
-            return now + TimeUnit.DAYS.toMillis(CalendarProfile.clampLookaheadDays(profile.lookaheadDays));
+            return now + profile.getLookaheadMillis();
         }
 
         private static String key(long calendarId, int allDayMinutes) {

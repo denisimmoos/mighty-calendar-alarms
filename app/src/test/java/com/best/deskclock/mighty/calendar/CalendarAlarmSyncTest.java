@@ -2403,4 +2403,21 @@ public class CalendarAlarmSyncTest {
         CalendarProfileRestore.replaceAll(mContext, CalendarProfileRestore.exportProfiles(mCr));
         assertFalse(CalendarProfile.getProfiles(mCr).get(0).ringAtStart);
     }
+
+    /** Denis 2026-12-05: the look-ahead always reads 12 hours more than the chosen days. */
+    @Test
+    public void lookaheadReadsTwelveHoursMore() {
+        mProfile.lookaheadDays = 30;
+        mProfile.offsetEnabled = true;
+        mProfile.offsetMinutes = 30 * 24 * 60;
+        mProfile.updateProfile(mCr);
+        // Rings 30 days before: its alarm time is 6 hours from now, the event 30 days and 6 hours.
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(30 * 24 + 6), "Alarm: Far"));
+        EVENTS.add(new FakeEvent(2, CALENDAR_ID, inHours(30 * 24 + 13), "Alarm: Too far"));
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(1, events().size());
+        assertEquals(1, events().get(0).eventId);
+        assertEquals(TimeUnit.DAYS.toMillis(30) + TimeUnit.HOURS.toMillis(12),
+            CalendarProfile.getProfile(mCr, mProfile.id).getLookaheadMillis());
+    }
 }

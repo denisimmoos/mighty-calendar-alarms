@@ -704,6 +704,18 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         return offsetEnabled ? clampOffsetMinutes(offsetMinutes) * 60_000L : 0L;
     }
 
+    /**
+     * Always added to the chosen look-ahead: an event exactly at its edge, for example one that
+     * rings 30 days before, is already known half a day earlier and can't be missed between two
+     * checks (Denis 2026-12-05).
+     */
+    public static final long LOOKAHEAD_MARGIN_MS = 12L * 60 * 60 * 1000;
+
+    /** @return how far ahead the calendar is read: the chosen days plus {@link #LOOKAHEAD_MARGIN_MS} */
+    public long getLookaheadMillis() {
+        return java.util.concurrent.TimeUnit.DAYS.toMillis(clampLookaheadDays(lookaheadDays)) + LOOKAHEAD_MARGIN_MS;
+    }
+
     public static int clampLookaheadDays(int days) {
         return Math.max(MIN_LOOKAHEAD_DAYS, Math.min(MAX_LOOKAHEAD_DAYS, days));
     }

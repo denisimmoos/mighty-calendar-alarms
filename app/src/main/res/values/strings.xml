@@ -1438,7 +1438,7 @@
     <string name="calendar_alarm_calendar_missing">Calendar not available</string>
     <string name="calendar_alarm_no_events">No matching events in the next %d days.</string>
     <string name="calendar_alarm_lookahead">Look ahead: %d days</string>
-    <string name="calendar_alarm_lookahead_help">The app checks your calendar every 15 minutes and after every change. Events further ahead are picked up once they come within this window.</string>
+    <string name="calendar_alarm_lookahead_help">The app checks your calendar every 15 minutes and after every change. Events further ahead are picked up once they come within this window. It always looks 12 hours further, so nothing right at the edge is missed.</string>
     <string name="calendar_alarm_events_subtitle">Events from %1$s whose title matches %2$s</string>
     <string name="calendar_alarm_event_dismissed">Already dismissed</string>
     <string name="calendar_alarm_profile_name">Profile name</string>
@@ -1532,7 +1532,7 @@
     <string name="calendar_alarm_lookahead_follows_offset">Look-ahead set to %1$d days so the alarm %1$d days before can ring</string>
     <string name="calendar_alarm_ring_at_start">Ring when the event starts</string>
     <string name="calendar_alarm_error_no_ring_time">Choose at least one time to ring</string>
-    <string name="calendar_alarm_ring_at_end">Also ring when the event ends</string>
+    <string name="calendar_alarm_ring_at_end">Ring when the event ends</string>
     <string name="calendar_alarm_extend_on_snooze">Snoozing the end alarm extends the event by the snooze time</string>
     <string name="calendar_alarm_ring_before_end">Ring before the event ends</string>
     <string name="calendar_alarm_end_offset_minutes">Minutes before the end (1 to 15)</string>

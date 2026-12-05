@@ -352,8 +352,7 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         if (ringsWith.isEmpty()) {
             return result;
         }
-        final long until = now + java.util.concurrent.TimeUnit.DAYS.toMillis(
-            CalendarProfile.clampLookaheadDays(profile.lookaheadDays));
+        final long until = now + profile.getLookaheadMillis();
         final List<DeviceCalendars.EventInstance> instances = DeviceCalendars.getEventInstances(
             context, profile.calendarId, now, until, profile.allDayMinutes);
         if (instances == null) {
