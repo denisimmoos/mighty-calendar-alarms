@@ -152,22 +152,51 @@ In the profile's **Wi‑Fi** section, **Vibrate only near these Wi‑Fi networks
 <img src="docs/screenshots/wifi-sound-editor.jpg" width="240" alt="Profile editor: vibrate only and flash only near chosen Wi-Fi networks" />
 
 ### How an alarm rings: scenarios
-Each alarm decides when it starts, again for every snooze. Example: a profile **Only rings near "Home"**, **vibrates only near "Home2"** and **flashes only near "Office"**.
+**The rules.** Each alarm decides when it starts, and again for every snooze:
+1. **Only ring near a chosen Wi‑Fi** decides *whether* the first ring happens. Away from those networks the alarm is skipped (the alarm log says why), unless a lower profile matches the event. A snooze always rings again, wherever you are.
+2. **Vibrate only / Flash only near …** decide *how* it rings: near one of their networks there is no sound. They never make a skipped alarm ring.
+3. **The bell** takes the sound away everywhere; the alarm vibrates, and flashes too near a "Flash only" network.
+4. "Near" means connected **or** seen in a recent scan. Being connected to one network says nothing about the others: connected to "Home2", "Home" can still be in range. Without a recent scan the alarm asks for one and waits up to 8 seconds; if it still can't tell, it rings with sound and the alarm log says so.
 
-| Situation when the alarm starts | It rings |
+Three Wi‑Fi networks in the examples: **Home** and **Home2** (two routers at home, both often in range) and **Office**.
+
+**Variant A: only ring at home, vibrate on the second router.** *Only ring near* "Home", *Vibrate only near* "Home2".
+
+| Where you are when the alarm starts | It rings |
 |---|---|
-| At home, "Home2" not in range | With sound, as set in the profile |
-| At home, "Home2" also in range (connected to either) | Vibration, no sound: the quiet option wins |
-| In the office, not near "Home" | Not at all (skipped, the alarm log says why), unless a lower profile matches the event. The quiet options only make an alarm quieter, they never make a skipped alarm ring |
-| Same profile **without** "Only ring near", in the office | Flashes, no sound (the office only has to be in range, not connected) |
-| Connected to "Home2", "Home" in range | Vibration, no sound: "Home" lets it ring, "Home2" makes it quiet |
-| No recent Wi‑Fi scan, none after 8 seconds | With sound; the alarm log says the Wi‑Fi couldn't be checked |
-| Bell on (silent) | Vibration, no sound, wherever you are; near "Office" it flashes too |
-| Snoozed at home, snooze ends away from "Home" | Again, with sound: the "Only ring near" check counts only for the first ring |
-| Snoozed, snooze ends near "Home2" | Vibration, no sound |
+| Connected to Home, Home2 not in range | With sound |
+| Connected to Home, Home2 in range | Vibration, no sound: the quiet option wins |
+| Connected to Home2, Home in range | Vibration, no sound |
+| Connected to Home2, Home not in range | Not at all |
+| In the office | Not at all |
+| Snoozed at home, snooze ends in the office | Again, with sound |
+| Snoozed, snooze ends near Home2 | Vibration, no sound |
+
+**Variant B: ring everywhere, quiet in the office.** No *Only ring near*; *Vibrate only near* "Office" and/or *Flash only near* "Office".
+
+| Where you are when the alarm starts | It rings |
+|---|---|
+| Office in range (connected or not) | Vibration, flash, or both, as switched on; no sound |
+| At home, Office not in range | With sound |
+| Not connected anywhere, no recent scan | With sound after up to 8 seconds; the alarm log says the Wi‑Fi couldn't be checked |
+| Snoozed at home, snooze ends in the office | Vibration and/or flash, no sound |
+
+**Variant C: only ring at home, flash in the office.** *Only ring near* "Home", *Flash only near* "Office".
+
+| Where you are when the alarm starts | It rings |
+|---|---|
+| At home | With sound |
+| In the office | Not at all: the flash option only makes an alarm quieter, it never makes a skipped alarm ring |
 | Snoozed at home, snooze ends in the office | Flashes, no sound |
+| Snoozed at home, snooze ends elsewhere | Again, with sound |
+
+**Always the same, in every variant**
+
+| Setting | It rings |
+|---|---|
+| Bell on (silent) | Vibration, no sound, wherever you are; near a "Flash only" network it flashes too |
 | Profile set to vibrate only or flash only | Always like that; the Wi‑Fi sound options and the bell don't apply |
-| Global mute on | Global mute wins: no sound; it vibrates only if global mute is set to vibrate and the alarm would vibrate |
+| Global mute on | No sound; it vibrates only if global mute is set to vibrate and the alarm would vibrate |
 | **Test profile** (long press a profile) | As set in the profile: the test ignores the Wi‑Fi options and the bell |
 
 ### Alarm series
