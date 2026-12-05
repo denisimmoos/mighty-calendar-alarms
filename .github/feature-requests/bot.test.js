@@ -2,7 +2,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { kindLabels, lastSummary, confirmedIssue, isOk, decide, parseModel, replyBody, conversation, MARKER } = require('./bot.js');
+const { excerpt, sourceFiles, kindLabels, lastSummary, confirmedIssue, isOk, decide, parseModel, replyBody, conversation, MARKER } = require('./bot.js');
 
 const user = (login, type = 'User') => ({ login, type });
 const issue = (extra = {}) => ({ number: 7, state: 'open', title: 'Dark mode', body: 'pls dark mode',
@@ -96,4 +96,17 @@ test('bug or enhancement decides labels and the steps', () => {
   assert.deepEqual(kindLabels(feat, true), ['enhancement', 'severity: minor']);
   assert.deepEqual(feat.steps, []);
   assert.equal(parseModel('{"want": "x"}').kind, 'enhancement');
+});
+
+test('code excerpts: declarations and lines with a search term', () => {
+  const fs = require('node:fs');
+  const f = require('node:path').join(require('node:os').tmpdir(), 'Demo.java');
+  fs.writeFileSync(f, 'package x;\npublic class Demo {\n    private int mColor = 0;\n    int a = 1 + 2\n    // the accent color\n    public void setColor(int c) {\n        foo();\n    }\n}\n');
+  const out = excerpt(f, ['accent'], 1000);
+  assert.match(out, /^2: public class Demo \{/m);
+  assert.match(out, /^3: private int mColor = 0;/m);
+  assert.match(out, /^5: \/\/ the accent color/m);
+  assert.match(out, /^6: public void setColor\(int c\) \{/m);
+  assert.doesNotMatch(out, /foo\(\)/);
+  assert.ok(sourceFiles(require('node:path').join(__dirname, '../../app/src/main/java/com/best/deskclock')).includes('alarms/AlarmStateManager'));
 });

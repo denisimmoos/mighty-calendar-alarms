@@ -3,9 +3,9 @@
 # Logic and reply texts: .github/feature-requests/bot.js (tests: node --test .github/feature-requests/bot.test.js).
 #
 # Runs right away on new issues and comments, and every Monday as a sweep for anything missed.
-# The model is GitHub Copilot CLI on the owner's Copilot plan (Free works):
-# secret COPILOT_GITHUB_TOKEN = fine-grained personal access token with the account
-# permission "Copilot Requests". Without the secret the job does nothing.
+# The model: any OpenAI-compatible chat API, default Groq's free tier (openai/gpt-oss-120b).
+# Secret AI_API_KEY = the API key (it has no access to GitHub). Optional repository variables
+# AI_BASE_URL and AI_MODEL switch to another service. Without the secret the job does nothing.
 name: Issue replies
 
 on:
@@ -38,24 +38,23 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      # The whole repo, so the model can read the code for Cause, Fix and Effort. No token is kept.
+      # The whole repo, so code excerpts can go into the prompt for Cause, Fix and Effort. No token is kept.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
       - name: Check secret
         id: secret
         env:
-          T: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          T: ${{ secrets.AI_API_KEY }}
         run: |
-          if [ -z "$T" ]; then echo "::notice::Secret COPILOT_GITHUB_TOKEN is not set, nothing to do."; fi
+          if [ -z "$T" ]; then echo "::notice::Secret AI_API_KEY is not set, nothing to do."; fi
           echo "ok=$([ -n "$T" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
-      - name: Install Copilot CLI
-        if: steps.secret.outputs.ok == 'true'
-        run: npm install -g @github/copilot
       - name: Answer
         if: steps.secret.outputs.ok == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          AI_API_KEY: ${{ secrets.AI_API_KEY }}
+          AI_BASE_URL: ${{ vars.AI_BASE_URL }}
+          AI_MODEL: ${{ vars.AI_MODEL }}
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: node .github/feature-requests/bot.js
