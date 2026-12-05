@@ -84,7 +84,7 @@ public final class CalendarPauseSheet {
 
     /**
      * Shows the picker for the profile: with {@code silence}, the same picker for "Silence until..."
-     * (long press on the bell, #36): the alarms still show, without sound and vibration.
+     * (long press on the bell, #36): the alarms still show and vibrate, without sound.
      */
     public static CalendarPauseSheet show(Context context, FragmentManager fragmentManager, CalendarProfile profile,
             boolean silence) {

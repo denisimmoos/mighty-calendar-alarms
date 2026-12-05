@@ -262,7 +262,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
      */
     public long offUntil;
     /**
-     * Rings silently (no sound, no vibration) until this time (milliseconds since the epoch),
+     * Rings silently (no sound, only vibration) until this time (milliseconds since the epoch),
      * {@link #SILENT_FOREVER} until the user turns the sound back on, 0 when not silenced (#36).
      */
     public long silentUntil;

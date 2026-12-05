@@ -105,14 +105,16 @@ public class CalendarRingModeTest {
         assertNull(m.reason);
     }
 
-    /** #36: a silenced profile rings without sound and vibration, whatever the Wi-Fi. */
+    /** #36: a silenced profile has no sound but always vibrates, whatever the Wi-Fi. */
     @Test
-    public void silencedProfileHasNoSoundAndNoVibration() {
+    public void silencedProfileVibratesWithoutSound() {
         final CalendarProfile p = profile(true, OFFICE, false, "");
         p.silentUntil = CalendarProfile.SILENT_FOREVER;
-        final CalendarRingMode m = CalendarRingMode.decide(PLANNED, p, 0, CalendarRingModeTest::atOffice);
+        // Planned without vibration: it vibrates anyway (Denis 2026-12-05).
+        final CalendarRingMode noVibration = new CalendarRingMode(true, false, false, null);
+        final CalendarRingMode m = CalendarRingMode.decide(noVibration, p, 0, CalendarRingModeTest::atOffice);
         assertFalse(m.sound);
-        assertFalse(m.vibrate);
+        assertTrue(m.vibrate);
         assertEquals(CalendarRingMode.REASON_SILENCED, m.reason);
         // Silent until a time that has passed: rings again.
         p.silentUntil = 1000;

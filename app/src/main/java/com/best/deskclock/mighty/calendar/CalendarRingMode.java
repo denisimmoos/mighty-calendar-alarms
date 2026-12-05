@@ -18,7 +18,8 @@ import java.util.List;
  * How a calendar alarm rings, decided when it starts: with sound, vibration and flashlight as the
  * alarm was planned, or quieter because
  * <ul>
- *   <li>its profile is silenced with the bell on the profile card (#36): no sound, no vibration;</li>
+ *   <li>its profile is silenced with the bell on the profile card (#36): no sound, but it
+ *   always vibrates, also when the profile has vibration off (Denis 2026-12-05);</li>
  *   <li>the phone is near a Wi-Fi network chosen for "Vibrate only" or "Flash only" (#35): no
  *   sound, only vibration, only the flashlight, or both when both match.</li>
  * </ul>
@@ -79,7 +80,8 @@ public final class CalendarRingMode {
     @VisibleForTesting
     static CalendarRingMode decide(CalendarRingMode planned, CalendarProfile profile, long now, WifiCheck wifi) {
         if (profile.isSilent(now)) {
-            return new CalendarRingMode(false, false, planned.flash, REASON_SILENCED);
+            // Silent, not unnoticed: it vibrates even if the profile doesn't (Denis 2026-12-05).
+            return new CalendarRingMode(false, true, planned.flash, REASON_SILENCED);
         }
         // A profile that has no sound anyway (vibrate only, flash only) stays as it is.
         if (!planned.sound) {

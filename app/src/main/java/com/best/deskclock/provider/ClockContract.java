@@ -784,7 +784,7 @@ public final class ClockContract {
         String OFF_UNTIL = "off_until";
 
         /**
-         * The profile's alarms ring silently (no sound, no vibration) until this time, in
+         * The profile's alarms ring silently (no sound, only vibration) until this time, in
          * milliseconds since the epoch; -1 until the user turns the sound back on; 0 when not
          * silenced. Independent of {@link #ENABLED} (issue #36).
          * <p>Type: INTEGER</p>

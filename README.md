@@ -136,7 +136,7 @@ An event rings only once, with the **first matching profile** in the list. The o
 <img src="docs/screenshots/off-until-picker.jpg" width="240" alt="Turn off until: Until Sunday, work weeks, date and time" /> <img src="docs/screenshots/off-until-card.jpg" width="240" alt="A profile that is off until Monday" />
 
 ### Silent
-**Tap the bell** below a profile's switch to let its alarms ring **silently**: the alarm screen and notification still show, without sound and vibration. Tap again for sound. **Long press the bell** to stay silent until a set time, with the same picker as Off until; the sound comes back by itself. Profiles without sound (vibrate only, flash only, silent ringtone) show a dark crossed-out bell that does nothing.
+**Tap the bell** below a profile's switch to let its alarms ring **silently**: the alarm screen and notification still show and the phone vibrates, without sound. Tap again for sound. **Long press the bell** to stay silent until a set time, with the same picker as Off until; the sound comes back by itself. Profiles without sound (vibrate only, flash only, silent ringtone) show a dark crossed-out bell that does nothing.
 
 ### Alarm series
 Repeating alarms without a calendar app: **long press + > Alarm series** and tap words until the sentence is complete, for example *Every workday at 09:00 for 15 min, forever*. The next dates show as you go. **Create series and profile** adds the event to the chosen calendar and a profile that rings for exactly this title (or for every title with the same start).

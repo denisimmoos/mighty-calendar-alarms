@@ -2032,7 +2032,7 @@
     <!-- Bell on the profile card (#36) -->
     <string name="calendar_silence_bell">Ring silently</string>
     <string name="calendar_silence_title">Silence “%s” until…</string>
-    <string name="calendar_silence_hint">The alarms still show, without sound and vibration. The sound comes back by itself; tap the bell to turn it on earlier.</string>
+    <string name="calendar_silence_hint">The alarms still show and vibrate, without sound. The sound comes back by itself; tap the bell to turn it on earlier.</string>
     <string name="calendar_silence_back_on">Sound back on</string>
     <string name="calendar_silence_confirm">Silence</string>
     <string name="calendar_silence_duration">Silent for %s</string>
@@ -2051,7 +2051,7 @@
     <string name="alarm_log_sound_back_auto">Sound back on: silence ended</string>
     <string name="alarm_log_sound_back_manual">Sound turned back on by hand</string>
     <string name="calendar_silence_no_sound">No sound: this profile vibrates only, flashes only or has a silent ringtone</string>
-    <string name="alarm_log_ring_mode_silenced">Rang silently: profile silenced</string>
+    <string name="alarm_log_ring_mode_silenced">Vibrated without sound: profile silenced</string>
     <string name="alarm_log_ring_mode_vibrate">Vibrate only: near a chosen Wi-Fi</string>
     <string name="alarm_log_ring_mode_flash">Flash only: near a chosen Wi-Fi</string>
     <string name="alarm_log_ring_mode_vibrate_flash">Vibrate and flash only: near a chosen Wi-Fi</string>

@@ -1227,7 +1227,7 @@
     <!-- Glocke auf der Profilkarte (#36) -->
     <string name="calendar_silence_bell">Lautlos klingeln</string>
     <string name="calendar_silence_title">„%s“ lautlos bis…</string>
-    <string name="calendar_silence_hint">Die Wecker erscheinen weiter, aber ohne Ton und Vibration. Der Ton kommt von selbst wieder; tippe auf die Glocke, um ihn früher einzuschalten.</string>
+    <string name="calendar_silence_hint">Die Wecker erscheinen weiter und vibrieren, aber ohne Ton. Der Ton kommt von selbst wieder; tippe auf die Glocke, um ihn früher einzuschalten.</string>
     <string name="calendar_silence_back_on">Ton wieder an</string>
     <string name="calendar_silence_confirm">Lautlos</string>
     <string name="calendar_silence_duration">Lautlos für %s</string>
@@ -1246,7 +1246,7 @@
     <string name="alarm_log_sound_back_auto">Ton wieder an: lautlos zu Ende</string>
     <string name="alarm_log_sound_back_manual">Ton von Hand wieder eingeschaltet</string>
     <string name="calendar_silence_no_sound">Kein Ton: Dieses Profil vibriert nur, blitzt nur oder hat einen lautlosen Klingelton</string>
-    <string name="alarm_log_ring_mode_silenced">Lautlos geklingelt: Profil lautlos</string>
+    <string name="alarm_log_ring_mode_silenced">Ohne Ton vibriert: Profil lautlos</string>
     <string name="alarm_log_ring_mode_vibrate">Nur Vibration: in der Nähe eines gewählten WLANs</string>
     <string name="alarm_log_ring_mode_flash">Nur Blitz: in der Nähe eines gewählten WLANs</string>
     <string name="alarm_log_ring_mode_vibrate_flash">Nur Vibration und Blitz: in der Nähe eines gewählten WLANs</string>
