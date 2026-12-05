@@ -36,7 +36,9 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
     static final String CALENDAR_ALARM_EVENTS_TABLE_NAME = "calendar_alert_events";
 
     // Every new version comes with a test of its upgrade step in CalendarProfileUpgradeTest.
-    private static final int DATABASE_VERSION = 53;
+    // 53: silent_until (#36). 54: Wi-Fi sound options (#35); a separate step because debug builds
+    // already created version 53 without them.
+    private static final int DATABASE_VERSION = 54;
     private static final int MINIMUM_SUPPORTED_VERSION = 15;
 
     /** Steps of the alarm stream on this phone, to turn old profile volumes into percent. */

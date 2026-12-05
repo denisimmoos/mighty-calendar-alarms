@@ -198,7 +198,26 @@ public class CalendarProfileUpgradeTest {
         db.close();
     }
 
-    /** #35, #36: version 53 adds silent_until (0: with sound) and the Wi-Fi sound options (off). */
+    /** A debug build created version 53 with silent_until only: 54 adds the Wi-Fi sound options. */
+    @Test
+    public void upgradeFromVersion53AddsTheWifiSoundOptions() {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        db.execSQL("CREATE TABLE calendar_profiles (_id INTEGER PRIMARY KEY, silent_until INTEGER NOT NULL DEFAULT -1);");
+        db.execSQL("INSERT INTO calendar_profiles (_id) VALUES (1);");
+        db.execSQL("CREATE TABLE calendar_alert_events (_id INTEGER PRIMARY KEY, alarm_id INTEGER NOT NULL DEFAULT -1);");
+        final ClockDatabaseHelper helper = new ClockDatabaseHelper(ApplicationProvider.getApplicationContext());
+        helper.onUpgrade(db, 53, 54);
+        try (Cursor c = db.rawQuery("SELECT silent_until, vibrate_wifi, flash_wifi_networks FROM calendar_profiles", null)) {
+            assertTrue(c.moveToFirst());
+            // The silence set with the bell stays.
+            assertEquals(-1, c.getLong(0));
+            assertEquals(0, c.getInt(1));
+            assertEquals("", c.getString(2));
+        }
+        db.close();
+    }
+
+    /** #35, #36: versions 53 and 54 add silent_until (0: with sound) and the Wi-Fi sound options (off). */
     @Test
     public void upgradeFromVersion52AddsSilentUntil() {
         final SQLiteDatabase db = SQLiteDatabase.create(null);
@@ -206,7 +225,7 @@ public class CalendarProfileUpgradeTest {
         db.execSQL("INSERT INTO calendar_profiles (_id) VALUES (1);");
         db.execSQL("CREATE TABLE calendar_alert_events (_id INTEGER PRIMARY KEY, alarm_id INTEGER NOT NULL DEFAULT -1);");
         final ClockDatabaseHelper helper = new ClockDatabaseHelper(ApplicationProvider.getApplicationContext());
-        helper.onUpgrade(db, 52, 53);
+        helper.onUpgrade(db, 52, 54);
         try (Cursor c = db.rawQuery("SELECT silent_until, vibrate_wifi, vibrate_wifi_networks, flash_wifi,"
             + " flash_wifi_networks FROM calendar_profiles", null)) {
             assertTrue(c.moveToFirst());
