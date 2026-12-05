@@ -43,18 +43,20 @@ test('stops when confirmed, closed, maintainer, or too many rounds', () => {
 });
 
 test('model output is parsed and cleaned', () => {
-  const s = parseModel('Sure!\n{"feature": true, "want": "I understand that you want to get @all a dark theme", "why": "", "behavior": ["a", "b"]}');
-  assert.equal(s.want, 'get @​all a dark theme');
-  assert.deepEqual(s.behavior, ['a', 'b']);
+  const s = parseModel('Sure!\n{"feature": true, "want": "I understand that you want to get @all a dark theme", "title": "Minor: Settings: dark theme", "what_happens": "Always light.", "expected": ["a", "b"], "done_when": ["c"]}');
+  assert.equal(s.want, 'get @\u200ball a dark theme');
+  assert.equal(s.title, 'minor: Settings: dark theme');
+  assert.deepEqual(s.expected, ['a', 'b']);
+  assert.deepEqual(s.doneWhen, ['c']);
   assert.throws(() => parseModel('no json'));
 });
 
 test('reply keeps marker and summary for the next round', () => {
-  const body = replyBody('first', { want: 'have a dark theme.', why: 'Night use.', behavior: ['Follows the system'] });
+  const body = replyBody('first', { want: 'have a dark theme.', title: 'minor: Settings: dark theme', whatHappens: 'Always light.', expected: ['Follows the system'], doneWhen: ['Dark at night'] });
   assert.ok(body.startsWith(MARKER));
   assert.match(body, /How this works/);
   const conv = conversation(issue(), [c('github-actions[bot]', body, 'NONE', 'Bot'), c('alice', 'also AMOLED')]);
-  assert.match(conv, /YOUR EARLIER SUMMARY:\n\*\*I understand that you want to\*\* have a dark theme\./);
+  assert.match(conv, /YOUR EARLIER SUMMARY:\n\*\*I understand that you want to\*\* have a dark theme\.[\s\S]*> \*\*Expected:\*\*\n> \* Follows the system/);
   assert.match(conv, /ANSWER FROM THE AUTHOR:\nalso AMOLED/);
   assert.doesNotMatch(conv, /How this works/);
 });
