@@ -1,0 +1,7 @@
+• Wecker klingeln nach „Beenden erzwingen“ und ohne „Wecker & Erinnerungen“ (Android 12).
+• WLAN-Bedingung funktioniert im Tiefschlaf.
+• Weckerbildschirm: keine Überlappung mit den Tasten, immer Hochformat.
+• Profil speichern behält Änderungen von zwischendurch.
+• 60-Minuten-Timer: Signale bei ausgeschaltetem Bildschirm; Zurücksetzen-Taste immer sichtbar.
+• Backups: die neuesten werden nie gelöscht.
+• Neue Verknüpfung „Neue Alarmserie“.
