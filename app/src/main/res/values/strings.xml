@@ -1523,10 +1523,14 @@
     <string name="calendar_alarm_wifi_skipped_unknown">Wi-Fi could not be checked. Allow location “All the time” and turn location on.</string>
     <string name="calendar_alarm_offset">Ring before the event starts</string>
     <string name="calendar_alarm_offset_minutes">Minutes</string>
-    <string name="calendar_alarm_offset_minutes_help">Up to 12 hours. Default 10 minutes.</string>
-    <string name="calendar_alarm_error_offset">Enter 1 minute to 12 hours before the event.</string>
+    <string name="calendar_alarm_offset_minutes_help">Up to 30 days. Default 10 minutes.</string>
+    <string name="calendar_alarm_error_offset">Enter 1 minute to 30 days before the event.</string>
     <string name="calendar_alarm_rings_at">Rings at %s</string>
-    <string name="calendar_alarm_offset_hours">Hours before</string>
+    <string name="calendar_alarm_offset_hours">Hours</string>
+    <!-- Offset field: days before the event -->
+    <string name="calendar_alarm_offset_days">Days before</string>
+    <!-- Shown when the look-ahead moves up so an alarm that many days before the event can ring -->
+    <string name="calendar_alarm_lookahead_follows_offset">Look-ahead set to %1$d days so the alarm %1$d days before can ring</string>
     <string name="calendar_alarm_ring_at_start">Also ring when the event starts</string>
     <string name="calendar_alarm_ring_at_end">Also ring when the event ends</string>
     <string name="calendar_alarm_extend_on_snooze">Snoozing the end alarm extends the event by the snooze time</string>

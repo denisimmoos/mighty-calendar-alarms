@@ -259,6 +259,23 @@
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="8dp"
                     android:layout_weight="1"
+                    android:hint="@string/calendar_alarm_offset_days">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/offset_days_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="number"
+                        android:maxLength="2"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_weight="1"
                     android:hint="@string/calendar_alarm_offset_hours">
 
                     <com.google.android.material.textfield.TextInputEditText

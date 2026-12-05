@@ -54,7 +54,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     public static final int DEFAULT_VIBRATION_STRENGTH = 100;
 
     public static final int MIN_OFFSET_MINUTES = 1;
-    public static final int MAX_OFFSET_MINUTES = 12 * 60;
+    public static final int MAX_OFFSET_MINUTES = 30 * 24 * 60;
     public static final int DEFAULT_OFFSET_MINUTES = 10;
 
     /** {@link #allDayMinutes} value meaning all-day events get no alarm. */

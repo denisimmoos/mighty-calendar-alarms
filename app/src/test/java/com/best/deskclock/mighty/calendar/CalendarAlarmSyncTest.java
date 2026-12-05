@@ -1087,7 +1087,7 @@ public class CalendarAlarmSyncTest {
         profile.offsetEnabled = false;
         assertEquals(begin, CalendarAlarmSync.ringTimeFor(profile, begin, now));
         // Out of range minutes are clamped.
-        assertEquals(CalendarProfile.MAX_OFFSET_MINUTES, CalendarProfile.clampOffsetMinutes(10_000));
+        assertEquals(CalendarProfile.MAX_OFFSET_MINUTES, CalendarProfile.clampOffsetMinutes(100_000));
         assertEquals(CalendarProfile.MIN_OFFSET_MINUTES, CalendarProfile.clampOffsetMinutes(0));
     }
 
@@ -1219,17 +1219,19 @@ public class CalendarAlarmSyncTest {
         assertTrue(events().isEmpty());
     }
 
+    /** Issue #5: up to 30 days before the event, read with a look-ahead that long. */
     @Test
-    public void offsetGoesUpToTwelveHours() {
-        assertEquals(12 * 60, CalendarProfile.MAX_OFFSET_MINUTES);
-        assertEquals(12 * 60, CalendarProfile.clampOffsetMinutes(13 * 60));
-        final long begin = inHours(20);
+    public void offsetGoesUpToThirtyDays() {
+        assertEquals(30 * 24 * 60, CalendarProfile.MAX_OFFSET_MINUTES);
+        assertEquals(30 * 24 * 60, CalendarProfile.clampOffsetMinutes(31 * 24 * 60));
+        final long begin = inHours(10 * 24 + 5);
         EVENTS.add(new FakeEvent(1, CALENDAR_ID, begin, "Alarm: Trip"));
         mProfile.offsetEnabled = true;
-        mProfile.offsetMinutes = 12 * 60;
+        mProfile.offsetMinutes = 10 * 24 * 60;
+        mProfile.lookaheadDays = 11;
         mProfile.updateProfile(mCr);
         CalendarAlarmSync.syncAll(mContext);
-        assertEquals(begin - TimeUnit.HOURS.toMillis(12), AlarmInstance.getInstancesByAlarmId(mCr,
+        assertEquals(begin - TimeUnit.DAYS.toMillis(10), AlarmInstance.getInstancesByAlarmId(mCr,
             events().get(0).alarmId).get(0).getAlarmTime().getTimeInMillis());
     }
 

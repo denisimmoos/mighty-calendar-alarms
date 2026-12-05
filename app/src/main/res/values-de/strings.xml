@@ -713,10 +713,12 @@
     <string name="calendar_alarm_wifi_skipped_unknown">WLAN nicht prüfbar. Standort „Immer erlauben“ und Standort einschalten.</string>
     <string name="calendar_alarm_offset">Vor Terminbeginn klingeln</string>
     <string name="calendar_alarm_offset_minutes">Minuten</string>
-    <string name="calendar_alarm_offset_minutes_help">Bis zu 12 Stunden. Standard 10 Minuten.</string>
-    <string name="calendar_alarm_error_offset">Gib 1 Minute bis 12 Stunden vor dem Termin ein.</string>
+    <string name="calendar_alarm_offset_minutes_help">Bis zu 30 Tage. Standard 10 Minuten.</string>
+    <string name="calendar_alarm_error_offset">Gib 1 Minute bis 30 Tage vor dem Termin ein.</string>
     <string name="calendar_alarm_rings_at">Klingelt um %s</string>
-    <string name="calendar_alarm_offset_hours">Stunden vorher</string>
+    <string name="calendar_alarm_offset_hours">Stunden</string>
+    <string name="calendar_alarm_offset_days">Tage vorher</string>
+    <string name="calendar_alarm_lookahead_follows_offset">Vorausschau auf %1$d Tage gesetzt, damit der Wecker %1$d Tage vorher klingeln kann</string>
     <string name="calendar_alarm_ring_at_start">Zusätzlich bei Terminbeginn klingeln</string>
     <string name="calendar_alarm_ring_at_end">Auch klingeln, wenn der Termin endet</string>
     <string name="calendar_alarm_extend_on_snooze">Schlummern des End-Weckers verlängert den Termin um die Schlummerzeit</string>

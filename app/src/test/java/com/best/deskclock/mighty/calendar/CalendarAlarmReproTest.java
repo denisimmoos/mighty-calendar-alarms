@@ -774,4 +774,49 @@ public class CalendarAlarmReproTest {
         assertEquals(android.view.View.GONE, profileLine.getVisibility());
         assertEquals(android.view.View.TEXT_ALIGNMENT_VIEW_END, profileLine.getTextAlignment());
     }
+
+    /** Issue #5: a long offset moves the look-ahead up with it; short ones leave it alone. */
+    @Test
+    public void lookaheadFollowsALongOffset() throws Exception {
+        mProfile.offsetEnabled = true;
+        mProfile.offsetMinutes = 10;
+        mProfile.lookaheadDays = 7;
+        mProfile.updateProfile(mCr);
+        final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,
+            CalendarProfileEditActivity.createIntent(mContext, mProfile.id)).setup().get();
+        ProfileEditTestUtil.awaitLoaded();
+        final android.widget.EditText days = activity.findViewById(com.best.deskclock.R.id.offset_days_input);
+        final com.google.android.material.slider.Slider lookahead =
+            activity.findViewById(com.best.deskclock.R.id.lookahead_slider);
+
+        days.setText("5");
+        assertEquals(7f, lookahead.getValue(), 0f);
+        // 10 days and 10 minutes need 11 days.
+        days.setText("10");
+        assertEquals(11f, lookahead.getValue(), 0f);
+
+        activity.findViewById(com.best.deskclock.R.id.save_button).performClick();
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+        final CalendarProfile saved = CalendarProfile.getProfile(mCr, mProfile.id);
+        assertEquals(10 * 24 * 60 + 10, saved.offsetMinutes);
+        assertEquals(11, saved.lookaheadDays);
+    }
+
+    /** Issue #5: more than 30 days is refused. */
+    @Test
+    public void offsetOverThirtyDaysIsRefused() throws Exception {
+        mProfile.offsetEnabled = true;
+        mProfile.offsetMinutes = 10;
+        mProfile.updateProfile(mCr);
+        final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,
+            CalendarProfileEditActivity.createIntent(mContext, mProfile.id)).setup().get();
+        ProfileEditTestUtil.awaitLoaded();
+        ((android.widget.EditText) activity.findViewById(com.best.deskclock.R.id.offset_days_input)).setText("30");
+        activity.findViewById(com.best.deskclock.R.id.save_button).performClick();
+        org.junit.Assert.assertFalse(activity.isFinishing());
+        ((android.widget.EditText) activity.findViewById(com.best.deskclock.R.id.offset_minutes_input)).setText("0");
+        activity.findViewById(com.best.deskclock.R.id.save_button).performClick();
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+        assertEquals(30 * 24 * 60, CalendarProfile.getProfile(mCr, mProfile.id).offsetMinutes);
+    }
 }

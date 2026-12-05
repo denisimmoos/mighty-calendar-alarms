@@ -434,7 +434,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         if (fillInputs) {
             mBinding.offsetSwitch.setChecked(mProfile.offsetEnabled);
             final int offset = CalendarProfile.clampOffsetMinutes(mProfile.offsetMinutes);
-            mBinding.offsetHoursInput.setText(offset >= 60 ? String.valueOf(offset / 60) : "");
+            final int days = offset / (24 * 60);
+            final int hours = offset / 60 % 24;
+            mBinding.offsetDaysInput.setText(days > 0 ? String.valueOf(days) : "");
+            mBinding.offsetHoursInput.setText(days > 0 || hours > 0 ? String.valueOf(hours) : "");
             mBinding.offsetMinutesInput.setText(String.valueOf(offset % 60));
             mBinding.ringAtStartSwitch.setChecked(mProfile.ringAtStart);
             mBinding.ringAtEndSwitch.setChecked(mProfile.ringAtEnd);
@@ -446,8 +449,28 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
         // The offset minutes follow the offset switch
         mBinding.offsetFields.setVisibility(mBinding.offsetSwitch.isChecked() ? VISIBLE : GONE);
-        mBinding.offsetSwitch.setOnCheckedChangeListener((button, checked) ->
-            mBinding.offsetFields.setVisibility(checked ? VISIBLE : GONE));
+        mBinding.offsetSwitch.setOnCheckedChangeListener((button, checked) -> {
+            mBinding.offsetFields.setVisibility(checked ? VISIBLE : GONE);
+            keepLookaheadAtOffset(true);
+        });
+        // The look-ahead follows a long offset (issue #5).
+        final TextWatcher offsetWatcher = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                keepLookaheadAtOffset(true);
+            }
+        };
+        mBinding.offsetDaysInput.addTextChangedListener(offsetWatcher);
+        mBinding.offsetHoursInput.addTextChangedListener(offsetWatcher);
+        mBinding.offsetMinutesInput.addTextChangedListener(offsetWatcher);
 
         // Extending the event on snooze belongs to the alarm at the end, only makes sense when the
         // profile snoozes, and needs calendar write access.
@@ -570,7 +593,13 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mBinding.lookaheadSlider.setValue(CalendarProfile.clampLookaheadDays(mProfile.lookaheadDays));
         }
         updateLookaheadLabel();
-        mBinding.lookaheadSlider.addOnChangeListener((slider, value, fromUser) -> updateLookaheadLabel());
+        mBinding.lookaheadSlider.addOnChangeListener((slider, value, fromUser) -> {
+            if (fromUser) {
+                // Never below the offset, or the alarm before the event could not ring.
+                keepLookaheadAtOffset(false);
+            }
+            updateLookaheadLabel();
+        });
     }
 
     private void bindCalendarButton() {
@@ -589,6 +618,46 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mBinding.saveButton.setOnClickListener(v -> save());
         mBinding.deleteButton.setVisibility(mIsNew ? GONE : VISIBLE);
         mBinding.deleteButton.setOnClickListener(v -> confirmDelete());
+    }
+
+    /** @return the offset entered as days, hours and minutes; {@code null} if a field isn't a number */
+    @Nullable
+    private Integer enteredOffsetMinutes() {
+        final Integer days = parseOptionalNumber(mBinding.offsetDaysInput.getText());
+        final Integer hours = parseOptionalNumber(mBinding.offsetHoursInput.getText());
+        final Integer minutes = parseOptionalNumber(mBinding.offsetMinutesInput.getText());
+        if (days == null || hours == null || minutes == null) {
+            return null;
+        }
+        return (days * 24 + hours) * 60 + minutes;
+    }
+
+    /** @return the look-ahead an offset needs: whole days, rounded up */
+    static int lookaheadDaysFor(int offsetMinutes) {
+        return (offsetMinutes + 24 * 60 - 1) / (24 * 60);
+    }
+
+    /**
+     * Keeps the look-ahead at least as long as the offset, so the alarm before the event can
+     * ring (issue #5). Offsets of up to 7 days never move it.
+     *
+     * @param tell {@code true} to say so when the look-ahead moves up
+     */
+    private void keepLookaheadAtOffset(boolean tell) {
+        if (!mBinding.offsetSwitch.isChecked()) {
+            return;
+        }
+        final Integer offset = enteredOffsetMinutes();
+        if (offset == null || offset < CalendarProfile.MIN_OFFSET_MINUTES || offset > CalendarProfile.MAX_OFFSET_MINUTES) {
+            return;
+        }
+        final int needed = CalendarProfile.clampLookaheadDays(lookaheadDaysFor(offset));
+        if (mBinding.lookaheadSlider.getValue() < needed) {
+            mBinding.lookaheadSlider.setValue(needed);
+            if (tell) {
+                CustomToast.show(this, getString(R.string.calendar_alarm_lookahead_follows_offset, needed));
+            }
+        }
     }
 
     private void updateLookaheadLabel() {
@@ -1028,10 +1097,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             return;
         }
 
-        final Integer offsetHours = parseOptionalNumber(mBinding.offsetHoursInput.getText());
-        final Integer offsetRest = parseOptionalNumber(mBinding.offsetMinutesInput.getText());
-        final Integer offsetMinutes = offsetHours == null || offsetRest == null
-            ? null : offsetHours * 60 + offsetRest;
+        final Integer offsetMinutes = enteredOffsetMinutes();
         final boolean offsetEnabled = mBinding.offsetSwitch.isChecked();
         if (offsetEnabled && (offsetMinutes == null || offsetMinutes < CalendarProfile.MIN_OFFSET_MINUTES
             || offsetMinutes > CalendarProfile.MAX_OFFSET_MINUTES)) {
@@ -1080,7 +1146,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mProfile.escalation = mBinding.escalationSwitch.isChecked() && !mBinding.flashOnlySwitch.isChecked();
         mProfile.allDayMinutes = mBinding.allDaySwitch.isChecked() ? mAllDayMinutes : CalendarProfile.ALL_DAY_IGNORED;
         mProfile.volumePercent = CalendarProfile.clampVolumePercent((int) mBinding.volumeSlider.getValue());
-        mProfile.lookaheadDays = CalendarProfile.clampLookaheadDays((int) mBinding.lookaheadSlider.getValue());
+        mProfile.lookaheadDays = CalendarProfile.clampLookaheadDays(Math.max(
+            (int) mBinding.lookaheadSlider.getValue(), offsetEnabled ? lookaheadDaysFor(offsetMinutes) : 0));
         mProfile.vibrate = mBinding.vibrateSwitch.isChecked();
         mProfile.flash = mBinding.flashSwitch.isChecked();
         mProfile.vibrateOnly = mBinding.vibrateOnlySwitch.isChecked();
