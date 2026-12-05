@@ -598,8 +598,8 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                     CalendarProfilePause.formatEnd(context, profile.offUntil));
             }
             mItem.eventRing.setText(ring);
-            mItem.eventProfile.setText(CalendarAlarmInfo.profileText(context, profile.name));
-            mItem.eventProfile.setVisibility(android.view.View.VISIBLE);
+            // The profile's own list: the line would only repeat the profile (issue #6).
+            mItem.eventProfile.setVisibility(GONE);
 
             mItem.eventSwitch.setOnCheckedChangeListener(null);
             mItem.eventSwitch.setChecked(event.userEnabled && !consumed);

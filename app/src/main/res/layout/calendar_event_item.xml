@@ -125,6 +125,8 @@
             android:id="@+id/event_profile"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:gravity="end"
+            android:textAlignment="viewEnd"
             android:layout_marginTop="4dp"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="12sp"

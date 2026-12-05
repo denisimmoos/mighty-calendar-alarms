@@ -755,4 +755,23 @@ public class CalendarAlarmReproTest {
             info.getBottom() <= actions.getTop());
         org.junit.Assert.assertTrue(activity.findViewById(com.best.deskclock.R.id.alarm_title).getBottom() <= info.getTop());
     }
+
+    /** Issue #6: in a profile's own list, its own alarms don't repeat the profile's name. */
+    @Test
+    public void ownAlarmsInTheProfileListHideTheProfileLine() throws Exception {
+        final CalendarProfileEventsActivity activity = Robolectric.buildActivity(CalendarProfileEventsActivity.class,
+            CalendarProfileEventsActivity.createIntent(mContext, mProfile.id)).setup().get();
+        for (int i = 0; i < 5; i++) {
+            com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+            ShadowLooper.idleMainLooper();
+        }
+        final androidx.recyclerview.widget.RecyclerView list = activity.findViewById(com.best.deskclock.R.id.events_list);
+        list.measure(1080, 1920);
+        list.layout(0, 0, 1080, 1920);
+        org.junit.Assert.assertTrue(list.getChildCount() > 0);
+        final android.widget.TextView profileLine =
+            list.getChildAt(0).findViewById(com.best.deskclock.R.id.event_profile);
+        assertEquals(android.view.View.GONE, profileLine.getVisibility());
+        assertEquals(android.view.View.TEXT_ALIGNMENT_VIEW_END, profileLine.getTextAlignment());
+    }
 }

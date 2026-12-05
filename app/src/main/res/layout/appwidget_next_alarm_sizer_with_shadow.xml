@@ -276,10 +276,10 @@
 
     <LinearLayout
         android:id="@+id/nextAlarmProfileRow"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginHorizontal="10dp"
-        android:gravity="center"
+        android:gravity="end|center_vertical"
         android:baselineAligned="false"
         android:visibility="gone">
 
