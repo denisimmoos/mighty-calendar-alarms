@@ -231,7 +231,7 @@ function askModel(text) {
   return execFileSync('copilot', ['-p', text, '-s', '--no-ask-user', '--no-auto-update', '--no-color',
     '--deny-tool=shell', '--deny-tool=write'], {
     encoding: 'utf8', timeout: 300000, maxBuffer: 1 << 20, cwd: process.env.GITHUB_WORKSPACE || process.cwd(),
-    env: { PATH: process.env.PATH, HOME: process.env.HOME, COPILOT_GITHUB_TOKEN: process.env.COPILOT_GITHUB_TOKEN },
+    env: { PATH: process.env.PATH, HOME: process.env.HOME, COPILOT_GITHUB_TOKEN: String(process.env.COPILOT_GITHUB_TOKEN || '').trim() },
   });
 }
 
