@@ -168,4 +168,35 @@ public class SilenceBellTest {
         }
         return types;
     }
+
+    /** Denis: the bell keeps every alarm of the profile quiet: start, before start, before the end, end. */
+    @Test
+    public void allFourRingTimesOfASilencedProfileRingWithoutSound() {
+        final com.best.deskclock.provider.CalendarAlarmEvent event =
+            new com.best.deskclock.provider.CalendarAlarmEvent(mProfile.id, 7, System.currentTimeMillis() + HOUR, "Alarm: x");
+        event.alarmId = 101;
+        event.startAlarmId = 102;
+        event.beforeEndAlarmId = 103;
+        event.endAlarmId = 104;
+        event.save(mCr);
+        // Set directly: the bell's background sync would drop this hand-made event row.
+        mProfile.silentUntil = CalendarProfile.SILENT_FOREVER;
+        mProfile.updateProfile(mCr);
+        for (long alarmId : new long[]{101, 102, 103, 104}) {
+            final com.best.deskclock.provider.AlarmInstance instance =
+                new com.best.deskclock.provider.AlarmInstance(java.util.Calendar.getInstance(), alarmId);
+            instance.mVibrate = false;
+            final CalendarRingMode mode = CalendarRingMode.decide(mContext, instance);
+            assertFalse("alarm " + alarmId, mode.sound);
+            assertTrue("alarm " + alarmId, mode.vibrate);
+            assertEquals(CalendarRingMode.REASON_SILENCED, mode.reason);
+        }
+        mProfile.silentUntil = 0;
+        mProfile.updateProfile(mCr);
+        for (long alarmId : new long[]{101, 102, 103, 104}) {
+            final com.best.deskclock.provider.AlarmInstance instance =
+                new com.best.deskclock.provider.AlarmInstance(java.util.Calendar.getInstance(), alarmId);
+            assertTrue("alarm " + alarmId, CalendarRingMode.decide(mContext, instance).sound);
+        }
+    }
 }

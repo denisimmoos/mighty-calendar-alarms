@@ -63,7 +63,8 @@ public class SilenceBellScreenshotTest {
     }
 
     /** Three profiles; "Work" has alarms every morning at 08:00. */
-    private CalendarProfile setUp(Application context, boolean paused) throws Exception {
+    private CalendarProfile setUp(Application context, int scene) throws Exception {
+        final boolean paused = scene == 1 || scene == 2;
         Shadows.shadowOf(context).grantPermissions(Manifest.permission.READ_CALENDAR);
         // Release colors.
         com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(context).edit()
@@ -113,12 +114,33 @@ public class SilenceBellScreenshotTest {
             }
             CalendarAlarmSync.syncAll(context);
         }
+        if (scene == 3) {
+            // #35 on the cards: Work vibrates and flashes near Office, Private only vibrates
+            // near Home, Medication flashes near Office and vibrates near Home.
+            final android.content.ContentResolver cr = context.getContentResolver();
+            final String office = CalendarWifi.toJson(java.util.List.of(new CalendarWifi.Network("Office-WLAN", "")));
+            final String home = CalendarWifi.toJson(java.util.List.of(new CalendarWifi.Network("Home", "")));
+            for (CalendarProfile p : CalendarProfile.getProfiles(cr)) {
+                if (p.name.equals("Work")) {
+                    p.vibrateWifi = p.flashWifi = true;
+                    p.vibrateWifiNetworks = p.flashWifiNetworks = office;
+                } else if (p.name.equals("Private")) {
+                    p.vibrateWifi = true;
+                    p.vibrateWifiNetworks = home;
+                } else {
+                    p.vibrateWifi = p.flashWifi = true;
+                    p.vibrateWifiNetworks = home;
+                    p.flashWifiNetworks = office;
+                }
+                p.updateProfile(cr);
+            }
+        }
         return work;
     }
 
     private void shoot(String name, int scene) throws Exception {
         final Application context = ApplicationProvider.getApplicationContext();
-        final CalendarProfile work = setUp(context, scene == 1 || scene == 2);
+        final CalendarProfile work = setUp(context, scene);
         try (ActivityController<androidx.appcompat.app.AppCompatActivity> controller =
                  Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class)) {
             final androidx.appcompat.app.AppCompatActivity activity = controller.get();
@@ -191,6 +213,17 @@ public class SilenceBellScreenshotTest {
     }
 
     @Test
+    public void quietCardsEn() throws Exception {
+        shoot("wifi-quiet-cards.png", 3);
+    }
+
+    @Test
+    @Config(qualifiers = "de-w411dp-h891dp-xxhdpi")
+    public void quietCardsDe() throws Exception {
+        shoot("wifi-quiet-cards-de.png", 3);
+    }
+
+    @Test
     public void sheetEn() throws Exception {
         shoot("bell-silence-sheet.png", 2);
     }
@@ -210,7 +243,7 @@ public class SilenceBellScreenshotTest {
     /** #35: the sound section of the profile screen with both Wi-Fi options on. */
     private void shootEditor(String name) throws Exception {
         final Application context = ApplicationProvider.getApplicationContext();
-        final CalendarProfile work = setUp(context, false);
+        final CalendarProfile work = setUp(context, 0);
         work.vibrateWifi = true;
         work.vibrateWifiNetworks = CalendarWifi.toJson(java.util.List.of(new CalendarWifi.Network("Office-WLAN", "")));
         work.flashWifi = true;

@@ -121,4 +121,44 @@ public class CalendarRingModeTest {
         assertEquals(CalendarRingMode.REASON_VIBRATE,
             CalendarRingMode.decide(PLANNED, p, 2000, CalendarRingModeTest::atOffice).reason);
     }
+
+    private static final android.content.Context CONTEXT =
+        androidx.test.core.app.ApplicationProvider.getApplicationContext();
+
+    @Test
+    public void cardSaysNothingWithoutTheOptions() {
+        assertNull(CalendarRingMode.describe(CONTEXT, profile(false, OFFICE, false, OFFICE), 0));
+    }
+
+    @Test
+    public void cardNamesVibrateOnly() {
+        final CalendarRingMode.CardLine line = CalendarRingMode.describe(CONTEXT, profile(true, OFFICE, false, HOME), 0);
+        assertEquals("Vibrates only, no sound, near Office", line.text);
+        assertTrue(line.vibrates);
+    }
+
+    @Test
+    public void cardNamesFlashOnly() {
+        final CalendarRingMode.CardLine line = CalendarRingMode.describe(CONTEXT, profile(false, OFFICE, true, HOME), 0);
+        assertEquals("Flashes only, no sound, near Home", line.text);
+        assertFalse(line.vibrates);
+    }
+
+    @Test
+    public void cardNamesBoth() {
+        assertEquals("Vibrates and flashes, no sound, near Office",
+            CalendarRingMode.describe(CONTEXT, profile(true, OFFICE, true, OFFICE), 0).text);
+        assertEquals("No sound: vibrates only near Office, flashes only near Home",
+            CalendarRingMode.describe(CONTEXT, profile(true, OFFICE, true, HOME), 0).text);
+    }
+
+    @Test
+    public void cardHidesTheLineWhileSilencedOrWithoutSound() {
+        final CalendarProfile silenced = profile(true, OFFICE, true, OFFICE);
+        silenced.silentUntil = CalendarProfile.SILENT_FOREVER;
+        assertNull(CalendarRingMode.describe(CONTEXT, silenced, 0));
+        final CalendarProfile vibrateOnly = profile(true, OFFICE, true, OFFICE);
+        vibrateOnly.vibrateOnly = true;
+        assertNull(CalendarRingMode.describe(CONTEXT, vibrateOnly, 0));
+    }
 }

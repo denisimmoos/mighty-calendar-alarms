@@ -2058,6 +2058,10 @@
     <string name="alarm_log_ring_mode_unchecked">Rang with sound: Wi-Fi for vibrate / flash only not checked</string>
     <string name="calendar_alarm_vibrate_wifi">Vibrate only near these Wi-Fi networks</string>
     <string name="calendar_alarm_flash_wifi">Flash only near these Wi-Fi networks</string>
+    <string name="calendar_quiet_vibrate">Vibrates only, no sound, near %s</string>
+    <string name="calendar_quiet_flash">Flashes only, no sound, near %s</string>
+    <string name="calendar_quiet_both">Vibrates and flashes, no sound, near %s</string>
+    <string name="calendar_quiet_split">No sound: vibrates only near %1$s, flashes only near %2$s</string>
     <string name="calendar_alarm_sound_wifi_help">Near one of these networks (connected or seen in the latest scan) the alarm has no sound. With both options on and both near, it vibrates and blinks. Elsewhere, or if the Wi-Fi can\'t be checked, it rings normally.</string>
     <string name="calendar_alarm_sound_wifi_permission">To check the Wi-Fi when an alarm rings, allow location “All the time” (tap here). Without it, the alarms ring normally.</string>
 </resources>

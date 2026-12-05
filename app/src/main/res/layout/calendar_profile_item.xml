@@ -146,6 +146,23 @@
             tools:text="Near a chosen Wi-Fi: alarms ring" />
 
         <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/profile_quiet"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:drawablePadding="6dp"
+            android:gravity="center_vertical"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_vibration"
+            app:drawableTint="?attr/colorOnSurfaceVariant"
+            app:layout_constraintEnd_toStartOf="@id/profile_settings"
+            app:layout_constraintStart_toStartOf="@id/profile_name"
+            app:layout_constraintTop_toBottomOf="@id/profile_wifi"
+            tools:text="Vibrates only, no sound, near Office" />
+
+        <com.google.android.material.textview.MaterialTextView
             android:id="@+id/profile_overlap"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
@@ -158,7 +175,7 @@
             app:drawableTint="?attr/colorError"
             app:layout_constraintEnd_toStartOf="@id/profile_settings"
             app:layout_constraintStart_toStartOf="@id/profile_name"
-            app:layout_constraintTop_toBottomOf="@id/profile_wifi"
+            app:layout_constraintTop_toBottomOf="@id/profile_quiet"
             tools:text="2 matching events ring with Work instead" />
 
         <ImageButton

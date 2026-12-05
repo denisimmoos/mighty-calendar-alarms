@@ -622,6 +622,17 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             final String wifi = CalendarWifiGate.describe(context, row.wifiStatus());
             CalendarWifiGate.showStatus(mItem.profileWifi, row.wifiStatus(), wifi);
 
+            // #35: which alarms of this profile ring without sound near which Wi-Fi.
+            final CalendarRingMode.CardLine quiet = CalendarRingMode.describe(context, profile, System.currentTimeMillis());
+            if (quiet == null) {
+                mItem.profileQuiet.setVisibility(GONE);
+            } else {
+                mItem.profileQuiet.setText(quiet.text);
+                mItem.profileQuiet.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                    quiet.vibrates ? R.drawable.ic_vibration : R.drawable.ic_flash, 0, 0, 0);
+                mItem.profileQuiet.setVisibility(VISIBLE);
+            }
+
             if (row.takenCount() > 0) {
                 mItem.profileOverlap.setText(context.getResources().getQuantityString(
                     CalendarProfileFilters.hasMoreThanTitle(profile)

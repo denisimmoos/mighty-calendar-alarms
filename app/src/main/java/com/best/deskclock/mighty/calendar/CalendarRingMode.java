@@ -7,6 +7,7 @@ import android.content.Context;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
+import com.best.deskclock.R;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.LogUtils;
@@ -105,6 +106,57 @@ public final class CalendarRingMode {
             return new CalendarRingMode(planned.sound, planned.vibrate, planned.flash, REASON_UNCHECKED);
         }
         return planned;
+    }
+
+    /** What the profile card shows about #35: which alarms go quiet near which Wi-Fi. */
+    public static final class CardLine {
+        public final String text;
+        /** true: vibration icon; false: flash icon */
+        public final boolean vibrates;
+
+        CardLine(String text, boolean vibrates) {
+            this.text = text;
+            this.vibrates = vibrates;
+        }
+    }
+
+    /**
+     * @return the line for the profile card, or null if the profile has no Wi-Fi sound option,
+     * has no sound anyway, or is silenced (the bell line says it then).
+     */
+    @Nullable
+    public static CardLine describe(Context context, CalendarProfile profile, long now) {
+        if (profile.isSilent(now) || profile.hasNoSound()) {
+            return null;
+        }
+        final List<CalendarWifi.Network> vibrate =
+            profile.vibrateWifi ? CalendarWifi.parse(profile.vibrateWifiNetworks) : List.of();
+        final List<CalendarWifi.Network> flash =
+            profile.flashWifi ? CalendarWifi.parse(profile.flashWifiNetworks) : List.of();
+        if (vibrate.isEmpty() && flash.isEmpty()) {
+            return null;
+        }
+        if (flash.isEmpty()) {
+            return new CardLine(context.getString(R.string.calendar_quiet_vibrate, names(vibrate)), true);
+        }
+        if (vibrate.isEmpty()) {
+            return new CardLine(context.getString(R.string.calendar_quiet_flash, names(flash)), false);
+        }
+        if (new java.util.HashSet<>(vibrate).equals(new java.util.HashSet<>(flash))) {
+            return new CardLine(context.getString(R.string.calendar_quiet_both, names(vibrate)), true);
+        }
+        return new CardLine(context.getString(R.string.calendar_quiet_split, names(vibrate), names(flash)), true);
+    }
+
+    private static String names(List<CalendarWifi.Network> networks) {
+        final StringBuilder text = new StringBuilder();
+        for (CalendarWifi.Network network : networks) {
+            if (text.length() > 0) {
+                text.append(", ");
+            }
+            text.append(network.ssid.isEmpty() ? network.bssid : network.ssid);
+        }
+        return text.toString();
     }
 
     /** @return true near one of the networks, false not near (or the option is off), null if unknown */
