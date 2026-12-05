@@ -30,14 +30,12 @@ Ask the user which one. Never release without an explicit ok.
 
 ## Branches
 
-- Today: `feature/development` is the default branch and the only branch `release.yml` releases from.
-- Planned (not set up yet; the user switches the default branch on GitHub): `main` gets major releases only, starting with v1.0.0 "First Light"; `minors`, branched from `main`, gets all other work and the beta/minor releases. `release.yml` must then run on `main` and `minors`.
-- A major release (minors merged into main) gets a codename and a real classic haiku, credited, on top of its release notes (v1.0.0: Issa, "yuki tokete"). Never invent a haiku. Betas and minor releases get no haiku.
+Follow `.agents/skills/branches`: betas are released from `feature/development`, full versions from `main` (fast-forward, never force). `feature/development` is always kept. A major release (x.0.0) gets a codename and a real classic haiku, credited, on top of its notes (v1.0.0 "First Light": Issa, "yuki tokete"). Never invent a haiku.
 
 ## Traps
 
 - A dash in the version (0.10.3-beta) makes a pre-release.
-- The GitHub release list can hide new releases. The README badge uses the tag and links to `/tags`. Check with `gh release view v<version>`.
+- The GitHub release list can hide new releases. The README's release badge links to `releases/latest` (full releases), the beta badge to `/tags`. Check with `gh release view v<version>`.
 - Never reuse or move an existing tag. A failed release gets a new version.
 - A run that fails with HTTP 429 from Maven Central (Tests and Release at once), or on the flaky `CalendarAlarmReproTest.deleteButtonDeletesTheProfileAndItsAlarms`, is rerun: `gh run rerun <id> --failed` (REST: `gh api -X POST repos/denisimmoos/mighty-calendar-alarms/actions/runs/<id>/rerun-failed-jobs`). Never skip the test.
 - Every setting, including each new one, must be in the backup and come back on restore. A new setting without backup is a bug.

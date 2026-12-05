@@ -347,7 +347,8 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
             case KEY_ABOUT_WHATS_NEW -> {
                 String version = BuildConfig.VERSION_NAME;
                 if (BuildConfig.IS_DEBUG_BUILD) {
-                    version = version.replace("-debug", "");
+                    // "1.0.0-debug-abc1234" shows the notes of 1.0.0.
+                    version = version.replaceFirst("-debug.*$", "");
                 } else if (BuildConfig.IS_NIGHTLY_BUILD) {
                     version = version.replace(BuildConfig.VERSION_NAME, "nightly" + "-" + BuildConfig.COMMIT_NUMBER);
                 }

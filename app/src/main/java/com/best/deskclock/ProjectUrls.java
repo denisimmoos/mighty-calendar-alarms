@@ -10,8 +10,8 @@ public final class ProjectUrls {
     /** Repository of this app (no trailing slash). */
     public static final String GITHUB_REPO = "https://github.com/denisimmoos/mighty-calendar-alarms";
 
-    /** Branch the calendar-only app is built from. */
-    private static final String BRANCH = "feature/development";
+    /** Branch of the full releases (feature/development has the pre-releases). */
+    private static final String BRANCH = "main";
 
     /** Heading of the README's table of contents; a test checks that the README still has it. */
     static final String FEATURES_ANCHOR = "contents";
@@ -24,10 +24,18 @@ public final class ProjectUrls {
     private ProjectUrls() {
     }
 
+    /** A released version name: 1.0.0, 0.10.4-beta, 1.1.0-rc1 (no build suffix). */
+    private static final java.util.regex.Pattern RELEASED_VERSION =
+        java.util.regex.Pattern.compile("\\d+\\.\\d+\\.\\d+(-(alpha|beta|rc)\\d*)?");
+
     /**
-     * What's new: the app has no releases yet, so this is the change history of its branch.
+     * What's new: the release of this version, or the list of releases for a build that was
+     * never released (nightly, or a version name that isn't one).
      */
-    public static String githubReleaseTag(String versionTag) {
-        return GITHUB_REPO + "/commits/" + BRANCH;
+    public static String githubReleaseTag(String version) {
+        if (version != null && RELEASED_VERSION.matcher(version).matches()) {
+            return GITHUB_REPO + "/releases/tag/v" + version;
+        }
+        return GITHUB_REPO + "/releases";
     }
 }

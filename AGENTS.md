@@ -1,6 +1,6 @@
 # Mighty Calendar Alarms: notes for agents
 
-Android app, FOSS (GPL-3.0). Repo `denisimmoos/mighty-calendar-alarms`, default branch `feature/development` (planned move to `main`/`minors`: see `.agents/skills/release`). App ID `redpantyhose.claude.mightycalendaralarm`, debug `….debug`.
+Android app, FOSS (GPL-3.0). Repo `denisimmoos/mighty-calendar-alarms`, default branch `feature/development` (betas, always kept), `main` for full releases (see `.agents/skills/branches`). App ID `redpantyhose.claude.mightycalendaralarm`, debug `….debug`.
 
 ## Environment
 
@@ -24,7 +24,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - README and its images: show them to the user before pushing. Email addresses and the user's surname are always pixelated in images.
 - No phone is connected. Verify as in `.agents/skills/emulator-testing`: unit tests, emulator, then the user tests the downloaded debug build.
 - Every debug APK for the user comes with a test plan of at most 6 steps, committed in `docs/test-plans/` (see `.agents/skills/test-plans`).
-- Push only after the user's ok, to the current branch. Never force. A push to the default branch that raises `versionName` makes a release (see `.agents/skills/release`).
+- Push only after the user's ok, to the current branch. Never force. A push that raises `versionName` makes a release: betas from `feature/development`, full versions from `main` (see `.agents/skills/branches`). Never delete `feature/development`.
 - Close issues only when the user says so, always with a comment.
 - Issue order: safety net, silent failures, cleanup, other bugs, features, umbrella issues last (see `.agents/skills/github-issues`).
 - Dependabot: one weekly group PR (`all-updates`). Run the tests, check that nothing proprietary came in, then ask before merging.
@@ -36,6 +36,7 @@ Read the matching `SKILL.md` before starting:
 - `.agents/skills/token-budget`: always.
 - `.agents/skills/github-issues`: "GitHub issues", "open issues", check or analyse issues, write or edit an issue.
 - `.agents/skills/release`: debug build, release, version bump.
+- `.agents/skills/branches`: which branch gets work, betas and full releases; merging, pushing `main`.
 - `.agents/skills/emulator-testing`: testing a fix, the "Done when" of an issue.
 - `.agents/skills/test-plans`: a debug APK for the user, "test plan", what to test.
 - `.agents/skills/android-review`: code review, new features, Android version differences.

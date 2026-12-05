@@ -1,7 +1,7 @@
 <!--suppress CheckImageSize -->
 # <img width="28" height="28" alt="App icon" src="fastlane/metadata/android/en-US/images/icon.png" /> Mighty Calendar Alarms
 
-[![Latest release](https://img.shields.io/github/v/tag/denisimmoos/mighty-calendar-alarms?include_prereleases&sort=semver&label=release)](https://github.com/denisimmoos/mighty-calendar-alarms/tags)
+[![Latest release](https://img.shields.io/github/v/release/denisimmoos/mighty-calendar-alarms?sort=semver&label=release)](https://github.com/denisimmoos/mighty-calendar-alarms/releases/latest) [![Latest beta](https://img.shields.io/github/v/tag/denisimmoos/mighty-calendar-alarms?include_prereleases&sort=semver&label=beta)](https://github.com/denisimmoos/mighty-calendar-alarms/tags)
 
 **Mighty Calendar Alarms** turns events in your calendar into real, fullscreen alarms. Profiles decide which events ring: each profile watches one calendar and rings for every event whose title (or place, or description) matches its pattern, for example every title that starts with `Alarm:`.
 It works with every calendar synced to your phone (Google, Outlook / Microsoft 365, Exchange, CalDAV, ICS links, local calendars). Clock, Timer and Stopwatch are included. The app has no internet permission.
@@ -261,7 +261,7 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 
 ## 📥 Install
 
-Download the signed APK (`MightyCalendarAlarms-v<version>.apk`) from [GitHub Releases](https://github.com/denisimmoos/mighty-calendar-alarms/releases) and open it on your phone. Updates install over the previous version and keep your profiles. Application ID: `redpantyhose.claude.mightycalendaralarm` (debug builds add `.debug`); it installs next to the original Clock app.
+Download the signed APK (`MightyCalendarAlarms-v<version>.apk`) from the [latest release](https://github.com/denisimmoos/mighty-calendar-alarms/releases/latest) and open it on your phone. Betas with the newest features come first, as pre-releases: find them under [Tags](https://github.com/denisimmoos/mighty-calendar-alarms/tags). Updates install over the previous version and keep your profiles. Application ID: `redpantyhose.claude.mightycalendaralarm` (debug builds add `.debug`); it installs next to the original Clock app.
 
 ## 🐞 Common issues
 

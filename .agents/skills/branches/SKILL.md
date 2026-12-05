@@ -1,0 +1,38 @@
+---
+name: branches
+description: >
+  Which branch work, betas and full releases go to in Mighty Calendar
+  Alarms (feature/development and main), and how a full release reaches
+  main without force. Read it before any merge, push or release.
+---
+
+# Branches and the release flow
+
+## The two long-lived branches
+
+- `feature/development`: default branch, all work lands here. Pre-releases only (`1.1.0-beta`, `1.1.0-rc1`). **Always kept: never delete, rename or rewrite it.**
+- `main`: full releases only (`1.0.0`, `1.1.0`, `2.0.0`). Nothing is committed on `main` directly; it only moves forward to a commit of `feature/development`.
+- Work branches (`fix/...`, `feature/...`) start from `feature/development` and are merged back into it. The user deletes them on GitHub; cloud sessions can't.
+
+`release.yml` enforces this: on `main` a version with a dash is skipped, on `feature/development` a version without a dash is skipped (both with a notice). The release itself follows `.agents/skills/release`.
+
+## A beta (pre-release)
+
+1. Work branch green on CI (`tests.yml`).
+2. Fast-forward `feature/development` to it (`git merge --ff-only`, or a merge commit when it has moved), with the version bump to `<next>-beta` in the same push. Push after the user's ok.
+3. `release.yml` releases it as a pre-release.
+
+## A full release
+
+1. The beta it comes from was tested by the user on the phone.
+2. On `feature/development` (or a `release/v<version>` branch from it): one commit that sets the full version (`1.0.0`, code `…90`), its release notes and fastlane changelogs EN/DE. Push the branch, wait for green CI.
+3. Show the user the release notes before pushing `main`. A major release (x.0.0) gets a codename and a real classic haiku, credited, on top of its notes. Never invent a haiku. Minor full releases and betas get none.
+4. After the user's ok: push that commit to `main` as a fast-forward (`git push origin <sha>:main`). Never force: if `main` is not an ancestor, stop and ask.
+5. `release.yml` on `main` creates the tag and the full release (not a pre-release).
+6. Fast-forward `feature/development` to the same commit (the tag exists, so nothing is released twice). Next betas raise to the next minor, for example `1.1.0-beta` (code 1010030).
+
+## Links that depend on this
+
+- README: the release badge and the install link point to `releases/latest` (full releases); betas are under Tags.
+- `ProjectUrls`: `BRANCH = "main"`; What's new opens `releases/tag/v<version>`.
+- F-Droid reads the literal `versionCode`/`versionName` and the fastlane changelogs; only full releases are meant for it.

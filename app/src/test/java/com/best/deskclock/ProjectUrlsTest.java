@@ -38,6 +38,16 @@ public class ProjectUrlsTest {
         assertEquals(ProjectUrls.GITHUB_REPO + "#" + ProjectUrls.FEATURES_ANCHOR, ProjectUrls.GITHUB_FEATURES);
     }
 
+    @Test
+    public void whatsNewOpensTheReleaseOfThisVersion() {
+        final String repo = ProjectUrls.GITHUB_REPO;
+        assertEquals(repo + "/releases/tag/v1.0.0", ProjectUrls.githubReleaseTag("1.0.0"));
+        assertEquals(repo + "/releases/tag/v0.10.4-beta", ProjectUrls.githubReleaseTag("0.10.4-beta"));
+        assertEquals(repo + "/releases/tag/v1.1.0-rc1", ProjectUrls.githubReleaseTag("1.1.0-rc1"));
+        assertEquals(repo + "/releases", ProjectUrls.githubReleaseTag("nightly-12"));
+        assertEquals(repo + "/releases", ProjectUrls.githubReleaseTag(null));
+    }
+
     /** GitHub's heading anchor: lower case, punctuation and emoji dropped, spaces become dashes. */
     private static String anchor(String heading) {
         return heading.trim().toLowerCase(Locale.ROOT)
