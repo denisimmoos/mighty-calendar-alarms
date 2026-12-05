@@ -32,7 +32,15 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 public class FirstLaunch extends BaseActivity {
 
+    /** Shows the intro again, from About > Main features: only the text, no buttons. */
+    private static final String EXTRA_VIEW_ONLY = "com.best.deskclock.extra.INTRO_VIEW_ONLY";
+
     private FirstLaunchActivityBinding mBinding;
+
+    /** @return the intent that shows the intro text again, without its buttons */
+    public static Intent createViewIntent(android.content.Context context) {
+        return new Intent(context, FirstLaunch.class).putExtra(EXTRA_VIEW_ONLY, true);
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -57,6 +65,14 @@ public class FirstLaunch extends BaseActivity {
 
         setupImportantInfoMessage();
 
+        applyWindowInsets();
+
+        if (getIntent().getBooleanExtra(EXTRA_VIEW_ONLY, false)) {
+            // Read only: no buttons, and Back just closes it.
+            mBinding.firstLaunchButtons.setVisibility(android.view.View.GONE);
+            return;
+        }
+
         mBinding.nowButton.setOnClickListener(v -> {
             sharedPreferences.edit().putBoolean(KEY_IS_FIRST_LAUNCH, false).apply();
             finish();
@@ -69,8 +85,6 @@ public class FirstLaunch extends BaseActivity {
             finish();
             startActivity(new Intent(this, DeskClock.class));
         });
-
-        applyWindowInsets();
 
         getOnBackPressedDispatcher().addCallback(this, new OnBackPressedCallback(true) {
             @Override

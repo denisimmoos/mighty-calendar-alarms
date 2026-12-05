@@ -482,7 +482,6 @@
     <string name="blur_intensity_title">Stärke der Unschärfe</string>
     <string name="background_image_title">Ein Hintergrundbild auswählen</string>
     <string name="enable_blur_effect_title">Unschärfeeffekt auf das Hintergrundbild anwenden</string>
-    <string name="features_dialog_message">Seite mit den wichtigsten Funktionen besuchen:\n\n%s</string>
     <string name="progress_ringtones">Klingeltöne hinzufügen… (%1$d/%2$d)</string>
     <string name="display_timer_state_indicator_title">Zustandsanzeigen für Timer anzeigen</string>
     <string name="running_timer_indicator_color_title">Farbe für laufendenen Timer</string>

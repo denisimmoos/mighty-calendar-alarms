@@ -835,7 +835,6 @@
     <!-- Features title -->
     <string name="features_title">Main features</string>
     <!-- Features dialog message in about screen -->
-    <string name="features_dialog_message">Visit the main features page:\n\n%s</string>
     <!-- GitHub repo link for about screen -->
     <string name="about_github_link">View on GitHub</string>
     <!-- GitHub dialog message in about screen -->

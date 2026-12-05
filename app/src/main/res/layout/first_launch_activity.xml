@@ -112,6 +112,7 @@
                 tools:text="@string/first_launch_important_info_message" />
 
             <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/first_launch_buttons"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginVertical="10dp">

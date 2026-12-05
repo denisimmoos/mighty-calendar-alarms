@@ -280,7 +280,11 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
                 }
             }
 
-            case KEY_ABOUT_WHATS_NEW, KEY_ABOUT_FEATURES, KEY_ABOUT_VIEW_ON_GITHUB, KEY_ABOUT_READ_LICENCE ->
+            // The intro text of the first launch, read only (Denis 2026-12-05).
+            case KEY_ABOUT_FEATURES ->
+                startActivity(com.best.deskclock.setup.FirstLaunch.createViewIntent(requireContext()));
+
+            case KEY_ABOUT_WHATS_NEW, KEY_ABOUT_VIEW_ON_GITHUB, KEY_ABOUT_READ_LICENCE ->
                 triggerLinkDialog(preference.getKey());
 
             case KEY_ABOUT_KEEP_ANDROID_OPEN -> showKeepAndroidOpenDialog();
@@ -351,12 +355,6 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
                 iconId = R.drawable.ic_about_update;
                 titleId = R.string.whats_new_title;
                 messageId = R.string.whats_new_dialog_message;
-            }
-            case KEY_ABOUT_FEATURES -> {
-                link = ProjectUrls.GITHUB_FEATURES;
-                iconId = R.drawable.ic_about_features;
-                titleId = R.string.features_title;
-                messageId = R.string.features_dialog_message;
             }
             case KEY_ABOUT_VIEW_ON_GITHUB -> {
                 link = ProjectUrls.GITHUB_REPO;
