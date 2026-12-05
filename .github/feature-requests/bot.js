@@ -4,7 +4,8 @@
 // Per issue the state comes from its labels and comments, so every run (event or
 // weekly) does the same thing and nothing is answered twice:
 //   no bot comment yet               -> first reply: how it works + "I understand that you want to ..."
-//   author answered, first line "OK" -> label "confirmed", no more replies
+//   author answered, first line "OK" -> issue title and text become the confirmed version
+//                                       (original kept below), label "confirmed", no more replies
 //   author answered something else   -> new summary, asks again
 //   a maintainer commented           -> the bot stays out of it
 //   MAX_ROUNDS summaries without OK  -> one last comment (Denis will look at it), label "needs-maintainer", stop
@@ -144,7 +145,29 @@ const FOOTER = `<sub>Automated reply, written by an AI model (GitHub Copilot). I
 
 function replyBody(kind, s) {
   const head = kind === 'first' ? HOW_IT_WORKS : 'Thank you for the clarification. Here is the new summary:';
-  return [MARKER, head, '', '<!-- summary -->', summary(s), '<!-- /summary -->', '', ASK, '', FOOTER].join('\n');
+  const data = Buffer.from(JSON.stringify(s), 'utf8').toString('base64');
+  return [MARKER, `<!-- data:${data} -->`, head, '', '<!-- summary -->', summary(s), '<!-- /summary -->', '', ASK, '', FOOTER].join('\n');
+}
+
+/** The summary data of the bot's newest summary comment, or null. */
+function lastSummary(comments) {
+  for (let i = comments.length - 1; i >= 0; i--) {
+    if (!isBotComment(comments[i])) continue;
+    const m = String(comments[i].body).match(/<!-- data:([A-Za-z0-9+/=]+) -->/);
+    if (m) return JSON.parse(Buffer.from(m[1], 'base64').toString('utf8'));
+  }
+  return null;
+}
+
+/** New issue title and body once the author confirmed: the confirmed version, the original below it. */
+function confirmedIssue(issue, s) {
+  const body = [];
+  if (s.whatHappens) body.push(`**What happens:** ${s.whatHappens}`, '');
+  if (s.expected.length) body.push('**Expected:**', ...s.expected.map(b => `* ${b}`), '');
+  if (s.doneWhen.length) body.push('**Done when:**', ...s.doneWhen.map(b => `- ${b}`), '');
+  body.push(`_Confirmed by @${issue.user.login} with OK._`, '', '---', '',
+    '<details><summary>Original request</summary>', '', `**${issue.title}**`, '', issue.body || '(empty)', '', '</details>');
+  return { title: s.title || issue.title, body: body.join('\n') };
 }
 
 
@@ -207,6 +230,10 @@ async function handle(issue) {
     if (d.action === 'maintainer') {
       await gh('POST', `/issues/${issue.number}/comments`, { body: `${MARKER}\n${HANDOVER}\n\n<sub>Automated reply.</sub>` });
     }
+    if (d.action === 'confirm') {
+      const s = lastSummary(comments);
+      if (s) await gh('PATCH', `/issues/${issue.number}`, confirmedIssue(issue, s));
+    }
     await gh('POST', `/issues/${issue.number}/labels`, { labels: [label] });
     await gh('DELETE', `/issues/${issue.number}/labels/${LABEL_WAITING}`);
     return;
@@ -239,5 +266,5 @@ async function main() {
   if (failed) process.exitCode = 1;
 }
 
-module.exports = { HANDOVER, isOk, decide, parseModel, replyBody, conversation, MARKER };
+module.exports = { HANDOVER, lastSummary, confirmedIssue, isOk, decide, parseModel, replyBody, conversation, MARKER };
 if (require.main === module) main();

@@ -2,7 +2,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { isOk, decide, parseModel, replyBody, conversation, MARKER } = require('./bot.js');
+const { lastSummary, confirmedIssue, isOk, decide, parseModel, replyBody, conversation, MARKER } = require('./bot.js');
 
 const user = (login, type = 'User') => ({ login, type });
 const issue = (extra = {}) => ({ number: 7, state: 'open', title: 'Dark mode', body: 'pls dark mode',
@@ -59,4 +59,16 @@ test('reply keeps marker and summary for the next round', () => {
   assert.match(conv, /YOUR EARLIER SUMMARY:\n\*\*I understand that you want to\*\* have a dark theme\.[\s\S]*> \*\*Expected:\*\*\n> \* Follows the system/);
   assert.match(conv, /ANSWER FROM THE AUTHOR:\nalso AMOLED/);
   assert.doesNotMatch(conv, /How this works/);
+});
+
+test('OK turns the issue into the confirmed version, original kept below', () => {
+  const sum = { want: 'have a dark theme.', title: 'minor: Settings: dark theme', whatHappens: 'Always light.', expected: ['Follows the system'], doneWhen: ['Dark at night'] };
+  const comments = [c('github-actions[bot]', replyBody('first', { ...sum, title: 'minor: old' }), 'NONE', 'Bot'), c('alice', 'no'),
+    c('github-actions[bot]', replyBody('again', sum), 'NONE', 'Bot'), c('alice', 'OK')];
+  assert.deepEqual(lastSummary(comments), sum);
+  assert.equal(lastSummary([c('mallory', replyBody('first', sum))]), null); // only the bot's comments count
+  const out = confirmedIssue(issue(), sum);
+  assert.equal(out.title, 'minor: Settings: dark theme');
+  assert.match(out.body, /^\*\*What happens:\*\* Always light\./);
+  assert.match(out.body, /<details><summary>Original request<\/summary>\n\n\*\*Dark mode\*\*\n\npls dark mode/);
 });
