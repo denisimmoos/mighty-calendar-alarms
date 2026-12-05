@@ -46,6 +46,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private static final String STATE_CALENDAR_NAME = "state_calendar_name";
     private static final String STATE_RINGTONE = "state_ringtone";
     private static final String STATE_WIFI_NETWORKS = "state_wifi_networks";
+    private static final String STATE_VIBRATE_WIFI_NETWORKS = "state_vibrate_wifi_networks";
+    private static final String STATE_FLASH_WIFI_NETWORKS = "state_flash_wifi_networks";
     private static final String STATE_ALL_DAY_MINUTES = "state_all_day_minutes";
     private static final String STATE_OPENED_ENABLED = "state_opened_enabled";
     private static final String STATE_OPENED_CALENDAR_ID = "state_opened_calendar_id";
@@ -89,6 +91,11 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
     /** Wi-Fi networks chosen in the editor, kept while the Wi-Fi switch is off. */
     private final List<CalendarWifi.Network> mWifiNetworks = new java.util.ArrayList<>();
+    /** Networks for "Vibrate only near these Wi-Fi networks" and "Flash only near..." (#35). */
+    private final List<CalendarWifi.Network> mVibrateWifiNetworks = new java.util.ArrayList<>();
+    private final List<CalendarWifi.Network> mFlashWifiNetworks = new java.util.ArrayList<>();
+    /** The list that "Choose nearby network" and "Enter network" add to. */
+    private List<CalendarWifi.Network> mWifiTarget = mWifiNetworks;
 
     /** What to do after the location permission was granted. */
     private boolean mChooseWifiAfterPermission;
@@ -262,6 +269,12 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         }
         mWifiNetworks.addAll(CalendarWifi.parse(savedInstanceState != null
             ? savedInstanceState.getString(STATE_WIFI_NETWORKS, mProfile.wifiNetworks) : mProfile.wifiNetworks));
+        mVibrateWifiNetworks.addAll(CalendarWifi.parse(savedInstanceState != null
+            ? savedInstanceState.getString(STATE_VIBRATE_WIFI_NETWORKS, mProfile.vibrateWifiNetworks)
+            : mProfile.vibrateWifiNetworks));
+        mFlashWifiNetworks.addAll(CalendarWifi.parse(savedInstanceState != null
+            ? savedInstanceState.getString(STATE_FLASH_WIFI_NETWORKS, mProfile.flashWifiNetworks)
+            : mProfile.flashWifiNetworks));
         if (savedInstanceState != null) {
             mAllDayMinutes = savedInstanceState.getInt(STATE_ALL_DAY_MINUTES, mAllDayMinutes);
         }
@@ -338,6 +351,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         outState.putBoolean(STATE_OPENED_ENABLED, mOpenedEnabled);
         outState.putLong(STATE_OPENED_CALENDAR_ID, mOpenedCalendarId);
         outState.putString(STATE_WIFI_NETWORKS, CalendarWifi.toJson(mWifiNetworks));
+        outState.putString(STATE_VIBRATE_WIFI_NETWORKS, CalendarWifi.toJson(mVibrateWifiNetworks));
+        outState.putString(STATE_FLASH_WIFI_NETWORKS, CalendarWifi.toJson(mFlashWifiNetworks));
     }
 
     @Override
@@ -516,6 +531,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mBinding.flashSwitch.setChecked(mProfile.flash);
             mBinding.vibrateOnlySwitch.setChecked(mProfile.vibrateOnly && !mProfile.flashOnly);
             mBinding.flashOnlySwitch.setChecked(mProfile.flashOnly);
+            mBinding.vibrateWifiSwitch.setChecked(mProfile.vibrateWifi);
+            mBinding.flashWifiSwitch.setChecked(mProfile.flashWifi);
             // The slider moves in steps of 10.
             mBinding.vibrationStrengthSlider.setValue(
                 Math.round(CalendarProfile.clampVibrationStrength(mProfile.vibrationStrength) / 10f) * 10f);
@@ -536,6 +553,15 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             }
             updateVibrateOnly();
         });
+
+        // Vibrate only / flash only near chosen Wi-Fi networks (#35).
+        mBinding.vibrateWifiSwitch.setOnCheckedChangeListener((button, checked) -> updateSoundWifi());
+        mBinding.flashWifiSwitch.setOnCheckedChangeListener((button, checked) -> updateSoundWifi());
+        mBinding.vibrateWifiChooseButton.setOnClickListener(v -> chooseNearbyNetwork(mVibrateWifiNetworks));
+        mBinding.vibrateWifiEnterButton.setOnClickListener(v -> enterNetwork(mVibrateWifiNetworks));
+        mBinding.flashWifiChooseButton.setOnClickListener(v -> chooseNearbyNetwork(mFlashWifiNetworks));
+        mBinding.flashWifiEnterButton.setOnClickListener(v -> enterNetwork(mFlashWifiNetworks));
+        updateSoundWifi();
 
         // Vibration strength: a short buzz lets the user feel each value
         updateVibrationStrength();
@@ -588,8 +614,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mBinding.wifiFields.setVisibility(checked ? VISIBLE : GONE);
             updateWifiPermission();
         });
-        mBinding.wifiChooseButton.setOnClickListener(v -> chooseNearbyNetwork());
-        mBinding.wifiEnterButton.setOnClickListener(v -> enterNetwork());
+        mBinding.wifiChooseButton.setOnClickListener(v -> chooseNearbyNetwork(mWifiNetworks));
+        mBinding.wifiEnterButton.setOnClickListener(v -> enterNetwork(mWifiNetworks));
         mBinding.wifiPermissionButton.setOnClickListener(v -> requestLocation(false));
         bindWifiNetworks();
         updateWifiPermission();
@@ -711,6 +737,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         final boolean vibrateOnly = mBinding.vibrateOnlySwitch.isChecked();
         final boolean flashOnly = mBinding.flashOnlySwitch.isChecked();
         mBinding.soundFields.setVisibility(vibrateOnly || flashOnly ? GONE : VISIBLE);
+        // Without sound there is nothing to make quieter near a Wi-Fi.
+        mBinding.soundWifiFields.setVisibility(vibrateOnly || flashOnly ? GONE : VISIBLE);
         if (vibrateOnly) {
             mBinding.vibrateSwitch.setChecked(true);
         }
@@ -742,9 +770,15 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     // Wi-Fi
 
     private void bindWifiNetworks() {
-        final android.widget.LinearLayout container = mBinding.wifiNetworksContainer;
+        bindNetworkList(mBinding.wifiNetworksContainer, mWifiNetworks);
+        bindNetworkList(mBinding.vibrateWifiNetworksContainer, mVibrateWifiNetworks);
+        bindNetworkList(mBinding.flashWifiNetworksContainer, mFlashWifiNetworks);
+    }
+
+    /** Shows the networks of one list, each with a delete button. */
+    private void bindNetworkList(android.widget.LinearLayout container, List<CalendarWifi.Network> networks) {
         container.removeAllViews();
-        if (mWifiNetworks.isEmpty()) {
+        if (networks.isEmpty()) {
             final android.widget.TextView none = new android.widget.TextView(this);
             none.setText(R.string.calendar_alarm_wifi_none);
             none.setTextSize(15);
@@ -753,7 +787,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             container.addView(none);
             return;
         }
-        for (CalendarWifi.Network network : new java.util.ArrayList<>(mWifiNetworks)) {
+        for (CalendarWifi.Network network : new java.util.ArrayList<>(networks)) {
             final android.widget.LinearLayout row = new android.widget.LinearLayout(this);
             row.setOrientation(android.widget.LinearLayout.HORIZONTAL);
             row.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -767,12 +801,28 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             remove.setBackgroundResource(android.R.color.transparent);
             remove.setContentDescription(getString(R.string.calendar_alarm_wifi_remove, describe(network)));
             remove.setOnClickListener(v -> {
-                mWifiNetworks.remove(network);
-                bindWifiNetworks();
+                networks.remove(network);
+                bindNetworkList(container, networks);
             });
             row.addView(remove, new android.widget.LinearLayout.LayoutParams(dp(48), dp(48)));
             container.addView(row);
         }
+    }
+
+    /** Shows the network lists of the switches that are on (#35). */
+    private void updateSoundWifi() {
+        final boolean vibrate = mBinding.vibrateWifiSwitch.isChecked();
+        final boolean flash = mBinding.flashWifiSwitch.isChecked();
+        mBinding.vibrateWifiFields.setVisibility(vibrate ? VISIBLE : GONE);
+        mBinding.flashWifiFields.setVisibility(flash ? VISIBLE : GONE);
+        mBinding.soundWifiHelp.setVisibility(vibrate || flash ? VISIBLE : GONE);
+        // The check at ring time needs location "all the time"; without it the alarm rings normally.
+        final boolean missing = (vibrate || flash) && !CalendarWifi.hasBackgroundPermission(this);
+        mBinding.soundWifiHelp.setText(missing
+            ? getString(R.string.calendar_alarm_sound_wifi_help) + "\n\n" + getString(R.string.calendar_alarm_sound_wifi_permission)
+            : getString(R.string.calendar_alarm_sound_wifi_help));
+        mBinding.soundWifiHelp.setOnClickListener(missing ? v -> requestLocation(false) : null);
+        mBinding.soundWifiHelp.setClickable(missing);
     }
 
     private String describe(CalendarWifi.Network network) {
@@ -790,13 +840,16 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     }
 
     private void addNetwork(CalendarWifi.Network network) {
-        if (!network.isEmpty() && !mWifiNetworks.contains(network)) {
-            mWifiNetworks.add(network);
+        if (!network.isEmpty() && !mWifiTarget.contains(network)) {
+            mWifiTarget.add(network);
         }
         bindWifiNetworks();
     }
 
     private void updateWifiPermission() {
+        if (mBinding != null) {
+            updateSoundWifi();
+        }
         if (mBinding == null) {
             return;
         }
@@ -849,7 +902,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             .show();
     }
 
-    private void chooseNearbyNetwork() {
+    private void chooseNearbyNetwork(List<CalendarWifi.Network> target) {
+        mWifiTarget = target;
         if (!CalendarWifi.hasForegroundPermission(this)) {
             requestLocation(true);
         } else {
@@ -918,7 +972,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             .show();
     }
 
-    private void enterNetwork() {
+    private void enterNetwork(List<CalendarWifi.Network> target) {
+        mWifiTarget = target;
         final android.widget.LinearLayout fields = new android.widget.LinearLayout(this);
         fields.setOrientation(android.widget.LinearLayout.VERTICAL);
         fields.setPadding(dp(24), dp(8), dp(24), 0);
@@ -1169,6 +1224,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mProfile.wifiCheck = mBinding.wifiSwitch.isChecked();
         mProfile.wifiOffRings = mBinding.wifiOffRingsSwitch.isChecked();
         mProfile.wifiNetworks = CalendarWifi.toJson(mWifiNetworks);
+        mProfile.vibrateWifi = mBinding.vibrateWifiSwitch.isChecked() && !mVibrateWifiNetworks.isEmpty();
+        mProfile.vibrateWifiNetworks = CalendarWifi.toJson(mVibrateWifiNetworks);
+        mProfile.flashWifi = mBinding.flashWifiSwitch.isChecked() && !mFlashWifiNetworks.isEmpty();
+        mProfile.flashWifiNetworks = CalendarWifi.toJson(mFlashWifiNetworks);
         // Flash only cannot escalate, see updateVibrateOnly().
         mProfile.escalation = mBinding.escalationSwitch.isChecked() && !mBinding.flashOnlySwitch.isChecked();
         mProfile.allDayMinutes = mBinding.allDaySwitch.isChecked() ? mAllDayMinutes : CalendarProfile.ALL_DAY_IGNORED;

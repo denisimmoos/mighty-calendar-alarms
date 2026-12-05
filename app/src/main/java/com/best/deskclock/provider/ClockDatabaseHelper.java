@@ -183,6 +183,10 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             ClockContract.CalendarProfilesColumns.RING_BEFORE_END + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.END_OFFSET_MINUTES + " INTEGER NOT NULL DEFAULT 3, " +
             ClockContract.CalendarProfilesColumns.SILENT_UNTIL + " INTEGER NOT NULL DEFAULT 0, " +
+            ClockContract.CalendarProfilesColumns.VIBRATE_WIFI + " INTEGER NOT NULL DEFAULT 0, " +
+            ClockContract.CalendarProfilesColumns.VIBRATE_WIFI_NETWORKS + " TEXT NOT NULL DEFAULT '', " +
+            ClockContract.CalendarProfilesColumns.FLASH_WIFI + " INTEGER NOT NULL DEFAULT 0, " +
+            ClockContract.CalendarProfilesColumns.FLASH_WIFI_NETWORKS + " TEXT NOT NULL DEFAULT '', " +
             ClockContract.CalendarProfilesColumns.CREATED_AT + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.UPDATED_AT + " INTEGER NOT NULL DEFAULT 0);");
 
@@ -670,6 +674,10 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             {ClockContract.CalendarProfilesColumns.RING_BEFORE_END, "INTEGER NOT NULL DEFAULT 0"},
             {ClockContract.CalendarProfilesColumns.END_OFFSET_MINUTES, "INTEGER NOT NULL DEFAULT 3"},
             {ClockContract.CalendarProfilesColumns.SILENT_UNTIL, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.CalendarProfilesColumns.VIBRATE_WIFI, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.CalendarProfilesColumns.VIBRATE_WIFI_NETWORKS, "TEXT NOT NULL DEFAULT ''"},
+            {ClockContract.CalendarProfilesColumns.FLASH_WIFI, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.CalendarProfilesColumns.FLASH_WIFI_NETWORKS, "TEXT NOT NULL DEFAULT ''"},
         };
         for (String[] column : added) {
             if (!columns.contains(column[0])) {

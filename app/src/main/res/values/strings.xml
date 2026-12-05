@@ -2051,4 +2051,13 @@
     <string name="alarm_log_sound_back_auto">Sound back on: silence ended</string>
     <string name="alarm_log_sound_back_manual">Sound turned back on by hand</string>
     <string name="calendar_silence_no_sound">No sound: this profile vibrates only, flashes only or has a silent ringtone</string>
+    <string name="alarm_log_ring_mode_silenced">Rang silently: profile silenced</string>
+    <string name="alarm_log_ring_mode_vibrate">Vibrate only: near a chosen Wi-Fi</string>
+    <string name="alarm_log_ring_mode_flash">Flash only: near a chosen Wi-Fi</string>
+    <string name="alarm_log_ring_mode_vibrate_flash">Vibrate and flash only: near a chosen Wi-Fi</string>
+    <string name="alarm_log_ring_mode_unchecked">Rang with sound: Wi-Fi for vibrate / flash only not checked</string>
+    <string name="calendar_alarm_vibrate_wifi">Vibrate only near these Wi-Fi networks</string>
+    <string name="calendar_alarm_flash_wifi">Flash only near these Wi-Fi networks</string>
+    <string name="calendar_alarm_sound_wifi_help">Near one of these networks (connected or seen in the latest scan) the alarm has no sound. With both options on and both near, it vibrates and blinks. Elsewhere, or if the Wi-Fi can\'t be checked, it rings normally.</string>
+    <string name="calendar_alarm_sound_wifi_permission">To check the Wi-Fi when an alarm rings, allow location “All the time” (tap here). Without it, the alarms ring normally.</string>
 </resources>

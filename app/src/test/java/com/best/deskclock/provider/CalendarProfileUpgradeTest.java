@@ -198,7 +198,7 @@ public class CalendarProfileUpgradeTest {
         db.close();
     }
 
-    /** #36: version 53 adds silent_until, 0 (rings with sound) for every profile. */
+    /** #35, #36: version 53 adds silent_until (0: with sound) and the Wi-Fi sound options (off). */
     @Test
     public void upgradeFromVersion52AddsSilentUntil() {
         final SQLiteDatabase db = SQLiteDatabase.create(null);
@@ -207,9 +207,15 @@ public class CalendarProfileUpgradeTest {
         db.execSQL("CREATE TABLE calendar_alert_events (_id INTEGER PRIMARY KEY, alarm_id INTEGER NOT NULL DEFAULT -1);");
         final ClockDatabaseHelper helper = new ClockDatabaseHelper(ApplicationProvider.getApplicationContext());
         helper.onUpgrade(db, 52, 53);
-        try (Cursor c = db.rawQuery("SELECT silent_until FROM calendar_profiles", null)) {
+        try (Cursor c = db.rawQuery("SELECT silent_until, vibrate_wifi, vibrate_wifi_networks, flash_wifi,"
+            + " flash_wifi_networks FROM calendar_profiles", null)) {
             assertTrue(c.moveToFirst());
             assertEquals(0, c.getLong(0));
+            // #35: vibrate / flash only near a Wi-Fi, off.
+            assertEquals(0, c.getInt(1));
+            assertEquals("", c.getString(2));
+            assertEquals(0, c.getInt(3));
+            assertEquals("", c.getString(4));
         }
         db.close();
     }

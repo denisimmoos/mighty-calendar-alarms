@@ -206,4 +206,51 @@ public class SilenceBellScreenshotTest {
     public void sheetDe() throws Exception {
         shoot("bell-silence-sheet-de.png", 2);
     }
+
+    /** #35: the sound section of the profile screen with both Wi-Fi options on. */
+    private void shootEditor(String name) throws Exception {
+        final Application context = ApplicationProvider.getApplicationContext();
+        final CalendarProfile work = setUp(context, false);
+        work.vibrateWifi = true;
+        work.vibrateWifiNetworks = CalendarWifi.toJson(java.util.List.of(new CalendarWifi.Network("Office-WLAN", "")));
+        work.flashWifi = true;
+        work.flashWifiNetworks = CalendarWifi.toJson(java.util.List.of(
+            new CalendarWifi.Network("Library", ""), new CalendarWifi.Network("", "AA:BB:CC:DD:EE:FF")));
+        work.updateProfile(context.getContentResolver());
+        try (ActivityController<CalendarProfileEditActivity> c = Robolectric.buildActivity(
+            CalendarProfileEditActivity.class, CalendarProfileEditActivity.createIntent(context, work.id))) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.get().getTheme().applyStyle(R.style.BlueAccentColor, true);
+            c.setup();
+            ProfileEditTestUtil.awaitLoaded();
+            drain();
+            final View root = c.get().getWindow().getDecorView();
+            layout(root, root.getWidth(), root.getHeight());
+            final com.google.android.material.appbar.AppBarLayout bar = root.findViewById(R.id.app_bar);
+            if (bar != null) {
+                bar.setExpanded(false, false);
+            }
+            final View target = root.findViewById(R.id.vibrate_only_switch);
+            View scroll = target;
+            int top = 0;
+            while (!(scroll instanceof androidx.core.widget.NestedScrollView)) {
+                top += scroll.getTop();
+                scroll = (View) scroll.getParent();
+            }
+            scroll.scrollTo(0, Math.max(0, top - 300));
+            drain();
+            save(draw(root, null), name);
+        }
+    }
+
+    @Test
+    public void wifiSoundEditorEn() throws Exception {
+        shootEditor("wifi-sound-editor.png");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w411dp-h891dp-xxhdpi")
+    public void wifiSoundEditorDe() throws Exception {
+        shootEditor("wifi-sound-editor-de.png");
+    }
 }

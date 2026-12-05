@@ -91,6 +91,8 @@ public final class CalendarAlarmLog {
     public static final String SILENCED = "CAL_SILENCED";
     /** A silenced profile rings with sound again; details = {@link #RESUMED_AUTO} or {@link #RESUMED_MANUAL}. */
     public static final String SOUND_BACK = "CAL_SOUND_BACK";
+    /** The alarm rang quieter than planned; details = a {@code CalendarRingMode.REASON_} value. */
+    public static final String RING_MODE = "CAL_RING_MODE";
 
     /** Why a calendar check ran. */
     public static final String TRIGGER_INTERVAL = "interval";
@@ -812,6 +814,20 @@ public final class CalendarAlarmLog {
         return context.getString(R.string.alarm_log_profile_unknown);
     }
 
+    private static String describeRingMode(Context context, @Nullable String reason) {
+        if (reason == null) {
+            return "";
+        }
+        return switch (reason) {
+            case CalendarRingMode.REASON_SILENCED -> context.getString(R.string.alarm_log_ring_mode_silenced);
+            case CalendarRingMode.REASON_VIBRATE -> context.getString(R.string.alarm_log_ring_mode_vibrate);
+            case CalendarRingMode.REASON_FLASH -> context.getString(R.string.alarm_log_ring_mode_flash);
+            case CalendarRingMode.REASON_VIBRATE_FLASH -> context.getString(R.string.alarm_log_ring_mode_vibrate_flash);
+            case CalendarRingMode.REASON_UNCHECKED -> context.getString(R.string.alarm_log_ring_mode_unchecked);
+            default -> reason;
+        };
+    }
+
     /**
      * @return what happened, for example "Snoozed for 10 min" or "Skipped: not near the Wi-Fi"
      */
@@ -855,6 +871,7 @@ public final class CalendarAlarmLog {
             case SILENCED -> entry.details == null || entry.details.isEmpty()
                 ? context.getString(R.string.alarm_log_silenced)
                 : context.getString(R.string.alarm_log_silenced_until, formatDateTime(context, parseLong(entry.details)));
+            case RING_MODE -> describeRingMode(context, entry.details);
             case SOUND_BACK -> context.getString(RESUMED_MANUAL.equals(entry.details)
                 ? R.string.alarm_log_sound_back_manual : R.string.alarm_log_sound_back_auto);
             default -> type;

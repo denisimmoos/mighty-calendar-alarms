@@ -1246,4 +1246,13 @@
     <string name="alarm_log_sound_back_auto">Ton wieder an: lautlos zu Ende</string>
     <string name="alarm_log_sound_back_manual">Ton von Hand wieder eingeschaltet</string>
     <string name="calendar_silence_no_sound">Kein Ton: Dieses Profil vibriert nur, blitzt nur oder hat einen lautlosen Klingelton</string>
+    <string name="alarm_log_ring_mode_silenced">Lautlos geklingelt: Profil lautlos</string>
+    <string name="alarm_log_ring_mode_vibrate">Nur Vibration: in der Nähe eines gewählten WLANs</string>
+    <string name="alarm_log_ring_mode_flash">Nur Blitz: in der Nähe eines gewählten WLANs</string>
+    <string name="alarm_log_ring_mode_vibrate_flash">Nur Vibration und Blitz: in der Nähe eines gewählten WLANs</string>
+    <string name="alarm_log_ring_mode_unchecked">Mit Ton geklingelt: WLAN für nur Vibration / nur Blitz nicht geprüft</string>
+    <string name="calendar_alarm_vibrate_wifi">Nur Vibration in der Nähe dieser WLANs</string>
+    <string name="calendar_alarm_flash_wifi">Nur Blitz in der Nähe dieser WLANs</string>
+    <string name="calendar_alarm_sound_wifi_help">In der Nähe eines dieser Netze (verbunden oder im letzten Scan gesehen) klingelt der Wecker ohne Ton. Sind beide Optionen an und beide in der Nähe, vibriert und blitzt er. Anderswo, oder wenn das WLAN nicht geprüft werden kann, klingelt er normal.</string>
+    <string name="calendar_alarm_sound_wifi_permission">Um das WLAN beim Klingeln zu prüfen, erlaube den Standort „Immer“ (hier tippen). Ohne klingeln die Wecker normal.</string>
 </resources>

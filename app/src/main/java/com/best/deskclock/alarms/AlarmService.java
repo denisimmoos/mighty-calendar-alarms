@@ -507,9 +507,16 @@ public class AlarmService extends Service {
         incrementRingCountAsync(instance);
 
         AlarmNotifications.showAlarmNotification(this, mCurrentAlarm);
-        AlarmKlaxon.start(mCurrentAlarm);
+        // Silenced profile (#36), or near a Wi-Fi chosen for vibrate / flash only (#35).
+        final com.best.deskclock.mighty.calendar.CalendarRingMode mode =
+            com.best.deskclock.mighty.calendar.CalendarRingMode.decide(this, mCurrentAlarm);
+        if (mode.reason != null) {
+            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(this, mCurrentAlarm,
+                com.best.deskclock.mighty.calendar.CalendarAlarmLog.RING_MODE, 0, mode.reason);
+        }
+        AlarmKlaxon.start(mCurrentAlarm, mode);
 
-        if (mCurrentAlarm.mFlash) {
+        if (mode.flash) {
             if (mIsUserFlashlightOn) {
                 LogUtils.v("Flashlight is already on by user. Bypassing alarm flash.");
                 mIsFlashActive = false;

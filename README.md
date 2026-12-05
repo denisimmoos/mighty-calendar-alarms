@@ -87,7 +87,7 @@ The profile editor, from top to bottom:
 | Which events | Skip declined events (on), skip "maybe" events, ring for all-day events at a set time |
 | Timing | Ring when the event starts (on by default), ring before it starts (1 min to 30 days), ring a few minutes before it ends (1 to 15 min, for example before the train arrives), also ring when it ends, extend the event when the end alarm is snoozed (not together with ringing before the end) |
 | Wi‑Fi | Ring only near a chosen Wi‑Fi (SSID and/or MAC), optionally also when Wi‑Fi is off |
-| Sound and vibration | Sound, volume as a share of the app's alarm volume, escalation (start quietly), vibration and its strength, flashlight; vibrate-only or flash-only |
+| Sound and vibration | Sound, volume as a share of the app's alarm volume, escalation (start quietly), vibration and its strength, flashlight; vibrate-only or flash-only; **vibrate only and/or flash only near chosen Wi‑Fi networks** (both off by default; near both it vibrates and blinks) |
 | Ringing and snooze | Maximum ring time (20 min by default, empty = until dismissed), three snooze lengths (5/10/20 min), maximum snoozes |
 | Lock screen | Show title, description and place on the lock screen |
 
@@ -260,7 +260,7 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 |---|---|
 | Calendar (read) | Finding the events that match your profiles |
 | Calendar (write) | Only **extend on snooze** and **Delete event**; asked when you first use one. Guests are notified by your calendar, as when you edit the event yourself |
-| Location, all the time | Only the **Wi‑Fi condition** (Android shows Wi‑Fi names only to apps with location access); no location is stored. Listed once a profile uses it |
+| Location, all the time | Only the **Wi‑Fi condition** and vibrate / flash only near a Wi‑Fi (Android shows Wi‑Fi names only to apps with location access); no location is stored. Listed once a profile uses it |
 | Sync statistics | Only for the spinning sync button |
 | Notifications, full screen, alarms, battery | Ringing on time, also on the lock screen |
 

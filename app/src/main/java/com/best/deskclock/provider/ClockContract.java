@@ -792,6 +792,25 @@ public final class ClockContract {
         String SILENT_UNTIL = "silent_until";
 
         /**
+         * Near one of {@link #VIBRATE_WIFI_NETWORKS} the alarm vibrates without sound (#35).
+         * <p>Type: INTEGER (boolean)</p>
+         */
+        String VIBRATE_WIFI = "vibrate_wifi";
+
+        /** Wi-Fi networks for {@link #VIBRATE_WIFI}, JSON like {@link #WIFI_NETWORKS}. <p>Type: TEXT</p> */
+        String VIBRATE_WIFI_NETWORKS = "vibrate_wifi_networks";
+
+        /**
+         * Near one of {@link #FLASH_WIFI_NETWORKS} the alarm blinks the flashlight without sound
+         * (#35). With {@link #VIBRATE_WIFI} also near, it vibrates and blinks.
+         * <p>Type: INTEGER (boolean)</p>
+         */
+        String FLASH_WIFI = "flash_wifi";
+
+        /** Wi-Fi networks for {@link #FLASH_WIFI}, JSON like {@link #WIFI_NETWORKS}. <p>Type: TEXT</p> */
+        String FLASH_WIFI_NETWORKS = "flash_wifi_networks";
+
+        /**
          * When the profile was deleted, in milliseconds since the epoch. A deleted profile waits in
          * Settings > Deleted profiles until it is restored or deleted permanently, and rings no
          * alarms meanwhile. 0 for a profile that is not deleted.

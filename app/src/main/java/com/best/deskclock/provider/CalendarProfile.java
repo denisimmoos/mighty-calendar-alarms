@@ -120,7 +120,11 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         MATCH_ALL,
         RING_BEFORE_END,
         END_OFFSET_MINUTES,
-        SILENT_UNTIL
+        SILENT_UNTIL,
+        VIBRATE_WIFI,
+        VIBRATE_WIFI_NETWORKS,
+        FLASH_WIFI,
+        FLASH_WIFI_NETWORKS
     };
 
     // These must be kept in sync with QUERY_COLUMNS above.
@@ -170,6 +174,10 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     private static final int RING_BEFORE_END_INDEX = 43;
     private static final int END_OFFSET_MINUTES_INDEX = 44;
     private static final int SILENT_UNTIL_INDEX = 45;
+    private static final int VIBRATE_WIFI_INDEX = 46;
+    private static final int VIBRATE_WIFI_NETWORKS_INDEX = 47;
+    private static final int FLASH_WIFI_INDEX = 48;
+    private static final int FLASH_WIFI_NETWORKS_INDEX = 49;
 
     public long id;
     public String name;
@@ -258,6 +266,14 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
      * {@link #SILENT_FOREVER} until the user turns the sound back on, 0 when not silenced (#36).
      */
     public long silentUntil;
+    /** Near one of {@link #vibrateWifiNetworks}: vibrate without sound (#35). Off by default. */
+    public boolean vibrateWifi;
+    /** JSON list of Wi-Fi networks, see {@link com.best.deskclock.mighty.calendar.CalendarWifi}. */
+    public String vibrateWifiNetworks = "";
+    /** Near one of {@link #flashWifiNetworks}: blink the flashlight without sound (#35). Off by default. */
+    public boolean flashWifi;
+    /** JSON list of Wi-Fi networks, see {@link com.best.deskclock.mighty.calendar.CalendarWifi}. */
+    public String flashWifiNetworks = "";
     /**
      * When the profile was deleted (milliseconds since the epoch), 0 if it is not. A deleted
      * profile stays in Settings > Deleted profiles until it is restored or deleted permanently.
@@ -364,6 +380,10 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         ringBeforeEnd = c.getInt(RING_BEFORE_END_INDEX) == 1 && !extendOnSnooze;
         endOffsetMinutes = clampEndOffsetMinutes(c.getInt(END_OFFSET_MINUTES_INDEX));
         silentUntil = Math.max(SILENT_FOREVER, c.getLong(SILENT_UNTIL_INDEX));
+        vibrateWifi = c.getInt(VIBRATE_WIFI_INDEX) == 1;
+        vibrateWifiNetworks = c.isNull(VIBRATE_WIFI_NETWORKS_INDEX) ? "" : c.getString(VIBRATE_WIFI_NETWORKS_INDEX);
+        flashWifi = c.getInt(FLASH_WIFI_INDEX) == 1;
+        flashWifiNetworks = c.isNull(FLASH_WIFI_NETWORKS_INDEX) ? "" : c.getString(FLASH_WIFI_NETWORKS_INDEX);
     }
 
     /** @return {@code true} if the profile is in Settings > Deleted profiles. */
@@ -444,6 +464,10 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         // Switching a profile on, in any way, ends its pause.
         values.put(OFF_UNTIL, enabled ? 0 : Math.max(0, offUntil));
         values.put(SILENT_UNTIL, Math.max(SILENT_FOREVER, silentUntil));
+        values.put(VIBRATE_WIFI, vibrateWifi ? 1 : 0);
+        values.put(VIBRATE_WIFI_NETWORKS, vibrateWifiNetworks == null ? "" : vibrateWifiNetworks);
+        values.put(FLASH_WIFI, flashWifi ? 1 : 0);
+        values.put(FLASH_WIFI_NETWORKS, flashWifiNetworks == null ? "" : flashWifiNetworks);
         values.put(DELETED_AT, Math.max(0, deletedAt));
         values.put(LOCATION_REGEX, locationRegex == null ? "" : locationRegex);
         values.put(DESCRIPTION_REGEX, descriptionRegex == null ? "" : descriptionRegex);

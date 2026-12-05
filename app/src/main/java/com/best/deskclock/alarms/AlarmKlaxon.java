@@ -92,6 +92,14 @@ public final class AlarmKlaxon {
     }
 
     public static void start(AlarmInstance alarmInstance) {
+        start(alarmInstance, com.best.deskclock.mighty.calendar.CalendarRingMode.planned(alarmInstance));
+    }
+
+    /**
+     * @param mode how the alarm rings now: quieter for a silenced profile (#36) or near a Wi-Fi
+     *             chosen for vibrate only / flash only (#35)
+     */
+    public static void start(AlarmInstance alarmInstance, com.best.deskclock.mighty.calendar.CalendarRingMode mode) {
         // Make sure we are stopped before starting
         stop();
 
@@ -105,17 +113,12 @@ public final class AlarmKlaxon {
             LogUtils.v("AlarmKlaxon: global mute is active (mode=%s); ringtone will be skipped", globalMuteMode);
         }
 
-        // A profile silenced with the bell on its card (#36): the alarm shows, without sound and
-        // vibration.
-        final boolean profileSilenced = com.best.deskclock.mighty.calendar.CalendarProfilePause.ringsSilently(
-            CalendarVibration.getProfileForAlarm(appContext.getContentResolver(), alarmInstance.mAlarmId),
-            System.currentTimeMillis());
-        if (profileSilenced) {
-            LogUtils.v("AlarmKlaxon: the profile is silenced; no sound, no vibration");
+        if (mode.reason != null) {
+            LogUtils.v("AlarmKlaxon: rings as %s (sound=%b, vibrate=%b)", mode.reason, mode.sound, mode.vibrate);
         }
 
         boolean isRingtoneSilent = RingtoneUtils.RINGTONE_SILENT.equals(alarmInstance.mRingtone) || globalMuteActive
-            || profileSilenced;
+            || !mode.sound;
 
         if (!isRingtoneSilent) {
             // Crescendo duration always in milliseconds
@@ -151,9 +154,9 @@ public final class AlarmKlaxon {
             }
         }
 
-        final boolean shouldVibrate = !profileSilenced && (globalMuteActive
-            ? globalMuteMode == GlobalMuteController.Mode.VIBRATE
-            : alarmInstance.mVibrate);
+        final boolean shouldVibrate = globalMuteActive
+            ? globalMuteMode == GlobalMuteController.Mode.VIBRATE && mode.vibrate
+            : mode.vibrate;
 
         if (shouldVibrate) {
             // Vibration starts with the alarm (issue #28 removed the user's delay). With sound, a
