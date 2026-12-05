@@ -401,6 +401,8 @@
     <!-- Setting title for changing the "Repeat missed alarms" setting to 10 rings. -->
     <!-- Setting title for changing the notification reminder. -->
     <string name="alarm_notification_reminder_title">Notification reminder</string>
+    <!-- Second summary line of "Notification reminder": what the setting does -->
+    <string name="alarm_notification_reminder_summary">When the \"Upcoming alarm\" notification appears. You can dismiss the alarm from it before it rings.</string>
     <!-- Setting title to enable advanced audio playback. -->
     <string name="advanced_audio_playback_title">Use advanced audio playback</string>
     <!-- Setting summary to clarify what the "Use advanced audio playback" setting implies -->

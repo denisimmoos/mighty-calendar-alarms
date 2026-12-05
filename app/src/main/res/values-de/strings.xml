@@ -225,6 +225,7 @@
     <string name="display_card_background_title">Kartenhintergründe anzeigen</string>
     <string name="display_background_border_title">Hintergrundrahmen anzeigen</string>
     <string name="alarm_notification_reminder_title">Benachrichtigung über anstehende Wecker</string>
+    <string name="alarm_notification_reminder_summary">Wann die Benachrichtigung \"Anstehender Wecker\" erscheint. Darin kannst du den Wecker schon vor dem Klingeln beenden.</string>
     <string name="auto_silence_end_of_ringtone">Ende des Wecktons</string>
     <string name="timer_label_box_title">Timer-Name</string>
     <string name="timer_button_time_box_title">Minuten, die dem Timer hinzugefügt werden</string>

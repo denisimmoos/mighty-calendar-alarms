@@ -119,6 +119,8 @@ A fullscreen alarm with the place, the title, a big **Dismiss** button and the t
 
 <img src="docs/screenshots/alarm-screen.jpg" width="240" alt="Fullscreen alarm with Dismiss and +5, +10, +20" /> <img src="docs/screenshots/notification.jpg" width="240" alt="Alarm notification with snooze buttons" />
 
+Before an alarm rings, the "Upcoming alarm" notification appears, 30 minutes before by default (Settings > Alarms > Notification reminder). Its **Dismiss** button ends the alarm early: it doesn't ring, and the alarm log records it as dismissed early.
+
 > [!NOTE]
 > Without a reaction the alarm stops after the profile's maximum ring time; the editor explains each case with examples. Volume and power buttons, flip and shake can snooze or dismiss (Settings > Alarms). With **Snoozing the end alarm extends the event**, the event's end in the calendar moves by the snooze time (never for Outlook, Microsoft 365 or Exchange calendars).
 

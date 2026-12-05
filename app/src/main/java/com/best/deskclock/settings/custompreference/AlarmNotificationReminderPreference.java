@@ -31,8 +31,15 @@ public class AlarmNotificationReminderPreference extends DialogPreference {
         setPersistent(true);
     }
 
+    /**
+     * The time before the alarm, and below it what the setting does (issue #29).
+     */
     @Override
     public CharSequence getSummary() {
+        return formatTime() + "\n" + getContext().getString(R.string.alarm_notification_reminder_summary);
+    }
+
+    private String formatTime() {
         int minutes = getAlarmNotificationReminderTime();
 
         int h = minutes / 60;
