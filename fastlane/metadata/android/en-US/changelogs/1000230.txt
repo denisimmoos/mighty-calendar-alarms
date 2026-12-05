@@ -1,0 +1,2 @@
+• 60-minute timer: set seconds by dragging; whole minutes stay easy to hit.
+• The time text stays inside the inner circle.
