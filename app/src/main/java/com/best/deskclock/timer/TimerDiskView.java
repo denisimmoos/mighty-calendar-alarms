@@ -3,7 +3,7 @@
 package com.best.deskclock.timer;
 
 import static android.text.format.DateUtils.HOUR_IN_MILLIS;
-import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
+import static android.text.format.DateUtils.SECOND_IN_MILLIS;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -29,7 +29,7 @@ import com.google.android.material.color.MaterialColors;
  * shrinks back to 12 o'clock as time passes. When more than 60 minutes remain the disk is full.
  *
  * <p>The edge of the disk carries a round handle. Dragging the handle forwards or backwards
- * changes the time in whole minutes (1 to 60). While dragging, {@link OnTimeDragListener}
+ * changes the time to the second (0:01 to 60:00; near a whole minute it lands on it). While dragging, {@link OnTimeDragListener}
  * gets the new value; it is applied when the finger is lifted.</p>
  */
 public class TimerDiskView extends View {
@@ -38,7 +38,7 @@ public class TimerDiskView extends View {
     public static final long FACE_MILLIS = HOUR_IN_MILLIS;
 
     public interface OnTimeDragListener {
-        /** The value shown while dragging, in whole minutes as milliseconds. */
+        /** The value shown while dragging, in whole seconds as milliseconds. */
         void onTimeDragging(long millis);
 
         /** The finger was lifted at {@code millis}. */
@@ -128,23 +128,35 @@ public class TimerDiskView extends View {
         return Math.min(1f, remainingMillis / (float) FACE_MILLIS);
     }
 
+    /** One second on the face, in degrees: the hour is 360 degrees. */
+    static final double DEGREES_PER_SECOND = 0.1;
+
+    /** A drag this close to a whole minute (in seconds) lands on it, so minutes stay easy to hit. */
+    static final int MINUTE_MAGNET_SECONDS = 2;
+
     /**
-     * Minutes (1 to 60) for a touch angle in degrees, clockwise from 12 o'clock. The disk opens
-     * counter-clockwise, so 15 minutes is at 9 o'clock. {@code previous} stops the value from
-     * jumping across 12 o'clock: it stays at 60 or 1 instead.
+     * Seconds (1 to 3600) for a touch angle in degrees, clockwise from 12 o'clock. The disk opens
+     * counter-clockwise, so 15:00 is at 9 o'clock. Within {@link #MINUTE_MAGNET_SECONDS} of a whole
+     * minute the value is that minute. {@code previous} stops the value from jumping across
+     * 12 o'clock: it stays at 60:00 or 0:01 instead.
      */
-    static int minutesForAngle(double clockwiseDegrees, int previous) {
-        double ccw = (360 - clockwiseDegrees) % 360;
-        int minutes = (int) Math.round(ccw / 6.0);
-        if (minutes == 0 || minutes == 60) {
-            minutes = previous >= 30 ? 60 : 1;
+    static int secondsForAngle(double clockwiseDegrees, int previous) {
+        final double ccw = (360 - clockwiseDegrees) % 360;
+        int seconds = (int) Math.round(ccw / DEGREES_PER_SECOND);
+        final int minute = (int) Math.round(seconds / 60.0) * 60;
+        if (Math.abs(seconds - minute) <= MINUTE_MAGNET_SECONDS) {
+            seconds = minute;
         }
-        if (previous >= 45 && minutes <= 15) {
-            minutes = 60;
-        } else if (previous <= 15 && minutes >= 45) {
-            minutes = 1;
+        final int hour = (int) (FACE_MILLIS / SECOND_IN_MILLIS);
+        if (seconds <= 0 || seconds >= hour) {
+            seconds = previous >= hour / 2 ? hour : 1;
         }
-        return Math.max(1, Math.min(60, minutes));
+        if (previous >= hour * 3 / 4 && seconds <= hour / 4) {
+            seconds = hour;
+        } else if (previous <= hour / 4 && seconds >= hour * 3 / 4) {
+            seconds = 1;
+        }
+        return Math.max(1, Math.min(hour, seconds));
     }
 
     private float faceRadius() {
@@ -241,7 +253,7 @@ public class TimerDiskView extends View {
                     return false;
                 }
                 mDragging = true;
-                mDragMillis = startMinutes() * MINUTE_IN_MILLIS;
+                mDragMillis = startSeconds() * SECOND_IN_MILLIS;
                 disallowIntercept(true);
                 return true;
             }
@@ -250,11 +262,14 @@ public class TimerDiskView extends View {
                 if (!mDragging) {
                     return false;
                 }
-                final int previous = (int) (mDragMillis / MINUTE_IN_MILLIS);
-                final int minutes = minutesForAngle(clockwise, previous);
-                if (minutes != previous) {
-                    mDragMillis = minutes * MINUTE_IN_MILLIS;
-                    Utils.performHapticFeedback(this, HapticFeedbackConstantsCompat.CLOCK_TICK);
+                final int previous = (int) (mDragMillis / SECOND_IN_MILLIS);
+                final int seconds = secondsForAngle(clockwise, previous);
+                if (seconds != previous) {
+                    mDragMillis = seconds * SECOND_IN_MILLIS;
+                    // A tick for each minute passed, not for every second.
+                    if ((seconds - 1) / 60 != (previous - 1) / 60) {
+                        Utils.performHapticFeedback(this, HapticFeedbackConstantsCompat.CLOCK_TICK);
+                    }
                     invalidate();
                     if (mListener != null) {
                         mListener.onTimeDragging(mDragMillis);
@@ -280,11 +295,11 @@ public class TimerDiskView extends View {
         return mDragging;
     }
 
-    /** Whole minutes where a drag starts: the remaining time rounded up, 1 to 60. */
-    private int startMinutes() {
+    /** Seconds where a drag starts: the remaining time rounded up, 0:01 to 60:00. */
+    private int startSeconds() {
         final long remaining = Math.max(0, Math.min(FACE_MILLIS, mRemainingMillis));
-        final int minutes = (int) ((remaining + MINUTE_IN_MILLIS - 1) / MINUTE_IN_MILLIS);
-        return Math.max(1, Math.min(60, minutes));
+        final int seconds = (int) ((remaining + SECOND_IN_MILLIS - 1) / SECOND_IN_MILLIS);
+        return Math.max(1, Math.min((int) (FACE_MILLIS / SECOND_IN_MILLIS), seconds));
     }
 
     private void disallowIntercept(boolean disallow) {

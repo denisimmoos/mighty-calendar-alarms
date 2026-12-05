@@ -72,6 +72,7 @@ public class TimerItem extends ConstraintLayout {
      * Formats and displays the text in the timer.
      */
     private TimerTextController mTimerTextController;
+    private float mDefaultTextSize;
 
     /**
      * Drawable used to style the timer state indicator as a circle with dynamic fill.
@@ -104,6 +105,7 @@ public class TimerItem extends ConstraintLayout {
 
         mTimerTextController = new TimerTextController(mBinding.timerTimeText);
         mDefaultTextPadding = mBinding.timerTimeText.getPaddingLeft();
+        mDefaultTextSize = mBinding.timerTimeText.getTextSize();
         setOnViewSwitchListener(null);
 
         if (mBinding.timerDisk != null) {
@@ -111,6 +113,7 @@ public class TimerItem extends ConstraintLayout {
                 @Override
                 public void onTimeDragging(long millis) {
                     mTimerTextController.setTimeString(millis);
+                    fitTextToStyle();
                 }
 
                 @Override
@@ -262,18 +265,41 @@ public class TimerItem extends ConstraintLayout {
         return mIsDiskStyle;
     }
 
+    /**
+     * On the disk the time text stays inside the hub: side padding to the hub's width, and a
+     * smaller text size when the time (for example 1:00:00) is wider than that.
+     */
     private void fitTextToStyle() {
         int padding = mDefaultTextPadding;
+        float size = mDefaultTextSize;
         if (mIsDiskStyle && mBinding.timerDisk != null) {
             final int width = mBinding.circleContainer.getWidth();
             final float hub = mBinding.timerDisk.getHubDiameter() * 0.86f;
             if (width > 0 && hub > 0) {
                 padding = (int) Math.max(0, (width - hub) / 2f);
+                size = fittingTextSize(mBinding.timerTimeText.getText(), hub);
             }
         }
         if (mBinding.timerTimeText.getPaddingLeft() != padding) {
             mBinding.timerTimeText.setPadding(padding, 0, padding, 0);
         }
+        if (Math.abs(mBinding.timerTimeText.getTextSize() - size) > 0.5f) {
+            mBinding.timerTimeText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
+        }
+    }
+
+    /**
+     * The default text size, or smaller so that {@code text} fits in {@code width}. Every digit is
+     * measured as the widest one, so the size doesn't change from second to second.
+     */
+    float fittingTextSize(CharSequence text, float width) {
+        if (text == null || text.length() == 0 || width <= 0) {
+            return mDefaultTextSize;
+        }
+        final android.text.TextPaint paint = new android.text.TextPaint(mBinding.timerTimeText.getPaint());
+        paint.setTextSize(mDefaultTextSize);
+        final float needed = paint.measureText(text.toString().replaceAll("[0-9]", "0"));
+        return needed <= width ? mDefaultTextSize : mDefaultTextSize * width / needed;
     }
 
     private void applyDraggedTime(long millis) {
@@ -312,6 +338,7 @@ public class TimerItem extends ConstraintLayout {
         final boolean dragging = mBinding.timerDisk != null && mBinding.timerDisk.isDragging();
         if (!dragging) {
             mTimerTextController.setTimeString(timer.getRemainingTime());
+            fitTextToStyle();
         }
 
         if (mIsDiskStyle && mBinding.timerDisk != null) {
