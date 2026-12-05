@@ -7,7 +7,7 @@
 //   author answered, first line "OK" -> label "confirmed", no more replies
 //   author answered something else   -> new summary, asks again
 //   a maintainer commented           -> the bot stays out of it
-//   MAX_ROUNDS summaries without OK  -> label "needs-maintainer", no more replies
+//   MAX_ROUNDS summaries without OK  -> one last comment (Denis will look at it), label "needs-maintainer", stop
 'use strict';
 const { execFileSync } = require('node:child_process');
 const fs = require('node:fs');
@@ -17,7 +17,7 @@ const LABEL_WAITING = 'needs-confirmation';
 const LABEL_CONFIRMED = 'confirmed';
 const LABEL_MAINTAINER = 'needs-maintainer';
 const LABEL_TEST = 'bot-test';
-const MAX_ROUNDS = 5;
+const MAX_ROUNDS = 2; // AI summaries per issue; then the bot hands over to Denis
 const MAINTAINERS = ['OWNER', 'MEMBER', 'COLLABORATOR'];
 
 // ---------- pure logic (tested in bot.test.js) ----------
@@ -125,6 +125,8 @@ const HOW_IT_WORKS = `Thank you for your feature request!
 As soon as you confirm with OK, the request goes to the maintainer and this bot stops replying.`;
 
 const ASK = `Is this what you want? Reply **OK** in the first line to confirm, or tell me what to change.`;
+const HANDOVER = `Thank you for the details! Denis will look at your request as soon as he finds the time.`;
+
 const FOOTER = `<sub>Automated reply, written by an AI model (GitHub Copilot). It can misunderstand, that is why it asks.</sub>`;
 
 function replyBody(kind, s) {
@@ -189,6 +191,9 @@ async function handle(issue) {
     const label = d.action === 'confirm' ? LABEL_CONFIRMED : LABEL_MAINTAINER;
     console.log(tag);
     if (DRY) return;
+    if (d.action === 'maintainer') {
+      await gh('POST', `/issues/${issue.number}/comments`, { body: `${MARKER}\n${HANDOVER}\n\n<sub>Automated reply.</sub>` });
+    }
     await gh('POST', `/issues/${issue.number}/labels`, { labels: [label] });
     await gh('DELETE', `/issues/${issue.number}/labels/${LABEL_WAITING}`);
     return;
@@ -221,5 +226,5 @@ async function main() {
   if (failed) process.exitCode = 1;
 }
 
-module.exports = { isOk, decide, parseModel, replyBody, conversation, MARKER };
+module.exports = { HANDOVER, isOk, decide, parseModel, replyBody, conversation, MARKER };
 if (require.main === module) main();

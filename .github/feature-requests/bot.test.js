@@ -36,8 +36,9 @@ test('stops when confirmed, closed, maintainer, or too many rounds', () => {
   assert.equal(decide(issue({ author_association: 'OWNER' }), []).action, 'skip');
   assert.equal(decide(issue({ author_association: 'OWNER', labels: [{ name: 'bot-test' }] }), []).action, 'first');
   assert.equal(decide(issue(), [bot('x'), c('denis', 'I will look', 'OWNER'), c('alice', 'thx')]).action, 'skip');
-  const five = []; for (let i = 0; i < 5; i++) five.push(bot('x'), c('alice', 'no'));
-  assert.equal(decide(issue(), five).action, 'maintainer');
+  assert.equal(decide(issue(), [bot('x'), c('alice', 'no')]).action, 'again');
+  assert.equal(decide(issue(), [bot('x'), c('alice', 'no'), bot('y'), c('alice', 'still no')]).action, 'maintainer');
+  assert.equal(decide(issue(), [bot('x'), c('alice', 'no'), bot('y'), c('alice', 'OK')]).action, 'confirm');
   assert.equal(decide(issue({ pull_request: {} }), []).action, 'skip');
 });
 
