@@ -898,13 +898,6 @@ public final class SettingsDAO {
     }
 
     /**
-     * @return the vibration start delay applied to alarms.
-     */
-    public static int getVibrationStartDelay(SharedPreferences prefs) {
-        return prefs.getInt(KEY_VIBRATION_START_DELAY, DEFAULT_VIBRATION_START_DELAY);
-    }
-
-    /**
      * @return {@code true} if vibrations are enabled to indicate whether the alarm is snoozed or dismissed.
      * {@code false} otherwise.
      */

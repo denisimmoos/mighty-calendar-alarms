@@ -73,6 +73,8 @@ public class BackupCleanupTest {
                 .put("last_created_alarm_alert", "content://settings/system/alarm_alert"))
             .put("Integer settings", new JSONObject()
                 .put("number_of_cities", 2).put("last_created_alarm_snooze", 10)
+                // Removed setting "Delay before vibration starts" (issue #28).
+                .put("key_vibration_start_delay", 5)
                 .put("key_calendar_sync_interval_minutes", 20))
             .put("Long settings", new JSONObject().put("key_calendar_alert_last_check", now))
             .put("Visible tabs", new JSONArray().put("calendar_alert").put("clock"))
@@ -106,6 +108,7 @@ public class BackupCleanupTest {
         assertEquals("C87", prefs.getString("city_id_0", null));
         assertEquals("C202", prefs.getString("city_id_1", null));
         assertFalse(prefs.contains("city_id_2"));
+        assertFalse(prefs.contains("key_vibration_start_delay"));
         for (String key : prefs.getAll().keySet()) {
             assertFalse(key, key.startsWith("last_created_alarm_"));
             assertFalse(key, key.contains("calendar_alert_"));

@@ -3,7 +3,6 @@
 package com.best.deskclock.settings;
 
 import static android.app.Activity.RESULT_OK;
-import static com.best.deskclock.settings.PreferencesDefaultValues.DEFAULT_VIBRATION_START_DELAY;
 import static com.best.deskclock.settings.PreferencesKeys.*;
 
 import android.content.Context;
@@ -38,13 +37,11 @@ import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.dialogfragment.AlarmNotificationReminderDialogFragment;
 import com.best.deskclock.dialogfragment.VibrationPatternDialogFragment;
-import com.best.deskclock.dialogfragment.VibrationStartDelayDialogFragment;
 import com.best.deskclock.ringtone.RingtonePickerActivity;
 import com.best.deskclock.settings.custompreference.AlarmNotificationReminderPreference;
 import com.best.deskclock.settings.custompreference.AlarmVolumePreference;
 import com.best.deskclock.settings.custompreference.CustomSliderPreference;
 import com.best.deskclock.settings.custompreference.VibrationPatternPreference;
-import com.best.deskclock.settings.custompreference.VibrationStartDelayPreference;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.RingtoneUtils;
@@ -298,11 +295,6 @@ public class AlarmSettingsFragment extends ScreenFragment
             String currentValue = vibrationPatternPreference.getPattern();
             VibrationPatternDialogFragment dialogFragment = VibrationPatternDialogFragment.newInstance(pref.getKey(), currentValue);
             VibrationPatternDialogFragment.show(getParentFragmentManager(), dialogFragment);
-        } else if (pref instanceof VibrationStartDelayPreference vibrationStartDelayPreference) {
-            int currentValue = vibrationStartDelayPreference.getVibrationStartDelay();
-            VibrationStartDelayDialogFragment dialogFragment = VibrationStartDelayDialogFragment.newInstance(pref.getKey(), currentValue,
-                currentValue == DEFAULT_VIBRATION_START_DELAY);
-            VibrationStartDelayDialogFragment.show(getParentFragmentManager(), dialogFragment);
         } else if (pref instanceof AlarmNotificationReminderPreference alarmNotificationReminderPreference) {
             int currentValue = alarmNotificationReminderPreference.getAlarmNotificationReminderTime();
             AlarmNotificationReminderDialogFragment dialogFragment =
@@ -404,20 +396,6 @@ public class AlarmSettingsFragment extends ScreenFragment
                     VibrationPatternPreference pref = findPreference(key);
                     if (pref != null) {
                         pref.setPattern(newValue);
-                    }
-                }
-            });
-
-        // Vibration start delay preference
-        parentFragmentManager.setFragmentResultListener(VibrationStartDelayDialogFragment.REQUEST_KEY, viewLifecycleOwner,
-            (requestKey, bundle) -> {
-                String key = bundle.getString(VibrationStartDelayDialogFragment.RESULT_PREF_KEY);
-                int newValue = bundle.getInt(VibrationStartDelayDialogFragment.VIBRATION_DELAY_VALUE);
-
-                if (key != null) {
-                    VibrationStartDelayPreference pref = findPreference(key);
-                    if (pref != null) {
-                        pref.setVibrationStartDelay(newValue);
                     }
                 }
             });

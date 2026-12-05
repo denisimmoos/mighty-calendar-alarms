@@ -33,12 +33,16 @@ public final class PreferenceCleanup {
     /** Flag of the removed one-time switch of the flip default to "Snooze" (issue #26). */
     private static final String FLIP_SNOOZE_DEFAULT_APPLIED = "key_flip_snooze_default_applied";
 
+    /** The removed setting "Delay before vibration starts" (issue #28). */
+    private static final String VIBRATION_START_DELAY = "key_vibration_start_delay";
+
     private PreferenceCleanup() {
     }
 
     /** @return {@code true} for a setting that no part of the app reads any more */
     public static boolean isObsolete(String key) {
-        return key != null && (key.startsWith(LAST_CREATED_ALARM_PREFIX) || FLIP_SNOOZE_DEFAULT_APPLIED.equals(key));
+        return key != null && (key.startsWith(LAST_CREATED_ALARM_PREFIX) || FLIP_SNOOZE_DEFAULT_APPLIED.equals(key)
+            || VIBRATION_START_DELAY.equals(key));
     }
 
     /**

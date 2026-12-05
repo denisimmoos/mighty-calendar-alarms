@@ -470,14 +470,11 @@
     <string name="vibration_pattern_heartbeat">Herzschlag</string>
     <string name="vibration_pattern_escalating">Ansteigend</string>
     <string name="vibration_pattern_tick_tock">Ticktack</string>
-    <string name="vibration_start_delay_title">Verzögerung vor Beginn der Vibration</string>
-    <string name="vibration_start_delay_none">Keine</string>
     <string name="vibration_pattern_title">Vibrationsmuster</string>
     <string name="vibration_pattern_soft">Weich</string>
     <string name="vibration_pattern_strong">Stark</string>
     <string name="background_image_toast_message_selected">Bild erfolgreich ausgewählt</string>
     <string name="confirm_action_prompt">\n\nWillst du fortsetzen?</string>
-    <string name="vibration_start_delay_warning_box_text">Gib einen Wert zwischen 0 und 10 Minuten ein</string>
     <string name="display_text_shadow_title">Textschatten anzeigen</string>
     <string name="shadow_color_title">Schattenfarbe</string>
     <string name="shadow_offset_title">Schattenabstand</string>

@@ -106,7 +106,6 @@ public class PreferencesKeys {
     public static final String KEY_SHAKE_INTENSITY = "key_shake_intensity";
     public static final String KEY_ALARM_NOTIFICATION_REMINDER = "key_alarm_notification_reminder";
     public static final String KEY_VIBRATION_PATTERN = "key_vibration_pattern";
-    public static final String KEY_VIBRATION_START_DELAY = "key_vibration_start_delay";
     public static final String KEY_ENABLE_SNOOZED_OR_DISMISSED_ALARM_VIBRATIONS = "key_enable_snoozed_or_dismissed_alarm_vibrations";
     public static final String KEY_DISPLAY_LOW_ALARM_VOLUME_WARNING = "key_display_low_alarm_volume_warning";
 

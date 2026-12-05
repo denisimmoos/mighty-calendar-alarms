@@ -146,18 +146,10 @@ public final class AlarmKlaxon {
             : alarmInstance.mVibrate;
 
         if (shouldVibrate) {
-            long delayInMillis;
-
-            if (isRingtoneSilent) {
-                delayInMillis = 0;
-                LogUtils.v("AlarmKlaxon: Ringtone is silent, bypassing vibration delay");
-            } else {
-                delayInMillis = SettingsDAO.getVibrationStartDelay(prefs) * 1000L;
-                // Add a small safety margin in case the vibration pattern starts with 0 ms,
-                // to prevent any vibration if the alarm stops right at the delay limit.
-                final long SAFETY_MARGIN_MS = 300;
-                delayInMillis += SAFETY_MARGIN_MS;
-            }
+            // Vibration starts with the alarm (issue #28 removed the user's delay). With sound, a
+            // small safety margin stays, in case the vibration pattern starts with 0 ms, so an
+            // alarm stopped right away doesn't vibrate.
+            long delayInMillis = isRingtoneSilent ? 0 : 300;
 
             // Calendar alarms vibrate at the strength set in their profile, and can escalate
             // from soft to full strength while the ringtone gets louder.
