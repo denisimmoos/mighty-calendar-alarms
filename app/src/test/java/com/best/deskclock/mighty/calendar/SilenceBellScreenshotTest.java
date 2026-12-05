@@ -230,14 +230,14 @@ public class SilenceBellScreenshotTest {
             if (bar != null) {
                 bar.setExpanded(false, false);
             }
-            final View target = root.findViewById(R.id.vibrate_only_switch);
+            final View target = root.findViewById(R.id.wifi_switch);
             View scroll = target;
             int top = 0;
             while (!(scroll instanceof androidx.core.widget.NestedScrollView)) {
                 top += scroll.getTop();
                 scroll = (View) scroll.getParent();
             }
-            scroll.scrollTo(0, Math.max(0, top - 300));
+            scroll.scrollTo(0, Math.max(0, top - 150));
             drain();
             save(draw(root, null), name);
         }

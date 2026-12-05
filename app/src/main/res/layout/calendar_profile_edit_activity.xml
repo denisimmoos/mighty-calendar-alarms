@@ -505,28 +505,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Sound and vibration -->
-        <com.google.android.material.textview.MaterialTextView
-            style="@style/CalendarAlarmSectionTitle"
-            android:text="@string/calendar_alarm_section_sound" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/vibrate_only_switch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/calendar_alarm_vibrate_only"
-            android:textSize="16sp" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/flash_only_switch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="48dp"
-            android:text="@string/calendar_alarm_flash_only"
-            android:textSize="16sp" />
-
-        <!-- Vibrate only / flash only near chosen Wi-Fi networks (#35) -->
+        <!-- Vibrate only / flash only near chosen Wi-Fi networks (#35), in the Wi-Fi section (Denis) -->
         <LinearLayout
             android:id="@+id/sound_wifi_fields"
             android:layout_width="match_parent"
@@ -634,6 +613,28 @@
                 android:textSize="13sp"
                 android:visibility="gone" />
         </LinearLayout>
+
+        <!-- Sound and vibration -->
+        <com.google.android.material.textview.MaterialTextView
+            style="@style/CalendarAlarmSectionTitle"
+            android:text="@string/calendar_alarm_section_sound" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/vibrate_only_switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/calendar_alarm_vibrate_only"
+            android:textSize="16sp" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/flash_only_switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/calendar_alarm_flash_only"
+            android:textSize="16sp" />
+
 
         <LinearLayout
             android:id="@+id/sound_fields"
