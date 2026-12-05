@@ -1,0 +1,7 @@
+• Alarms ring after "Force stop" and when "Alarms & reminders" is off (Android 12).
+• Wi-Fi condition works in deep sleep.
+• Alarm screen: no overlap with the buttons, always portrait.
+• Saving a profile keeps changes made meanwhile.
+• 60-minute timer: signals with the screen off; reset button always visible.
+• Backups: newest ones are never deleted.
+• New shortcut "New alarm series".
