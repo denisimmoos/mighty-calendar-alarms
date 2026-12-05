@@ -1,0 +1,6 @@
+Erste stabile Version „First Light“: alles aus den Betas, stabil.
+• Profile machen passende Kalendertermine zu Vollbild-Weckern.
+• Klingeln bei Beginn, vor Beginn, vor Ende oder bei Ende.
+• Schlummern, Termin verlängern, WLAN-Bedingung, Aus bis, Alarmserien.
+• Weckerprotokoll, Widgets, Uhr, Timer, Stoppuhr.
+• Backup aller Einstellungen. Keine Internet-Berechtigung.

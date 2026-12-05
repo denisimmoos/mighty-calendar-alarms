@@ -1,0 +1,6 @@
+First full release "First Light": everything from the betas, stable.
+• Profiles turn matching calendar events into fullscreen alarms.
+• Ring at the start, before the start, before the end or at the end.
+• Snooze, extend on snooze, Wi-Fi condition, Off until, alarm series.
+• Alarm log, widgets, Clock, Timer, Stopwatch.
+• Backup of every setting. No internet permission.
