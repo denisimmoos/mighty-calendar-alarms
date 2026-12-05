@@ -34,5 +34,5 @@ description: >
 ## Links that depend on this
 
 - README: the release badge and the install link point to `releases/latest` (full releases); betas are under Tags.
-- `ProjectUrls`: `BRANCH = "main"`; What's new opens `releases/tag/v<version>`.
+- `ProjectUrls`: `BRANCH = "main"`: View on GitHub (`/tree/main`), Main features (`/blob/main/README.md#contents`) and the license point to `main`; What's new opens `releases/tag/v<version>`. Never link the plain repository page: it shows the default branch (`feature/development`).
 - F-Droid reads the literal `versionCode`/`versionName` and the fastlane changelogs; only full releases are meant for it.

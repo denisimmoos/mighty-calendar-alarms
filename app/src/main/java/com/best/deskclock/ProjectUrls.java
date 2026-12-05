@@ -16,8 +16,11 @@ public final class ProjectUrls {
     /** Heading of the README's table of contents; a test checks that the README still has it. */
     static final String FEATURES_ANCHOR = "contents";
 
-    /** Feature list of the app: the README's table of contents on the repository page. */
-    public static final String GITHUB_FEATURES = GITHUB_REPO + "#" + FEATURES_ANCHOR;
+    /** The repository at the full-release branch (the plain repository page shows the default branch). */
+    public static final String GITHUB_HOME = GITHUB_REPO + "/tree/" + BRANCH;
+
+    /** Feature list of the app: the table of contents of the full-release branch's README. */
+    public static final String GITHUB_FEATURES = GITHUB_REPO + "/blob/" + BRANCH + "/README.md#" + FEATURES_ANCHOR;
 
     public static final String GITHUB_LICENSE = GITHUB_REPO + "/blob/" + BRANCH + "/LICENSE";
 

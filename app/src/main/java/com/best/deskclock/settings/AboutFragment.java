@@ -358,7 +358,7 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
                 messageId = R.string.whats_new_dialog_message;
             }
             case KEY_ABOUT_VIEW_ON_GITHUB -> {
-                link = ProjectUrls.GITHUB_REPO;
+                link = ProjectUrls.GITHUB_HOME;
                 iconId = R.drawable.ic_about_github;
                 titleId = R.string.about_github_link;
                 messageId = R.string.github_dialog_message;
