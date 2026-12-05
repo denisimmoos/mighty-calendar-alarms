@@ -30,12 +30,15 @@ public final class PreferenceCleanup {
     private static final String CITY_ID_PREFIX = "city_id_";
     private static final String NUMBER_OF_CITIES = "number_of_cities";
 
+    /** Flag of the removed one-time switch of the flip default to "Snooze" (issue #26). */
+    private static final String FLIP_SNOOZE_DEFAULT_APPLIED = "key_flip_snooze_default_applied";
+
     private PreferenceCleanup() {
     }
 
     /** @return {@code true} for a setting that no part of the app reads any more */
     public static boolean isObsolete(String key) {
-        return key != null && key.startsWith(LAST_CREATED_ALARM_PREFIX);
+        return key != null && (key.startsWith(LAST_CREATED_ALARM_PREFIX) || FLIP_SNOOZE_DEFAULT_APPLIED.equals(key));
     }
 
     /**
