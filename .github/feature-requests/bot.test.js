@@ -1,0 +1,59 @@
+// node --test .github/feature-requests/bot.test.js
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert');
+const { isOk, decide, parseModel, replyBody, conversation, MARKER } = require('./bot.js');
+
+const user = (login, type = 'User') => ({ login, type });
+const issue = (extra = {}) => ({ number: 7, state: 'open', title: 'Dark mode', body: 'pls dark mode',
+  user: user('alice'), author_association: 'NONE', labels: [], ...extra });
+const c = (login, body, assoc = 'NONE', type = 'User') => ({ user: user(login, type), body, author_association: assoc });
+const bot = text => c('github-actions[bot]', `${MARKER}\n<!-- summary -->${text}<!-- /summary -->`, 'NONE', 'Bot');
+
+test('OK in the first line', () => {
+  for (const t of ['OK', 'ok', 'Ok, thanks!', 'OKAY', '\n\n  OK\nmore', '**OK**', '> OK']) assert.ok(isOk(t), t);
+  for (const t of ['Not ok', 'okish', 'No.\nOK', '', 'Okapi']) assert.ok(!isOk(t), t);
+});
+
+test('first reply for a new request', () => {
+  assert.equal(decide(issue(), []).action, 'first');
+});
+
+test('waits while the author has not answered', () => {
+  assert.equal(decide(issue(), [bot('x')]).action, 'skip');
+  assert.equal(decide(issue(), [bot('x'), c('bob', 'OK')]).action, 'skip'); // others don't count
+});
+
+test('OK confirms, clarification asks again', () => {
+  assert.equal(decide(issue(), [bot('x'), c('alice', 'OK')]).action, 'confirm');
+  assert.equal(decide(issue(), [bot('x'), c('alice', 'No, I mean the widget')]).action, 'again');
+  assert.equal(decide(issue(), [bot('x'), c('alice', 'no'), bot('y'), c('alice', 'OK')]).action, 'confirm');
+});
+
+test('stops when confirmed, closed, maintainer, or too many rounds', () => {
+  assert.equal(decide(issue({ labels: [{ name: 'confirmed' }] }), [bot('x'), c('alice', 'more')]).action, 'skip');
+  assert.equal(decide(issue({ state: 'closed' }), []).action, 'skip');
+  assert.equal(decide(issue({ author_association: 'OWNER' }), []).action, 'skip');
+  assert.equal(decide(issue({ author_association: 'OWNER', labels: [{ name: 'bot-test' }] }), []).action, 'first');
+  assert.equal(decide(issue(), [bot('x'), c('denis', 'I will look', 'OWNER'), c('alice', 'thx')]).action, 'skip');
+  const five = []; for (let i = 0; i < 5; i++) five.push(bot('x'), c('alice', 'no'));
+  assert.equal(decide(issue(), five).action, 'maintainer');
+  assert.equal(decide(issue({ pull_request: {} }), []).action, 'skip');
+});
+
+test('model output is parsed and cleaned', () => {
+  const s = parseModel('Sure!\n{"feature": true, "want": "I understand that you want to get @all a dark theme", "why": "", "behavior": ["a", "b"]}');
+  assert.equal(s.want, 'get @​all a dark theme');
+  assert.deepEqual(s.behavior, ['a', 'b']);
+  assert.throws(() => parseModel('no json'));
+});
+
+test('reply keeps marker and summary for the next round', () => {
+  const body = replyBody('first', { want: 'have a dark theme.', why: 'Night use.', behavior: ['Follows the system'] });
+  assert.ok(body.startsWith(MARKER));
+  assert.match(body, /How this works/);
+  const conv = conversation(issue(), [c('github-actions[bot]', body, 'NONE', 'Bot'), c('alice', 'also AMOLED')]);
+  assert.match(conv, /YOUR EARLIER SUMMARY:\n\*\*I understand that you want to\*\* have a dark theme\./);
+  assert.match(conv, /ANSWER FROM THE AUTHOR:\nalso AMOLED/);
+  assert.doesNotMatch(conv, /How this works/);
+});

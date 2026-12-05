@@ -1,0 +1,61 @@
+# Answers feature requests: rephrases them ("I understand that you want to ...") and asks the
+# author to confirm with OK in the first line. A clarification gets a new summary; OK stops it.
+# Logic and reply texts: .github/feature-requests/bot.js (tests: node --test .github/feature-requests/bot.test.js).
+#
+# Runs right away on new issues and comments, and every Monday as a sweep for anything missed.
+# The model is GitHub Copilot CLI on the owner's Copilot plan (Free works):
+# secret COPILOT_GITHUB_TOKEN = fine-grained personal access token with the account
+# permission "Copilot Requests". Without the secret the job does nothing.
+name: Feature requests
+
+on:
+  issues:
+    types: [opened, reopened, labeled]
+  issue_comment:
+    types: [created]
+  schedule:
+    - cron: '0 7 * * 1'  # Monday 08:00 in Switzerland (winter time)
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: 'Only print what it would post'
+        type: boolean
+        default: true
+
+permissions:
+  issues: write
+
+concurrency:
+  group: feature-requests-${{ github.event.issue.number || 'sweep' }}
+  cancel-in-progress: false
+
+jobs:
+  answer:
+    # Comments on pull requests and the bot's own comments start nothing.
+    if: >-
+      !github.event.issue.pull_request &&
+      (github.event_name != 'issue_comment' || github.event.comment.user.type != 'Bot') &&
+      (github.event_name != 'issues' || github.event.action != 'labeled' || github.event.label.name == 'bot-test')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          sparse-checkout: .github/feature-requests
+      - name: Check secret
+        id: secret
+        env:
+          T: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+        run: |
+          if [ -z "$T" ]; then echo "::notice::Secret COPILOT_GITHUB_TOKEN is not set, nothing to do."; fi
+          echo "ok=$([ -n "$T" ] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+      - name: Install Copilot CLI
+        if: steps.secret.outputs.ok == 'true'
+        run: npm install -g @github/copilot
+      - name: Answer
+        if: steps.secret.outputs.ok == 'true'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          COPILOT_GITHUB_TOKEN: ${{ secrets.COPILOT_GITHUB_TOKEN }}
+          DRY_RUN: ${{ inputs.dry_run || 'false' }}
+        run: node .github/feature-requests/bot.js
