@@ -296,11 +296,26 @@ public class TimerItem extends ConstraintLayout {
         if (text == null || text.length() == 0 || width <= 0) {
             return mDefaultTextSize;
         }
-        final android.text.TextPaint paint = new android.text.TextPaint(mBinding.timerTimeText.getPaint());
-        paint.setTextSize(mDefaultTextSize);
-        final float needed = paint.measureText(text.toString().replaceAll("[0-9]", "0"));
-        return needed <= width ? mDefaultTextSize : mDefaultTextSize * width / needed;
+        // Called every second while a timer runs: measure only when the shape of the text changes.
+        final String shape = text.toString().replaceAll("[0-9]", "0");
+        final android.graphics.Typeface typeface = mBinding.timerTimeText.getTypeface();
+        if (!shape.equals(mFitShape) || width != mFitWidth || typeface != mFitTypeface) {
+            mFitPaint.set(mBinding.timerTimeText.getPaint());
+            mFitPaint.setTextSize(mDefaultTextSize);
+            final float needed = mFitPaint.measureText(shape);
+            mFitSize = needed <= width ? mDefaultTextSize : mDefaultTextSize * width / needed;
+            mFitShape = shape;
+            mFitWidth = width;
+            mFitTypeface = typeface;
+        }
+        return mFitSize;
     }
+
+    private final android.text.TextPaint mFitPaint = new android.text.TextPaint();
+    private String mFitShape;
+    private float mFitWidth;
+    private android.graphics.Typeface mFitTypeface;
+    private float mFitSize;
 
     private void applyDraggedTime(long millis) {
         final com.best.deskclock.data.DataModel model = com.best.deskclock.data.DataModel.getDataModel();
