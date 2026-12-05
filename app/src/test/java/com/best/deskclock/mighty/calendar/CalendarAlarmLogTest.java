@@ -574,4 +574,43 @@ public class CalendarAlarmLogTest {
         assertEquals(4, CalendarAlarmLog.getEntries(mContext, deleted.get(0).id).size());
         assertTrue(CalendarAlarmEvent.getEventsForProfile(mCr, deleted.get(0).id).isEmpty());
     }
+
+    /** Dismiss in the "Upcoming alarm" notification stops every alarm of the event (Denis, 2026-12-05). */
+    @Test(timeout = 120000)
+    public void dismissFromUpcomingNotificationStopsAllAlarmsOfTheEvent() {
+        mProfile.offsetEnabled = true;
+        mProfile.offsetMinutes = 10;
+        mProfile.ringAtStart = true;
+        mProfile.ringAtEnd = true;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        CalendarAlarmEvent event = CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).get(0);
+        assertTrue(event.startAlarmId >= 0);
+        final AlarmInstance early = AlarmInstance.getInstancesByAlarmId(mCr, event.alarmId).get(0);
+
+        AlarmStateManager.handleIntent(mContext, AlarmStateManager.createStateChangeIntent(mContext,
+            AlarmStateManager.ALARM_DISMISS_TAG, early, AlarmInstance.PREDISMISSED_STATE));
+
+        for (long alarmId : new long[] {event.alarmId, event.startAlarmId, event.endAlarmId}) {
+            if (alarmId < 0) {
+                continue;
+            }
+            for (AlarmInstance instance : AlarmInstance.getInstancesByAlarmId(mCr, alarmId)) {
+                assertEquals("alarm " + alarmId + " of " + event.alarmId + "/" + event.startAlarmId + "/" + event.endAlarmId, AlarmInstance.PREDISMISSED_STATE, instance.mAlarmState);
+            }
+        }
+        // A calendar check afterwards doesn't bring them back.
+        CalendarAlarmSync.syncAll(mContext);
+        event = CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).get(0);
+        // The profile's list shows it as dismissed.
+        assertTrue(event.isDismissed());
+        for (long alarmId : new long[] {event.alarmId, event.startAlarmId, event.endAlarmId}) {
+            if (alarmId < 0) {
+                continue;
+            }
+            for (AlarmInstance instance : AlarmInstance.getInstancesByAlarmId(mCr, alarmId)) {
+                assertEquals("alarm " + alarmId + " of " + event.alarmId + "/" + event.startAlarmId + "/" + event.endAlarmId, AlarmInstance.PREDISMISSED_STATE, instance.mAlarmState);
+            }
+        }
+    }
 }

@@ -916,6 +916,32 @@ public final class AlarmStateManager extends BroadcastReceiver {
     }
 
     /**
+     * The user tapped Dismiss in the "Upcoming alarm" notification: dismisses this alarm and every
+     * other alarm of the same calendar event that has not rung yet (before, at the start and at
+     * the end), so the whole event stays quiet (Denis, 2026-12-05).
+     */
+    public static void preDismissEvent(Context context, AlarmInstance instance) {
+        final ContentResolver cr = context.getContentResolver();
+        // Read the event first: dismissing deletes this alarm, and the event then forgets its id.
+        final com.best.deskclock.provider.CalendarAlarmEvent event = instance.mAlarmId == null ? null
+            : com.best.deskclock.provider.CalendarAlarmEvent.getEventForAlarm(cr, instance.mAlarmId);
+        setPreDismissState(context, instance, true);
+        if (event == null) {
+            return;
+        }
+        for (long alarmId : new long[] {event.alarmId, event.startAlarmId, event.endAlarmId}) {
+            if (alarmId < 0 || alarmId == instance.mAlarmId) {
+                continue;
+            }
+            for (AlarmInstance other : AlarmInstance.getInstancesByAlarmId(cr, alarmId)) {
+                if (other.mAlarmState < AlarmInstance.FIRED_STATE) {
+                    setPreDismissState(context, other, false);
+                }
+            }
+        }
+    }
+
+    /**
      * This will set the alarm instance to the PREDISMISSED_STATE and schedule an instance state
      * change to DISMISSED_STATE at the regularly scheduled firing time.
      *
@@ -1343,7 +1369,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
             case AlarmInstance.FIRED_STATE -> setFiredState(context, instance);
             case AlarmInstance.SNOOZE_STATE -> setSnoozeState(context, instance, true);
             case AlarmInstance.MISSED_STATE -> setMissedState(context, instance);
-            case AlarmInstance.PREDISMISSED_STATE -> setPreDismissState(context, instance, true);
+            case AlarmInstance.PREDISMISSED_STATE -> preDismissEvent(context, instance);
             case AlarmInstance.DISMISSED_STATE -> deleteInstanceAndUpdateParent(context, instance, true);
             default -> LogUtils.e("Trying to change to unknown alarm state: " + state);
         }
