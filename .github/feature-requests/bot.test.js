@@ -2,7 +2,7 @@
 'use strict';
 const test = require('node:test');
 const assert = require('node:assert');
-const { lastSummary, confirmedIssue, isOk, decide, parseModel, replyBody, conversation, MARKER } = require('./bot.js');
+const { kindLabels, lastSummary, confirmedIssue, isOk, decide, parseModel, replyBody, conversation, MARKER } = require('./bot.js');
 
 const user = (login, type = 'User') => ({ login, type });
 const issue = (extra = {}) => ({ number: 7, state: 'open', title: 'Dark mode', body: 'pls dark mode',
@@ -85,4 +85,15 @@ test('anything written by an AI is ignored', () => {
 test('major only when the model says so', () => {
   assert.equal(parseModel('{"want": "x", "title": "major: Alarm: silent after reboot"}').title, 'major: Alarm: silent after reboot');
   assert.equal(parseModel('{"want": "x", "title": "Widget: bigger font"}').title, 'minor: Widget: bigger font');
+});
+
+test('bug or enhancement decides labels and the steps', () => {
+  const bug = parseModel('{"kind": "bug", "want": "x", "title": "major: Alarm: silent after reboot", "steps": ["Restart the phone", "Wait for the alarm"]}');
+  assert.deepEqual(kindLabels(bug), ['bug']);
+  assert.deepEqual(kindLabels(bug, true), ['bug', 'severity: major']);
+  assert.match(replyBody('first', bug), /> Type: bug[\s\S]*> \*\*Steps:\*\*\n> 1\. Restart the phone\n> 2\. Wait for the alarm/);
+  const feat = parseModel('{"kind": "enhancement", "want": "x", "title": "Widget: bigger font", "steps": ["ignored"]}');
+  assert.deepEqual(kindLabels(feat, true), ['enhancement', 'severity: minor']);
+  assert.deepEqual(feat.steps, []);
+  assert.equal(parseModel('{"want": "x"}').kind, 'enhancement');
 });
