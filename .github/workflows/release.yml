@@ -103,6 +103,11 @@ jobs:
         if: steps.version.outputs.release == 'true'
         run: ./gradlew --no-daemon :app:assembleRelease -PappVersion=${{ steps.version.outputs.name }}
 
+      # The launcher must show the adaptive icon, not a density image (v0.10.3-beta showed a tiny one).
+      - name: Check the launcher icon
+        if: steps.version.outputs.release == 'true'
+        run: .github/scripts/check-launcher-icon.sh app/build/outputs/apk/release/MightyCalendarAlarms-v${{ steps.version.outputs.name }}.apk
+
       - name: Remove signing key
         if: always()
         run: rm -f keystore.jks keystore.properties
