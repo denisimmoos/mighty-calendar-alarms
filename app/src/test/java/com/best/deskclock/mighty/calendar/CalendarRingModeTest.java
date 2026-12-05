@@ -161,4 +161,18 @@ public class CalendarRingModeTest {
         vibrateOnly.vibrateOnly = true;
         assertNull(CalendarRingMode.describe(CONTEXT, vibrateOnly, 0));
     }
+
+    /** Denis: ring only near "Home", vibrate only near "Home2", both in range: the quiet option wins. */
+    @Test
+    public void theQuietOptionWinsOverTheWifiThatLetsTheAlarmRing() {
+        final String home = CalendarWifi.toJson(List.of(new CalendarWifi.Network("Home", "")));
+        final String home2 = CalendarWifi.toJson(List.of(new CalendarWifi.Network("Home2", "")));
+        final CalendarProfile p = profile(true, home2, false, "");
+        p.wifiCheck = true;
+        p.wifiNetworks = home;
+        final CalendarRingMode m = CalendarRingMode.decide(PLANNED, p, 0, networks -> CalendarWifi.Result.NEAR);
+        assertFalse(m.sound);
+        assertTrue(m.vibrate);
+        assertEquals(CalendarRingMode.REASON_VIBRATE, m.reason);
+    }
 }
