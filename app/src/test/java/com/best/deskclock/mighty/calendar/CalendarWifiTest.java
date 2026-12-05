@@ -473,8 +473,9 @@ public class CalendarWifiTest {
         assertEquals(skipping, CalendarWifiGate.shouldSkip(mContext, instance()) != null);
     }
 
+    /** Denis 2026-12-05: a snoozed alarm rings again with sound, also after leaving the Wi-Fi. */
     @Test
-    public void snoozedAlarmRingsAgainNearTheWifiAndStaysQuietAway() {
+    public void snoozedAlarmRingsAgainAlsoAwayFromTheWifi() {
         useWifi(true, new CalendarWifi.Network("Home", ""));
         connect("Home", "aa:bb:cc:dd:ee:ff");
         assertTrue(fire());
@@ -482,24 +483,12 @@ public class CalendarWifiTest {
         AlarmStateManager.setSnoozeState(mContext, ringing, false);
         assertEquals(AlarmInstance.SNOOZE_STATE, AlarmInstance.getInstance(mCr, ringing.mId).mAlarmState);
 
-        // Still at home when the snooze is over: it rings again.
+        // Left home while snoozed, and a fresh scan sees only the cafe: it rings again anyway.
+        connect("Cafe", "11:11:11:11:11:11");
+        seeInRange("Cafe", "11:11:11:11:11:11", 60_000);
         AlarmStateManager.setFiredState(mContext, AlarmInstance.getInstance(mCr, ringing.mId));
         assertEquals(AlarmInstance.FIRED_STATE, AlarmInstance.getInstance(mCr, ringing.mId).mAlarmState);
-
-        // Snoozed again and left home: it stays quiet.
-        AlarmStateManager.setSnoozeState(mContext, AlarmInstance.getInstance(mCr, ringing.mId), false);
-        connect("Cafe", "11:11:11:11:11:11");
-        org.robolectric.Shadows.shadowOf(mContext).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS);
-        AlarmStateManager.setFiredState(mContext, AlarmInstance.getInstance(mCr, ringing.mId));
-        assertNull(AlarmInstance.getInstance(mCr, ringing.mId));
-        // The user is told that the snoozed alarm was skipped.
-        boolean told = false;
-        for (android.app.Notification n : org.robolectric.Shadows.shadowOf(
-                mContext.getSystemService(android.app.NotificationManager.class)).getAllNotifications()) {
-            final CharSequence title = n.extras.getCharSequence(android.app.Notification.EXTRA_TITLE);
-            told |= title != null && title.toString().startsWith("Snoozed alarm skipped");
-        }
-        assertTrue(told);
+        assertTrue(CalendarRingMode.decide(mContext, AlarmInstance.getInstance(mCr, ringing.mId)).sound);
     }
 
     /**

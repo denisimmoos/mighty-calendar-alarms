@@ -85,8 +85,10 @@ public final class CalendarAlarmHooks {
                 return new Decision(Decision.Action.WAIT, real, null, null, Collections.emptyList());
             }
 
-            // A calendar profile may only ring near certain Wi-Fi networks.
-            CalendarWifi.Result skip = CalendarWifiGate.shouldSkip(context, instance);
+            // A calendar profile may only ring near certain Wi-Fi networks. A snoozed alarm
+            // already rang near them: it rings again wherever the phone is now (Denis 2026-12-05).
+            CalendarWifi.Result skip = instance.mAlarmState == AlarmInstance.SNOOZE_STATE
+                ? null : CalendarWifiGate.shouldSkip(context, instance);
             if (skip == CalendarWifi.Result.NO_SCAN) {
                 // No Wi-Fi scan possible (deep sleep): it rings, and the log says so.
                 details = CalendarAlarmLog.RANG_WIFI_UNCHECKED;
