@@ -1,0 +1,7 @@
+• Zeitpunkt: bei Beginn (Standard), vor Beginn (bis 30 Tage), vor Ende (neu) oder bei Ende klingeln.
+• „Verwerfen“ in „Anstehender Wecker“ stoppt alle Wecker des Termins.
+• Weckerprotokoll zeigt, wie ein Wecker geschlummert oder geschlossen wurde.
+• Umdrehen tut standardmäßig nichts.
+• Zeile „Profil:“ rechtsbündig.
+• Über > Hauptfunktionen zeigt den Begrüßungstext.
+• App-Symbol wieder in voller Größe.

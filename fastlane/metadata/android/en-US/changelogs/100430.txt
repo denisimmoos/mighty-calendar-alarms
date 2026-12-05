@@ -1,0 +1,7 @@
+• Timing: ring at the start (default), before the start (up to 30 days), before the end (new) or at the end.
+• Dismiss in "Upcoming alarm" stops all alarms of the event.
+• Alarm log says how an alarm was snoozed or dismissed.
+• Flip does nothing by default.
+• "Profile:" line right-aligned.
+• About > Main features shows the welcome text.
+• Launcher icon full size again.
