@@ -30,7 +30,7 @@ Ask the user which one. Never release without an explicit ok.
 
 ## Branches
 
-Follow `.agents/skills/branches`: betas are released from `feature/development`, full versions from `main` (fast-forward, never force). `feature/development` is always kept. A major release (x.0.0) gets a codename and a real classic haiku, credited, on top of its notes (v1.0.0 "First Light": Issa, "yuki tokete"). Never invent a haiku.
+Follow `.agents/skills/branches`: betas are released from `feature/development`, full versions from `main` (fast-forward, never force). `feature/development` is always kept. Every full release on `main` gets a real classic haiku, credited, on top of its notes; a major release (x.0.0) also a codename (v1.0.0 "First Light"). Never invent a haiku. Details in `.agents/skills/branches`.
 
 ## Traps
 
