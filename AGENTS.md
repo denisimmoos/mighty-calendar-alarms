@@ -23,6 +23,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - Functionality before battery: never lengthen sync or check intervals, never remove features.
 - README and its images: show them to the user before pushing. Email addresses and the user's surname are always pixelated in images.
 - No phone is connected. Verify as in `.agents/skills/emulator-testing`: unit tests, emulator, then the user tests the downloaded debug build.
+- Every debug APK for the user comes with a test plan of at most 6 steps, committed in `docs/test-plans/` (see `.agents/skills/test-plans`).
 - Push only after the user's ok, to the current branch. Never force. A push to the default branch that raises `versionName` makes a release (see `.agents/skills/release`).
 - Close issues only when the user says so, always with a comment.
 - Issue order: safety net, silent failures, cleanup, other bugs, features, umbrella issues last (see `.agents/skills/github-issues`).
@@ -36,4 +37,5 @@ Read the matching `SKILL.md` before starting:
 - `.agents/skills/github-issues`: "GitHub issues", "open issues", check or analyse issues, write or edit an issue.
 - `.agents/skills/release`: debug build, release, version bump.
 - `.agents/skills/emulator-testing`: testing a fix, the "Done when" of an issue.
+- `.agents/skills/test-plans`: a debug APK for the user, "test plan", what to test.
 - `.agents/skills/android-review`: code review, new features, Android version differences.
