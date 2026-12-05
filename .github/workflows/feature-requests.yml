@@ -1,4 +1,4 @@
-# Answers feature requests: rephrases them ("I understand that you want to ...") and asks the
+# Answers every issue not written by an AI (feature requests and bugs): rephrases it ("I understand that you want to ...") and asks the
 # author to confirm with OK in the first line. A clarification gets a new summary; OK stops it.
 # Logic and reply texts: .github/feature-requests/bot.js (tests: node --test .github/feature-requests/bot.test.js).
 #
@@ -6,11 +6,11 @@
 # The model is GitHub Copilot CLI on the owner's Copilot plan (Free works):
 # secret COPILOT_GITHUB_TOKEN = fine-grained personal access token with the account
 # permission "Copilot Requests". Without the secret the job does nothing.
-name: Feature requests
+name: Issue replies
 
 on:
   issues:
-    types: [opened, reopened, labeled]
+    types: [opened, reopened]
   issue_comment:
     types: [created]
   schedule:
@@ -34,8 +34,7 @@ jobs:
     # Comments on pull requests and the bot's own comments start nothing.
     if: >-
       !github.event.issue.pull_request &&
-      (github.event_name != 'issue_comment' || github.event.comment.user.type != 'Bot') &&
-      (github.event_name != 'issues' || github.event.action != 'labeled' || github.event.label.name == 'bot-test')
+      (github.event_name != 'issue_comment' || github.event.comment.user.type != 'Bot')
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
