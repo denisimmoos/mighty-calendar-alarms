@@ -13,8 +13,11 @@ public final class ProjectUrls {
     /** Branch the calendar-only app is built from. */
     private static final String BRANCH = "feature/development";
 
-    /** Feature list of the app (README on its branch). */
-    public static final String GITHUB_FEATURES = GITHUB_REPO + "/tree/" + BRANCH + "?tab=readme-ov-file#-features";
+    /** Heading of the README's table of contents; a test checks that the README still has it. */
+    static final String FEATURES_ANCHOR = "contents";
+
+    /** Feature list of the app: the README's table of contents on the repository page. */
+    public static final String GITHUB_FEATURES = GITHUB_REPO + "#" + FEATURES_ANCHOR;
 
     public static final String GITHUB_LICENSE = GITHUB_REPO + "/blob/" + BRANCH + "/LICENSE";
 
