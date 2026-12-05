@@ -720,6 +720,10 @@ public class AlarmService extends Service {
     }
 
     private void attachListeners() {
+        // Read at every ring, not only when the service starts: a setting changed after the
+        // alarm was planned, or while the service runs, counts for the next alarm.
+        mFlipAction = SettingsDAO.getFlipAction(mPrefs);
+        mShakeAction = SettingsDAO.getShakeAction(mPrefs);
         if (mFlipAction != ALARM_NO_ACTION) {
             mFlipListener.reset();
             mSensorManager.registerListener(mFlipListener,
@@ -736,12 +740,9 @@ public class AlarmService extends Service {
     }
 
     private void detachListeners() {
-        if (mFlipAction != ALARM_NO_ACTION) {
-            mSensorManager.unregisterListener(mFlipListener);
-        }
-        if (mShakeAction != ALARM_NO_ACTION) {
-            mSensorManager.unregisterListener(mShakeListener);
-        }
+        // Unregistering a listener that was never registered does nothing.
+        mSensorManager.unregisterListener(mFlipListener);
+        mSensorManager.unregisterListener(mShakeListener);
     }
 
     /**
