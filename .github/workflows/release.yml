@@ -4,8 +4,8 @@
 #  * Raise versionName and versionCode in app/build.gradle and push. If the tag v<version> does
 #    not exist yet, this workflow creates the tag and the release itself. Pushes that keep the
 #    version do nothing. Branches (see .agents/skills/branches):
-#      feature/development  pre-releases only (1.1.0-beta, 1.1.0-rc1)
-#      main                 full releases only (1.0.0, 1.1.0)
+#      feature/development  pre-releases only, odd minor (1.1.0-beta, 1.3.0-rc1)
+#      main                 full releases only, even minor (1.0.0, 1.2.0)
 #    A version of the other kind on a branch is skipped with a notice.
 #  * Push a tag such as v1.0.0, or create a release with a new tag on GitHub.
 # Versions with a dash (0.9.0-beta, 1.0.0-rc1) become pre-releases.
@@ -63,6 +63,20 @@ jobs:
             fi
             if [ "$GITHUB_REF_NAME" = "feature/development" ] && [[ "$NAME" != *-* ]]; then
               echo "::notice::$TAG is a full version: it is released from main, not from feature/development."
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            # Even minor = stable on main (1.0.x, 1.2.x), odd minor = pre-release on
+            # feature/development (1.1.x-beta, 1.3.x-beta). See .agents/skills/branches.
+            MAJOR=$(echo "$NAME" | cut -d. -f1)
+            MINOR=$(echo "$NAME" | cut -d. -f2)
+            if [ "$MAJOR" -ge 1 ] && [ "$GITHUB_REF_NAME" = "main" ] && [ $((MINOR % 2)) -eq 1 ]; then
+              echo "::notice::$TAG has an odd minor: that is a pre-release line. Release the next even minor (for 1.1.x: 1.2.0) on main."
+              echo "release=false" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            if [ "$MAJOR" -ge 1 ] && [ "$GITHUB_REF_NAME" = "feature/development" ] && [ $((MINOR % 2)) -eq 0 ]; then
+              echo "::notice::$TAG has an even minor: that is a stable line. Pre-releases use the next odd minor (after 1.2.x: 1.3.0-beta)."
               echo "release=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi

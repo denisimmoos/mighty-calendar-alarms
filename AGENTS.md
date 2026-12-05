@@ -19,7 +19,9 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - Never overwrite user settings on update.
 - Every setting, including each new one, is in the backup and restored on restore.
 - All user-facing text in English and German.
-- Every new `DATABASE_VERSION` comes with a test of its upgrade step (`CalendarProfileUpgradeTest`).
+- Settings: main menu and submenu entries sorted alphabetically by English title, fixed in XML (German keeps the English order; the permission warning stays on top). A new submenu follows exactly the pattern of the existing ones.
+- Every new `DATABASE_VERSION` comes with a test of its upgrade step (`CalendarProfileUpgradeTest`). Never add columns to a version that a debug APK already took to the user's phone: raise it again, or the next install crashes.
+- Settings, profiles and alarms survive every update: no destructive database migration, no renamed preference keys without a migration.
 - Functionality before battery: never lengthen sync or check intervals, never remove features.
 - README and its images: show them to the user before pushing. Email addresses and the user's surname are always pixelated in images.
 - No phone is connected. Verify as in `.agents/skills/emulator-testing`: unit tests, emulator, then the user tests the downloaded debug build.
@@ -31,7 +33,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 
 ## Skills
 
-Read the matching `SKILL.md` before starting:
+Read the matching `SKILL.md` **before each of these steps**, not once per session: rules change, and memory of them drifts. In particular, read it again before every debug APK for the user (`release`, `test-plans`), every version bump or push to `feature/development` or `main` (`release`, `branches`), and every README image (`readme-screenshots`).
 
 - `.agents/skills/token-budget`: always.
 - `.agents/skills/github-issues`: "GitHub issues", "open issues", check or analyse issues, write or edit an issue.
@@ -40,3 +42,4 @@ Read the matching `SKILL.md` before starting:
 - `.agents/skills/emulator-testing`: testing a fix, the "Done when" of an issue.
 - `.agents/skills/test-plans`: a debug APK for the user, "test plan", what to test.
 - `.agents/skills/android-review`: code review, new features, Android version differences.
+- `.agents/skills/readme-screenshots`: new or changed images for the README.

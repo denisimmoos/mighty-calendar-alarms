@@ -15,13 +15,13 @@ Ask the user which one. Never release without an explicit ok.
 - `./gradlew :app:assembleDebug` → `app/build/outputs/apk/debug/`
 - It installs next to the normal app (applicationId `.debug`), so the settings of the normal app stay untouched.
 - The user has no cable. Hand over the file, never a GitHub release or tag (a tag would show in the README badge, and cloud sessions can't push or delete tags):
-  - In a Claude project thread: copy it to `/mnt/project-files/calendar-alert/` as `MightyCalendarAlarms_<versionName>-debug-<short sha>.apk` and attach it to the reply.
+  - In a Claude project thread: copy it to `/mnt/project-files/calendar-alert/` as `MCA-debug-<topic>-<short sha>.apk` (for example `MCA-debug-v1.1-features-8d38a3a.apk`) and attach it to the reply, with its test plan (`.agents/skills/test-plans`).
   - Locally: give the user the path.
 - The debug build uses the committed `app/debug.keystore`, so every debug build installs over the previous one.
 
 ## Release
 
-1. Raise `versionName` and `versionCode` in `app/build.gradle`. Both stay literal values (F-Droid reads them). Code = (major*10000 + minor*100 + patch)*100 + stage; stage beta = 30+n, rc = 50+n, final = 90. Example: 0.10.2-beta → 100230. The build stops with the right code if they don't match.
+1. Raise `versionName` and `versionCode` in `app/build.gradle`. Both stay literal values (F-Droid reads them). Code = (major*10000 + minor*100 + patch)*100 + stage; stage beta = 30+n, rc = 50+n, final = 90. Examples: 1.1.0-beta → 1010030, 1.2.0 → 1020090. Which minor (even stable, odd pre-release) comes from `.agents/skills/branches`. The build stops with the right code if they don't match.
 2. `docs/release-notes/v<version>.md`: short, for users, what changed.
 3. `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` and the same in `de-DE` (German). Max 500 characters.
 4. One commit, push after ok, to the release branch (see Branches). `release.yml` sees the new version, runs the tests, builds the signed APK, creates the tag and the release.
@@ -30,7 +30,7 @@ Ask the user which one. Never release without an explicit ok.
 
 ## Branches
 
-Follow `.agents/skills/branches`: betas are released from `feature/development`, full versions from `main` (fast-forward, never force). `feature/development` is always kept. Every full release on `main` gets a real classic haiku, credited, on top of its notes; a major release (x.0.0) also a codename (v1.0.0 "First Light"). Never invent a haiku. Details in `.agents/skills/branches`.
+Which branch, which version number, the haiku for full releases: `.agents/skills/branches`.
 
 ## Traps
 
@@ -38,6 +38,5 @@ Follow `.agents/skills/branches`: betas are released from `feature/development`,
 - The GitHub release list can hide new releases. The README's release badge links to `releases/latest` (full releases), the beta badge to `/tags`. Check with `gh release view v<version>`.
 - Never reuse or move an existing tag. A failed release gets a new version.
 - A run that fails with HTTP 429 from Maven Central (Tests and Release at once), or on the flaky `CalendarAlarmReproTest.deleteButtonDeletesTheProfileAndItsAlarms`, is rerun: `gh run rerun <id> --failed` (REST: `gh api -X POST repos/denisimmoos/mighty-calendar-alarms/actions/runs/<id>/rerun-failed-jobs`). Never skip the test.
-- Every setting, including each new one, must be in the backup and come back on restore. A new setting without backup is a bug.
-- Settings, profiles and alarms must survive the update: no destructive database migration, no renamed preference keys without a migration.
-- Every new `DATABASE_VERSION` in `ClockDatabaseHelper` comes with a test for its upgrade step (see `CalendarProfileUpgradeTest`, #33).
+- Cloud sessions can't create or edit GitHub release pages (HTTP 403). The text comes from `docs/release-notes/`; for a change after the release, give the user the text to paste into the release on GitHub.
+- The project rules in `AGENTS.md` (backup, database upgrades, settings surviving updates) apply to every release.

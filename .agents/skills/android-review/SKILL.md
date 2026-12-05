@@ -14,6 +14,8 @@ For each point: does the change touch it, and is it handled on Android 8 and on 
 - Force stop: all alarms are gone until the app runs again (#23).
 - Boot and update: `BOOT_COMPLETED`, `LOCKED_BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIME_SET`, `TIMEZONE_CHANGED` reschedule everything.
 - Background location (10+): Wi-Fi names need "Allow all the time" and location on. Missing means "can't check", not "away".
+- Wi-Fi "near" = connected or seen in a scan younger than 30 min. Connected to one network says nothing about another ("Home" can be in range while connected to "Home2"). No recent scan: ask for one and wait up to 8 s off the main thread under the alarm's wake lock; still unknown means ring and log it.
+- Per-ring decisions (Wi-Fi condition, quiet Wi-Fi, bell) are made when each alarm starts, for all four ring times (before start, start, before end, end) and every snooze. A snoozed alarm always rings again; only the first ring checks "Only ring near".
 - Full-screen intent (14+): `USE_FULL_SCREEN_INTENT` can be revoked; fall back to a heads-up notification that still rings.
 - Notifications (13+): `POST_NOTIFICATIONS` can be denied; the alarm must still ring.
 - Foreground services (14+): type declared (`specialUse`), started only while allowed.
@@ -21,9 +23,6 @@ For each point: does the change touch it, and is it handled on Android 8 and on 
 - Screen off: anything that only runs while a screen is open doesn't run in the background (#8).
 - minSdk 26: no code paths for Android 6 and 7 (#20).
 
-## Project rules for every change
+## Project rules
 
-- Functionality comes before battery. Never lengthen sync or check intervals and never remove features to save battery: make each cycle cheaper instead.
-- Every setting, including each new one, is in the backup and restored on restore.
-- All user-facing text in English and German.
-- Settings: main menu and submenu entries sorted alphabetically by English title, fixed in XML (German keeps the English order; the permission warning stays on top). A new submenu follows exactly the pattern of the existing ones.
+The project rules in `AGENTS.md` apply to every change (backup, EN/DE, battery, settings order, database upgrades).
