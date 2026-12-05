@@ -271,9 +271,10 @@ async function diagnoseCopilot() {
   } catch { console.error('diagnose: plain prompt failed too'); }
   for (const f of fs.readdirSync(dir)) {
     const lines = fs.readFileSync(`${dir}/${f}`, 'utf8').split('\n')
-      .filter(l => /error|fail|status|40\d|http|auth|token|model/i.test(l))
+      .filter(l => !/\[DEBUG\]/.test(l) || /status"?:"?4\d\d|\b40[13]\b|unauthor|forbidden|denied|entitle/i.test(l))
+      .filter(l => !/telemetry|sdk_diagnostics/.test(l))
       .map(l => l.replace(/(github_pat_|gh[pousr]_)[A-Za-z0-9_]+/g, '***').slice(0, 400));
-    console.error(`diagnose log ${f}:\n${lines.slice(-60).join('\n')}`);
+    console.error(`diagnose log ${f}:\n${lines.slice(0, 80).join('\n')}`);
   }
 }
 
