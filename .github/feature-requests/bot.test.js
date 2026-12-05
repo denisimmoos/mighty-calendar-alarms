@@ -49,6 +49,9 @@ test('model output is parsed and cleaned', () => {
   assert.deepEqual(s.expected, ['a', 'b']);
   assert.deepEqual(s.doneWhen, ['c']);
   assert.throws(() => parseModel('no json'));
+  assert.throws(() => parseModel('{"want": "github_pat_11ABCDEFGHIJ0123456789"}'));
+  const full = parseModel('{"want": "x", "cause": "Not built yet. `CalendarProfile` has no field.", "fix": "New column.", "effort": "medium, about a day"}');
+  assert.match(replyBody('first', full), /> \*\*Cause:\*\* Not built yet[\s\S]*> \*\*Fix:\*\* New column\.[\s\S]*> \*\*Effort:\*\* medium, about a day/);
 });
 
 test('reply keeps marker and summary for the next round', () => {
