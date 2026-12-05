@@ -41,13 +41,24 @@ public final class CalendarRingMode {
     /** One of the REASON_ values, or {@code null} when the alarm rings as planned. */
     @Nullable
     public final String reason;
+    /**
+     * {@code true} if Android had no recent Wi-Fi scan to tell whether a quiet network is near:
+     * the caller should start the alarm only after {@link #decideAfterScan}.
+     */
+    public final boolean needsScan;
 
     @VisibleForTesting
     CalendarRingMode(boolean sound, boolean vibrate, boolean flash, @Nullable String reason) {
+        this(sound, vibrate, flash, reason, false);
+    }
+
+    private CalendarRingMode(boolean sound, boolean vibrate, boolean flash, @Nullable String reason,
+                             boolean needsScan) {
         this.sound = sound;
         this.vibrate = vibrate;
         this.flash = flash;
         this.reason = reason;
+        this.needsScan = needsScan;
     }
 
     /** The alarm as it was planned. */
@@ -58,6 +69,18 @@ public final class CalendarRingMode {
 
     /** Decides how the alarm rings now. Never throws: on a problem it rings as planned. */
     public static CalendarRingMode decide(Context context, AlarmInstance instance) {
+        return decide(context, instance, false);
+    }
+
+    /**
+     * Like {@link #decide(Context, AlarmInstance)}, but if Android has no recent scan, asks for
+     * one and waits up to {@link CalendarWifi#SCAN_WAIT_MS} for it. Call off the main thread.
+     */
+    public static CalendarRingMode decideAfterScan(Context context, AlarmInstance instance) {
+        return decide(context, instance, true);
+    }
+
+    private static CalendarRingMode decide(Context context, AlarmInstance instance, boolean waitForScan) {
         final CalendarRingMode planned = planned(instance);
         try {
             final CalendarProfile profile =
@@ -66,7 +89,11 @@ public final class CalendarRingMode {
                 return planned;
             }
             return decide(planned, profile, System.currentTimeMillis(),
-                networks -> CalendarWifi.check(context, networks, false));
+                // Being connected to another network (say "Home") says nothing about whether a
+                // quiet network ("Home2") is in range too: only scan results count here.
+                networks -> waitForScan
+                    ? CalendarWifi.checkAfterScan(context, networks, CalendarWifi.SCAN_WAIT_MS, false)
+                    : CalendarWifi.check(context, networks, true, false));
         } catch (Exception e) {
             LogUtils.e("CalendarRingMode: rings as planned", e);
             return planned;
@@ -88,8 +115,14 @@ public final class CalendarRingMode {
         if (!planned.sound) {
             return planned;
         }
-        final Boolean vibrateNear = near(profile.vibrateWifi, profile.vibrateWifiNetworks, wifi);
-        final Boolean flashNear = near(profile.flashWifi, profile.flashWifiNetworks, wifi);
+        final boolean[] noScan = new boolean[1];
+        final WifiCheck checked = networks -> {
+            final CalendarWifi.Result result = wifi.check(networks);
+            noScan[0] |= result == CalendarWifi.Result.NO_SCAN;
+            return result;
+        };
+        final Boolean vibrateNear = near(profile.vibrateWifi, profile.vibrateWifiNetworks, checked);
+        final Boolean flashNear = near(profile.flashWifi, profile.flashWifiNetworks, checked);
         final boolean vibrate = Boolean.TRUE.equals(vibrateNear);
         final boolean flash = Boolean.TRUE.equals(flashNear);
         if (vibrate && flash) {
@@ -103,7 +136,7 @@ public final class CalendarRingMode {
         }
         if (vibrateNear == null || flashNear == null) {
             // Not checked: rings as planned, and the alarm log says why it wasn't quieter.
-            return new CalendarRingMode(planned.sound, planned.vibrate, planned.flash, REASON_UNCHECKED);
+            return new CalendarRingMode(planned.sound, planned.vibrate, planned.flash, REASON_UNCHECKED, noScan[0]);
         }
         return planned;
     }

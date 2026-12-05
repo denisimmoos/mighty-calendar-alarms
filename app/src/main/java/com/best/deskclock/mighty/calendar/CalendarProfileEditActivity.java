@@ -48,6 +48,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private static final String STATE_WIFI_NETWORKS = "state_wifi_networks";
     private static final String STATE_VIBRATE_WIFI_NETWORKS = "state_vibrate_wifi_networks";
     private static final String STATE_FLASH_WIFI_NETWORKS = "state_flash_wifi_networks";
+    /** Which list a chosen network goes to: 0 ring condition, 1 vibrate only, 2 flash only. */
+    private static final String STATE_WIFI_TARGET = "state_wifi_target";
     private static final String STATE_ALL_DAY_MINUTES = "state_all_day_minutes";
     private static final String STATE_OPENED_ENABLED = "state_opened_enabled";
     private static final String STATE_OPENED_CALENDAR_ID = "state_opened_calendar_id";
@@ -276,6 +278,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             ? savedInstanceState.getString(STATE_FLASH_WIFI_NETWORKS, mProfile.flashWifiNetworks)
             : mProfile.flashWifiNetworks));
         if (savedInstanceState != null) {
+            final int target = savedInstanceState.getInt(STATE_WIFI_TARGET, 0);
+            mWifiTarget = target == 1 ? mVibrateWifiNetworks : target == 2 ? mFlashWifiNetworks : mWifiNetworks;
+        }
+        if (savedInstanceState != null) {
             mAllDayMinutes = savedInstanceState.getInt(STATE_ALL_DAY_MINUTES, mAllDayMinutes);
         }
 
@@ -353,6 +359,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         outState.putString(STATE_WIFI_NETWORKS, CalendarWifi.toJson(mWifiNetworks));
         outState.putString(STATE_VIBRATE_WIFI_NETWORKS, CalendarWifi.toJson(mVibrateWifiNetworks));
         outState.putString(STATE_FLASH_WIFI_NETWORKS, CalendarWifi.toJson(mFlashWifiNetworks));
+        outState.putInt(STATE_WIFI_TARGET, mWifiTarget == mVibrateWifiNetworks ? 1 : mWifiTarget == mFlashWifiNetworks ? 2 : 0);
     }
 
     @Override
@@ -847,12 +854,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     }
 
     private void updateWifiPermission() {
-        if (mBinding != null) {
-            updateSoundWifi();
-        }
         if (mBinding == null) {
             return;
         }
+        updateSoundWifi();
         final boolean missing = !CalendarWifi.hasBackgroundPermission(this);
         final boolean locationOff = !missing && !CalendarWifi.isLocationEnabled(this);
         mBinding.wifiPermissionFields.setVisibility(mBinding.wifiSwitch.isChecked() && (missing || locationOff)

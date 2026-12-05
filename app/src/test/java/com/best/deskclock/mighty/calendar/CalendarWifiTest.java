@@ -501,4 +501,39 @@ public class CalendarWifiTest {
         }
         assertTrue(told);
     }
+
+    /**
+     * Denis 2026-12-05: rings only near "Home", vibrates only near "Home2". Connected to Home
+     * and Home2 in range: no sound. Being connected to Home must not count as "Home2 away".
+     */
+    @Test
+    public void connectedToTheRingWifiAndTheQuietWifiInRangeVibratesWithoutSound() {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        mProfile.vibrateWifi = true;
+        mProfile.vibrateWifiNetworks = CalendarWifi.toJson(List.of(new CalendarWifi.Network("Home2", "")));
+        mProfile.updateProfile(mCr);
+        connect("Home", "aa:bb:cc:dd:ee:ff");
+        seeInRange("Home2", "22:22:22:22:22:22", 60_000L);
+        assertTrue(fire());
+        final CalendarRingMode mode = CalendarRingMode.decide(mContext, instance());
+        assertFalse(mode.sound);
+        assertTrue(mode.vibrate);
+        assertEquals(CalendarRingMode.REASON_VIBRATE, mode.reason);
+    }
+
+    /** Connected to Home with no recent scan: Home2 can't be ruled out, so it waits for a scan. */
+    @Test
+    public void connectedWithoutARecentScanWaitsForOneBeforeMakingASound() {
+        mProfile.vibrateWifi = true;
+        mProfile.vibrateWifiNetworks = CalendarWifi.toJson(List.of(new CalendarWifi.Network("Home2", "")));
+        mProfile.updateProfile(mCr);
+        connect("Home", "aa:bb:cc:dd:ee:ff");
+        seeInRange("Home2", "22:22:22:22:22:22", CalendarWifi.MAX_SCAN_AGE_MS + 60_000L);
+        final CalendarRingMode mode = CalendarRingMode.decide(mContext, instance());
+        assertTrue(mode.needsScan);
+        assertEquals(CalendarRingMode.REASON_UNCHECKED, mode.reason);
+        // The scan comes: Home2 is in range.
+        seeInRange("Home2", "22:22:22:22:22:22", 1_000L);
+        assertFalse(CalendarRingMode.decideAfterScan(mContext, instance()).sound);
+    }
 }

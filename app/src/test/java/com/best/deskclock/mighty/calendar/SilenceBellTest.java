@@ -75,7 +75,7 @@ public class SilenceBellTest {
         CalendarProfile p = stored();
         assertTrue(p.isSilentUntil());
         assertTrue(p.isSilent(now + HOUR));
-        assertTrue(CalendarProfilePause.ringsSilently(p, now + HOUR));
+        assertTrue(p.isSilent(now + HOUR));
         assertFalse(p.isSilent(now + 3 * HOUR));
         // The wake-up at the end of the silence is planned like the end of a pause.
         assertEquals(p.silentUntil, CalendarProfilePause.nextEnd(List.of(p)));
@@ -105,8 +105,7 @@ public class SilenceBellTest {
         CalendarProfilePause.unsilence(mContext, mProfile.id);
         drain();
         assertEquals(0, stored().silentUntil);
-        assertFalse(CalendarProfilePause.ringsSilently(stored(), System.currentTimeMillis()));
-        assertFalse(CalendarProfilePause.ringsSilently(null, System.currentTimeMillis()));
+        assertFalse(stored().isSilent(System.currentTimeMillis()));
     }
 
     @Test

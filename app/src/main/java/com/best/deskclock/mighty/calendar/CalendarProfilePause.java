@@ -159,14 +159,6 @@ public final class CalendarProfilePause {
     }
 
     /**
-     * @return {@code true} if the alarm of this profile rings silently now: no sound, only
-     * vibration (#36). Null-safe for alarms without a profile.
-     */
-    public static boolean ringsSilently(CalendarProfile profile, long now) {
-        return profile != null && profile.isSilent(now);
-    }
-
-    /**
      * The user switches a profile on that was off. Call before saving the profile as on, with the
      * profile as stored before; does nothing if it was already on.
      * <p>

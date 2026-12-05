@@ -249,6 +249,18 @@ public final class CalendarWifi {
     @SuppressLint("MissingPermission")
     @SuppressWarnings("deprecation")
     public static Result check(Context context, List<Network> networks, boolean scan) {
+        return check(context, networks, scan, true);
+    }
+
+    /**
+     * @param connectedMeansAway {@code true} if being connected to another network counts as a
+     *                           fresh answer "not near" (the ring condition). The quiet options
+     *                           (#35) pass {@code false}: connected to "Home", "Home2" may be in
+     *                           range too, and only scan results tell.
+     */
+    @SuppressLint("MissingPermission")
+    @SuppressWarnings("deprecation")
+    public static Result check(Context context, List<Network> networks, boolean scan, boolean connectedMeansAway) {
         if (networks.isEmpty()) {
             return Result.NEAR;
         }
@@ -267,8 +279,10 @@ public final class CalendarWifi {
         }
         try {
             final WifiInfo info = wifi.getConnectionInfo();
-            // Connected to another network: the phone is somewhere else, no scan needed to know.
-            fresh = info != null && info.getSupplicantState() == android.net.wifi.SupplicantState.COMPLETED;
+            // Connected to another network: for the ring condition the phone is somewhere else,
+            // no scan needed to know (see connectedMeansAway).
+            fresh = connectedMeansAway && info != null
+                && info.getSupplicantState() == android.net.wifi.SupplicantState.COMPLETED;
             if (info != null) {
                 for (Network network : networks) {
                     if (network.matches(info.getSSID(), info.getBSSID())) {
@@ -317,14 +331,20 @@ public final class CalendarWifi {
      * @return {@link Result#NO_SCAN} if there are still no fresh results after waiting.
      */
     public static Result checkAfterScan(Context context, List<Network> networks, long waitMs) {
-        Result result = check(context, networks, true);
+        return checkAfterScan(context, networks, waitMs, true);
+    }
+
+    /** See {@link #check(Context, List, boolean, boolean)} for {@code connectedMeansAway}. */
+    public static Result checkAfterScan(Context context, List<Network> networks, long waitMs,
+                                        boolean connectedMeansAway) {
+        Result result = check(context, networks, true, connectedMeansAway);
         if (result != Result.NO_SCAN || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
             return result;
         }
         final long until = SystemClock.elapsedRealtime() + waitMs;
         while (SystemClock.elapsedRealtime() < until) {
             SystemClock.sleep(SCAN_POLL_MS);
-            result = check(context, networks, false);
+            result = check(context, networks, false, connectedMeansAway);
             if (result != Result.NO_SCAN) {
                 break;
             }

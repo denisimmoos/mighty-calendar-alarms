@@ -510,11 +510,39 @@ public class AlarmService extends Service {
         // Silenced profile (#36), or near a Wi-Fi chosen for vibrate / flash only (#35).
         final com.best.deskclock.mighty.calendar.CalendarRingMode mode =
             com.best.deskclock.mighty.calendar.CalendarRingMode.decide(this, mCurrentAlarm);
+        if (mode.needsScan) {
+            // No recent Wi-Fi scan (screen off, connected): ask for one and wait a few seconds
+            // before making any sound, so a quiet network in range is not missed.
+            final AlarmInstance firing = mCurrentAlarm;
+            final Context context = getApplicationContext();
+            new Thread(() -> {
+                final com.best.deskclock.mighty.calendar.CalendarRingMode after =
+                    com.best.deskclock.mighty.calendar.CalendarRingMode.decideAfterScan(context, firing);
+                mHandler.post(() -> {
+                    if (mCurrentAlarm == firing) {
+                        startRinging(firing, after);
+                    }
+                });
+            }, "calendar-ring-mode").start();
+        } else {
+            startRinging(mCurrentAlarm, mode);
+        }
+
+        Intent intent = new Intent(ALARM_ALERT_ACTION);
+        intent.setPackage(getPackageName());
+        sendBroadcast(intent);
+
+        attachListeners();
+    }
+
+    /** Starts sound, vibration and flashlight as decided for this alarm. */
+    private void startRinging(AlarmInstance instance,
+                              com.best.deskclock.mighty.calendar.CalendarRingMode mode) {
         if (mode.reason != null) {
-            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(this, mCurrentAlarm,
+            com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(this, instance,
                 com.best.deskclock.mighty.calendar.CalendarAlarmLog.RING_MODE, 0, mode.reason);
         }
-        AlarmKlaxon.start(mCurrentAlarm, mode);
+        AlarmKlaxon.start(instance, mode);
 
         if (mode.flash) {
             if (mIsUserFlashlightOn) {
@@ -527,12 +555,6 @@ public class AlarmService extends Service {
         } else {
             mIsFlashActive = false;
         }
-
-        Intent intent = new Intent(ALARM_ALERT_ACTION);
-        intent.setPackage(getPackageName());
-        sendBroadcast(intent);
-
-        attachListeners();
     }
 
     private void stopCurrentAlarm() {
