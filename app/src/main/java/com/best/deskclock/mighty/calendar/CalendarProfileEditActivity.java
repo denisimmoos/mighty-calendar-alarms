@@ -240,6 +240,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             source.name = getString(R.string.calendar_alarm_clone_name,
                 source.name.isEmpty() ? source.calendarName : source.name);
             source.titleRegex = "";
+            // The copy rings with sound: a silence belongs to the original only.
+            source.silentUntil = 0;
             source.createdAt = now;
             source.updatedAt = now;
             mProfile = source;
@@ -1243,6 +1245,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             edited.enabled = current.enabled;
             edited.offUntil = current.offUntil;
         }
+        // The bell on the profile card sets the silence; this screen never changes it.
+        edited.silentUntil = current.silentUntil;
         if (edited.calendarId == openedCalendarId) {
             edited.calendarId = current.calendarId;
             edited.accountName = current.accountName;

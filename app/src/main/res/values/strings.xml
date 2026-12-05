@@ -2029,4 +2029,25 @@
     <!-- Notification channel and text while the 60-minute timer plays its minute signals in the background. -->
     <string name="timer_signals_channel">Timer signals</string>
     <string name="timer_signals_notification">Timer signals are on</string>
+    <!-- Bell on the profile card (#36) -->
+    <string name="calendar_silence_bell">Ring silently</string>
+    <string name="calendar_silence_title">Silence “%s” until…</string>
+    <string name="calendar_silence_hint">The alarms still show, without sound and vibration. The sound comes back by itself; tap the bell to turn it on earlier.</string>
+    <string name="calendar_silence_back_on">Sound back on</string>
+    <string name="calendar_silence_confirm">Silence</string>
+    <string name="calendar_silence_duration">Silent for %s</string>
+    <string name="calendar_silence_done">%1$s rings silently until %2$s</string>
+    <string name="calendar_silence_on">%s rings silently</string>
+    <string name="calendar_silence_off">%s rings with sound again</string>
+    <string name="calendar_silence_until">Silent until %s</string>
+    <string name="calendar_silence_forever">Silent: tap the bell for sound</string>
+    <plurals name="calendar_silence_silent">
+        <item quantity="one">%1$d alarm of “%2$s” rings silently in this time</item>
+        <item quantity="other">%1$d alarms of “%2$s” ring silently in this time</item>
+    </plurals>
+    <string name="calendar_silence_profile_silent">rings silently</string>
+    <string name="alarm_log_silenced_until">Silenced until %s</string>
+    <string name="alarm_log_silenced">Silenced</string>
+    <string name="alarm_log_sound_back_auto">Sound back on: silence ended</string>
+    <string name="alarm_log_sound_back_manual">Sound turned back on by hand</string>
 </resources>

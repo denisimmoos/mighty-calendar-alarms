@@ -84,6 +84,13 @@ public final class CalendarAlarmLog {
     public static final String RESUMED = "CAL_RESUMED";
     public static final String RESUMED_AUTO = "auto";
     public static final String RESUMED_MANUAL = "manual";
+    /**
+     * The profile rings silently (bell, #36); details = the end in milliseconds, or empty until
+     * the sound is turned back on.
+     */
+    public static final String SILENCED = "CAL_SILENCED";
+    /** A silenced profile rings with sound again; details = {@link #RESUMED_AUTO} or {@link #RESUMED_MANUAL}. */
+    public static final String SOUND_BACK = "CAL_SOUND_BACK";
 
     /** Why a calendar check ran. */
     public static final String TRIGGER_INTERVAL = "interval";
@@ -410,7 +417,8 @@ public final class CalendarAlarmLog {
 
     /** @return {@code true} for a profile switched off until a set time or on again after it. */
     public static boolean isPause(Entry entry) {
-        return PAUSED.equals(entry.type) || RESUMED.equals(entry.type);
+        return PAUSED.equals(entry.type) || RESUMED.equals(entry.type)
+            || SILENCED.equals(entry.type) || SOUND_BACK.equals(entry.type);
     }
 
     /**
@@ -844,6 +852,11 @@ public final class CalendarAlarmLog {
             case PAUSED -> context.getString(R.string.alarm_log_paused, formatDateTime(context, parseLong(entry.details)));
             case RESUMED -> context.getString(RESUMED_MANUAL.equals(entry.details)
                 ? R.string.alarm_log_resumed_manual : R.string.alarm_log_resumed_auto);
+            case SILENCED -> entry.details == null || entry.details.isEmpty()
+                ? context.getString(R.string.alarm_log_silenced)
+                : context.getString(R.string.alarm_log_silenced_until, formatDateTime(context, parseLong(entry.details)));
+            case SOUND_BACK -> context.getString(RESUMED_MANUAL.equals(entry.details)
+                ? R.string.alarm_log_sound_back_manual : R.string.alarm_log_sound_back_auto);
             default -> type;
         };
         if (entry.slot == SLOT_END) {

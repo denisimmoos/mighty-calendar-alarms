@@ -1224,4 +1224,25 @@
     <string name="calendar_info_ended">endete um %s</string>
     <string name="timer_signals_channel">Timer-Signale</string>
     <string name="timer_signals_notification">Timer-Signale sind an</string>
+    <!-- Glocke auf der Profilkarte (#36) -->
+    <string name="calendar_silence_bell">Lautlos klingeln</string>
+    <string name="calendar_silence_title">„%s“ lautlos bis…</string>
+    <string name="calendar_silence_hint">Die Wecker erscheinen weiter, aber ohne Ton und Vibration. Der Ton kommt von selbst wieder; tippe auf die Glocke, um ihn früher einzuschalten.</string>
+    <string name="calendar_silence_back_on">Ton wieder an</string>
+    <string name="calendar_silence_confirm">Lautlos</string>
+    <string name="calendar_silence_duration">Lautlos für %s</string>
+    <string name="calendar_silence_done">%1$s klingelt lautlos bis %2$s</string>
+    <string name="calendar_silence_on">%s klingelt lautlos</string>
+    <string name="calendar_silence_off">%s klingelt wieder mit Ton</string>
+    <string name="calendar_silence_until">Lautlos bis %s</string>
+    <string name="calendar_silence_forever">Lautlos: tippe auf die Glocke für Ton</string>
+    <plurals name="calendar_silence_silent">
+        <item quantity="one">%1$d Wecker von „%2$s“ klingelt in dieser Zeit lautlos</item>
+        <item quantity="other">%1$d Wecker von „%2$s“ klingeln in dieser Zeit lautlos</item>
+    </plurals>
+    <string name="calendar_silence_profile_silent">klingelt lautlos</string>
+    <string name="alarm_log_silenced_until">Lautlos bis %s</string>
+    <string name="alarm_log_silenced">Lautlos geschaltet</string>
+    <string name="alarm_log_sound_back_auto">Ton wieder an: lautlos zu Ende</string>
+    <string name="alarm_log_sound_back_manual">Ton von Hand wieder eingeschaltet</string>
 </resources>

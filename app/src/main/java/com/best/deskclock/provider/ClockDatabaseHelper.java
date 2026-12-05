@@ -36,7 +36,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
     static final String CALENDAR_ALARM_EVENTS_TABLE_NAME = "calendar_alert_events";
 
     // Every new version comes with a test of its upgrade step in CalendarProfileUpgradeTest.
-    private static final int DATABASE_VERSION = 52;
+    private static final int DATABASE_VERSION = 53;
     private static final int MINIMUM_SUPPORTED_VERSION = 15;
 
     /** Steps of the alarm stream on this phone, to turn old profile volumes into percent. */
@@ -182,6 +182,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             ClockContract.CalendarProfilesColumns.MATCH_ALL + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.RING_BEFORE_END + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.END_OFFSET_MINUTES + " INTEGER NOT NULL DEFAULT 3, " +
+            ClockContract.CalendarProfilesColumns.SILENT_UNTIL + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.CREATED_AT + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.UPDATED_AT + " INTEGER NOT NULL DEFAULT 0);");
 
@@ -668,6 +669,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             {ClockContract.CalendarProfilesColumns.MATCH_ALL, "INTEGER NOT NULL DEFAULT 0"},
             {ClockContract.CalendarProfilesColumns.RING_BEFORE_END, "INTEGER NOT NULL DEFAULT 0"},
             {ClockContract.CalendarProfilesColumns.END_OFFSET_MINUTES, "INTEGER NOT NULL DEFAULT 3"},
+            {ClockContract.CalendarProfilesColumns.SILENT_UNTIL, "INTEGER NOT NULL DEFAULT 0"},
         };
         for (String[] column : added) {
             if (!columns.contains(column[0])) {

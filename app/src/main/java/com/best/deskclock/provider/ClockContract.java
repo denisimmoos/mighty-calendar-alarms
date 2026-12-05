@@ -784,6 +784,14 @@ public final class ClockContract {
         String OFF_UNTIL = "off_until";
 
         /**
+         * The profile's alarms ring silently (no sound, no vibration) until this time, in
+         * milliseconds since the epoch; -1 until the user turns the sound back on; 0 when not
+         * silenced. Independent of {@link #ENABLED} (issue #36).
+         * <p>Type: INTEGER</p>
+         */
+        String SILENT_UNTIL = "silent_until";
+
+        /**
          * When the profile was deleted, in milliseconds since the epoch. A deleted profile waits in
          * Settings > Deleted profiles until it is restored or deleted permanently, and rings no
          * alarms meanwhile. 0 for a profile that is not deleted.

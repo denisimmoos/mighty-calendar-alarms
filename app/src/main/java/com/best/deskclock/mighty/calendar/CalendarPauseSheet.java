@@ -61,9 +61,13 @@ public final class CalendarPauseSheet {
     private long mCustomEnd;
     /** Set while the chips are changed from code, so their listeners don't react. */
     private boolean mUpdating;
+    /** "Silence until..." (bell, #36) instead of "Turn off until...". */
+    private final boolean mSilence;
 
-    private CalendarPauseSheet(Context context, FragmentManager fragmentManager, CalendarProfile profile) {
+    private CalendarPauseSheet(Context context, FragmentManager fragmentManager, CalendarProfile profile,
+            boolean silence) {
         mContext = context;
+        mSilence = silence;
         mFragmentManager = fragmentManager;
         mProfile = profile;
         mBinding = CalendarPauseSheetBinding.inflate(LayoutInflater.from(context));
@@ -75,7 +79,16 @@ public final class CalendarPauseSheet {
 
     /** Shows the picker for the profile. */
     public static CalendarPauseSheet show(Context context, FragmentManager fragmentManager, CalendarProfile profile) {
-        final CalendarPauseSheet sheet = new CalendarPauseSheet(context, fragmentManager, profile);
+        return show(context, fragmentManager, profile, false);
+    }
+
+    /**
+     * Shows the picker for the profile: with {@code silence}, the same picker for "Silence until..."
+     * (long press on the bell, #36): the alarms still show, without sound and vibration.
+     */
+    public static CalendarPauseSheet show(Context context, FragmentManager fragmentManager, CalendarProfile profile,
+            boolean silence) {
+        final CalendarPauseSheet sheet = new CalendarPauseSheet(context, fragmentManager, profile, silence);
         sheet.bind();
         sheet.mDialog.show();
         return sheet;
@@ -92,8 +105,14 @@ public final class CalendarPauseSheet {
     }
 
     private void bind() {
-        mBinding.pauseTitle.setText(mContext.getString(R.string.calendar_pause_title,
+        mBinding.pauseTitle.setText(mContext.getString(
+            mSilence ? R.string.calendar_silence_title : R.string.calendar_pause_title,
             CalendarAlarmLog.displayName(mProfile)));
+        if (mSilence) {
+            mBinding.pauseHint.setText(R.string.calendar_silence_hint);
+            mBinding.pauseBackOn.setText(R.string.calendar_silence_back_on);
+            mBinding.pauseConfirm.setText(R.string.calendar_silence_confirm);
+        }
         final LayoutInflater inflater = LayoutInflater.from(mContext);
         mSundayChip = addChip(inflater, mBinding.pauseWeeks, mContext.getString(R.string.calendar_pause_until_sunday),
             0, null);
@@ -112,7 +131,10 @@ public final class CalendarPauseSheet {
         mBinding.pauseCancel.setOnClickListener(v -> mDialog.dismiss());
         mBinding.pauseConfirm.setOnClickListener(v -> confirm());
 
-        if (mProfile.isPaused() && mProfile.offUntil > System.currentTimeMillis()) {
+        if (mSilence && mProfile.isSilentUntil() && mProfile.silentUntil > System.currentTimeMillis()) {
+            // A silenced profile starts with the current end of its silence, to change it.
+            mCustomEnd = mProfile.silentUntil;
+        } else if (!mSilence && mProfile.isPaused() && mProfile.offUntil > System.currentTimeMillis()) {
             // A paused profile starts with its current end, to change it.
             mCustomEnd = mProfile.offUntil;
         } else {
@@ -300,8 +322,13 @@ public final class CalendarPauseSheet {
             // Only a date and time chosen long ago and saved later: the soonest possible end.
             end = CalendarProfilePause.clampEnd(end, System.currentTimeMillis());
         }
-        CalendarProfilePause.pause(mContext, mProfile.id, end);
-        CustomToast.show(mContext, mContext.getString(R.string.calendar_pause_turned_off,
+        if (mSilence) {
+            CalendarProfilePause.silence(mContext, mProfile.id, end);
+        } else {
+            CalendarProfilePause.pause(mContext, mProfile.id, end);
+        }
+        CustomToast.show(mContext, mContext.getString(
+            mSilence ? R.string.calendar_silence_done : R.string.calendar_pause_turned_off,
             CalendarAlarmLog.displayName(mProfile), CalendarProfilePause.formatEnd(mContext, end)));
         mDialog.dismiss();
     }
@@ -320,7 +347,8 @@ public final class CalendarPauseSheet {
         final long end = getEnd();
         mBinding.pauseEndDate.setText(formatDay(mContext, end, now));
         mBinding.pauseEndTime.setText(DateUtils.formatDateTime(mContext, end, DateUtils.FORMAT_SHOW_TIME));
-        mBinding.pauseDuration.setText(mContext.getString(R.string.calendar_pause_duration,
+        mBinding.pauseDuration.setText(mContext.getString(
+            mSilence ? R.string.calendar_silence_duration : R.string.calendar_pause_duration,
             formatDuration(mContext, end - now)));
 
         // Only for information: saving works the same with no alarm in the pause.
@@ -332,7 +360,8 @@ public final class CalendarPauseSheet {
         }
         mBinding.pauseSkipped.setText(skipped == 0
             ? mContext.getString(R.string.calendar_pause_none_skipped, CalendarAlarmLog.displayName(mProfile))
-            : mContext.getResources().getQuantityString(R.plurals.calendar_pause_skipped,
+            : mContext.getResources().getQuantityString(
+                mSilence ? R.plurals.calendar_silence_silent : R.plurals.calendar_pause_skipped,
                 skipped, skipped, CalendarAlarmLog.displayName(mProfile)));
     }
 

@@ -119,7 +119,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         DESCRIPTION_REGEX,
         MATCH_ALL,
         RING_BEFORE_END,
-        END_OFFSET_MINUTES
+        END_OFFSET_MINUTES,
+        SILENT_UNTIL
     };
 
     // These must be kept in sync with QUERY_COLUMNS above.
@@ -168,6 +169,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     private static final int MATCH_ALL_INDEX = 42;
     private static final int RING_BEFORE_END_INDEX = 43;
     private static final int END_OFFSET_MINUTES_INDEX = 44;
+    private static final int SILENT_UNTIL_INDEX = 45;
 
     public long id;
     public String name;
@@ -251,6 +253,11 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
      * 0 when not paused. Only set while {@link #enabled} is false.
      */
     public long offUntil;
+    /**
+     * Rings silently (no sound, no vibration) until this time (milliseconds since the epoch),
+     * {@link #SILENT_FOREVER} until the user turns the sound back on, 0 when not silenced (#36).
+     */
+    public long silentUntil;
     /**
      * When the profile was deleted (milliseconds since the epoch), 0 if it is not. A deleted
      * profile stays in Settings > Deleted profiles until it is restored or deleted permanently.
@@ -356,11 +363,33 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         matchAll = c.getInt(MATCH_ALL_INDEX) == 1;
         ringBeforeEnd = c.getInt(RING_BEFORE_END_INDEX) == 1 && !extendOnSnooze;
         endOffsetMinutes = clampEndOffsetMinutes(c.getInt(END_OFFSET_MINUTES_INDEX));
+        silentUntil = Math.max(SILENT_FOREVER, c.getLong(SILENT_UNTIL_INDEX));
     }
 
     /** @return {@code true} if the profile is in Settings > Deleted profiles. */
     public boolean isDeleted() {
         return deletedAt > 0;
+    }
+
+    /** {@link #silentUntil} for a silence that lasts until the user turns the sound back on. */
+    public static final long SILENT_FOREVER = -1;
+
+    /**
+     * @return {@code true} if the profile rings without sound anyway (vibrate only, flash only or
+     * the silent ringtone): the card shows no bell (Denis 2026-12-05, #36).
+     */
+    public boolean hasNoSound() {
+        return flashOnly || vibrateOnly || com.best.deskclock.utils.RingtoneUtils.RINGTONE_SILENT.equals(ringtone);
+    }
+
+    /** @return {@code true} if the profile's alarms ring silently at {@code now} (#36). */
+    public boolean isSilent(long now) {
+        return silentUntil == SILENT_FOREVER || silentUntil > now;
+    }
+
+    /** @return {@code true} if the profile's alarms ring silently until a set time. */
+    public boolean isSilentUntil() {
+        return silentUntil > 0;
     }
 
     /** @return {@code true} if the profile is switched off until a set time. */
@@ -414,6 +443,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(SORT_ORDER, sortOrder);
         // Switching a profile on, in any way, ends its pause.
         values.put(OFF_UNTIL, enabled ? 0 : Math.max(0, offUntil));
+        values.put(SILENT_UNTIL, Math.max(SILENT_FOREVER, silentUntil));
         values.put(DELETED_AT, Math.max(0, deletedAt));
         values.put(LOCATION_REGEX, locationRegex == null ? "" : locationRegex);
         values.put(DESCRIPTION_REGEX, descriptionRegex == null ? "" : descriptionRegex);

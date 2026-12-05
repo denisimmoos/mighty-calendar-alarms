@@ -105,7 +105,17 @@ public final class AlarmKlaxon {
             LogUtils.v("AlarmKlaxon: global mute is active (mode=%s); ringtone will be skipped", globalMuteMode);
         }
 
-        boolean isRingtoneSilent = RingtoneUtils.RINGTONE_SILENT.equals(alarmInstance.mRingtone) || globalMuteActive;
+        // A profile silenced with the bell on its card (#36): the alarm shows, without sound and
+        // vibration.
+        final boolean profileSilenced = com.best.deskclock.mighty.calendar.CalendarProfilePause.ringsSilently(
+            CalendarVibration.getProfileForAlarm(appContext.getContentResolver(), alarmInstance.mAlarmId),
+            System.currentTimeMillis());
+        if (profileSilenced) {
+            LogUtils.v("AlarmKlaxon: the profile is silenced; no sound, no vibration");
+        }
+
+        boolean isRingtoneSilent = RingtoneUtils.RINGTONE_SILENT.equals(alarmInstance.mRingtone) || globalMuteActive
+            || profileSilenced;
 
         if (!isRingtoneSilent) {
             // Crescendo duration always in milliseconds
@@ -141,9 +151,9 @@ public final class AlarmKlaxon {
             }
         }
 
-        final boolean shouldVibrate = globalMuteActive
+        final boolean shouldVibrate = !profileSilenced && (globalMuteActive
             ? globalMuteMode == GlobalMuteController.Mode.VIBRATE
-            : alarmInstance.mVibrate;
+            : alarmInstance.mVibrate);
 
         if (shouldVibrate) {
             // Vibration starts with the alarm (issue #28 removed the user's delay). With sound, a

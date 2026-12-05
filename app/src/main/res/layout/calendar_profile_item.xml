@@ -82,6 +82,36 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
+        <!-- Tap: rings silently / with sound again; long press: silent until a set time (#36). -->
+        <ImageButton
+            android:id="@+id/profile_bell"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/calendar_silence_bell"
+            android:src="@drawable/ic_bell"
+            app:layout_constraintEnd_toEndOf="@id/profile_switch"
+            app:layout_constraintStart_toStartOf="@id/profile_switch"
+            app:layout_constraintTop_toBottomOf="@id/profile_switch"
+            app:tint="?attr/colorOnSurfaceVariant" />
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/profile_silent"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
+            android:textColor="?attr/colorPrimary"
+            android:textSize="14sp"
+            android:textStyle="bold"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_bell_off_small"
+            app:layout_constraintEnd_toStartOf="@id/profile_switch"
+            app:layout_constraintStart_toStartOf="@id/profile_name"
+            app:layout_constraintTop_toBottomOf="@id/profile_next"
+            tools:text="Silent until Mon, 7 Dec, 00:00" />
+
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/profile_calendar"
             android:layout_width="0dp"
@@ -96,7 +126,7 @@
             app:drawableStartCompat="@drawable/ic_calendar_clock"
             app:layout_constraintEnd_toStartOf="@id/profile_settings"
             app:layout_constraintStart_toStartOf="@id/profile_name"
-            app:layout_constraintTop_toBottomOf="@id/profile_next"
+            app:layout_constraintTop_toBottomOf="@id/profile_silent"
             tools:text="name@gmail.com · Work · ^Alarm:" />
 
         <com.google.android.material.textview.MaterialTextView
@@ -140,6 +170,8 @@
             android:src="@drawable/ic_settings"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/profile_bell"
+            app:layout_constraintVertical_bias="1"
             app:tint="?attr/colorOnSurfaceVariant" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>

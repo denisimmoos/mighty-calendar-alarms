@@ -29,6 +29,7 @@ The video (about 4 minutes, demo data) shows the three functions of the **+** bu
     - [When an alarm rings](#when-an-alarm-rings)
     - [One event, several profiles](#one-event-several-profiles)
     - [Off until](#off-until)
+    - [Silent](#silent)
     - [Alarm series](#alarm-series)
     - [Deleted profiles](#deleted-profiles)
     - [Next alarm widget](#next-alarm-widget)
@@ -134,6 +135,9 @@ An event rings only once, with the **first matching profile** in the list. The o
 
 <img src="docs/screenshots/off-until-picker.jpg" width="240" alt="Turn off until: Until Sunday, work weeks, date and time" /> <img src="docs/screenshots/off-until-card.jpg" width="240" alt="A profile that is off until Monday" />
 
+### Silent
+**Tap the bell** below a profile's switch to let its alarms ring **silently**: the alarm screen and notification still show, without sound and vibration. Tap again for sound. **Long press the bell** to stay silent until a set time, with the same picker as Off until; the sound comes back by itself. Profiles without sound (vibrate only, flash only, silent ringtone) show no bell.
+
 ### Alarm series
 Repeating alarms without a calendar app: **long press + > Alarm series** and tap words until the sentence is complete, for example *Every workday at 09:00 for 15 min, forever*. The next dates show as you go. **Create series and profile** adds the event to the chosen calendar and a profile that rings for exactly this title (or for every title with the same start).
 
@@ -234,6 +238,7 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 | Calendar tab, **+** | Long press | **Calendar event** or **Alarm series** |
 | Profile card | Long press | **Clone profile** or **Test profile** |
 | Profile switch | Long press | [Off until](#off-until) |
+| Bell on a profile card | Tap / long press | Ring [silently](#silent), or silently until a set time |
 | **≡** handle | Drag | Order of the profiles |
 | Deleted profile | Long press | **Delete** or **Restore** |
 | Next alarm widget | Tap | [Widget menu](#next-alarm-widget) |

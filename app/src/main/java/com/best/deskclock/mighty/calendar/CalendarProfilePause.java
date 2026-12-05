@@ -117,6 +117,55 @@ public final class CalendarProfilePause {
         });
     }
 
+    // Silence (bell on the profile card, #36)
+
+    /**
+     * Lets the profile's alarms ring silently until {@code until}, or until the sound is turned
+     * back on with {@link CalendarProfile#SILENT_FOREVER}. Runs in the background.
+     */
+    public static void silence(Context context, long profileId, long until) {
+        final Context appContext = context.getApplicationContext();
+        CalendarAlarmSync.EXECUTOR.execute(() -> {
+            final ContentResolver cr = appContext.getContentResolver();
+            final CalendarProfile profile = CalendarProfile.getProfile(cr, profileId);
+            if (profile == null) {
+                return;
+            }
+            profile.silentUntil = until == CalendarProfile.SILENT_FOREVER
+                ? CalendarProfile.SILENT_FOREVER : clampEnd(until, System.currentTimeMillis());
+            profile.updateProfile(cr);
+            CalendarAlarmLog.recordPause(appContext, profile, CalendarAlarmLog.SILENCED,
+                profile.silentUntil > 0 ? String.valueOf(profile.silentUntil) : "");
+            // Plans the wake-up at the end of the silence; the widget and lists show it.
+            CalendarAlarmSync.syncProfile(appContext, profileId);
+        });
+    }
+
+    /** The bell is tapped while silent: the profile rings with sound again. Runs in the background. */
+    public static void unsilence(Context context, long profileId) {
+        final Context appContext = context.getApplicationContext();
+        CalendarAlarmSync.EXECUTOR.execute(() -> {
+            final ContentResolver cr = appContext.getContentResolver();
+            final CalendarProfile profile = CalendarProfile.getProfile(cr, profileId);
+            if (profile == null || profile.silentUntil == 0) {
+                return;
+            }
+            profile.silentUntil = 0;
+            profile.updateProfile(cr);
+            CalendarAlarmLog.recordPause(appContext, profile, CalendarAlarmLog.SOUND_BACK,
+                CalendarAlarmLog.RESUMED_MANUAL);
+            CalendarAlarmSync.syncProfile(appContext, profileId);
+        });
+    }
+
+    /**
+     * @return {@code true} if the alarm of this profile rings silently now: no sound, no
+     * vibration (#36). Null-safe for alarms without a profile.
+     */
+    public static boolean ringsSilently(CalendarProfile profile, long now) {
+        return profile != null && profile.isSilent(now);
+    }
+
     /**
      * The user switches a profile on that was off. Call before saving the profile as on, with the
      * profile as stored before; does nothing if it was already on.
@@ -146,6 +195,13 @@ public final class CalendarProfilePause {
     static boolean resumeDue(Context context, List<CalendarProfile> profiles, long now) {
         boolean resumed = false;
         for (CalendarProfile profile : profiles) {
+            if (profile.isSilentUntil() && profile.silentUntil <= now) {
+                profile.silentUntil = 0;
+                profile.updateProfile(context.getContentResolver());
+                CalendarAlarmLog.recordPause(context, profile, CalendarAlarmLog.SOUND_BACK,
+                    CalendarAlarmLog.RESUMED_AUTO);
+                LogUtils.i("CalendarProfilePause: profile " + profile.id + " rings with sound again");
+            }
             if (profile.isPaused() && profile.offUntil <= now) {
                 profile.enabled = true;
                 profile.offUntil = 0;
@@ -166,6 +222,9 @@ public final class CalendarProfilePause {
         for (CalendarProfile profile : profiles) {
             if (profile.isPaused() && (next == 0 || profile.offUntil < next)) {
                 next = profile.offUntil;
+            }
+            if (profile.isSilentUntil() && (next == 0 || profile.silentUntil < next)) {
+                next = profile.silentUntil;
             }
         }
         return next;

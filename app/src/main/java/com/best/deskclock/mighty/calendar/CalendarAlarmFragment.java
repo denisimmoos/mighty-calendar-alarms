@@ -512,6 +512,53 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             mItem = binding;
         }
 
+        /**
+         * The bell below the switch (#36): tap rings silently / with sound again, long press
+         * opens "Silence until...". A switched-off profile shows it grayed out: off wins.
+         */
+        private void bindBell(CalendarProfile profile, android.content.Context context) {
+            final boolean silent = profile.isSilent(System.currentTimeMillis());
+            mItem.profileBell.setImageResource(silent ? R.drawable.ic_bell_off : R.drawable.ic_bell);
+            mItem.profileBell.setImageTintList(android.content.res.ColorStateList.valueOf(
+                com.google.android.material.color.MaterialColors.getColor(mItem.profileBell,
+                    silent ? androidx.appcompat.R.attr.colorPrimary
+                        : com.google.android.material.R.attr.colorOnSurfaceVariant)));
+            // Without a sound there is nothing to silence: no bell (Denis 2026-12-05).
+            mItem.profileBell.setVisibility(!silent && profile.hasNoSound() ? GONE : VISIBLE);
+            mItem.profileBell.setAlpha(profile.enabled || profile.isPaused() ? 1f : 0.38f);
+            mItem.profileBell.setContentDescription(context.getString(silent
+                ? R.string.calendar_silence_back_on : R.string.calendar_silence_bell));
+            if (silent) {
+                mItem.profileSilent.setText(profile.isSilentUntil()
+                    ? context.getString(R.string.calendar_silence_until,
+                        CalendarProfilePause.formatEnd(context, profile.silentUntil))
+                    : context.getString(R.string.calendar_silence_forever));
+                mItem.profileSilent.setVisibility(VISIBLE);
+            } else {
+                mItem.profileSilent.setVisibility(GONE);
+            }
+            final String name = CalendarAlarmLog.displayName(profile);
+            mItem.profileBell.setOnClickListener(v -> {
+                dismissActionBubbles();
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                if (silent) {
+                    CalendarProfilePause.unsilence(context, profile.id);
+                    com.best.deskclock.uicomponents.toast.CustomToast.show(context,
+                        context.getString(R.string.calendar_silence_off, name));
+                } else {
+                    CalendarProfilePause.silence(context, profile.id, CalendarProfile.SILENT_FOREVER);
+                    com.best.deskclock.uicomponents.toast.CustomToast.show(context,
+                        context.getString(R.string.calendar_silence_on, name));
+                }
+            });
+            mItem.profileBell.setOnLongClickListener(v -> {
+                dismissActionBubbles();
+                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                mPauseSheet = CalendarPauseSheet.show(requireContext(), getChildFragmentManager(), profile, true);
+                return true;
+            });
+        }
+
         @android.annotation.SuppressLint("ClickableViewAccessibility")
         void bind(ProfileRow row) {
             final CalendarProfile profile = row.profile();
@@ -580,6 +627,8 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                 mPauseSheet = CalendarPauseSheet.show(requireContext(), getChildFragmentManager(), profile);
                 return true;
             });
+
+            bindBell(profile, context);
 
             mItem.getRoot().setOnClickListener(v -> openProfileEvents(profile));
             mItem.profileSettings.setOnClickListener(v -> openProfileEditor(profile.id));
