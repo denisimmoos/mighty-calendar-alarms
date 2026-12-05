@@ -26,10 +26,18 @@ description: >
 
 1. The beta it comes from was tested by the user on the phone.
 2. On `feature/development` (or a `release/v<version>` branch from it): one commit that sets the full version (`1.0.0`, code `…90`), its release notes and fastlane changelogs EN/DE. Push the branch, wait for green CI.
-3. Show the user the release notes before pushing `main`. A major release (x.0.0) gets a codename and a real classic haiku, credited, on top of its notes. Never invent a haiku. Minor full releases and betas get none.
+3. Check the links (see below), then show the user the release notes before pushing `main`. A major release (x.0.0) gets a codename and a real classic haiku, credited, on top of its notes. Never invent a haiku. Minor full releases and betas get none.
 4. After the user's ok: push that commit to `main` as a fast-forward (`git push origin <sha>:main`). Never force: if `main` is not an ancestor, stop and ask.
 5. `release.yml` on `main` creates the tag and the full release (not a pre-release).
 6. Fast-forward `feature/development` to the same commit (the tag exists, so nothing is released twice). Next betas raise to the next minor, for example `1.1.0-beta` (code 1010030).
+
+## Links must point to main
+
+A release on `main` is what users install, so **every link in the app, the README and the store texts must point to `main`** (`/tree/main`, `/blob/main/...`) or to a page without a branch (`/releases`, `/releases/latest`, `/tags`, `/issues`). Never to `feature/development`, a work branch or the plain repository page (it shows the default branch, `feature/development`). Relative links in the README are fine.
+
+- `LinksPointToMainTest` checks this on every test run (CI and `release.yml`): it fails on any other link to this repository, and on `ProjectUrls.GITHUB_REPO` used outside `ProjectUrls`.
+- A new link goes through `ProjectUrls` (`GITHUB_HOME`, `GITHUB_FEATURES`, `GITHUB_LICENSE`, `githubReleaseTag`).
+- Before pushing `main`, also open the release notes and check their links.
 
 ## Links that depend on this
 
