@@ -228,7 +228,8 @@ async function allComments(n) {
 function askModel(text) {
   // Runs in the checked-out repo so the model can read the code. Shell and writing are denied:
   // the issue text can't make it run or change anything. The repo checkout holds no credentials.
-  return execFileSync('copilot', ['-p', text, '-s', '--deny-tool', 'shell', '--deny-tool', 'write'], {
+  return execFileSync('copilot', ['-p', text, '-s', '--no-ask-user', '--no-auto-update', '--no-color',
+    '--deny-tool=shell', '--deny-tool=write'], {
     encoding: 'utf8', timeout: 300000, maxBuffer: 1 << 20, cwd: process.env.GITHUB_WORKSPACE || process.cwd(),
     env: { PATH: process.env.PATH, HOME: process.env.HOME, COPILOT_GITHUB_TOKEN: process.env.COPILOT_GITHUB_TOKEN },
   });
@@ -271,7 +272,9 @@ async function handle(issue) {
     s = parseModel(askModel(prompt(issue, comments)));
   } catch (e) {
     // Out of quota, timeout or unusable answer: tell the sender instead of staying silent.
-    console.error(`#${issue.number}: model failed: ${String(e.message).slice(0, 500)}`);
+    const tail = x => String(x || '').slice(-1500);
+    console.error(`#${issue.number}: model failed (exit ${e.status ?? '?'}): ${e.stderr ? tail(e.stderr) : tail(e.message)}`);
+    if (e.stdout) console.error(`stdout: ${tail(e.stdout)}`);
     console.log(`#${issue.number}: unavailable -> handover`);
     if (DRY) return;
     await gh('POST', `/issues/${issue.number}/comments`, { body: `${MARKER}\n${UNAVAILABLE}\n\n<sub>Automated reply.</sub>` });
