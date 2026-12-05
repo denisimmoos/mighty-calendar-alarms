@@ -32,6 +32,7 @@ import android.os.Vibrator;
 
 import androidx.annotation.NonNull;
 
+import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AlarmAlertWakeLock;
 import com.best.deskclock.base.AppExecutors;
@@ -169,16 +170,19 @@ public class AlarmService extends Service {
                         // Set the alarm state to snooze.
                         // If this broadcast receiver is handling the snooze intent then AlarmActivity
                         // must not be showing, so always show snooze toast.
-                        AlarmStateManager.setSnoozeState(context, mCurrentAlarm, true);
+                        CalendarAlarmLog.withSource(CalendarAlarmLog.SOURCE_OTHER, () ->
+                            AlarmStateManager.setSnoozeState(context, mCurrentAlarm, true));
                         Events.sendAlarmEvent(R.string.action_snooze, R.string.label_intent);
                     }
                     case ALARM_DISMISS_ACTION -> {
                         // Set the alarm state to dismissed.
-                        AlarmStateManager.deleteInstanceAndUpdateParent(context, mCurrentAlarm, true);
+                        CalendarAlarmLog.withSource(CalendarAlarmLog.SOURCE_OTHER, () ->
+                            AlarmStateManager.deleteInstanceAndUpdateParent(context, mCurrentAlarm, true));
                         Events.sendAlarmEvent(R.string.action_dismiss, R.string.label_intent);
                     }
                     case ALARM_DISABLE_ACTION -> {
-                        AlarmStateManager.deleteInstanceAndDisableParent(context, mCurrentAlarm, true);
+                        CalendarAlarmLog.withSource(CalendarAlarmLog.SOURCE_OTHER, () ->
+                            AlarmStateManager.deleteInstanceAndDisableParent(context, mCurrentAlarm, true));
                         Events.sendAlarmEvent(R.string.action_disable, R.string.label_intent);
                     }
                 }
@@ -246,7 +250,7 @@ public class AlarmService extends Service {
                 // Face down
                 if (filterSamples()) {
                     mStopped = true;
-                    handleAction(mFlipAction);
+                    handleAction(mFlipAction, CalendarAlarmLog.SOURCE_FLIP);
                 }
             }
 
@@ -308,7 +312,7 @@ public class AlarmService extends Service {
             } else {
                 if (average / BUFFER >= sensitivity) {
                     mStopped = true;
-                    handleAction(mShakeAction);
+                    handleAction(mShakeAction, CalendarAlarmLog.SOURCE_SHAKE);
                 }
                 average = 0;
                 fill = 0;
@@ -740,24 +744,32 @@ public class AlarmService extends Service {
         }
     }
 
-    private void handleAction(int action) {
+    /**
+     * @param source how the user asked for it (flip or shake), for the alarm log
+     */
+    private void handleAction(int action, String source) {
+        Intent intent = null;
         if (action == ALARM_SNOOZE) { // Setup Snooze Action
-            startService(AlarmStateManager.createStateChangeIntent(
-                this, AlarmStateManager.ALARM_SNOOZE_TAG, mCurrentAlarm, AlarmInstance.SNOOZE_STATE));
+            intent = AlarmStateManager.createStateChangeIntent(
+                this, AlarmStateManager.ALARM_SNOOZE_TAG, mCurrentAlarm, AlarmInstance.SNOOZE_STATE);
         } else if (action == ALARM_DISMISS) { // Setup Dismiss Action
-            startService(AlarmStateManager.createStateChangeIntent(
-                this, AlarmStateManager.ALARM_DISMISS_TAG, mCurrentAlarm, AlarmInstance.DISMISSED_STATE));
+            intent = AlarmStateManager.createStateChangeIntent(
+                this, AlarmStateManager.ALARM_DISMISS_TAG, mCurrentAlarm, AlarmInstance.DISMISSED_STATE);
         } else if (action == ALARM_DISABLE) {
             final Alarm alarm = mCurrentAlarm == null
                 ? null
                 : Alarm.getAlarm(getContentResolver(), mCurrentAlarm.mAlarmId);
             if (alarm != null && alarm.isRecurring()) {
-                startService(AlarmStateManager.createStateChangeIntent(
-                    this, AlarmStateManager.ALARM_DISABLE_TAG, mCurrentAlarm, AlarmInstance.DISMISSED_STATE));
+                intent = AlarmStateManager.createStateChangeIntent(
+                    this, AlarmStateManager.ALARM_DISABLE_TAG, mCurrentAlarm, AlarmInstance.DISMISSED_STATE);
             } else {
-                startService(AlarmStateManager.createStateChangeIntent(
-                    this, AlarmStateManager.ALARM_DISMISS_TAG, mCurrentAlarm, AlarmInstance.DISMISSED_STATE));
+                intent = AlarmStateManager.createStateChangeIntent(
+                    this, AlarmStateManager.ALARM_DISMISS_TAG, mCurrentAlarm, AlarmInstance.DISMISSED_STATE);
             }
+        }
+        if (intent != null) {
+            intent.putExtra(AlarmStateManager.SOURCE_EXTRA, source);
+            startService(intent);
         }
     }
 

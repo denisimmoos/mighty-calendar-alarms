@@ -211,7 +211,7 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 
 | Entry | What is in it |
 |---|---|
-| Alarm log | Device statistics, then everything that happened to all calendar alarms, newest first; kept 30 days (1 to 365); optionally every calendar check |
+| Alarm log | Device statistics, then everything that happened to all calendar alarms, newest first, including how each was snoozed or dismissed (button, notification, volume or power button, flip, shake); kept 30 days (1 to 365); optionally every calendar check |
 | Alarms | **Global mute** (1 h, 2 h or until 8 AM, silent or vibrate), the app's alarm volume (profiles ring at a share of it), alarm screen, button and gesture actions |
 | Backup & Restore | Back up to / restore from a ZIP file, automatic backup to a folder (every 6 to 48 h) |
 | Calendars | Sync interval (5 min to 24 h, 1 h by default), default calendar for new profiles and series, how long finished series are listed |

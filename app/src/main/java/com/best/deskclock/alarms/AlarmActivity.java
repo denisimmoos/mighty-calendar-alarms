@@ -49,6 +49,7 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.view.WindowCompat;
 
+import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
 import com.best.deskclock.R;
 import com.best.deskclock.base.BaseActivity;
 import com.best.deskclock.data.DataModel;
@@ -123,9 +124,9 @@ public class AlarmActivity extends BaseActivity {
             if (!mAlarmHandled) {
                 if (action != null) {
                     switch (action) {
-                        case AlarmService.ALARM_SNOOZE_ACTION -> snooze();
-                        case AlarmService.ALARM_DISMISS_ACTION -> dismiss();
-                        case AlarmService.ALARM_DISABLE_ACTION -> dismiss();
+                        case AlarmService.ALARM_SNOOZE_ACTION -> snooze(CalendarAlarmLog.SOURCE_OTHER);
+                        case AlarmService.ALARM_DISMISS_ACTION -> dismiss(CalendarAlarmLog.SOURCE_OTHER);
+                        case AlarmService.ALARM_DISABLE_ACTION -> dismiss(CalendarAlarmLog.SOURCE_OTHER);
                         case AlarmService.ALARM_DONE_ACTION -> finish();
                         default -> LOGGER.i("Unknown broadcast: %s", action);
                     }
@@ -153,11 +154,11 @@ public class AlarmActivity extends BaseActivity {
                 // Power keys dismiss the alarm.
                 if (!mAlarmHandled && !isFinishing()) {
                     if (mPowerBehavior == PowerButtonBehavior.SNOOZE) {
-                        snooze();
+                        snooze(CalendarAlarmLog.SOURCE_POWER);
                     } else if (mPowerBehavior == PowerButtonBehavior.DISMISS) {
-                        dismiss();
+                        dismiss(CalendarAlarmLog.SOURCE_POWER);
                     } else if (mPowerBehavior == PowerButtonBehavior.DISABLE) {
-                        dismiss();
+                        dismiss(CalendarAlarmLog.SOURCE_POWER);
                     }
                 }
             }
@@ -345,19 +346,19 @@ public class AlarmActivity extends BaseActivity {
                         }
                         case SNOOZE_ALARM -> {
                             if (keyEvent.getAction() == KeyEvent.ACTION_UP) {
-                                snooze();
+                                snooze(CalendarAlarmLog.SOURCE_VOLUME);
                             }
                             return true;
                         }
                         case DISMISS_ALARM -> {
                             if (keyEvent.getAction() == KeyEvent.ACTION_UP) {
-                                dismiss();
+                                dismiss(CalendarAlarmLog.SOURCE_VOLUME);
                             }
                             return true;
                         }
                         case DISABLE_ALARM -> {
                             if (keyEvent.getAction() == KeyEvent.ACTION_UP) {
-                                dismiss();
+                                dismiss(CalendarAlarmLog.SOURCE_VOLUME);
                             }
                             return true;
                         }
@@ -430,7 +431,7 @@ public class AlarmActivity extends BaseActivity {
         dismiss.setContentDescription(getString(R.string.description_dismiss_button));
         dismiss.setOnClickListener(v -> {
             if (!mAlarmHandled) {
-                dismiss();
+                dismiss(CalendarAlarmLog.SOURCE_BUTTON);
             }
         });
         mBinding.calendarActions.setVisibility(VISIBLE);
@@ -631,7 +632,7 @@ public class AlarmActivity extends BaseActivity {
      * Perform snooze animation and send dismiss intent if snooze duration has been set to "None";
      * otherwise, send snooze intent.
      */
-    private void snooze() {
+    private void snooze(String source) {
         if (mIsCalendarAlarm && isSnoozeDisabledForAlarmInstance()) {
             // A button or gesture asked for a snooze, but this calendar alarm may not be snoozed
             // (any more): it keeps ringing, and its end moves by the snooze length and the
@@ -649,7 +650,8 @@ public class AlarmActivity extends BaseActivity {
         if (isSnoozeDisabledForAlarmInstance()) {
             displayAlarmActionMessage(R.string.alarm_alert_off_text, null, getString(R.string.alarm_alert_off_text));
 
-            AlarmStateManager.deleteInstanceAndUpdateParent(this, mAlarmInstance, false);
+            CalendarAlarmLog.withSource(source, () ->
+                AlarmStateManager.deleteInstanceAndUpdateParent(this, mAlarmInstance, false));
 
             Events.sendAlarmEvent(R.string.action_dismiss, R.string.label_deskclock);
         } else {
@@ -663,7 +665,8 @@ public class AlarmActivity extends BaseActivity {
 
             displayAlarmActionMessage(R.string.alarm_alert_snoozed_text, descriptionText, accessibilityText);
 
-            AlarmStateManager.setSnoozeState(this, mAlarmInstance, false);
+            CalendarAlarmLog.withSource(source, () ->
+                AlarmStateManager.setSnoozeState(this, mAlarmInstance, false));
 
             Events.sendAlarmEvent(R.string.action_snooze, R.string.label_deskclock);
         }
@@ -688,7 +691,8 @@ public class AlarmActivity extends BaseActivity {
 
         displayAlarmActionMessage(R.string.alarm_alert_snoozed_text, descriptionText, accessibilityText);
 
-        AlarmStateManager.setSnoozeState(this, mAlarmInstance, false, minutes);
+        CalendarAlarmLog.withSource(CalendarAlarmLog.SOURCE_BUTTON, () ->
+            AlarmStateManager.setSnoozeState(this, mAlarmInstance, false, minutes));
 
         Events.sendAlarmEvent(R.string.action_snooze, R.string.label_deskclock);
 
@@ -698,13 +702,14 @@ public class AlarmActivity extends BaseActivity {
     /**
      * Perform dismiss animation and send dismiss intent.
      */
-    private void dismiss() {
+    private void dismiss(String source) {
         mAlarmHandled = true;
         LOGGER.v("Dismissed: %s", mAlarmInstance);
 
         displayAlarmActionMessage(R.string.alarm_alert_off_text, null, getString(R.string.alarm_alert_off_text));
 
-        AlarmStateManager.deleteInstanceAndUpdateParent(this, mAlarmInstance, false);
+        CalendarAlarmLog.withSource(source, () ->
+            AlarmStateManager.deleteInstanceAndUpdateParent(this, mAlarmInstance, false));
 
         Events.sendAlarmEvent(R.string.action_dismiss, R.string.label_deskclock);
 

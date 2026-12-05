@@ -100,6 +100,19 @@ public final class CalendarAlarmLog {
     public static final String DISMISSED_BY_USER = "user";
     public static final String DISMISSED_SNOOZE_LIMIT = "snooze_limit";
 
+    // How the user snoozed or dismissed an alarm, kept in the details of the entry.
+    // Older entries have no source (dismissed: "user").
+    public static final String SOURCE_BUTTON = "button";
+    public static final String SOURCE_NOTIFICATION = "notification";
+    public static final String SOURCE_VOLUME = "volume";
+    public static final String SOURCE_POWER = "power";
+    public static final String SOURCE_FLIP = "flip";
+    public static final String SOURCE_SHAKE = "shake";
+    public static final String SOURCE_OTHER = "other";
+
+    /** The source of the snooze or dismiss running on this thread, set by {@link #withSource}. */
+    private static final ThreadLocal<String> sSource = new ThreadLocal<>();
+
     public static final String SKIP_WIFI_AWAY = "wifi_away";
     public static final String SKIP_WIFI_UNKNOWN = "wifi_unknown";
     public static final String SKIP_WIFI_OFF = "wifi_off";
@@ -279,6 +292,23 @@ public final class CalendarAlarmLog {
     // Writing
 
     /**
+     * Runs a snooze or dismiss: an entry it writes for it says how the user did it.
+     */
+    public static void withSource(@Nullable String source, Runnable action) {
+        final String previous = sSource.get();
+        sSource.set(source);
+        try {
+            action.run();
+        } finally {
+            if (previous == null) {
+                sSource.remove();
+            } else {
+                sSource.set(previous);
+            }
+        }
+    }
+
+    /**
      * Writes an entry for a calendar alarm. Never throws: the log must not get in the way of an alarm.
      */
     public static void record(Context context, AlarmInstance instance, String type, int minutes,
@@ -291,6 +321,11 @@ public final class CalendarAlarmLog {
             entry.title = instance.mLabel == null ? "" : instance.mLabel;
             entry.minutes = minutes;
             entry.details = details;
+            final String source = sSource.get();
+            if (source != null && ((SNOOZED.equals(type) && details == null)
+                || (DISMISSED.equals(type) && DISMISSED_BY_USER.equals(details)))) {
+                entry.details = source;
+            }
             if (instance.mAlarmId != null) {
                 final CalendarAlarmEvent event = CalendarAlarmEvent.getEventForAlarm(cr, instance.mAlarmId);
                 if (event != null) {
@@ -786,10 +821,10 @@ public final class CalendarAlarmLog {
                     : "");
             case DISMISSED -> describeDismissed(context, entry);
             case DISMISSED_EARLY -> context.getString(R.string.alarm_log_dismissed_early);
-            case SNOOZED -> entry.rangSeconds > 0
+            case SNOOZED -> withSource(context, entry.details, entry.rangSeconds > 0
                 ? context.getString(R.string.alarm_log_snoozed_after, entry.minutes,
                     describeDuration(context, entry.rangSeconds))
-                : context.getString(R.string.alarm_log_snoozed, entry.minutes);
+                : context.getString(R.string.alarm_log_snoozed, entry.minutes));
             case AUTO_SNOOZED -> context.getString(R.string.alarm_log_auto_snoozed, entry.minutes);
             case NOT_ANSWERED -> withTotalAndSnoozes(context, entry, entry.rangSeconds > 0
                 ? context.getString(R.string.alarm_log_timeout_after, describeDuration(context, entry.rangSeconds))
@@ -867,7 +902,29 @@ public final class CalendarAlarmLog {
         } else {
             text = context.getString(R.string.alarm_log_dismissed);
         }
-        return withTotalAndSnoozes(context, entry, text);
+        return withTotalAndSnoozes(context, entry, withSource(context, entry.details, text));
+    }
+
+    /** @return the text, then how the user did it, for example "with the volume button" */
+    private static String withSource(Context context, @Nullable String source, String text) {
+        final int id = sourceText(source);
+        return id == 0 ? text : context.getString(R.string.alarm_log_with_source, text, context.getString(id));
+    }
+
+    private static int sourceText(@Nullable String source) {
+        if (source == null) {
+            return 0;
+        }
+        return switch (source) {
+            case SOURCE_BUTTON -> R.string.alarm_log_source_button;
+            case SOURCE_NOTIFICATION -> R.string.alarm_log_source_notification;
+            case SOURCE_VOLUME -> R.string.alarm_log_source_volume;
+            case SOURCE_POWER -> R.string.alarm_log_source_power;
+            case SOURCE_FLIP -> R.string.alarm_log_source_flip;
+            case SOURCE_SHAKE -> R.string.alarm_log_source_shake;
+            case SOURCE_OTHER -> R.string.alarm_log_source_other;
+            default -> 0;
+        };
     }
 
     /** @return the text, then the total time and the snoozes, if the alarm was snoozed */

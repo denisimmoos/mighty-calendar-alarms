@@ -194,6 +194,56 @@ public class CalendarAlarmLogTest {
     }
 
     @Test(timeout = 120000)
+    public void theLogSaysHowAnAlarmWasSnoozedOrDismissed() {
+        final AlarmInstance instance = instanceOf(mProfile);
+        AlarmStateManager.setFiredState(mContext, instance);
+        // A snooze bubble in the notification.
+        final android.content.Intent snooze = AlarmStateManager.createStateChangeIntent(mContext,
+            AlarmStateManager.ALARM_SNOOZE_TAG, AlarmInstance.getInstance(mCr, instance.mId), AlarmInstance.SNOOZE_STATE);
+        snooze.putExtra(AlarmStateManager.SNOOZE_MINUTES_EXTRA, 10);
+        snooze.putExtra(AlarmStateManager.FROM_NOTIFICATION_EXTRA, true);
+        AlarmStateManager.handleIntent(mContext, snooze);
+        // The volume button on the alarm screen.
+        AlarmStateManager.setFiredState(mContext, AlarmInstance.getInstance(mCr, instance.mId));
+        CalendarAlarmLog.withSource(CalendarAlarmLog.SOURCE_VOLUME, () ->
+            AlarmStateManager.setSnoozeState(mContext, AlarmInstance.getInstance(mCr, instance.mId), false));
+        // Flipping the phone.
+        AlarmStateManager.setFiredState(mContext, AlarmInstance.getInstance(mCr, instance.mId));
+        final android.content.Intent flip = AlarmStateManager.createStateChangeIntent(mContext,
+            AlarmStateManager.ALARM_DISMISS_TAG, AlarmInstance.getInstance(mCr, instance.mId),
+            AlarmInstance.DISMISSED_STATE);
+        flip.putExtra(AlarmStateManager.SOURCE_EXTRA, CalendarAlarmLog.SOURCE_FLIP);
+        AlarmStateManager.handleIntent(mContext, flip);
+
+        final List<CalendarAlarmLog.Entry> work = CalendarAlarmLog.getEntries(mContext, mProfile.id);
+        assertEquals("CAL_DISMISSED CAL_RANG CAL_SNOOZED(5) CAL_RANG CAL_SNOOZED(10) CAL_RANG", types(work));
+        assertEquals(CalendarAlarmLog.SOURCE_FLIP, work.get(0).details);
+        assertEquals(CalendarAlarmLog.SOURCE_VOLUME, work.get(2).details);
+        assertEquals(CalendarAlarmLog.SOURCE_NOTIFICATION, work.get(4).details);
+
+        final CalendarAlarmLog.Entry snoozed = work.get(4);
+        snoozed.slot = CalendarAlarmLog.SLOT_UNKNOWN;
+        snoozed.rangSeconds = 45;
+        assertEquals("Snoozed for 10 min after 45 s of ringing from the notification",
+            CalendarAlarmLog.describeOutcome(mContext, snoozed));
+        final CalendarAlarmLog.Entry dismissed = work.get(0);
+        dismissed.slot = CalendarAlarmLog.SLOT_UNKNOWN;
+        dismissed.rangSeconds = 0;
+        dismissed.snoozeCount = 2;
+        dismissed.totalSeconds = 0;
+        dismissed.snoozes = null;
+        assertEquals("Dismissed by flipping the phone · snoozed 2 times",
+            CalendarAlarmLog.describeOutcome(mContext, dismissed));
+        // Older entries have no source.
+        dismissed.details = CalendarAlarmLog.DISMISSED_BY_USER;
+        assertEquals("Dismissed · snoozed 2 times", CalendarAlarmLog.describeOutcome(mContext, dismissed));
+        // A snooze limit is not a source.
+        dismissed.details = CalendarAlarmLog.DISMISSED_SNOOZE_LIMIT;
+        dismissed.snoozeCount = 0;
+        assertEquals("Dismissed: snooze limit reached", CalendarAlarmLog.describeOutcome(mContext, dismissed));
+    }
+
+    @Test(timeout = 120000)
     public void timeoutAfterTheMaximumRingTimeSaysHowLongItRang() {
         final AlarmInstance instance = instanceOf(mProfile);
         AlarmStateManager.setFiredState(mContext, instance);

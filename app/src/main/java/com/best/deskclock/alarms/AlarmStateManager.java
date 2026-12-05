@@ -108,6 +108,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
     // Extra key to indicate the state change was launched from a notification.
     public static final String FROM_NOTIFICATION_EXTRA = "intent.extra.from.notification";
+
+    /** How the user snoozed or dismissed (flip or shake), for the alarm log: a CalendarAlarmLog source. */
+    public static final String SOURCE_EXTRA = "intent.extra.source";
     /** An alarm that rings this much after its time is logged as late. */
     private static final long LATE_AFTER_MS = 2 * 60 * 1000L;
 
@@ -1410,22 +1413,15 @@ public final class AlarmStateManager extends BroadcastReceiver {
                 }
             }
 
-            if (intent.hasCategory(ALARM_DISABLE_TAG)) {
-                deleteInstanceAndDisableParent(context, instance, true);
-            } else if (alarmState == AlarmInstance.SNOOZE_STATE && intent.hasExtra(SNOOZE_MINUTES_EXTRA)) {
-                // One of the snooze lengths of a calendar alarm.
-                setSnoozeState(context, instance, true, intent.getIntExtra(SNOOZE_MINUTES_EXTRA, 0));
-            } else if (alarmState >= 0) {
-                setAlarmState(context, instance, alarmState);
-
-                if (alarmState == AlarmInstance.PREDISMISSED_STATE || alarmState == AlarmInstance.DISMISSED_STATE) {
-                } else if (alarmState == AlarmInstance.NOTIFICATION_STATE
-                    || alarmState == AlarmInstance.SNOOZE_STATE
-                    || alarmState == AlarmInstance.FIRED_STATE) {
-                }
-            } else {
-                registerInstance(context, instance, true);
-            }
+            final String source = intent.hasExtra(SOURCE_EXTRA)
+                ? intent.getStringExtra(SOURCE_EXTRA)
+                : intent.getBooleanExtra(FROM_NOTIFICATION_EXTRA, false)
+                ? CalendarAlarmLog.SOURCE_NOTIFICATION
+                : intent.hasCategory(ALARM_DISMISS_TAG) || intent.hasCategory(ALARM_DISABLE_TAG)
+                || intent.hasCategory(ALARM_SNOOZE_TAG)
+                ? CalendarAlarmLog.SOURCE_OTHER
+                : null;
+            CalendarAlarmLog.withSource(source, () -> changeState(context, intent, instance, alarmState));
         } else if (ACTION_DISMISS_MISSED_ALARM.equals(action)) {
             int notificationId = intent.getIntExtra(AlarmNotifications.EXTRA_NOTIFICATION_ID, -1);
             long instanceId = intent.getLongExtra(AlarmNotifications.EXTRA_MISSED_ALARM_INSTANCE_ID, -1);
@@ -1440,6 +1436,20 @@ public final class AlarmStateManager extends BroadcastReceiver {
                     deleteInstanceAndUpdateParent(context, instance, false, false);
                 }
             }
+        }
+    }
+
+    /** The state change of a {@link #CHANGE_STATE_ACTION} intent. */
+    private static void changeState(Context context, Intent intent, AlarmInstance instance, int alarmState) {
+        if (intent.hasCategory(ALARM_DISABLE_TAG)) {
+            deleteInstanceAndDisableParent(context, instance, true);
+        } else if (alarmState == AlarmInstance.SNOOZE_STATE && intent.hasExtra(SNOOZE_MINUTES_EXTRA)) {
+            // One of the snooze lengths of a calendar alarm.
+            setSnoozeState(context, instance, true, intent.getIntExtra(SNOOZE_MINUTES_EXTRA, 0));
+        } else if (alarmState >= 0) {
+            setAlarmState(context, instance, alarmState);
+        } else {
+            registerInstance(context, instance, true);
         }
     }
 

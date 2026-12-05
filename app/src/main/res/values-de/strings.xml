@@ -842,6 +842,14 @@
     <string name="alarm_log_snoozed">Schlummern für %d Min.</string>
     <string name="alarm_log_dismissed_after">Verworfen nach %s Klingeln</string>
     <string name="alarm_log_snoozed_after">Schlummern für %1$d Min. nach %2$s Klingeln</string>
+    <string name="alarm_log_with_source">%1$s %2$s</string>
+    <string name="alarm_log_source_button">mit der Taste im Weckerbildschirm</string>
+    <string name="alarm_log_source_notification">über die Benachrichtigung</string>
+    <string name="alarm_log_source_volume">mit der Lautstärketaste</string>
+    <string name="alarm_log_source_power">mit der Ein/Aus-Taste</string>
+    <string name="alarm_log_source_flip">durch Umdrehen des Handys</string>
+    <string name="alarm_log_source_shake">durch Schütteln des Handys</string>
+    <string name="alarm_log_source_other">von einer anderen App</string>
     <string name="alarm_log_with_snoozes">%1$s · %2$s</string>
     <string name="alarm_log_snooze_lengths">%1$s (%2$s)</string>
     <string name="alarm_log_snooze_length_count">%2$d× %1$d Min.</string>

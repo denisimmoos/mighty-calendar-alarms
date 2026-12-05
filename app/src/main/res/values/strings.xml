@@ -1655,6 +1655,15 @@
     <string name="alarm_log_snoozed">Snoozed for %d min</string>
     <string name="alarm_log_dismissed_after">Dismissed after %s of ringing</string>
     <string name="alarm_log_snoozed_after">Snoozed for %1$d min after %2$s of ringing</string>
+    <!-- How the user snoozed or dismissed an alarm: %1$s is "Snoozed for 10 min", %2$s one of the sources below -->
+    <string name="alarm_log_with_source">%1$s %2$s</string>
+    <string name="alarm_log_source_button">with the button on the alarm screen</string>
+    <string name="alarm_log_source_notification">from the notification</string>
+    <string name="alarm_log_source_volume">with the volume button</string>
+    <string name="alarm_log_source_power">with the power button</string>
+    <string name="alarm_log_source_flip">by flipping the phone</string>
+    <string name="alarm_log_source_shake">by shaking the phone</string>
+    <string name="alarm_log_source_other">from another app</string>
     <string name="alarm_log_with_snoozes">%1$s · %2$s</string>
     <string name="alarm_log_snooze_lengths">%1$s (%2$s)</string>
     <string name="alarm_log_snooze_length_count">%2$d× %1$d min</string>
