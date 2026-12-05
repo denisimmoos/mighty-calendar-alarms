@@ -523,9 +523,26 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                 com.google.android.material.color.MaterialColors.getColor(mItem.profileBell,
                     silent ? androidx.appcompat.R.attr.colorPrimary
                         : com.google.android.material.R.attr.colorOnSurfaceVariant)));
-            // Without a sound there is nothing to silence: no bell (Denis 2026-12-05).
-            mItem.profileBell.setVisibility(!silent && profile.hasNoSound() ? GONE : VISIBLE);
             mItem.profileBell.setAlpha(profile.enabled || profile.isPaused() ? 1f : 0.38f);
+            // Without a sound there is nothing to silence: a dark crossed-out bell that can't be
+            // tapped (Denis 2026-12-05).
+            final boolean noSound = !silent && profile.hasNoSound();
+            mItem.profileBell.setEnabled(!noSound);
+            mItem.profileBell.setClickable(!noSound);
+            mItem.profileBell.setLongClickable(!noSound);
+            if (noSound) {
+                mItem.profileBell.setImageResource(R.drawable.ic_bell_off);
+                mItem.profileBell.setImageTintList(android.content.res.ColorStateList.valueOf(
+                    com.google.android.material.color.MaterialColors.getColor(mItem.profileBell,
+                        com.google.android.material.R.attr.colorOnSurface)));
+                mItem.profileBell.setContentDescription(context.getString(R.string.calendar_silence_no_sound));
+                mItem.profileBell.setOnClickListener(null);
+                mItem.profileBell.setOnLongClickListener(null);
+                mItem.profileBell.setClickable(false);
+                mItem.profileBell.setLongClickable(false);
+                mItem.profileSilent.setVisibility(GONE);
+                return;
+            }
             mItem.profileBell.setContentDescription(context.getString(silent
                 ? R.string.calendar_silence_back_on : R.string.calendar_silence_bell));
             if (silent) {

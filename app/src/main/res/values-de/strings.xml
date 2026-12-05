@@ -1245,4 +1245,5 @@
     <string name="alarm_log_silenced">Lautlos geschaltet</string>
     <string name="alarm_log_sound_back_auto">Ton wieder an: lautlos zu Ende</string>
     <string name="alarm_log_sound_back_manual">Ton von Hand wieder eingeschaltet</string>
+    <string name="calendar_silence_no_sound">Kein Ton: Dieses Profil vibriert nur, blitzt nur oder hat einen lautlosen Klingelton</string>
 </resources>

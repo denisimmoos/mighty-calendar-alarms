@@ -119,7 +119,7 @@ public class SilenceBellTest {
     }
 
     @Test
-    public void profilesWithoutSoundShowNoBell() throws Exception {
+    public void profilesWithoutSoundShowADarkBellThatCantBeTapped() throws Exception {
         final CalendarProfile vibrating = new CalendarProfile();
         vibrating.name = "Medication";
         vibrating.calendarId = 3;
@@ -146,7 +146,13 @@ public class SilenceBellTest {
             final View work = list.getChildAt(0);
             final View medication = list.getChildAt(1);
             assertEquals(View.VISIBLE, work.findViewById(R.id.profile_bell).getVisibility());
-            assertEquals(View.GONE, medication.findViewById(R.id.profile_bell).getVisibility());
+            // No sound: a dark crossed-out bell that can't be tapped.
+            assertEquals(View.VISIBLE, medication.findViewById(R.id.profile_bell).getVisibility());
+            assertFalse(medication.findViewById(R.id.profile_bell).isClickable());
+            assertFalse(medication.findViewById(R.id.profile_bell).isLongClickable());
+            medication.findViewById(R.id.profile_bell).performClick();
+            drain();
+            assertEquals(0, CalendarProfile.getProfile(mCr, vibrating.id).silentUntil);
 
             // A tap on the bell silences the profile until it is tapped again.
             work.findViewById(R.id.profile_bell).performClick();

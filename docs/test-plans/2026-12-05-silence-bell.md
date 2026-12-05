@@ -2,7 +2,7 @@
 
 APK: `MCA-debug-silence-bell-*.apk`. Installs over the existing debug app (MCA Debug) and keeps its data.
 
-1. **#36** Calendar tab: each profile card has a gray bell below the switch. A profile set to "Vibrate only" or "Flash only" shows no bell.
+1. **#36** Calendar tab: each profile card has a gray bell below the switch. A profile set to "Vibrate only" or "Flash only" shows a dark crossed-out bell; tapping or holding it does nothing.
 2. **#36** Tap the bell of a profile: toast "… rings silently", the bell turns blue and crossed out, the card says "Silent: tap the bell for sound". Make an event that starts in 2 min matching this profile: the alarm screen shows, but no sound and no vibration.
 3. **#36** Tap the bell again: toast "… rings with sound again". Use **Test profile** (long press the card): it rings with sound.
 4. **#36** Long press the bell: "Silence '…' until…" with Until Sunday, work weeks, Date and Time, and the button **Silence**. Pick a time 3 min ahead: the card says "Silent until …". After the time, the bell is gray again and the profile rings with sound.
