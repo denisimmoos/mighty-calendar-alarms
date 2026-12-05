@@ -249,6 +249,21 @@ function askModel(text) {
   });
 }
 
+/** Logs what GitHub says about the Copilot token (never the token itself), to tell auth problems apart. */
+async function diagnoseCopilot() {
+  const token = String(process.env.COPILOT_GITHUB_TOKEN || '').trim();
+  const h = { Authorization: `Bearer ${token}`, Accept: 'application/json', 'X-GitHub-Api-Version': '2022-11-28' };
+  for (const url of ['https://api.github.com/user', 'https://api.github.com/copilot_internal/user']) {
+    try {
+      const res = await fetch(url, { headers: h });
+      const j = await res.json().catch(() => ({}));
+      const keep = ['login', 'copilot_plan', 'access_type_sku', 'chat_enabled', 'message', 'can_signup_for_limited', 'organization_login_list'];
+      const info = Object.fromEntries(Object.entries(j).filter(([k]) => keep.includes(k)));
+      console.error(`diagnose ${url}: ${res.status} ${JSON.stringify(info)}`);
+    } catch (e) { console.error(`diagnose ${url}: ${e.message}`); }
+  }
+}
+
 async function ensureLabels() {
   const want = {
     [LABEL_WAITING]: ['fbca04', 'Issue bot: waiting for the author to confirm the summary'],
@@ -292,6 +307,7 @@ async function handle(issue) {
     const tail = x => String(x || '').slice(-1500);
     console.error(`#${issue.number}: model failed (exit ${e.status ?? '?'}): ${e.stderr ? tail(e.stderr) : tail(e.message)}`);
     if (e.stdout) console.error(`stdout: ${tail(e.stdout)}`);
+    await diagnoseCopilot();
     console.log(`#${issue.number}: unavailable -> handover`);
     if (DRY) return;
     await gh('POST', `/issues/${issue.number}/comments`, { body: `${MARKER}\n${UNAVAILABLE}\n\n<sub>Automated reply.</sub>` });
