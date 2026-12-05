@@ -10,11 +10,30 @@ description: >
 
 ## The two long-lived branches
 
-- `feature/development`: default branch, all work lands here. Pre-releases only (`1.1.0-beta`, `1.1.0-rc1`). **Always kept: never delete, rename or rewrite it.**
-- `main`: full releases only (`1.0.0`, `1.1.0`, `2.0.0`). Nothing is committed on `main` directly; it only moves forward to a commit of `feature/development`.
+- `feature/development`: default branch, all work lands here. Pre-releases only (`1.1.0-beta`, `1.1.1-beta`). **Always kept: never delete, rename or rewrite it.**
+- `main`: full releases only (`1.0.0`, `1.2.0`, `2.0.0`). Nothing is committed on `main` directly; it only moves forward to a commit of `feature/development`.
 - Work branches (`fix/...`, `feature/...`) start from `feature/development` and are merged back into it. The user deletes them on GitHub; cloud sessions can't.
 
 `release.yml` enforces this: on `main` a version with a dash is skipped, on `feature/development` a version without a dash is skipped (both with a notice). The release itself follows `.agents/skills/release`.
+
+## Version numbers: even minor stable, odd minor pre-release
+
+The minor number says what a version is (Denis 2026-12-05):
+
+| Line | Kind | Branch | Example |
+|---|---|---|---|
+| `1.0.x` | stable | `main` | 1.0.0, 1.0.1, 1.0.2 |
+| `1.1.x` | pre-release | `feature/development` | 1.1.0-beta, 1.1.1-beta, 1.1.2-beta |
+| `1.2.x` | next stable | `main` | 1.2.0, 1.2.1 |
+| `1.3.x` | next pre-release | `feature/development` | 1.3.0-beta, … |
+
+- **Even minor = stable** on `main`, no dash. **Odd minor = pre-release** on `feature/development`, always with a dash (`-beta`, `-rc1`), so `release.yml` makes it a pre-release.
+- A pre-release line continues from the last stable: after `1.0.2` the betas are `1.1.0-beta`, `1.1.1-beta`, …; each new beta raises the patch.
+- When the user is happy with a pre-release line, it goes to `main` as the **next even minor, `.0`**: the `1.1.x` betas become `1.2.0`. Never a stable `1.1.0`.
+- Right after a stable `1.2.0`, `feature/development` continues with `1.3.0-beta`.
+- A fix for the stable line only (`1.2.1`) is the exception: branched from the stable commit, released on `main`, then merged into `feature/development`.
+- A major step works the same: `2.0.x` stable, `2.1.x` pre-release.
+- `versionCode` keeps the formula of `.agents/skills/release`: 1.1.1-beta → 1010130, 1.2.0 → 1020090.
 
 ## A beta (pre-release)
 
@@ -25,11 +44,11 @@ description: >
 ## A full release
 
 1. The beta it comes from was tested by the user on the phone.
-2. On `feature/development` (or a `release/v<version>` branch from it): one commit that sets the full version (`1.0.0`, code `…90`), its release notes and fastlane changelogs EN/DE. Push the branch, wait for green CI.
+2. On `feature/development` (or a `release/v<version>` branch from it): one commit that sets the full version, the next even minor (`1.2.0`, code `…90`), its release notes and fastlane changelogs EN/DE. Push the branch, wait for green CI.
 3. Check the links (see below), then show the user the release notes before pushing `main`. Every full release on `main` gets a real classic, positive haiku on top of its notes: the romanized original, an English translation and the poet with years, a different one each time. A major release (x.0.0) also gets a codename. Never invent a haiku. Betas get none. So far: 1.0.0 Issa "yuki tokete", 1.0.1 Buson "na no hana ya", 1.0.2 Buson "osoki hi no".
 4. After the user's ok: push that commit to `main` as a fast-forward (`git push origin <sha>:main`). Never force: if `main` is not an ancestor, stop and ask.
 5. `release.yml` on `main` creates the tag and the full release (not a pre-release).
-6. Fast-forward `feature/development` to the same commit (the tag exists, so nothing is released twice). Next betas raise to the next minor, for example `1.1.0-beta` (code 1010030).
+6. Fast-forward `feature/development` to the same commit (the tag exists, so nothing is released twice). Next betas start the next odd minor, for example `1.3.0-beta` (code 1030030) after `1.2.0`.
 
 ## Links must point to main
 
