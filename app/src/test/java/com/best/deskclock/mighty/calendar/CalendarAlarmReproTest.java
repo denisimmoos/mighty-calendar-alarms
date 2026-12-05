@@ -151,6 +151,52 @@ public class CalendarAlarmReproTest {
         assertEquals(android.view.View.GONE, extend.getVisibility());
     }
 
+    /** Issue #2: "Ring before the end" and "Extend on snooze" gray each other out. */
+    @Test
+    public void ringBeforeTheEndAndExtendOnSnoozeGrayEachOtherOut() throws Exception {
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);
+        final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,
+            CalendarProfileEditActivity.createIntent(mContext, mProfile.id)).setup().get();
+        ProfileEditTestUtil.awaitLoaded();
+        final android.widget.CompoundButton beforeEnd = activity.findViewById(com.best.deskclock.R.id.ring_before_end_switch);
+        final android.view.View fields = activity.findViewById(com.best.deskclock.R.id.ring_before_end_fields);
+        final android.view.View beforeEndNote = activity.findViewById(com.best.deskclock.R.id.ring_before_end_extend_note);
+        final android.widget.CompoundButton extend = activity.findViewById(com.best.deskclock.R.id.extend_on_snooze_switch);
+        final android.view.View extendNote = activity.findViewById(com.best.deskclock.R.id.extend_on_snooze_before_end_note);
+        final android.widget.EditText minutes = activity.findViewById(com.best.deskclock.R.id.end_offset_minutes_input);
+        ((android.widget.CompoundButton) activity.findViewById(com.best.deskclock.R.id.ring_at_end_switch)).setChecked(true);
+        ((android.widget.CompoundButton) activity.findViewById(com.best.deskclock.R.id.snooze_switch)).setChecked(true);
+
+        assertEquals(android.view.View.GONE, fields.getVisibility());
+        assertEquals("3", minutes.getText().toString());
+        beforeEnd.setChecked(true);
+        assertEquals(android.view.View.VISIBLE, fields.getVisibility());
+        org.junit.Assert.assertFalse(extend.isEnabled());
+        assertEquals(android.view.View.VISIBLE, extendNote.getVisibility());
+
+        beforeEnd.setChecked(false);
+        org.junit.Assert.assertTrue(extend.isEnabled());
+        extend.setChecked(true);
+        org.junit.Assert.assertFalse(beforeEnd.isEnabled());
+        assertEquals(android.view.View.VISIBLE, beforeEndNote.getVisibility());
+        assertEquals(android.view.View.GONE, extendNote.getVisibility());
+
+        // Only ringing before the end, 16 minutes is refused, 5 is saved.
+        extend.setChecked(false);
+        beforeEnd.setChecked(true);
+        minutes.setText("16");
+        activity.findViewById(com.best.deskclock.R.id.save_button).performClick();
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+        org.junit.Assert.assertFalse(CalendarProfile.getProfile(mCr, mProfile.id).ringBeforeEnd);
+        minutes.setText("5");
+        activity.findViewById(com.best.deskclock.R.id.save_button).performClick();
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+        final CalendarProfile saved = CalendarProfile.getProfile(mCr, mProfile.id);
+        org.junit.Assert.assertTrue(saved.ringBeforeEnd);
+        assertEquals(5, saved.endOffsetMinutes);
+        org.junit.Assert.assertFalse(saved.extendOnSnooze);
+    }
+
     @Test
     public void openEditScreenAndSave() {
         final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,

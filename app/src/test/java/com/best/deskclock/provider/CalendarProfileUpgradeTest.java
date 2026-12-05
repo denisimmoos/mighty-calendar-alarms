@@ -160,6 +160,28 @@ public class CalendarProfileUpgradeTest {
     }
 
     @Test
+    public void upgradeFromVersion50AddsRingBeforeTheEndSwitchedOff() {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        db.execSQL("CREATE TABLE calendar_profiles (_id INTEGER PRIMARY KEY, flash INTEGER NOT NULL DEFAULT 0);");
+        db.execSQL("INSERT INTO calendar_profiles (_id) VALUES (1);");
+        db.execSQL("CREATE TABLE calendar_alert_events (_id INTEGER PRIMARY KEY, alarm_id INTEGER NOT NULL DEFAULT -1);");
+        db.execSQL("INSERT INTO calendar_alert_events (_id) VALUES (1);");
+        final ClockDatabaseHelper helper = new ClockDatabaseHelper(ApplicationProvider.getApplicationContext());
+        helper.onUpgrade(db, 50, 51);
+        helper.onUpgrade(db, 50, 51);
+        try (Cursor c = db.rawQuery("SELECT ring_before_end, end_offset_minutes FROM calendar_profiles", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals(0, c.getInt(0));
+            assertEquals(3, c.getInt(1));
+        }
+        try (Cursor c = db.rawQuery("SELECT before_end_alarm_id FROM calendar_alert_events", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals(-1, c.getInt(0));
+        }
+        db.close();
+    }
+
+    @Test
     public void upgradeFromVersion41AddsSnoozeLengthsTenAndTwenty() {
         final SQLiteDatabase db = SQLiteDatabase.create(null);
         db.execSQL("CREATE TABLE calendar_profiles (_id INTEGER PRIMARY KEY, flash INTEGER NOT NULL DEFAULT 0);");

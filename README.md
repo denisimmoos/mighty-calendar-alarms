@@ -84,7 +84,7 @@ The profile editor, from top to bottom:
 |---|---|
 | Calendar and matching | Calendar (grouped by account), [title, location and description filters](#filters), ignore case, look ahead 7 to 30 days |
 | Which events | Skip declined events (on), skip "maybe" events, ring for all-day events at a set time |
-| Timing | Ring before the event starts (1 min to 12 h), also ring when it starts, also ring when it ends, extend the event when the end alarm is snoozed |
+| Timing | Ring before the event starts (1 min to 30 days), also ring when it starts, ring a few minutes before it ends (1 to 15 min, for example before the train arrives), also ring when it ends, extend the event when the end alarm is snoozed (not together with ringing before the end) |
 | Wi‑Fi | Ring only near a chosen Wi‑Fi (SSID and/or MAC), optionally also when Wi‑Fi is off |
 | Sound and vibration | Sound, volume as a share of the app's alarm volume, escalation (start quietly), vibration and its strength, flashlight; vibrate-only or flash-only |
 | Ringing and snooze | Maximum ring time (20 min by default, empty = until dismissed), three snooze lengths (5/10/20 min), maximum snoozes |
@@ -119,7 +119,7 @@ A fullscreen alarm with the place, the title, a big **Dismiss** button and the t
 
 <img src="docs/screenshots/alarm-screen.jpg" width="240" alt="Fullscreen alarm with Dismiss and +5, +10, +20" /> <img src="docs/screenshots/notification.jpg" width="240" alt="Alarm notification with snooze buttons" />
 
-Before an alarm rings, the "Upcoming alarm" notification appears, 30 minutes before by default (Settings > Alarms > Notification reminder). Its **Dismiss** button ends all alarms of that event early (before, at the start and at the end): they don't ring, and the alarm log records it as dismissed early.
+Before an alarm rings, the "Upcoming alarm" notification appears, 30 minutes before by default (Settings > Alarms > Notification reminder). Its **Dismiss** button ends all alarms of that event early (before, at the start, before the end and at the end): they don't ring, and the alarm log records it as dismissed early.
 
 > [!NOTE]
 > Without a reaction the alarm stops after the profile's maximum ring time; the editor explains each case with examples. Volume and power buttons, flip and shake can snooze or dismiss (Settings > Alarms). With **Snoozing the end alarm extends the event**, the event's end in the calendar moves by the snooze time (never for Outlook, Microsoft 365 or Exchange calendars).

@@ -748,6 +748,19 @@ public final class ClockContract {
         String EXTEND_ON_SNOOZE = "extend_on_snooze";
 
         /**
+         * True if the profile also rings {@link #END_OFFSET_MINUTES} before the event ends. Off by
+         * default. Never on together with {@link #EXTEND_ON_SNOOZE}.
+         * <p>Type: BOOLEAN</p>
+         */
+        String RING_BEFORE_END = "ring_before_end";
+
+        /**
+         * Minutes before the end of the event for {@link #RING_BEFORE_END}, 1 to 15, default 3.
+         * <p>Type: INTEGER</p>
+         */
+        String END_OFFSET_MINUTES = "end_offset_minutes";
+
+        /**
          * Second and third snooze length in minutes, offered next to the first one
          * ({@link #SNOOZE_DURATION}) on the alarm screen. Defaults 10 and 20.
          * <p>Type: INTEGER</p>
@@ -887,5 +900,12 @@ public final class ClockContract {
          * <p>Type: INTEGER (long)</p>
          */
         String END_ALARM_ID = "end_alarm_id";
+
+        /**
+         * Id of the alarm a few minutes before the end of the event, -1 if there is none, or -2
+         * once it was dismissed.
+         * <p>Type: INTEGER (long)</p>
+         */
+        String BEFORE_END_ALARM_ID = "before_end_alarm_id";
     }
 }

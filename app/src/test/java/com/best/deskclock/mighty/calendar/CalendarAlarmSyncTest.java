@@ -2226,4 +2226,136 @@ public class CalendarAlarmSyncTest {
         final long planned = Shadows.shadowOf(am).peekNextScheduledAlarm().triggerAtTime;
         assertEquals(before + TimeUnit.MINUTES.toMillis(5), planned, 1000);
     }
+
+    private long alarmTime(long alarmId) {
+        return AlarmInstance.getInstancesByAlarmId(mCr, alarmId).get(0).getAlarmTime().getTimeInMillis();
+    }
+
+    /** Issue #2: ring a few minutes before the end, alone or together with the alarm at the end. */
+    @Test
+    public void ringBeforeTheEndAddsAnAlarmBeforeTheEnd() {
+        final long begin = inHours(3);
+        final long end = begin + EVENT_LENGTH_MS;
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, begin, "Alarm: Train"));
+        assertFalse(CalendarProfile.getProfile(mCr, mProfile.id).ringBeforeEnd);
+        assertEquals(3, CalendarProfile.getProfile(mCr, mProfile.id).endOffsetMinutes);
+
+        mProfile.ringBeforeEnd = true;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        CalendarAlarmEvent row = events().get(0);
+        assertTrue(row.alarmId >= 0);
+        assertEquals(Alarm.INVALID_ID, row.endAlarmId);
+        assertTrue(row.beforeEndAlarmId >= 0);
+        assertEquals(2, Alarm.getAlarms(mCr, null).size());
+        assertEquals(end - TimeUnit.MINUTES.toMillis(3), alarmTime(row.beforeEndAlarmId));
+        assertEquals(row.id, CalendarAlarmEvent.getEventForAlarm(mCr, row.beforeEndAlarmId).id);
+        assertTrue(Alarm.getUserAlarms(mCr).isEmpty());
+        assertEquals("Rings at start and 3 min before end",
+            CalendarAlarmInfo.ringText(mContext, mProfile, row, System.currentTimeMillis()));
+
+        // Together with the alarm at the end, and with another time.
+        mProfile.ringAtEnd = true;
+        mProfile.endOffsetMinutes = 5;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        row = events().get(0);
+        assertEquals(3, Alarm.getAlarms(mCr, null).size());
+        assertEquals(end - TimeUnit.MINUTES.toMillis(5), alarmTime(row.beforeEndAlarmId));
+        assertEquals(end, alarmTime(row.endAlarmId));
+        assertEquals("Rings at start, 5 min before end and at end",
+            CalendarAlarmInfo.ringText(mContext, mProfile, row, System.currentTimeMillis()));
+
+        // Dismissing the alarm before the end keeps the one at the end.
+        Alarm.deleteAlarm(mCr, row.beforeEndAlarmId);
+        CalendarAlarmSync.syncAll(mContext);
+        row = events().get(0);
+        assertEquals(CalendarAlarmEvent.ALARM_CONSUMED, row.beforeEndAlarmId);
+        assertTrue(Alarm.getAlarm(mCr, row.endAlarmId) != null);
+        assertFalse(row.isDismissed());
+
+        // Switching the option off forgets it.
+        mProfile.ringBeforeEnd = false;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(Alarm.INVALID_ID, events().get(0).beforeEndAlarmId);
+        assertEquals(2, Alarm.getAlarms(mCr, null).size());
+    }
+
+    @Test
+    public void ringBeforeTheEndOfAShortEventRingsAtItsStart() {
+        final long begin = inHours(3);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, begin, "Alarm: Short"));
+        ENDS.put(1L, begin + TimeUnit.MINUTES.toMillis(2));
+        mProfile.ringBeforeEnd = true;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        // The alarm at the start already rings then.
+        assertEquals(Alarm.INVALID_ID, events().get(0).beforeEndAlarmId);
+        assertEquals(1, Alarm.getAlarms(mCr, null).size());
+
+        // Rings early but not at the start: the alarm before the end rings at the start.
+        mProfile.offsetEnabled = true;
+        mProfile.offsetMinutes = 30;
+        mProfile.ringAtStart = false;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        assertEquals(begin - TimeUnit.MINUTES.toMillis(30), alarmTime(row.alarmId));
+        assertEquals(begin, alarmTime(row.beforeEndAlarmId));
+    }
+
+    @Test
+    public void allDayEventsNeverRingBeforeTheEnd() {
+        final Calendar day = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        day.add(Calendar.DAY_OF_MONTH, 2);
+        day.set(Calendar.HOUR_OF_DAY, 0);
+        day.set(Calendar.MINUTE, 0);
+        day.set(Calendar.SECOND, 0);
+        day.set(Calendar.MILLISECOND, 0);
+        addAllDayEvent(1, CALENDAR_ID, day.getTimeInMillis(), "Alarm: holiday");
+        mProfile.allDayMinutes = 8 * 60;
+        mProfile.ringBeforeEnd = true;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(1, events().size());
+        assertEquals(Alarm.INVALID_ID, events().get(0).beforeEndAlarmId);
+        assertEquals(1, Alarm.getAlarms(mCr, null).size());
+    }
+
+    @Test
+    public void theAlarmBeforeTheEndFollowsAMovedEvent() {
+        mProfile.ringBeforeEnd = true;
+        mProfile.updateProfile(mCr);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Train"));
+        CalendarAlarmSync.syncAll(mContext);
+        EVENTS.clear();
+        final long later = inHours(5);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, later, "Alarm: Train"));
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(1, events().size());
+        assertEquals(2, Alarm.getAlarms(mCr, null).size());
+        assertEquals(later + EVENT_LENGTH_MS - TimeUnit.MINUTES.toMillis(3),
+            alarmTime(events().get(0).beforeEndAlarmId));
+    }
+
+    @Test
+    public void extendOnSnoozeAndRingBeforeTheEndExcludeEachOther() {
+        // A profile from a backup with both on keeps extending.
+        final android.content.ContentValues values = mProfile.createContentValues();
+        values.put(CalendarProfile.EXTEND_ON_SNOOZE, 1);
+        values.put(CalendarProfile.RING_BEFORE_END, 1);
+        values.put(CalendarProfile.END_OFFSET_MINUTES, 99);
+        mCr.update(CalendarProfile.getContentUri(mProfile.id), values, null, null);
+        final CalendarProfile read = CalendarProfile.getProfile(mCr, mProfile.id);
+        assertTrue(read.extendOnSnooze);
+        assertFalse(read.ringBeforeEnd);
+        assertEquals(CalendarProfile.MAX_END_OFFSET_MINUTES, read.endOffsetMinutes);
+        assertEquals(0, read.getEndOffsetMillis());
+
+        read.ringBeforeEnd = true;
+        assertEquals(0, read.createContentValues().getAsInteger(CalendarProfile.RING_BEFORE_END).intValue());
+        read.extendOnSnooze = false;
+        assertEquals(1, read.createContentValues().getAsInteger(CalendarProfile.RING_BEFORE_END).intValue());
+    }
 }

@@ -932,7 +932,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         if (event == null) {
             return;
         }
-        for (long alarmId : new long[] {event.alarmId, event.startAlarmId, event.endAlarmId}) {
+        for (long alarmId : event.getAlarmIds()) {
             if (alarmId < 0 || alarmId == instance.mAlarmId) {
                 continue;
             }

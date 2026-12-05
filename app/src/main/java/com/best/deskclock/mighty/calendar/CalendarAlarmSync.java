@@ -203,7 +203,7 @@ public final class CalendarAlarmSync {
      */
     static void deleteEventAndAlarm(Context context, CalendarAlarmEvent event) {
         final ContentResolver cr = context.getContentResolver();
-        for (long alarmId : new long[]{event.alarmId, event.startAlarmId, event.endAlarmId}) {
+        for (long alarmId : event.getAlarmIds()) {
             try {
                 if (alarmExists(cr, alarmId)) {
                     deleteAlarm(context, alarmId);
@@ -530,7 +530,7 @@ public final class CalendarAlarmSync {
                     removeChangedEvent(context, event);
                 } else if (Math.max(event.begin, event.end) < now - PAST_EVENT_RETENTION_MS
                     || (!alarmExists(cr, event.alarmId) && !alarmExists(cr, event.startAlarmId)
-                    && !alarmExists(cr, event.endAlarmId))) {
+                    && !alarmExists(cr, event.endAlarmId) && !alarmExists(cr, event.beforeEndAlarmId))) {
                     logSwitchedOff(context, profile, event);
                     removeEvent(context, event, false);
                 } else if (!matchedEventIds.contains(event.eventId)
@@ -684,6 +684,10 @@ public final class CalendarAlarmSync {
             && Long.valueOf(event.endAlarmId).equals(before.getAsLong(CalendarAlarmEvent.END_ALARM_ID))) {
             event.endAlarmId = CalendarAlarmEvent.ALARM_CONSUMED;
         }
+        if (stored.beforeEndAlarmId == CalendarAlarmEvent.ALARM_CONSUMED
+            && Long.valueOf(event.beforeEndAlarmId).equals(before.getAsLong(CalendarAlarmEvent.BEFORE_END_ALARM_ID))) {
+            event.beforeEndAlarmId = CalendarAlarmEvent.ALARM_CONSUMED;
+        }
     }
 
     /**
@@ -705,7 +709,8 @@ public final class CalendarAlarmSync {
     private static void keepClaims(List<CalendarAlarmEvent> existing, CalendarProfile profile, Set<String> claimedKeys) {
         if (profile.enabled) {
             for (CalendarAlarmEvent event : existing) {
-                if (!event.userEnabled || event.alarmId >= 0 || event.startAlarmId >= 0 || event.endAlarmId >= 0) {
+                if (!event.userEnabled || event.alarmId >= 0 || event.startAlarmId >= 0 || event.endAlarmId >= 0
+                    || event.beforeEndAlarmId >= 0) {
                     claimedKeys.add(event.eventKey);
                 }
             }
@@ -734,7 +739,8 @@ public final class CalendarAlarmSync {
                 final boolean early = alarmExists(cr, event.alarmId);
                 final boolean start = alarmExists(cr, event.startAlarmId);
                 final boolean end = alarmExists(cr, event.endAlarmId);
-                if (!early && !start && !end) {
+                final boolean beforeEnd = alarmExists(cr, event.beforeEndAlarmId);
+                if (!early && !start && !end && !beforeEnd) {
                     // Nothing scheduled. A dismissed event stays dismissed.
                     continue;
                 }
@@ -752,6 +758,11 @@ public final class CalendarAlarmSync {
                     deleteAlarm(context, event.endAlarmId);
                     LogUtils.i("CalendarAlarmSync: profile off, removed alarm " + event.endAlarmId);
                     event.endAlarmId = Alarm.INVALID_ID;
+                }
+                if (beforeEnd) {
+                    deleteAlarm(context, event.beforeEndAlarmId);
+                    LogUtils.i("CalendarAlarmSync: profile off, removed alarm " + event.beforeEndAlarmId);
+                    event.beforeEndAlarmId = Alarm.INVALID_ID;
                 }
                 if (event.begin <= now) {
                     event.delete(cr);
@@ -802,6 +813,10 @@ public final class CalendarAlarmSync {
             final boolean ringsAtEnd = ringsAtEnd(profile, event, now);
             event.endAlarmId = reconcileAlarm(context, profile, event, event.endAlarmId,
                 alarmTimeFor(event.end, now), event.end, ringsAtEnd, rearmConsumed, stopRinging);
+            final long beforeEnd = beforeEndTime(profile, event);
+            event.beforeEndAlarmId = reconcileAlarm(context, profile, event, event.beforeEndAlarmId,
+                alarmTimeFor(beforeEnd, now), beforeEnd, ringsBeforeEnd(profile, event, now), rearmConsumed,
+                stopRinging);
             return;
         }
         final long ringTime = ringTimeFor(profile, event.begin, now);
@@ -819,6 +834,38 @@ public final class CalendarAlarmSync {
             alarmTimeFor(event.end, now), event.end, shouldBeArmed && ringsAtEnd, rearmConsumed, stopRinging);
         event.endAlarmId = !ringsAtEnd && endAlarmId == CalendarAlarmEvent.ALARM_CONSUMED
             ? Alarm.INVALID_ID : endAlarmId;
+        final boolean ringsBeforeEnd = ringsBeforeEnd(profile, event, now);
+        final long beforeEnd = beforeEndTime(profile, event);
+        final long beforeEndAlarmId = reconcileAlarm(context, profile, event, event.beforeEndAlarmId,
+            alarmTimeFor(beforeEnd, now), beforeEnd, shouldBeArmed && ringsBeforeEnd, rearmConsumed, stopRinging);
+        event.beforeEndAlarmId = !ringsBeforeEnd && beforeEndAlarmId == CalendarAlarmEvent.ALARM_CONSUMED
+            ? Alarm.INVALID_ID : beforeEndAlarmId;
+    }
+
+    /**
+     * @return when the alarm before the end is due: the profile's time before the end, but not
+     * before the start of a short event
+     */
+    static long beforeEndTime(CalendarProfile profile, CalendarAlarmEvent event) {
+        return Math.max(event.begin, event.end - profile.getEndOffsetMillis());
+    }
+
+    /**
+     * @return {@code true} if the event gets an alarm a few minutes before it ends: the profile
+     * asks for it and the event has an end time (all-day events have none). For an event shorter
+     * than that time it rings at the start, which the alarm at the start already does when the
+     * profile rings at the start.
+     */
+    static boolean ringsBeforeEnd(CalendarProfile profile, CalendarAlarmEvent event, long now) {
+        if (profile.getEndOffsetMillis() <= 0 || event.end <= event.begin) {
+            return false;
+        }
+        final long ringTime = alarmTimeFor(beforeEndTime(profile, event), now);
+        if (ringTime >= alarmTimeFor(event.end, now)) {
+            return false;
+        }
+        final boolean ringsAtStart = !profile.offsetEnabled || profile.ringAtStart;
+        return !(ringsAtStart && ringTime <= alarmTimeFor(event.begin, now));
     }
 
     /**
@@ -1158,7 +1205,7 @@ public final class CalendarAlarmSync {
      */
     private static void removeChangedEvent(Context context, CalendarAlarmEvent event) {
         final ContentResolver cr = context.getContentResolver();
-        final long[] alarmIds = {event.alarmId, event.startAlarmId, event.endAlarmId};
+        final long[] alarmIds = event.getAlarmIds();
         for (long alarmId : alarmIds) {
             if (alarmExists(cr, alarmId) && isRinging(cr, alarmId)) {
                 return;
@@ -1183,7 +1230,7 @@ public final class CalendarAlarmSync {
 
     private static void removeEvent(Context context, CalendarAlarmEvent event, boolean force) {
         final ContentResolver cr = context.getContentResolver();
-        final long[] alarmIds = {event.alarmId, event.startAlarmId, event.endAlarmId};
+        final long[] alarmIds = event.getAlarmIds();
         for (long alarmId : alarmIds) {
             if (alarmExists(cr, alarmId) && isRingingOrSnoozed(cr, alarmId)) {
                 // Leave a ringing or snoozed alarm alone. It deletes itself once dismissed.

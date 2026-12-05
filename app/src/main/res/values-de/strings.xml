@@ -722,6 +722,12 @@
     <string name="calendar_alarm_ring_at_start">Zusätzlich bei Terminbeginn klingeln</string>
     <string name="calendar_alarm_ring_at_end">Auch klingeln, wenn der Termin endet</string>
     <string name="calendar_alarm_extend_on_snooze">Schlummern des End-Weckers verlängert den Termin um die Schlummerzeit</string>
+    <string name="calendar_alarm_ring_before_end">Vor dem Ende des Termins klingeln</string>
+    <string name="calendar_alarm_end_offset_minutes">Minuten vor dem Ende (1 bis 15)</string>
+    <string name="calendar_alarm_end_offset_help">Der Termin muss länger als diese Zeit sein. Bei einem kürzeren Termin klingelt der Wecker zu Beginn.</string>
+    <string name="calendar_alarm_error_end_offset">Gib 1 bis 15 Minuten vor dem Ende ein</string>
+    <string name="calendar_alarm_ring_before_end_not_with_extend">Nicht verfügbar, solange Schlummern des End-Weckers den Termin verlängert</string>
+    <string name="calendar_alarm_extend_not_with_before_end">Nicht verfügbar mit \"Vor dem Ende des Termins klingeln\"</string>
     <string name="calendar_alarm_extend_outlook">Bei Outlook-Kalendern nicht verfügbar: Die App ändert nie Outlook-Termine.</string>
     <string name="calendar_alarm_extend_permission">Zum Verlängern von Terminen braucht die App Zugriff zum Ändern des Kalenders.</string>
     <string name="calendar_alarm_clone_profile">Profil klonen</string>
@@ -880,6 +886,7 @@
     <string name="alarm_log_skip_wifi_no_scan">soweit bekannt nicht in der Nähe des gewählten WLANs, Android hat eine neue WLAN-Suche verweigert</string>
     <string name="alarm_log_at_end">%s (am Ende)</string>
     <string name="alarm_log_at_start">%s (am Anfang)</string>
+    <string name="alarm_log_before_end">%s (vor dem Ende)</string>
     <string name="alarm_log_check_title">Kalenderprüfung</string>
     <string name="alarm_log_check_no_changes">Keine Änderungen</string>
     <string name="alarm_log_check_unreadable">Kalender konnten nicht gelesen werden</string>
@@ -1206,6 +1213,7 @@
     <string name="calendar_info_before">%s vorher</string>
     <string name="calendar_info_at_start">zu Beginn</string>
     <string name="calendar_info_at_end">am Ende</string>
+    <string name="calendar_info_before_end">%s vor dem Ende</string>
     <string name="calendar_info_list_two">%1$s und %2$s</string>
     <string name="calendar_info_list_three">%1$s, %2$s und %3$s</string>
     <string name="calendar_info_rings">Klingelt %s</string>

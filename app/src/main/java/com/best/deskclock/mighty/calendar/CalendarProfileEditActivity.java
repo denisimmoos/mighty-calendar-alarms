@@ -442,6 +442,9 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mBinding.ringAtStartSwitch.setChecked(mProfile.ringAtStart);
             mBinding.ringAtEndSwitch.setChecked(mProfile.ringAtEnd);
             mBinding.extendOnSnoozeSwitch.setChecked(mProfile.extendOnSnooze);
+            mBinding.ringBeforeEndSwitch.setChecked(mProfile.ringBeforeEnd && !mProfile.extendOnSnooze);
+            mBinding.endOffsetMinutesInput.setText(
+                String.valueOf(CalendarProfile.clampEndOffsetMinutes(mProfile.endOffsetMinutes)));
             mBinding.allDaySwitch.setChecked(mProfile.allDayMinutes >= 0);
             mBinding.maxDurationInput.setText(mProfile.autoSilenceDuration > 0
                 ? String.valueOf(Math.max(1, mProfile.autoSilenceDuration / 60)) : "");
@@ -480,7 +483,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             if (checked && !CalendarEventExtender.hasPermission(this)) {
                 mWriteCalendarLauncher.launch(Manifest.permission.WRITE_CALENDAR);
             }
+            updateExtendOnSnoozeVisibility();
         });
+        // Ringing before the end and extending on snooze exclude each other (issue #2).
+        mBinding.ringBeforeEndSwitch.setOnCheckedChangeListener((button, checked) -> updateExtendOnSnoozeVisibility());
 
         mBinding.allDaySwitch.setOnCheckedChangeListener((button, checked) -> updateAllDay());
         mBinding.allDayTimeButton.setOnClickListener(v -> chooseAllDayTime());
@@ -1106,6 +1112,15 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             return;
         }
 
+        final boolean ringBeforeEnd = mBinding.ringBeforeEndSwitch.isChecked() && !extendsOnSnooze();
+        final Integer endOffsetMinutes = parseOptionalNumber(mBinding.endOffsetMinutesInput.getText());
+        if (ringBeforeEnd && (endOffsetMinutes == null || endOffsetMinutes < CalendarProfile.MIN_END_OFFSET_MINUTES
+            || endOffsetMinutes > CalendarProfile.MAX_END_OFFSET_MINUTES)) {
+            CustomToast.showLong(this, getString(R.string.calendar_alarm_error_end_offset));
+            mBinding.endOffsetMinutesInput.requestFocus();
+            return;
+        }
+
         final String name = textOf(mBinding.nameInput.getText()).trim();
         mProfile.name = name.isEmpty() ? mProfile.calendarName : name;
         final boolean wasOff = mProfile.id != CalendarProfile.INVALID_ID && !mOpenedEnabled;
@@ -1137,8 +1152,11 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mProfile.ringAtStart = mBinding.ringAtStartSwitch.isChecked();
         mProfile.ringAtEnd = mBinding.ringAtEndSwitch.isChecked();
         // Without an alarm at the end or without snooze there is nothing to extend.
-        mProfile.extendOnSnooze = mBinding.extendOnSnoozeSwitch.isChecked() && !mCalendarIsOutlook
-            && mBinding.ringAtEndSwitch.isChecked() && mBinding.snoozeSwitch.isChecked();
+        mProfile.extendOnSnooze = extendsOnSnooze();
+        mProfile.ringBeforeEnd = ringBeforeEnd;
+        if (ringBeforeEnd) {
+            mProfile.endOffsetMinutes = endOffsetMinutes;
+        }
         mProfile.wifiCheck = mBinding.wifiSwitch.isChecked();
         mProfile.wifiOffRings = mBinding.wifiOffRingsSwitch.isChecked();
         mProfile.wifiNetworks = CalendarWifi.toJson(mWifiNetworks);
@@ -1257,9 +1275,14 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     }
 
     /**
-     * @return the number, 0 for an empty field, or {@code null} if the text is not a number
+     * @return {@code true} if snoozing the end alarm extends the event: only with an alarm at the
+     * end, with snooze, and not for an Outlook calendar
      */
-    @Nullable
+    private boolean extendsOnSnooze() {
+        return mBinding.extendOnSnoozeSwitch.isChecked() && !mCalendarIsOutlook
+            && mBinding.ringAtEndSwitch.isChecked() && mBinding.snoozeSwitch.isChecked();
+    }
+
     private void updateExtendOnSnoozeVisibility() {
         final boolean shown = mBinding.ringAtEndSwitch.isChecked() && mBinding.snoozeSwitch.isChecked();
         mBinding.extendOnSnoozeSwitch.setVisibility(shown ? VISIBLE : GONE);
@@ -1267,9 +1290,22 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         if (mCalendarIsOutlook) {
             mBinding.extendOnSnoozeSwitch.setChecked(false);
         }
-        mBinding.extendOnSnoozeSwitch.setEnabled(!mCalendarIsOutlook);
+        // Extending and ringing before the end exclude each other: the one that is on grays out
+        // the other, which says why (issue #2).
+        final boolean extending = extendsOnSnooze();
+        final boolean beforeEnd = mBinding.ringBeforeEndSwitch.isChecked() && !extending;
+        mBinding.extendOnSnoozeSwitch.setEnabled(!mCalendarIsOutlook && !beforeEnd);
         mBinding.extendOnSnoozeOutlookNote.setVisibility(shown && mCalendarIsOutlook ? VISIBLE : GONE);
+        mBinding.extendOnSnoozeBeforeEndNote.setVisibility(shown && !mCalendarIsOutlook && beforeEnd ? VISIBLE : GONE);
+        mBinding.ringBeforeEndSwitch.setEnabled(!extending);
+        mBinding.ringBeforeEndExtendNote.setVisibility(extending ? VISIBLE : GONE);
+        mBinding.ringBeforeEndFields.setVisibility(beforeEnd ? VISIBLE : GONE);
     }
+
+    /**
+     * @return the number, 0 for an empty field, or {@code null} if the text is not a number
+     */
+    @Nullable
 
     private static Integer parseOptionalNumber(@Nullable Editable text) {
         final String value = textOf(text).trim();

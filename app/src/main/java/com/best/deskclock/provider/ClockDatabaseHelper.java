@@ -36,7 +36,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
     static final String CALENDAR_ALARM_EVENTS_TABLE_NAME = "calendar_alert_events";
 
     // Every new version comes with a test of its upgrade step in CalendarProfileUpgradeTest.
-    private static final int DATABASE_VERSION = 50;
+    private static final int DATABASE_VERSION = 51;
     private static final int MINIMUM_SUPPORTED_VERSION = 15;
 
     /** Steps of the alarm stream on this phone, to turn old profile volumes into percent. */
@@ -180,6 +180,8 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             ClockContract.CalendarProfilesColumns.LOCATION_REGEX + " TEXT NOT NULL DEFAULT '', " +
             ClockContract.CalendarProfilesColumns.DESCRIPTION_REGEX + " TEXT NOT NULL DEFAULT '', " +
             ClockContract.CalendarProfilesColumns.MATCH_ALL + " INTEGER NOT NULL DEFAULT 0, " +
+            ClockContract.CalendarProfilesColumns.RING_BEFORE_END + " INTEGER NOT NULL DEFAULT 0, " +
+            ClockContract.CalendarProfilesColumns.END_OFFSET_MINUTES + " INTEGER NOT NULL DEFAULT 3, " +
             ClockContract.CalendarProfilesColumns.CREATED_AT + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.UPDATED_AT + " INTEGER NOT NULL DEFAULT 0);");
 
@@ -199,6 +201,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             ClockContract.CalendarAlarmEventsColumns.START_ALARM_ID + " INTEGER NOT NULL DEFAULT -1, " +
             ClockContract.CalendarAlarmEventsColumns.END + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarAlarmEventsColumns.END_ALARM_ID + " INTEGER NOT NULL DEFAULT -1, " +
+            ClockContract.CalendarAlarmEventsColumns.BEFORE_END_ALARM_ID + " INTEGER NOT NULL DEFAULT -1, " +
             "UNIQUE(" + ClockContract.CalendarAlarmEventsColumns.PROFILE_ID + ", " +
                 ClockContract.CalendarAlarmEventsColumns.EVENT_KEY + "));");
 
@@ -654,6 +657,8 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             {ClockContract.CalendarProfilesColumns.LOCATION_REGEX, "TEXT NOT NULL DEFAULT ''"},
             {ClockContract.CalendarProfilesColumns.DESCRIPTION_REGEX, "TEXT NOT NULL DEFAULT ''"},
             {ClockContract.CalendarProfilesColumns.MATCH_ALL, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.CalendarProfilesColumns.RING_BEFORE_END, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.CalendarProfilesColumns.END_OFFSET_MINUTES, "INTEGER NOT NULL DEFAULT 3"},
         };
         for (String[] column : added) {
             if (!columns.contains(column[0])) {
@@ -678,6 +683,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             {ClockContract.CalendarAlarmEventsColumns.START_ALARM_ID, "INTEGER NOT NULL DEFAULT -1"},
             {ClockContract.CalendarAlarmEventsColumns.END, "INTEGER NOT NULL DEFAULT 0"},
             {ClockContract.CalendarAlarmEventsColumns.END_ALARM_ID, "INTEGER NOT NULL DEFAULT -1"},
+            {ClockContract.CalendarAlarmEventsColumns.BEFORE_END_ALARM_ID, "INTEGER NOT NULL DEFAULT -1"},
         };
         for (String[] column : added) {
             if (!columns.contains(column[0])) {

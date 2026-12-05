@@ -1534,6 +1534,12 @@
     <string name="calendar_alarm_ring_at_start">Also ring when the event starts</string>
     <string name="calendar_alarm_ring_at_end">Also ring when the event ends</string>
     <string name="calendar_alarm_extend_on_snooze">Snoozing the end alarm extends the event by the snooze time</string>
+    <string name="calendar_alarm_ring_before_end">Ring before the event ends</string>
+    <string name="calendar_alarm_end_offset_minutes">Minutes before the end (1 to 15)</string>
+    <string name="calendar_alarm_end_offset_help">The calendar event must be longer than this time. For a shorter calendar event the alarm rings at its start.</string>
+    <string name="calendar_alarm_error_end_offset">Enter 1 to 15 minutes before the end</string>
+    <string name="calendar_alarm_ring_before_end_not_with_extend">Not available while snoozing the end alarm extends the event</string>
+    <string name="calendar_alarm_extend_not_with_before_end">Not available with \"Ring before the event ends\"</string>
     <string name="calendar_alarm_extend_outlook">Not available for Outlook calendars: the app never changes Outlook events.</string>
     <string name="calendar_alarm_extend_permission">Extending events needs permission to change the calendar.</string>
     <string name="calendar_alarm_clone_profile">Clone profile</string>
@@ -1694,6 +1700,7 @@
     <string name="alarm_log_skip_wifi_no_scan">not near the chosen Wi-Fi as far as known, Android refused a fresh Wi-Fi scan</string>
     <string name="alarm_log_at_end">%s (at the end)</string>
     <string name="alarm_log_at_start">%s (at the start)</string>
+    <string name="alarm_log_before_end">%s (before the end)</string>
     <string name="alarm_log_check_title">Calendar check</string>
     <string name="alarm_log_check_no_changes">No changes</string>
     <string name="alarm_log_check_unreadable">Calendars could not be read</string>
@@ -2010,6 +2017,7 @@
     <string name="calendar_info_before">%s before</string>
     <string name="calendar_info_at_start">at start</string>
     <string name="calendar_info_at_end">at end</string>
+    <string name="calendar_info_before_end">%s before end</string>
     <string name="calendar_info_list_two">%1$s and %2$s</string>
     <string name="calendar_info_list_three">%1$s, %2$s and %3$s</string>
     <string name="calendar_info_rings">Rings %s</string>

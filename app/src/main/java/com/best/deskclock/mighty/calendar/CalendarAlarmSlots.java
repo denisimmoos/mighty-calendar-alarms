@@ -13,8 +13,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Keeps the alarms of one calendar event in order: the early alarm, the one at the start and the
- * one at the end. A snoozed alarm must not ring after a later alarm of the same event took over,
+ * Keeps the alarms of one calendar event in order: the early alarm, the one at the start, the one
+ * before the end and the one at the end. A snoozed alarm must not ring after a later alarm of the same event took over,
  * or after the event is over.
  */
 public final class CalendarAlarmSlots {
@@ -61,6 +61,8 @@ public final class CalendarAlarmSlots {
             }
             final long[] earlier;
             if (event.endAlarmId == instance.mAlarmId) {
+                earlier = new long[]{event.alarmId, event.startAlarmId, event.beforeEndAlarmId};
+            } else if (event.beforeEndAlarmId == instance.mAlarmId) {
                 earlier = new long[]{event.alarmId, event.startAlarmId};
             } else if (event.startAlarmId == instance.mAlarmId) {
                 earlier = new long[]{event.alarmId};

@@ -131,6 +131,13 @@ public final class CalendarAlarmInfo {
             duration(context, profile.getOffsetMillis()));
     }
 
+    /** @return for example "3 min before end". */
+    @NonNull
+    private static String beforeEnd(Context context, CalendarProfile profile) {
+        return context.getString(R.string.calendar_info_before_end,
+            duration(context, profile.getEndOffsetMillis()));
+    }
+
     /** @return "Rings" followed by the parts joined as a list: "a", "a and b", "a, b and c". */
     @NonNull
     private static String rings(Context context, List<String> parts) {
@@ -139,8 +146,11 @@ public final class CalendarAlarmInfo {
             list = parts.get(0);
         } else if (parts.size() == 2) {
             list = context.getString(R.string.calendar_info_list_two, parts.get(0), parts.get(1));
-        } else {
+        } else if (parts.size() == 3) {
             list = context.getString(R.string.calendar_info_list_three, parts.get(0), parts.get(1), parts.get(2));
+        } else {
+            list = context.getString(R.string.calendar_info_list_two,
+                String.join(", ", parts.subList(0, parts.size() - 1)), parts.get(parts.size() - 1));
         }
         return context.getString(R.string.calendar_info_rings, list);
     }
@@ -160,7 +170,7 @@ public final class CalendarAlarmInfo {
             return context.getString(R.string.calendar_alarm_rings_at, DateFormat.getTimeFormat(context)
                 .format(new Date(CalendarAlarmSync.ringTimeFor(profile, event.begin, now))));
         }
-        final List<String> parts = new ArrayList<>(3);
+        final List<String> parts = new ArrayList<>(4);
         final boolean started = event.begin <= now;
         if (!started) {
             if (profile.offsetEnabled) {
@@ -173,6 +183,11 @@ public final class CalendarAlarmInfo {
             } else if (firstLeft) {
                 parts.add(context.getString(R.string.calendar_info_at_start));
             }
+        }
+        final boolean beforeEndLeft = event.beforeEndAlarmId != CalendarAlarmEvent.ALARM_CONSUMED
+            && (event.beforeEndAlarmId >= 0 || !started);
+        if (beforeEndLeft && CalendarAlarmSync.ringsBeforeEnd(profile, event, now)) {
+            parts.add(beforeEnd(context, profile));
         }
         final boolean endLeft = event.endAlarmId != CalendarAlarmEvent.ALARM_CONSUMED
             && (event.endAlarmId >= 0 || !started);
@@ -200,6 +215,8 @@ public final class CalendarAlarmInfo {
         final List<String> parts = new ArrayList<>(1);
         if (alarmId == event.endAlarmId) {
             parts.add(context.getString(R.string.calendar_info_at_end));
+        } else if (alarmId == event.beforeEndAlarmId) {
+            parts.add(beforeEnd(context, profile));
         } else if (alarmId == event.startAlarmId || !profile.offsetEnabled) {
             parts.add(context.getString(R.string.calendar_info_at_start));
         } else {

@@ -91,8 +91,9 @@ public final class CalendarProfileRestore {
             final boolean earlyDismissed = event.alarmId == CalendarAlarmEvent.ALARM_CONSUMED;
             final boolean startDismissed = event.startAlarmId == CalendarAlarmEvent.ALARM_CONSUMED;
             final boolean endDismissed = event.endAlarmId == CalendarAlarmEvent.ALARM_CONSUMED;
-            if (event.begin > now
-                && (!event.userEnabled || dismissed || earlyDismissed || startDismissed || endDismissed)) {
+            final boolean beforeEndDismissed = event.beforeEndAlarmId == CalendarAlarmEvent.ALARM_CONSUMED;
+            if (event.begin > now && (!event.userEnabled || dismissed || earlyDismissed || startDismissed
+                || endDismissed || beforeEndDismissed)) {
                 events.put(new JSONObject()
                     .put("event_id", event.eventId)
                     .put("begin", event.begin)
@@ -101,7 +102,8 @@ public final class CalendarProfileRestore {
                     .put("dismissed", dismissed)
                     .put("early_dismissed", earlyDismissed)
                     .put("start_dismissed", startDismissed)
-                    .put("end_dismissed", endDismissed));
+                    .put("end_dismissed", endDismissed)
+                    .put("before_end_dismissed", beforeEndDismissed));
             }
         }
         return events;
@@ -129,6 +131,9 @@ public final class CalendarProfileRestore {
             }
             if (all || json.optBoolean("end_dismissed")) {
                 event.endAlarmId = CalendarAlarmEvent.ALARM_CONSUMED;
+            }
+            if (all || json.optBoolean("before_end_dismissed")) {
+                event.beforeEndAlarmId = CalendarAlarmEvent.ALARM_CONSUMED;
             }
             try {
                 event.save(cr);

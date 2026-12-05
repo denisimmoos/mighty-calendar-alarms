@@ -46,7 +46,8 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
         ALARM_ID,
         START_ALARM_ID,
         END,
-        END_ALARM_ID
+        END_ALARM_ID,
+        BEFORE_END_ALARM_ID
     };
 
     private static final int ID_INDEX = 0;
@@ -60,6 +61,7 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
     private static final int START_ALARM_ID_INDEX = 8;
     private static final int END_INDEX = 9;
     private static final int END_ALARM_ID_INDEX = 10;
+    private static final int BEFORE_END_ALARM_ID_INDEX = 11;
 
     public long id;
     public long profileId;
@@ -79,6 +81,11 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
     public long end;
     /** The alarm at the end of the event. Uses the same values as {@link #alarmId}. */
     public long endAlarmId;
+    /**
+     * The alarm a few minutes before the end of the event. Uses the same values as
+     * {@link #alarmId}.
+     */
+    public long beforeEndAlarmId;
 
     public CalendarAlarmEvent(long profileId, long eventId, long begin, String title) {
         this.id = INVALID_ID;
@@ -91,6 +98,7 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
         this.alarmId = Alarm.INVALID_ID;
         this.startAlarmId = Alarm.INVALID_ID;
         this.endAlarmId = Alarm.INVALID_ID;
+        this.beforeEndAlarmId = Alarm.INVALID_ID;
     }
 
     public CalendarAlarmEvent(Cursor c) {
@@ -105,6 +113,12 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
         startAlarmId = c.getLong(START_ALARM_ID_INDEX);
         end = c.getLong(END_INDEX);
         endAlarmId = c.getLong(END_ALARM_ID_INDEX);
+        beforeEndAlarmId = c.getLong(BEFORE_END_ALARM_ID_INDEX);
+    }
+
+    /** @return the ids of the event's alarms: early, at the start, at the end and before the end */
+    public long[] getAlarmIds() {
+        return new long[]{alarmId, startAlarmId, endAlarmId, beforeEndAlarmId};
     }
 
     /** @return {@code true} for the row of a test alarm, see {@link #TEST_EVENT_ID} */
@@ -117,14 +131,15 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
      * for it.
      */
     public boolean isDismissed() {
-        return alarmId == ALARM_CONSUMED && startAlarmId < 0 && endAlarmId < 0;
+        return alarmId == ALARM_CONSUMED && startAlarmId < 0 && endAlarmId < 0 && beforeEndAlarmId < 0;
     }
 
     /**
-     * @return {@code true} if the event has started and only its alarm at the end is still to come.
+     * @return {@code true} if the event has started and only its alarm at the end, or the one
+     * before the end, is still to come.
      */
     public boolean isRunningWithEndAlarm(long now) {
-        return begin <= now && end > now && endAlarmId >= 0;
+        return begin <= now && end > now && (endAlarmId >= 0 || beforeEndAlarmId >= 0);
     }
 
     /**
@@ -158,6 +173,7 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
         values.put(START_ALARM_ID, startAlarmId);
         values.put(END, end);
         values.put(END_ALARM_ID, endAlarmId);
+        values.put(BEFORE_END_ALARM_ID, beforeEndAlarmId);
         return values;
     }
 
@@ -203,7 +219,8 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
         }
         final String id = String.valueOf(alarmId);
         final List<CalendarAlarmEvent> events = query(cr,
-            ALARM_ID + "=? OR " + START_ALARM_ID + "=? OR " + END_ALARM_ID + "=?", new String[]{id, id, id});
+            ALARM_ID + "=? OR " + START_ALARM_ID + "=? OR " + END_ALARM_ID + "=? OR " + BEFORE_END_ALARM_ID + "=?",
+            new String[]{id, id, id, id});
         return events.isEmpty() ? null : events.get(0);
     }
 
@@ -251,6 +268,8 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
             + alarmIdColumn + " NOT IN (SELECT " + START_ALARM_ID + " FROM "
             + ClockDatabaseHelper.CALENDAR_ALARM_EVENTS_TABLE_NAME + ") AND "
             + alarmIdColumn + " NOT IN (SELECT " + END_ALARM_ID + " FROM "
+            + ClockDatabaseHelper.CALENDAR_ALARM_EVENTS_TABLE_NAME + ") AND "
+            + alarmIdColumn + " NOT IN (SELECT " + BEFORE_END_ALARM_ID + " FROM "
             + ClockDatabaseHelper.CALENDAR_ALARM_EVENTS_TABLE_NAME + "))";
     }
 
@@ -259,6 +278,6 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
     public String toString() {
         return "CalendarAlarmEvent{id=" + id + ", profileId=" + profileId + ", key='" + eventKey
             + "', begin=" + begin + ", userEnabled=" + userEnabled + ", alarmId=" + alarmId + ", startAlarmId=" + startAlarmId
-            + ", end=" + end + ", endAlarmId=" + endAlarmId + "}";
+            + ", end=" + end + ", endAlarmId=" + endAlarmId + ", beforeEndAlarmId=" + beforeEndAlarmId + "}";
     }
 }

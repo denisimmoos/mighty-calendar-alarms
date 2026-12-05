@@ -137,6 +137,8 @@ public final class CalendarAlarmLog {
     /** The second alarm at the start, with an offset. */
     public static final int SLOT_START = 2;
     public static final int SLOT_END = 3;
+    /** The alarm a few minutes before the end of the event. */
+    public static final int SLOT_BEFORE_END = 4;
 
     /** Backup key of one entry's fields. */
     private static final String JSON_TIME = "time";
@@ -663,6 +665,9 @@ public final class CalendarAlarmLog {
         if (alarmId == event.endAlarmId) {
             return SLOT_END;
         }
+        if (alarmId == event.beforeEndAlarmId) {
+            return SLOT_BEFORE_END;
+        }
         if (alarmId == event.startAlarmId) {
             return SLOT_START;
         }
@@ -843,6 +848,8 @@ public final class CalendarAlarmLog {
         };
         if (entry.slot == SLOT_END) {
             text = context.getString(R.string.alarm_log_at_end, text);
+        } else if (entry.slot == SLOT_BEFORE_END) {
+            text = context.getString(R.string.alarm_log_before_end, text);
         } else if (entry.slot == SLOT_START) {
             // The second alarm of an event that also rings before its start.
             text = context.getString(R.string.alarm_log_at_start, text);

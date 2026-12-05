@@ -56,6 +56,9 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     public static final int MIN_OFFSET_MINUTES = 1;
     public static final int MAX_OFFSET_MINUTES = 30 * 24 * 60;
     public static final int DEFAULT_OFFSET_MINUTES = 10;
+    public static final int MIN_END_OFFSET_MINUTES = 1;
+    public static final int MAX_END_OFFSET_MINUTES = 15;
+    public static final int DEFAULT_END_OFFSET_MINUTES = 3;
 
     /** {@link #allDayMinutes} value meaning all-day events get no alarm. */
     public static final int ALL_DAY_IGNORED = -1;
@@ -114,7 +117,9 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         DELETED_AT,
         LOCATION_REGEX,
         DESCRIPTION_REGEX,
-        MATCH_ALL
+        MATCH_ALL,
+        RING_BEFORE_END,
+        END_OFFSET_MINUTES
     };
 
     // These must be kept in sync with QUERY_COLUMNS above.
@@ -161,6 +166,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     private static final int LOCATION_REGEX_INDEX = 40;
     private static final int DESCRIPTION_REGEX_INDEX = 41;
     private static final int MATCH_ALL_INDEX = 42;
+    private static final int RING_BEFORE_END_INDEX = 43;
+    private static final int END_OFFSET_MINUTES_INDEX = 44;
 
     public long id;
     public String name;
@@ -230,6 +237,13 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     public boolean ringAtEnd;
     /** Snoozing the alarm at the end extends the calendar event. Off by default. */
     public boolean extendOnSnooze;
+    /**
+     * Also rings {@link #endOffsetMinutes} before the event ends. Off by default. Never stored
+     * together with {@link #extendOnSnooze}: that one wins.
+     */
+    public boolean ringBeforeEnd;
+    /** Minutes before the end, {@link #MIN_END_OFFSET_MINUTES} to {@link #MAX_END_OFFSET_MINUTES}. */
+    public int endOffsetMinutes;
     /** Place in the list; the profile higher up rings when several match an event. */
     public int sortOrder;
     /**
@@ -287,6 +301,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         wifiOffRings = false;
         ringAtEnd = false;
         extendOnSnooze = false;
+        ringBeforeEnd = false;
+        endOffsetMinutes = DEFAULT_END_OFFSET_MINUTES;
         snoozeMinutes2 = DEFAULT_SNOOZE_MINUTES_2;
         snoozeMinutes3 = DEFAULT_SNOOZE_MINUTES_3;
         final long now = System.currentTimeMillis();
@@ -338,6 +354,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         locationRegex = c.isNull(LOCATION_REGEX_INDEX) ? "" : c.getString(LOCATION_REGEX_INDEX);
         descriptionRegex = c.isNull(DESCRIPTION_REGEX_INDEX) ? "" : c.getString(DESCRIPTION_REGEX_INDEX);
         matchAll = c.getInt(MATCH_ALL_INDEX) == 1;
+        ringBeforeEnd = c.getInt(RING_BEFORE_END_INDEX) == 1 && !extendOnSnooze;
+        endOffsetMinutes = clampEndOffsetMinutes(c.getInt(END_OFFSET_MINUTES_INDEX));
     }
 
     /** @return {@code true} if the profile is in Settings > Deleted profiles. */
@@ -400,6 +418,9 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(LOCATION_REGEX, locationRegex == null ? "" : locationRegex);
         values.put(DESCRIPTION_REGEX, descriptionRegex == null ? "" : descriptionRegex);
         values.put(MATCH_ALL, matchAll ? 1 : 0);
+        // "Extend on snooze" and "Ring before the end" exclude each other; extending wins.
+        values.put(RING_BEFORE_END, ringBeforeEnd && !extendOnSnooze ? 1 : 0);
+        values.put(END_OFFSET_MINUTES, clampEndOffsetMinutes(endOffsetMinutes));
         values.put(CREATED_AT, createdAt);
         values.put(UPDATED_AT, updatedAt);
         return values;
@@ -630,6 +651,15 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
 
     public static int clampVibrationStrength(int percent) {
         return Math.max(MIN_VIBRATION_STRENGTH, Math.min(MAX_VIBRATION_STRENGTH, percent));
+    }
+
+    public static int clampEndOffsetMinutes(int minutes) {
+        return Math.max(MIN_END_OFFSET_MINUTES, Math.min(MAX_END_OFFSET_MINUTES, minutes));
+    }
+
+    /** @return how many milliseconds before the end of an event it rings, 0 if it doesn't. */
+    public long getEndOffsetMillis() {
+        return ringBeforeEnd && !extendOnSnooze ? clampEndOffsetMinutes(endOffsetMinutes) * 60_000L : 0L;
     }
 
     public static int clampOffsetMinutes(int minutes) {

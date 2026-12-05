@@ -323,6 +323,58 @@
         </LinearLayout>
 
         <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/ring_before_end_switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/calendar_alarm_ring_before_end"
+            android:textSize="16sp" />
+
+        <!-- Why the switch above is grayed out while extending on snooze is on. -->
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/ring_before_end_extend_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="8dp"
+            android:text="@string/calendar_alarm_ring_before_end_not_with_extend"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <LinearLayout
+            android:id="@+id/ring_before_end_fields"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:hint="@string/calendar_alarm_end_offset_minutes">
+
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/end_offset_minutes_input"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:inputType="number"
+                    android:maxLength="2"
+                    android:maxLines="1" />
+            </com.google.android.material.textfield.TextInputLayout>
+
+            <com.google.android.material.textview.MaterialTextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="16dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/calendar_alarm_end_offset_help"
+                android:textColor="?attr/colorOnSurfaceVariant"
+                android:textSize="12sp" />
+        </LinearLayout>
+
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/ring_at_end_switch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -347,6 +399,18 @@
             android:layout_marginStart="16dp"
             android:layout_marginBottom="8dp"
             android:text="@string/calendar_alarm_extend_outlook"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="14sp"
+            android:visibility="gone" />
+
+        <!-- Why the extend switch is grayed out while ringing before the end is on. -->
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/extend_on_snooze_before_end_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/calendar_alarm_extend_not_with_before_end"
             android:textColor="?attr/colorOnSurfaceVariant"
             android:textSize="14sp"
             android:visibility="gone" />
