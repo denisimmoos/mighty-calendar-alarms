@@ -158,12 +158,14 @@ Each alarm decides when it starts, again for every snooze. Example: a profile **
 |---|---|
 | At home, "Home2" not in range | With sound, as set in the profile |
 | At home, "Home2" also in range (connected to either) | Vibration, no sound: the quiet option wins |
-| In the office, not near "Home" | Not at all (skipped, the alarm log says why), unless a lower profile matches the event |
+| In the office, not near "Home" | Not at all (skipped, the alarm log says why), unless a lower profile matches the event. The quiet options only make an alarm quieter, they never make a skipped alarm ring |
+| Same profile **without** "Only ring near", in the office | Flashes, no sound (the office only has to be in range, not connected) |
 | Connected to "Home2", "Home" in range | Vibration, no sound: "Home" lets it ring, "Home2" makes it quiet |
 | No recent Wi‑Fi scan, none after 8 seconds | With sound; the alarm log says the Wi‑Fi couldn't be checked |
 | Bell on (silent) | Vibration, no sound, wherever you are; near "Office" it flashes too |
 | Snoozed at home, snooze ends away from "Home" | Again, with sound: the "Only ring near" check counts only for the first ring |
 | Snoozed, snooze ends near "Home2" | Vibration, no sound |
+| Snoozed at home, snooze ends in the office | Flashes, no sound |
 | Profile set to vibrate only or flash only | Always like that; the Wi‑Fi sound options and the bell don't apply |
 | Global mute on | Global mute wins: no sound; it vibrates only if global mute is set to vibrate and the alarm would vibrate |
 | **Test profile** (long press a profile) | As set in the profile: the test ignores the Wi‑Fi options and the bell |
