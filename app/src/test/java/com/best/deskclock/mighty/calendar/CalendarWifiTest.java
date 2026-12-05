@@ -337,6 +337,7 @@ public class CalendarWifiTest {
     public void beforeFireSkipsAwayFromTheChosenWifi() {
         useWifi(true, new CalendarWifi.Network("Home", ""));
         connect("Cafe", "11:11:11:11:11:11");
+        seeInRange("Cafe", "11:11:11:11:11:11", 60_000);
         final CalendarAlarmHooks.Decision decision = CalendarAlarmHooks.beforeFire(mContext, instance());
         assertEquals(CalendarAlarmHooks.Decision.Action.SKIP, decision.action);
         assertEquals(CalendarWifi.Result.NOT_NEAR, decision.skipReason);
@@ -435,6 +436,7 @@ public class CalendarWifiTest {
         mProfile.wifiOffRings = true;
         mProfile.updateProfile(mCr);
         connect("Cafe", "11:11:11:11:11:11");
+        seeInRange("Cafe", "11:11:11:11:11:11", 60_000);
         assertFalse(fire());
     }
 
@@ -524,5 +526,24 @@ public class CalendarWifiTest {
         // The scan comes: Home2 is in range.
         seeInRange("Home2", "22:22:22:22:22:22", 1_000L);
         assertFalse(CalendarRingMode.decideAfterScan(mContext, instance()).sound);
+    }
+
+    /** Denis 2026-12-05: rings only near "Home", connected to "Home2", Home in range: it rings. */
+    @Test
+    public void connectedToAnotherWifiWithTheChosenOneInRangeRings() {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect("Home2", "22:22:22:22:22:22");
+        seeInRange("Home", "aa:bb:cc:dd:ee:ff", 60_000L);
+        assertNull(CalendarWifiGate.shouldSkip(mContext, instance()));
+        assertTrue(fire());
+    }
+
+    /** Connected to another Wi-Fi and no recent scan: it can't tell, so the alarm rings. */
+    @Test
+    public void connectedToAnotherWifiWithoutARecentScanRings() {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect("Home2", "22:22:22:22:22:22");
+        assertEquals(CalendarWifi.Result.NO_SCAN, CalendarWifiGate.shouldSkip(mContext, instance()));
+        assertTrue(fire());
     }
 }

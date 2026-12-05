@@ -89,11 +89,9 @@ public final class CalendarRingMode {
                 return planned;
             }
             return decide(planned, profile, System.currentTimeMillis(),
-                // Being connected to another network (say "Home") says nothing about whether a
-                // quiet network ("Home2") is in range too: only scan results count here.
                 networks -> waitForScan
-                    ? CalendarWifi.checkAfterScan(context, networks, CalendarWifi.SCAN_WAIT_MS, false)
-                    : CalendarWifi.check(context, networks, true, false));
+                    ? CalendarWifi.checkAfterScan(context, networks, CalendarWifi.SCAN_WAIT_MS)
+                    : CalendarWifi.check(context, networks, true));
         } catch (Exception e) {
             LogUtils.e("CalendarRingMode: rings as planned", e);
             return planned;
@@ -107,20 +105,24 @@ public final class CalendarRingMode {
 
     @VisibleForTesting
     static CalendarRingMode decide(CalendarRingMode planned, CalendarProfile profile, long now, WifiCheck wifi) {
-        if (profile.isSilent(now)) {
-            // Silent, not unnoticed: it vibrates even if the profile doesn't (Denis 2026-12-05).
-            return new CalendarRingMode(false, true, planned.flash, REASON_SILENCED);
-        }
-        // A profile that has no sound anyway (vibrate only, flash only) stays as it is.
-        if (!planned.sound) {
-            return planned;
-        }
         final boolean[] noScan = new boolean[1];
         final WifiCheck checked = networks -> {
             final CalendarWifi.Result result = wifi.check(networks);
             noScan[0] |= result == CalendarWifi.Result.NO_SCAN;
             return result;
         };
+        if (profile.isSilent(now)) {
+            // Silent, not unnoticed: it vibrates even if the profile doesn't (Denis 2026-12-05).
+            // Near a "Flash only" network it flashes too: the bell and #35 add up, both quiet.
+            final Boolean flashNear = planned.flash ? Boolean.FALSE
+                : near(profile.flashWifi, profile.flashWifiNetworks, checked);
+            return new CalendarRingMode(false, true, planned.flash || Boolean.TRUE.equals(flashNear),
+                REASON_SILENCED, flashNear == null && noScan[0]);
+        }
+        // A profile that has no sound anyway (vibrate only, flash only) stays as it is.
+        if (!planned.sound) {
+            return planned;
+        }
         final Boolean vibrateNear = near(profile.vibrateWifi, profile.vibrateWifiNetworks, checked);
         final Boolean flashNear = near(profile.flashWifi, profile.flashWifiNetworks, checked);
         final boolean vibrate = Boolean.TRUE.equals(vibrateNear);
@@ -154,12 +156,12 @@ public final class CalendarRingMode {
     }
 
     /**
-     * @return the line for the profile card, or null if the profile has no Wi-Fi sound option,
-     * has no sound anyway, or is silenced (the bell line says it then).
+     * @return the line for the profile card, or null if the profile has no Wi-Fi sound option or
+     * has no sound anyway. Also shown while silenced: near a "Flash only" network it flashes then.
      */
     @Nullable
     public static CardLine describe(Context context, CalendarProfile profile, long now) {
-        if (profile.isSilent(now) || profile.hasNoSound()) {
+        if (profile.hasNoSound()) {
             return null;
         }
         final List<CalendarWifi.Network> vibrate =

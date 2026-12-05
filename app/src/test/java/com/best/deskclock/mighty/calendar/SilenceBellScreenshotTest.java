@@ -39,6 +39,9 @@ public class SilenceBellScreenshotTest {
 
     private static final long HOUR = 3_600_000L;
 
+    /** README screenshots: demo names (no e-mail address), like the other README images. */
+    private boolean mReadme;
+
     private static String dir() {
         final String d = System.getProperty("screenshotDir");
         Assume.assumeTrue(d != null);
@@ -73,7 +76,9 @@ public class SilenceBellScreenshotTest {
         CalendarAlarmSyncTest.clearEvents();
         CalendarAlarmSyncTest.CALENDARS.put(3L, "name@example.com");
         CalendarProfile work = null;
-        for (String[] p : new String[][]{{"Work", "Alarm:"}, {"Private", "Wecker:"}, {"Medication", "Pill"}}) {
+        for (String[] p : mReadme
+            ? new String[][]{{"Work", "^Alarm:"}, {"Private", "^Stand-up"}, {"Medication", "^Meeting:"}}
+            : new String[][]{{"Work", "Alarm:"}, {"Private", "Wecker:"}, {"Medication", "Pill"}}) {
             final CalendarProfile profile = new CalendarProfile();
             profile.name = p[0];
             profile.calendarId = 3;
@@ -94,9 +99,9 @@ public class SilenceBellScreenshotTest {
             c.add(Calendar.DAY_OF_YEAR, 1);
             CalendarAlarmSyncTest.addEvent(i, 3, c.getTimeInMillis(), "Alarm: Stand-up");
         }
-        CalendarAlarmSyncTest.addEvent(20, 3, hoursFromNow(30) + 17 * 60_000L, "Wecker: Yoga");
-        CalendarAlarmSyncTest.addEvent(21, 3, hoursFromNow(5), "Pill");
-        CalendarAlarmSyncTest.addEvent(22, 3, hoursFromNow(29), "Pill");
+        CalendarAlarmSyncTest.addEvent(20, 3, hoursFromNow(30) + 17 * 60_000L, mReadme ? "Stand-up" : "Wecker: Yoga");
+        CalendarAlarmSyncTest.addEvent(21, 3, hoursFromNow(5), mReadme ? "Meeting: Review" : "Pill");
+        CalendarAlarmSyncTest.addEvent(22, 3, hoursFromNow(29), mReadme ? "Meeting: Planning" : "Pill");
         CalendarAlarmSync.syncAll(context);
         if (paused) {
             // Work silent until Saturday, Private silent until the bell is tapped, Medication
@@ -113,6 +118,40 @@ public class SilenceBellScreenshotTest {
                 p.updateProfile(cr);
             }
             CalendarAlarmSync.syncAll(context);
+        }
+        if (scene == 4) {
+            // README: Alarms silent until Monday, Stand-up vibrates only near the office,
+            // Meetings vibrates near home and flashes near the office.
+            final android.content.ContentResolver cr = context.getContentResolver();
+            final String office = CalendarWifi.toJson(java.util.List.of(new CalendarWifi.Network("Office-WLAN", "")));
+            final String home = CalendarWifi.toJson(java.util.List.of(new CalendarWifi.Network("Home", "")));
+            for (CalendarProfile p : CalendarProfile.getProfiles(cr)) {
+                if (p.name.equals("Work")) {
+                    p.silentUntil = CalendarProfilePause.workWeeks(System.currentTimeMillis(), 1);
+                } else if (p.name.equals("Private")) {
+                    p.vibrateWifi = true;
+                    p.vibrateWifiNetworks = office;
+                } else {
+                    p.vibrateWifi = p.flashWifi = true;
+                    p.vibrateWifiNetworks = home;
+                    p.flashWifiNetworks = office;
+                }
+                p.updateProfile(cr);
+            }
+        }
+        if (mReadme) {
+            final android.content.ContentResolver cr = context.getContentResolver();
+            CalendarAlarmSyncTest.CALENDARS.put(3L, "Demo");
+            for (CalendarProfile p : CalendarProfile.getProfiles(cr)) {
+                p.accountName = "Demo";
+                p.calendarName = "Work";
+                switch (p.name) {
+                    case "Work" -> p.name = "Alarms";
+                    case "Private" -> p.name = "Stand-up";
+                    default -> p.name = "Meetings";
+                }
+                p.updateProfile(cr);
+            }
         }
         if (scene == 3) {
             // #35 on the cards: Work vibrates and flashes near Office, Private only vibrates
@@ -224,6 +263,27 @@ public class SilenceBellScreenshotTest {
     }
 
     @Test
+    @Config(qualifiers = "en-rUS-w360dp-h800dp-night-xhdpi")
+    public void readmeCards() throws Exception {
+        mReadme = true;
+        shoot("readme-silent-wifi-cards.png", 4);
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h800dp-night-xhdpi")
+    public void readmeSheet() throws Exception {
+        mReadme = true;
+        shoot("readme-silence-sheet.png", 2);
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h800dp-night-xhdpi")
+    public void readmeEditor() throws Exception {
+        mReadme = true;
+        shootEditor("readme-wifi-sound-editor.png");
+    }
+
+    @Test
     public void sheetEn() throws Exception {
         shoot("bell-silence-sheet.png", 2);
     }
@@ -243,7 +303,7 @@ public class SilenceBellScreenshotTest {
     /** #35: the sound section of the profile screen with both Wi-Fi options on. */
     private void shootEditor(String name) throws Exception {
         final Application context = ApplicationProvider.getApplicationContext();
-        final CalendarProfile work = setUp(context, 0);
+        final CalendarProfile work = CalendarProfile.getProfile(context.getContentResolver(), setUp(context, 0).id);
         work.vibrateWifi = true;
         work.vibrateWifiNetworks = CalendarWifi.toJson(java.util.List.of(new CalendarWifi.Network("Office-WLAN", "")));
         work.flashWifi = true;

@@ -153,10 +153,7 @@ public class CalendarRingModeTest {
     }
 
     @Test
-    public void cardHidesTheLineWhileSilencedOrWithoutSound() {
-        final CalendarProfile silenced = profile(true, OFFICE, true, OFFICE);
-        silenced.silentUntil = CalendarProfile.SILENT_FOREVER;
-        assertNull(CalendarRingMode.describe(CONTEXT, silenced, 0));
+    public void cardHidesTheLineWithoutSound() {
         final CalendarProfile vibrateOnly = profile(true, OFFICE, true, OFFICE);
         vibrateOnly.vibrateOnly = true;
         assertNull(CalendarRingMode.describe(CONTEXT, vibrateOnly, 0));
@@ -174,5 +171,24 @@ public class CalendarRingModeTest {
         assertFalse(m.sound);
         assertTrue(m.vibrate);
         assertEquals(CalendarRingMode.REASON_VIBRATE, m.reason);
+    }
+
+    /** The bell and the Wi-Fi options together: silenced near the flash network vibrates and flashes. */
+    @Test
+    public void silencedNearTheFlashNetworkVibratesAndFlashes() {
+        final CalendarProfile p = profile(true, HOME, true, OFFICE);
+        p.silentUntil = CalendarProfile.SILENT_FOREVER;
+        final CalendarRingMode m = CalendarRingMode.decide(PLANNED, p, 0, CalendarRingModeTest::atOffice);
+        assertFalse(m.sound);
+        assertTrue(m.vibrate);
+        assertTrue(m.flash);
+        assertEquals(CalendarRingMode.REASON_SILENCED, m.reason);
+        // Away from it: silenced as always, vibrates without flash.
+        final CalendarProfile away = profile(true, OFFICE, true, HOME);
+        away.silentUntil = CalendarProfile.SILENT_FOREVER;
+        final CalendarRingMode a = CalendarRingMode.decide(PLANNED, away, 0, CalendarRingModeTest::atOffice);
+        assertFalse(a.sound);
+        assertTrue(a.vibrate);
+        assertFalse(a.flash);
     }
 }
