@@ -77,7 +77,7 @@ public class CalendarAlarmSyncTest {
                 final MatrixCursor calendars = new MatrixCursor(projection);
                 for (java.util.Map.Entry<Long, String> entry : CALENDARS.entrySet()) {
                     calendars.addRow(java.util.Arrays.copyOf(new Object[]{entry.getKey(), entry.getValue(),
-                        CALENDAR_TYPES.getOrDefault(entry.getKey(), "com.google"), "Calendar " + entry.getKey(), 0},
+                        CALENDAR_TYPES.getOrDefault(entry.getKey(), "com.google"), CALENDAR_NAMES.getOrDefault(entry.getKey(), "Calendar " + entry.getKey()), 0},
                         projection.length));
                 }
                 return calendars;
@@ -302,6 +302,8 @@ public class CalendarAlarmSyncTest {
     static final java.util.Map<Long, String> CALENDARS = new java.util.TreeMap<>();
     /** Account type of a calendar, "com.google" if not set. */
     static final java.util.Map<Long, String> CALENDAR_TYPES = new java.util.HashMap<>();
+    /** Display names of calendars; "Calendar ID" when not set (screenshots use real ones). */
+    static final java.util.Map<Long, String> CALENDAR_NAMES = new java.util.HashMap<>();
 
     /** Description and location by event id. */
     static final java.util.Map<Long, String[]> EVENT_DETAILS = new java.util.HashMap<>();
@@ -316,6 +318,7 @@ public class CalendarAlarmSyncTest {
         EVENT_DETAILS.clear();
         ROOMS.clear();
         CALENDAR_TYPES.clear();
+        CALENDAR_NAMES.clear();
         DELETED_IDS.clear();
         RECURRING.clear();
         ENDS.clear();

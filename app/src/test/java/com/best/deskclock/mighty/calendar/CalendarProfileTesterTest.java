@@ -78,6 +78,16 @@ public class CalendarProfileTesterTest {
         return instance;
     }
 
+    /** The test plays the profile's sound: the bell and the Wi-Fi sound options don't apply. */
+    @Test
+    public void aSilencedProfileStillTestsWithSound() {
+        mProfile.silentUntil = CalendarProfile.SILENT_FOREVER;
+        mProfile.updateProfile(mCr);
+        final CalendarRingMode mode = CalendarRingMode.decide(mContext, createTest());
+        assertTrue(mode.sound);
+        assertNull(mode.reason);
+    }
+
     @Test
     public void ringsNowWithTheProfilesSettings() {
         final AlarmInstance instance = createTest();

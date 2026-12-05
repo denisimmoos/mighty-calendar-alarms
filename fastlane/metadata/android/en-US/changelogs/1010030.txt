@@ -1,0 +1,3 @@
+• Bell on each profile: tap for silent alarms (they still vibrate), long press for silent until a set time.
+• Vibrate only / flash only near chosen Wi-Fi networks.
+• Connected to another Wi-Fi no longer counts as away; snoozed alarms always ring again.

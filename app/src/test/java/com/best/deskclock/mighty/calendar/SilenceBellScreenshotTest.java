@@ -142,6 +142,7 @@ public class SilenceBellScreenshotTest {
         if (mReadme) {
             final android.content.ContentResolver cr = context.getContentResolver();
             CalendarAlarmSyncTest.CALENDARS.put(3L, "Demo");
+            CalendarAlarmSyncTest.CALENDAR_NAMES.put(3L, "Work");
             for (CalendarProfile p : CalendarProfile.getProfiles(cr)) {
                 p.accountName = "Demo";
                 p.calendarName = "Work";
@@ -330,7 +331,7 @@ public class SilenceBellScreenshotTest {
                 top += scroll.getTop();
                 scroll = (View) scroll.getParent();
             }
-            scroll.scrollTo(0, Math.max(0, top - 150));
+            scroll.scrollTo(0, Math.max(0, top - (mReadme ? 110 : 150)));
             drain();
             save(draw(root, null), name);
         }

@@ -30,6 +30,8 @@ The video (about 4 minutes, demo data) shows the three functions of the **+** bu
     - [One event, several profiles](#one-event-several-profiles)
     - [Off until](#off-until)
     - [Silent](#silent)
+    - [Quiet near a Wi‑Fi](#quiet-near-a-wifi)
+    - [How an alarm rings: scenarios](#how-an-alarm-rings-scenarios)
     - [Alarm series](#alarm-series)
     - [Deleted profiles](#deleted-profiles)
     - [Next alarm widget](#next-alarm-widget)
@@ -86,13 +88,13 @@ The profile editor, from top to bottom:
 | Calendar and matching | Calendar (grouped by account), [title, location and description filters](#filters), ignore case, look ahead 7 to 30 days |
 | Which events | Skip declined events (on), skip "maybe" events, ring for all-day events at a set time |
 | Timing | Ring when the event starts (on by default), ring before it starts (1 min to 30 days), ring a few minutes before it ends (1 to 15 min, for example before the train arrives), also ring when it ends, extend the event when the end alarm is snoozed (not together with ringing before the end) |
-| Wi‑Fi | Ring only near a chosen Wi‑Fi (SSID and/or MAC), optionally also when Wi‑Fi is off; **vibrate only and/or flash only near chosen Wi‑Fi networks** (both off by default; near both it vibrates and blinks) |
+| Wi‑Fi | Ring only near a chosen Wi‑Fi (SSID and/or MAC), optionally also when Wi‑Fi is off; **vibrate only and/or flash only near chosen Wi‑Fi networks** (both off by default; near both it vibrates and flashes, see [Quiet near a Wi‑Fi](#quiet-near-a-wifi)) |
 | Sound and vibration | Sound, volume as a share of the app's alarm volume, escalation (start quietly), vibration and its strength, flashlight; vibrate-only or flash-only |
 | Ringing and snooze | Maximum ring time (20 min by default, empty = until dismissed), three snooze lengths (5/10/20 min), maximum snoozes |
 | Lock screen | Show title, description and place on the lock screen |
 
 > [!TIP]
-> To hear a profile without waiting for an event, long press it on the Calendar tab and tap **Test profile**. The test ignores the Wi‑Fi condition and never changes the calendar.
+> To hear a profile without waiting for an event, long press it on the Calendar tab and tap **Test profile**. The test ignores the Wi‑Fi options and the bell, so you hear the profile's sound, and never changes the calendar.
 
 ### Filters
 Each profile has a **title**, a **location** and a **description** filter, all [regular expressions](https://developer.android.com/reference/java/util/regex/Pattern). Empty filters are not used, but at least one must be filled in. By default **one** matching filter is enough; with two or more filled in, the switch **All filters must match** appears. The location filter also matches the meeting room booked for an event (Outlook and Exchange list rooms as attendees).
@@ -136,7 +138,35 @@ An event rings only once, with the **first matching profile** in the list. The o
 <img src="docs/screenshots/off-until-picker.jpg" width="240" alt="Turn off until: Until Sunday, work weeks, date and time" /> <img src="docs/screenshots/off-until-card.jpg" width="240" alt="A profile that is off until Monday" />
 
 ### Silent
-**Tap the bell** below a profile's switch to let its alarms ring **silently**: the alarm screen and notification still show and the phone vibrates, without sound. Tap again for sound. **Long press the bell** to stay silent until a set time, with the same picker as Off until; the sound comes back by itself. Profiles without sound (vibrate only, flash only, silent ringtone) show a dark crossed-out bell that does nothing.
+**Tap the bell** below a profile's switch to let its alarms ring **silently**: the alarm screen and notification still show and the phone **vibrates, without sound**, also when the profile has vibration off. Tap again for sound. **Long press the bell** to stay silent until a set time, with the same picker as Off until; the sound comes back by itself and the card says until when. Profiles without sound (vibrate only, flash only, silent ringtone) show a dark crossed-out bell that does nothing.
+
+The silence covers **every alarm of the profile**: at the start, before the start, before the end, at the end, and each snooze. The bell works also when the profile has no alarm yet, so events that arrive later ring silently too.
+
+<img src="docs/screenshots/silent-wifi-cards.jpg" width="240" alt="Profile cards: one silent until Saturday, two quiet near a Wi-Fi" /> <img src="docs/screenshots/silence-sheet.jpg" width="240" alt="Silence until: Until Sunday, work weeks, date and time" />
+
+### Quiet near a Wi‑Fi
+In the profile's **Wi‑Fi** section, **Vibrate only near these Wi‑Fi networks** and **Flash only near these Wi‑Fi networks** take the sound away near chosen networks, for example in the office. Both are off by default; pick networks from a list or enter a name or MAC address. Near a vibrate network the alarm vibrates without sound, near a flash network it flashes without sound, near both it vibrates and flashes. Elsewhere it rings as usual.
+
+"Near" means connected to the network or seeing it in a recent Wi‑Fi scan; being connected to another network doesn't count as away. Without a recent scan the alarm asks for one and waits up to 8 seconds before it makes any sound. The profile card says which networks make it quiet. The check needs location **All the time**; without it, the alarms ring as usual.
+
+<img src="docs/screenshots/wifi-sound-editor.jpg" width="240" alt="Profile editor: vibrate only and flash only near chosen Wi-Fi networks" />
+
+### How an alarm rings: scenarios
+Each alarm decides when it starts, again for every snooze. Example: a profile **Only rings near "Home"**, **vibrates only near "Home2"** and **flashes only near "Office"**.
+
+| Situation when the alarm starts | It rings |
+|---|---|
+| At home, "Home2" not in range | With sound, as set in the profile |
+| At home, "Home2" also in range (connected to either) | Vibration, no sound: the quiet option wins |
+| In the office, not near "Home" | Not at all (skipped, the alarm log says why), unless a lower profile matches the event |
+| Connected to "Home2", "Home" in range | Vibration, no sound: "Home" lets it ring, "Home2" makes it quiet |
+| No recent Wi‑Fi scan, none after 8 seconds | With sound; the alarm log says the Wi‑Fi couldn't be checked |
+| Bell on (silent) | Vibration, no sound, wherever you are; near "Office" it flashes too |
+| Snoozed at home, snooze ends away from "Home" | Again, with sound: the "Only ring near" check counts only for the first ring |
+| Snoozed, snooze ends near "Home2" | Vibration, no sound |
+| Profile set to vibrate only or flash only | Always like that; the Wi‑Fi sound options and the bell don't apply |
+| Global mute on | Global mute wins: no sound; it vibrates only if global mute is set to vibrate and the alarm would vibrate |
+| **Test profile** (long press a profile) | As set in the profile: the test ignores the Wi‑Fi options and the bell |
 
 ### Alarm series
 Repeating alarms without a calendar app: **long press + > Alarm series** and tap words until the sentence is complete, for example *Every workday at 09:00 for 15 min, forever*. The next dates show as you go. **Create series and profile** adds the event to the chosen calendar and a profile that rings for exactly this title (or for every title with the same start).

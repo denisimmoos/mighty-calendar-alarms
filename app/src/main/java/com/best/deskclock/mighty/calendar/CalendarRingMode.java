@@ -83,6 +83,13 @@ public final class CalendarRingMode {
     private static CalendarRingMode decide(Context context, AlarmInstance instance, boolean waitForScan) {
         final CalendarRingMode planned = planned(instance);
         try {
+            final com.best.deskclock.provider.CalendarAlarmEvent event = instance.mAlarmId == null ? null
+                : com.best.deskclock.provider.CalendarAlarmEvent.getEventForAlarm(
+                    context.getContentResolver(), instance.mAlarmId);
+            if (event == null || event.isTest()) {
+                // Not a calendar alarm, or "Test profile": that one plays the profile's sound.
+                return planned;
+            }
             final CalendarProfile profile =
                 CalendarVibration.getProfileForAlarm(context.getContentResolver(), instance.mAlarmId);
             if (profile == null) {

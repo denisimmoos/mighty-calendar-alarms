@@ -1,0 +1,3 @@
+• Glocke bei jedem Profil: Tippen für lautlose Wecker (sie vibrieren weiter), lang drücken für lautlos bis zu einer Zeit.
+• Nur Vibration / nur Blitz in der Nähe gewählter WLANs.
+• Mit einem anderen WLAN verbunden gilt nicht mehr als weg; geschlummerte Wecker klingeln immer wieder.
