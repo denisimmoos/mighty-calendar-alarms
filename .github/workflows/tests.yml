@@ -3,8 +3,8 @@
 # Pull requests from branches of this repo are already tested by their push; only pull requests
 # from forks run here (see the job's if), so nothing is tested twice.
 # It also runs lint on the release variant; lint errors fail the run.
-# It builds a debug APK only to check its launcher icon; releases come from release.yml, which
-# runs the tests and the icon check itself.
+# It builds a debug APK only to check its launcher icon. A green run on main or
+# feature/development starts release.yml, which releases a new version without testing again.
 # A new file outside app/ that the build reads must be added to the paths below.
 name: Tests
 
@@ -50,18 +50,14 @@ jobs:
           java-version: '21'
           cache: gradle
 
-      - name: Run unit tests
-        run: ./gradlew --no-daemon :app:testDebugUnitTest
-
+      # One Gradle call for unit tests, lint and the debug APK: Gradle starts and configures once.
       # Lint errors fail the run (abortOnError in app/build.gradle); warnings don't.
-      - name: Run lint
-        run: ./gradlew --no-daemon :app:lintRelease
+      - name: Run unit tests, lint and a debug build
+        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease :app:assembleDebug
 
       # The launcher must show the adaptive icon, not a density image (v0.10.3-beta showed a tiny one).
-      - name: Check the launcher icon of a debug build
-        run: |
-          ./gradlew --no-daemon :app:assembleDebug
-          .github/scripts/check-launcher-icon.sh "$(ls app/build/outputs/apk/debug/*.apk | head -n 1)"
+      - name: Check the launcher icon of the debug build
+        run: .github/scripts/check-launcher-icon.sh "$(ls app/build/outputs/apk/debug/*.apk | head -n 1)"
 
       - name: Keep the test reports
         if: failure()

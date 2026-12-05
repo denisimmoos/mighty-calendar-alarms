@@ -24,7 +24,7 @@ Ask the user which one. Never release without an explicit ok.
 1. Raise `versionName` and `versionCode` in `app/build.gradle`. Both stay literal values (F-Droid reads them). Code = (major*10000 + minor*100 + patch)*100 + stage; stage beta = 30+n, rc = 50+n, final = 90. Examples: 1.1.0-beta → 1010030, 1.2.0 → 1020090. Which minor (even stable, odd pre-release) comes from `.agents/skills/branches`. The build stops with the right code if they don't match.
 2. `docs/release-notes/v<version>.md`: short, for users, what changed.
 3. `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` and the same in `de-DE` (German). Max 500 characters.
-4. One commit, push after ok, to the release branch (see Branches). `release.yml` sees the new version, runs the tests, builds the signed APK, creates the tag and the release.
+4. One commit, push after ok, to the release branch (see Branches). `tests.yml` tests the commit; when it is green on `feature/development` or `main`, it starts `release.yml`, which sees the new version, builds the signed APK (no second test run), creates the tag and the release. A red Tests run means no release: fix, push again.
 5. Check the run: `gh run list --workflow release.yml --limit 1` (REST: `gh api 'repos/denisimmoos/mighty-calendar-alarms/actions/workflows/release.yml/runs?per_page=1'`).
 6. Deliver only the release APK (`MightyCalendarAlarms-v<version>.apk` from the release), no debug APK.
 
@@ -37,6 +37,6 @@ Which branch, which version number, the haiku for full releases: `.agents/skills
 - A dash in the version (0.10.3-beta) makes a pre-release.
 - The GitHub release list can hide new releases. The README's release badge links to `releases/latest` (full releases), the beta badge to `/tags`. Check with `gh release view v<version>`.
 - Never reuse or move an existing tag. A failed release gets a new version.
-- A run that fails with HTTP 429 from Maven Central (Tests and Release at once), or on the flaky `CalendarAlarmReproTest.deleteButtonDeletesTheProfileAndItsAlarms`, is rerun: `gh run rerun <id> --failed` (REST: `gh api -X POST repos/denisimmoos/mighty-calendar-alarms/actions/runs/<id>/rerun-failed-jobs`). Never skip the test.
+- A run that fails with HTTP 429 from Maven Central, or on the flaky `CalendarAlarmReproTest.deleteButtonDeletesTheProfileAndItsAlarms`, is rerun: `gh run rerun <id> --failed` (REST: `gh api -X POST repos/denisimmoos/mighty-calendar-alarms/actions/runs/<id>/rerun-failed-jobs`). Never skip the test.
 - Cloud sessions can't create or edit GitHub release pages (HTTP 403). The text comes from `docs/release-notes/`; for a change after the release, give the user the text to paste into the release on GitHub.
 - The project rules in `AGENTS.md` (backup, database upgrades, settings surviving updates) apply to every release.

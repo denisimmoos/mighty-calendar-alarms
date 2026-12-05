@@ -1,8 +1,9 @@
 # Builds a signed release APK, creates the GitHub release and attaches the APK.
 #
 # Two ways to start it:
-#  * Raise versionName and versionCode in app/build.gradle and push. If the tag v<version> does
-#    not exist yet, this workflow creates the tag and the release itself. Pushes that keep the
+#  * Raise versionName and versionCode in app/build.gradle and push. After the Tests run of that
+#    commit passed, and if the tag v<version> does not exist yet, this workflow creates the tag
+#    and the release itself. Pushes that keep the
 #    version do nothing. Branches (see .agents/skills/branches):
 #      feature/development  pre-releases only, odd minor (1.1.0-beta, 1.3.0-rc1)
 #      main                 full releases only, even minor (1.0.0, 1.2.0)
@@ -19,10 +20,15 @@
 name: Release
 
 on:
-  push:
+  # A branch release starts after the Tests run of the same commit passed, so the tests don't run
+  # twice and two builds never fetch from Maven Central at once (HTTP 429).
+  workflow_run:
+    workflows: [Tests]
+    types: [completed]
     branches:
       - main
       - feature/development
+  push:
     tags:
       - 'v*'
 
@@ -30,22 +36,30 @@ permissions:
   contents: write
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release-${{ github.event.workflow_run.head_branch || github.ref }}
   cancel-in-progress: false
 
 jobs:
   release:
+    # Only after a green Tests run of a push (not of a pull request from a fork).
+    if: github.event_name == 'push' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
     runs-on: ubuntu-latest
     # A hanging test or build stops here instead of after GitHub's 6 hours.
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
+        with:
+          # The commit the Tests run checked, not the default branch's head.
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
 
       - name: Work out version and whether to release
         id: version
         env:
           GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.event.workflow_run.head_branch || github.ref_name }}
+          SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
         run: |
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
           if [[ "$GITHUB_REF" == refs/tags/* ]]; then
             TAG="$GITHUB_REF_NAME"
             echo "release=true" >> "$GITHUB_OUTPUT"
@@ -56,12 +70,12 @@ jobs:
               exit 1
             fi
             TAG="v$NAME"
-            if [ "$GITHUB_REF_NAME" = "main" ] && [[ "$NAME" == *-* ]]; then
+            if [ "$BRANCH" = "main" ] && [[ "$NAME" == *-* ]]; then
               echo "::notice::$TAG is a pre-release: main releases only full versions (1.0.0). Release it from feature/development."
               echo "release=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            if [ "$GITHUB_REF_NAME" = "feature/development" ] && [[ "$NAME" != *-* ]]; then
+            if [ "$BRANCH" = "feature/development" ] && [[ "$NAME" != *-* ]]; then
               echo "::notice::$TAG is a full version: it is released from main, not from feature/development."
               echo "release=false" >> "$GITHUB_OUTPUT"
               exit 0
@@ -70,12 +84,12 @@ jobs:
             # feature/development (1.1.x-beta, 1.3.x-beta). See .agents/skills/branches.
             MAJOR=$(echo "$NAME" | cut -d. -f1)
             MINOR=$(echo "$NAME" | cut -d. -f2)
-            if [ "$MAJOR" -ge 1 ] && [ "$GITHUB_REF_NAME" = "main" ] && [ $((MINOR % 2)) -eq 1 ]; then
+            if [ "$MAJOR" -ge 1 ] && [ "$BRANCH" = "main" ] && [ $((MINOR % 2)) -eq 1 ]; then
               echo "::notice::$TAG has an odd minor: that is a pre-release line. Release the next even minor (for 1.1.x: 1.2.0) on main."
               echo "release=false" >> "$GITHUB_OUTPUT"
               exit 0
             fi
-            if [ "$MAJOR" -ge 1 ] && [ "$GITHUB_REF_NAME" = "feature/development" ] && [ $((MINOR % 2)) -eq 0 ]; then
+            if [ "$MAJOR" -ge 1 ] && [ "$BRANCH" = "feature/development" ] && [ $((MINOR % 2)) -eq 0 ]; then
               echo "::notice::$TAG has an even minor: that is a stable line. Pre-releases use the next odd minor (after 1.2.x: 1.3.0-beta)."
               echo "release=false" >> "$GITHUB_OUTPUT"
               exit 0
@@ -123,8 +137,9 @@ jobs:
             echo "keyAlias=$KEY_ALIAS"
           } > keystore.properties
 
+      # A branch release comes after a green Tests run of this commit; only a tag push tests here.
       - name: Run tests
-        if: steps.version.outputs.release == 'true'
+        if: steps.version.outputs.release == 'true' && github.event_name == 'push'
         run: ./gradlew --no-daemon :app:testDebugUnitTest -PappVersion=${{ steps.version.outputs.name }}
 
       - name: Build signed release APK
@@ -157,7 +172,7 @@ jobs:
             NOTES="docs/release-notes/$TAG.md"
             if [ -f "$NOTES" ]; then NOTES_ARGS=(--notes-file "$NOTES"); else NOTES_ARGS=(--generate-notes); fi
             # Also creates the tag on this commit when it does not exist yet.
-            gh release create "$TAG" "$APK" --target "$GITHUB_SHA" \
+            gh release create "$TAG" "$APK" --target "${{ steps.version.outputs.sha }}" \
               --title "Mighty Calendar Alarms $TAG" \
               "${NOTES_ARGS[@]}" ${{ steps.version.outputs.prerelease }}
           fi
