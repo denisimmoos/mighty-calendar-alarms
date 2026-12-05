@@ -1113,6 +1113,13 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         }
 
         final boolean ringBeforeEnd = mBinding.ringBeforeEndSwitch.isChecked() && !extendsOnSnooze();
+        // A profile without any time to ring would never ring for a timed event.
+        if (!mBinding.ringAtStartSwitch.isChecked() && !offsetEnabled && !ringBeforeEnd
+            && !mBinding.ringAtEndSwitch.isChecked()) {
+            CustomToast.showLong(this, getString(R.string.calendar_alarm_error_no_ring_time));
+            mBinding.ringAtStartSwitch.requestFocus();
+            return;
+        }
         final Integer endOffsetMinutes = parseOptionalNumber(mBinding.endOffsetMinutesInput.getText());
         if (ringBeforeEnd && (endOffsetMinutes == null || endOffsetMinutes < CalendarProfile.MIN_END_OFFSET_MINUTES
             || endOffsetMinutes > CalendarProfile.MAX_END_OFFSET_MINUTES)) {

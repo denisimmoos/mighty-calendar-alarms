@@ -180,7 +180,7 @@ public final class CalendarAlarmInfo {
                 if (profile.ringAtStart && (firstLeft || event.startAlarmId >= 0)) {
                     parts.add(context.getString(R.string.calendar_info_at_start));
                 }
-            } else if (firstLeft) {
+            } else if (firstLeft && profile.ringAtStart) {
                 parts.add(context.getString(R.string.calendar_info_at_start));
             }
         }

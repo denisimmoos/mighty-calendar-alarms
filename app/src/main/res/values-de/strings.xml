@@ -718,7 +718,8 @@
     <string name="calendar_alarm_offset_hours">Stunden</string>
     <string name="calendar_alarm_offset_days">Tage vorher</string>
     <string name="calendar_alarm_lookahead_follows_offset">Vorausschau auf %1$d Tage gesetzt, damit der Wecker %1$d Tage vorher klingeln kann</string>
-    <string name="calendar_alarm_ring_at_start">Zusätzlich bei Terminbeginn klingeln</string>
+    <string name="calendar_alarm_ring_at_start">Bei Terminbeginn klingeln</string>
+    <string name="calendar_alarm_error_no_ring_time">Wähle mindestens einen Zeitpunkt zum Klingeln</string>
     <string name="calendar_alarm_ring_at_end">Auch klingeln, wenn der Termin endet</string>
     <string name="calendar_alarm_extend_on_snooze">Schlummern des End-Weckers verlängert den Termin um die Schlummerzeit</string>
     <string name="calendar_alarm_ring_before_end">Vor dem Ende des Termins klingeln</string>

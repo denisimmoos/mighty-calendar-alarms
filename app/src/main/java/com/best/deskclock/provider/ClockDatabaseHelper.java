@@ -36,7 +36,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
     static final String CALENDAR_ALARM_EVENTS_TABLE_NAME = "calendar_alert_events";
 
     // Every new version comes with a test of its upgrade step in CalendarProfileUpgradeTest.
-    private static final int DATABASE_VERSION = 51;
+    private static final int DATABASE_VERSION = 52;
     private static final int MINIMUM_SUPPORTED_VERSION = 15;
 
     /** Steps of the alarm stream on this phone, to turn old profile volumes into percent. */
@@ -499,6 +499,15 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
 
         if (oldVersion < 43) {
             removeNormalAlarms(db);
+        }
+
+        // Version 52: "Ring when the event starts" also counts without an offset. Before, a profile
+        // without an offset always rang at the start, whatever the switch said.
+        if (oldVersion >= 29 && oldVersion < 52) {
+            final ContentValues values = new ContentValues(1);
+            values.put(ClockContract.CalendarProfilesColumns.RING_AT_START, 1);
+            db.update(CALENDAR_PROFILES_TABLE_NAME, values,
+                ClockContract.CalendarProfilesColumns.OFFSET_ENABLED + " = 0", null);
         }
 
         if (oldVersion >= 29 && oldVersion < 44) {

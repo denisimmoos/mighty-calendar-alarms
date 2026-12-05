@@ -1530,7 +1530,8 @@
     <string name="calendar_alarm_offset_days">Days before</string>
     <!-- Shown when the look-ahead moves up so an alarm that many days before the event can ring -->
     <string name="calendar_alarm_lookahead_follows_offset">Look-ahead set to %1$d days so the alarm %1$d days before can ring</string>
-    <string name="calendar_alarm_ring_at_start">Also ring when the event starts</string>
+    <string name="calendar_alarm_ring_at_start">Ring when the event starts</string>
+    <string name="calendar_alarm_error_no_ring_time">Choose at least one time to ring</string>
     <string name="calendar_alarm_ring_at_end">Also ring when the event ends</string>
     <string name="calendar_alarm_extend_on_snooze">Snoozing the end alarm extends the event by the snooze time</string>
     <string name="calendar_alarm_ring_before_end">Ring before the event ends</string>

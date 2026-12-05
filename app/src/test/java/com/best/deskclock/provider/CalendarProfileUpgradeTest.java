@@ -182,6 +182,23 @@ public class CalendarProfileUpgradeTest {
     }
 
     @Test
+    public void upgradeFromVersion51RingsAtTheStartWithoutAnOffset() {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        final ClockDatabaseHelper helper = new ClockDatabaseHelper(ApplicationProvider.getApplicationContext());
+        helper.onCreate(db);
+        db.execSQL("INSERT INTO calendar_profiles (_id, name, offset_enabled, ring_at_start) VALUES (1, 'a', 0, 0);");
+        db.execSQL("INSERT INTO calendar_profiles (_id, name, offset_enabled, ring_at_start) VALUES (2, 'b', 1, 0);");
+        helper.onUpgrade(db, 51, 52);
+        try (Cursor c = db.rawQuery("SELECT ring_at_start FROM calendar_profiles ORDER BY _id", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals(1, c.getInt(0));
+            assertTrue(c.moveToNext());
+            assertEquals(0, c.getInt(0));
+        }
+        db.close();
+    }
+
+    @Test
     public void upgradeFromVersion41AddsSnoozeLengthsTenAndTwenty() {
         final SQLiteDatabase db = SQLiteDatabase.create(null);
         db.execSQL("CREATE TABLE calendar_profiles (_id INTEGER PRIMARY KEY, flash INTEGER NOT NULL DEFAULT 0);");

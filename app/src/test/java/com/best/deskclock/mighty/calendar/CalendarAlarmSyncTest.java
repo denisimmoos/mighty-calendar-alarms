@@ -2358,4 +2358,49 @@ public class CalendarAlarmSyncTest {
         read.extendOnSnooze = false;
         assertEquals(1, read.createContentValues().getAsInteger(CalendarProfile.RING_BEFORE_END).intValue());
     }
+
+    /** Denis 2026-12-05: "Ring when the event starts" is its own option, also without an offset. */
+    @Test
+    public void withoutRingAtStartOnlyTheEndRings() throws Exception {
+        final long begin = inHours(3);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, begin, "Alarm: Meeting"));
+        assertTrue(new CalendarProfile().ringAtStart);
+        mProfile.ringAtStart = false;
+        mProfile.ringAtEnd = true;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        assertEquals(Alarm.INVALID_ID, row.alarmId);
+        assertEquals(1, Alarm.getAlarms(mCr, null).size());
+        assertEquals(begin + EVENT_LENGTH_MS, alarmTime(row.endAlarmId));
+        assertEquals("Rings at end", CalendarAlarmInfo.ringText(mContext, mProfile, row, System.currentTimeMillis()));
+
+        // Switched on again: it rings at the start too.
+        mProfile.ringAtStart = true;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(begin, alarmTime(events().get(0).alarmId));
+        assertEquals(2, Alarm.getAlarms(mCr, null).size());
+    }
+
+    @Test
+    public void anOlderBackupWithoutAnOffsetStillRingsAtTheStart() throws Exception {
+        mProfile.ringAtStart = false;
+        mProfile.updateProfile(mCr);
+        final org.json.JSONArray backup = CalendarProfileRestore.exportProfiles(mCr);
+        final org.json.JSONObject json = backup.getJSONObject(0);
+        // From before "Ring before the end": no such key, and the old meaning of the switch.
+        json.remove(CalendarProfile.RING_BEFORE_END);
+        json.remove(CalendarProfile.END_OFFSET_MINUTES);
+        CalendarProfileRestore.replaceAll(mContext, backup);
+        assertTrue(CalendarProfile.getProfiles(mCr).get(0).ringAtStart);
+
+        // A new backup keeps the switch as it is.
+        final CalendarProfile restored = CalendarProfile.getProfiles(mCr).get(0);
+        restored.ringAtStart = false;
+        restored.ringAtEnd = true;
+        restored.updateProfile(mCr);
+        CalendarProfileRestore.replaceAll(mContext, CalendarProfileRestore.exportProfiles(mCr));
+        assertFalse(CalendarProfile.getProfiles(mCr).get(0).ringAtStart);
+    }
 }

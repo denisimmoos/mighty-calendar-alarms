@@ -235,6 +235,14 @@
             android:text="@string/calendar_alarm_section_timing" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/ring_at_start_switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:minHeight="48dp"
+            android:text="@string/calendar_alarm_ring_at_start"
+            android:textSize="16sp" />
+
+        <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/offset_switch"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -313,13 +321,6 @@
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="12sp" />
 
-            <com.google.android.material.materialswitch.MaterialSwitch
-                android:id="@+id/ring_at_start_switch"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:minHeight="48dp"
-                android:text="@string/calendar_alarm_ring_at_start"
-                android:textSize="16sp" />
         </LinearLayout>
 
         <com.google.android.material.materialswitch.MaterialSwitch

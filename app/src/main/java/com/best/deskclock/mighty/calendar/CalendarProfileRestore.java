@@ -226,6 +226,13 @@ public final class CalendarProfileRestore {
                     CalendarProfile.volumePercentFromSteps(json.optInt(CalendarProfile.ALARM_VOLUME), maxSteps));
             }
 
+            // Backups from before "Ring before the end" (DB 51): a profile without an offset always
+            // rang at the start, whatever "Ring when the event starts" said.
+            if (!json.has(CalendarProfile.RING_BEFORE_END)
+                && Integer.valueOf(0).equals(values.getAsInteger(CalendarProfile.OFFSET_ENABLED))) {
+                values.put(CalendarProfile.RING_AT_START, 1);
+            }
+
             // Calendar ids differ between phones. Find the same calendar by account and name.
             final String account = values.getAsString(CalendarProfile.ACCOUNT_NAME);
             final String calendarName = values.getAsString(CalendarProfile.CALENDAR_NAME);

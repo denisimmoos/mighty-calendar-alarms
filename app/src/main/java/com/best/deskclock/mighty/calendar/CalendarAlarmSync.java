@@ -803,7 +803,7 @@ public final class CalendarAlarmSync {
                                         boolean arrivedLate) {
         final long now = System.currentTimeMillis();
         final long startTime = alarmTimeFor(event.begin, now);
-        if (arrivedLate && shouldBeArmed) {
+        if (arrivedLate && shouldBeArmed && ringsAtOrBeforeStart(profile, event)) {
             // Its start has passed, so it rings once, now, as its alarm at the ring time.
             final long nextMinute = alarmTimeFor(now, now);
             event.alarmId = reconcileAlarm(context, profile, event, event.alarmId, nextMinute, nextMinute,
@@ -822,7 +822,7 @@ public final class CalendarAlarmSync {
         final long ringTime = ringTimeFor(profile, event.begin, now);
         final boolean[] armed = planAlarms(profile, event.begin, now, rearmConsumed);
         event.alarmId = reconcileAlarm(context, profile, event, event.alarmId, ringTime, event.begin,
-            shouldBeArmed && armed[0], rearmConsumed, stopRinging);
+            shouldBeArmed && armed[0] && ringsAtOrBeforeStart(profile, event), rearmConsumed, stopRinging);
         final long startAlarmId = reconcileAlarm(context, profile, event, event.startAlarmId, startTime, event.begin,
             shouldBeArmed && armed[1], rearmConsumed, stopRinging);
         // Without a second alarm wanted, forget that one was dismissed, so it can come back
@@ -864,7 +864,7 @@ public final class CalendarAlarmSync {
         if (ringTime >= alarmTimeFor(event.end, now)) {
             return false;
         }
-        final boolean ringsAtStart = !profile.offsetEnabled || profile.ringAtStart;
+        final boolean ringsAtStart = profile.ringAtStart;
         return !(ringsAtStart && ringTime <= alarmTimeFor(event.begin, now));
     }
 
@@ -875,6 +875,15 @@ public final class CalendarAlarmSync {
     static boolean ringsAtEnd(CalendarProfile profile, CalendarAlarmEvent event, long now) {
         return profile.ringAtEnd && event.end > event.begin
             && alarmTimeFor(event.end, now) > alarmTimeFor(event.begin, now);
+    }
+
+    /**
+     * @return {@code true} if the event rings before or at its start: with the offset, with "Ring
+     * when the event starts", or as an all-day event at its chosen time. A profile can also ring
+     * only before the end or at the end.
+     */
+    static boolean ringsAtOrBeforeStart(CalendarProfile profile, CalendarAlarmEvent event) {
+        return profile.offsetEnabled || profile.ringAtStart || event.end <= 0;
     }
 
     /**
