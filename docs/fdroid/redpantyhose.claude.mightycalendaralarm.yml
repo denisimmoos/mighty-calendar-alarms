@@ -1,0 +1,29 @@
+Categories:
+  - Clock
+  - Calendar & Agenda
+License: GPL-3.0-only
+AuthorName: Denis
+SourceCode: https://github.com/denisimmoos/mighty-calendar-alarms
+IssueTracker: https://github.com/denisimmoos/mighty-calendar-alarms/issues
+Changelog: https://github.com/denisimmoos/mighty-calendar-alarms/releases
+
+AutoName: Mighty Calendar Alarms
+
+RepoType: git
+Repo: https://github.com/denisimmoos/mighty-calendar-alarms.git
+Binaries: https://github.com/denisimmoos/mighty-calendar-alarms/releases/download/v%v/MightyCalendarAlarms-v%v.apk
+
+Builds:
+  - versionName: 1.0.2
+    versionCode: 1000290
+    commit: v1.0.2
+    subdir: app
+    gradle:
+      - yes
+
+AllowedAPKSigningKeys: b04cb42c70e388c31818970dc86d284840233c6e1dff4c27234dba2a2f971c10
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
+CurrentVersion: 1.0.2
+CurrentVersionCode: 1000290
