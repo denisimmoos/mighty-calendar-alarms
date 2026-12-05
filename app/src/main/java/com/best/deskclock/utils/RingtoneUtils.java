@@ -69,7 +69,7 @@ public class RingtoneUtils {
      * <p>This excludes custom ringtones that cause problems during restoration.</p>
      */
     public static boolean isSystemRingtone(Uri uri) {
-        String uriString = uri.toString().toLowerCase();
+        String uriString = uri.toString().toLowerCase(java.util.Locale.ROOT);
         return (uriString.startsWith("content://media/external/audio/") ||
             uriString.startsWith("content://media/internal/audio/") ||
             uriString.startsWith("content://media/") ||

@@ -2420,4 +2420,18 @@ public class CalendarAlarmSyncTest {
         assertEquals(TimeUnit.DAYS.toMillis(30) + TimeUnit.HOURS.toMillis(12),
             CalendarProfile.getProfile(mCr, mProfile.id).getLookaheadMillis());
     }
+
+    /** Review 2026-12-05: an event that only rings at the end counts as dismissed once that one is. */
+    @Test
+    public void anEventThatOnlyRingsAtTheEndIsDismissedWithIt() {
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Meeting"));
+        mProfile.ringAtStart = false;
+        mProfile.ringAtEnd = true;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        assertFalse(events().get(0).isDismissed());
+        Alarm.deleteAlarm(mCr, events().get(0).endAlarmId);
+        CalendarAlarmSync.syncAll(mContext);
+        assertTrue(events().get(0).isDismissed());
+    }
 }

@@ -131,7 +131,10 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
      * for it.
      */
     public boolean isDismissed() {
-        return alarmId == ALARM_CONSUMED && startAlarmId < 0 && endAlarmId < 0 && beforeEndAlarmId < 0;
+        // A profile may ring only before the end or at the end, then the first alarm never existed.
+        return alarmId < 0 && startAlarmId < 0 && endAlarmId < 0 && beforeEndAlarmId < 0
+            && (alarmId == ALARM_CONSUMED || startAlarmId == ALARM_CONSUMED
+            || endAlarmId == ALARM_CONSUMED || beforeEndAlarmId == ALARM_CONSUMED);
     }
 
     /**

@@ -56,7 +56,7 @@ public class DeviceUtils {
      */
     public static boolean isMiui(boolean excludeHyperOS) {
         // Check if the device is from Xiaomi, Redmi or POCO.
-        String brand = Build.BRAND.toLowerCase();
+        String brand = Build.BRAND.toLowerCase(java.util.Locale.ROOT);
         Set<String> xiaomiBrands = new HashSet<>(Arrays.asList("xiaomi", "redmi", "poco"));
         if (!xiaomiBrands.contains(brand)) {
             return false;

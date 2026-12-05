@@ -1113,9 +1113,9 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         }
 
         final boolean ringBeforeEnd = mBinding.ringBeforeEndSwitch.isChecked() && !extendsOnSnooze();
-        // A profile without any time to ring would never ring for a timed event.
+        // A profile without any time to ring would never ring (all-day events ring at their own time).
         if (!mBinding.ringAtStartSwitch.isChecked() && !offsetEnabled && !ringBeforeEnd
-            && !mBinding.ringAtEndSwitch.isChecked()) {
+            && !mBinding.ringAtEndSwitch.isChecked() && !mBinding.allDaySwitch.isChecked()) {
             CustomToast.showLong(this, getString(R.string.calendar_alarm_error_no_ring_time));
             mBinding.ringAtStartSwitch.requestFocus();
             return;
@@ -1313,7 +1313,6 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
      * @return the number, 0 for an empty field, or {@code null} if the text is not a number
      */
     @Nullable
-
     private static Integer parseOptionalNumber(@Nullable Editable text) {
         final String value = textOf(text).trim();
         if (value.isEmpty()) {
