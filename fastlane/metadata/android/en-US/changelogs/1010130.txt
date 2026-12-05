@@ -1,0 +1,2 @@
+• No change in the app: same features as 1.1.0-beta.
+• README badges and faster builds.

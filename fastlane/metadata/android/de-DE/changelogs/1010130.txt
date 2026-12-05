@@ -1,0 +1,2 @@
+• Keine Änderung in der App: dieselben Funktionen wie 1.1.0-beta.
+• README-Abzeichen und schnellere Builds.
