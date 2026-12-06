@@ -30,6 +30,7 @@ The video (about 4 minutes, demo data) shows the three functions of the **+** bu
     - [One event, several profiles](#one-event-several-profiles)
     - [Off until](#off-until)
     - [Silent](#silent)
+    - [Quiet time: all alarms at once](#quiet-time-all-alarms-at-once)
     - [Quiet near a Wi‑Fi](#quiet-near-a-wifi)
     - [How an alarm rings: scenarios](#how-an-alarm-rings-scenarios)
     - [Alarm series](#alarm-series)
@@ -144,6 +145,15 @@ The silence covers **every alarm of the profile**: at the start, before the star
 
 <img src="docs/screenshots/silent-wifi-cards.jpg" width="240" alt="Profile cards: one silent until Saturday, two quiet near a Wi-Fi" /> <img src="docs/screenshots/silence-sheet.jpg" width="240" alt="Silence until: Until Sunday, work weeks, date and time" />
 
+### Quiet time: all alarms at once
+**Settings > Quiet time** has two switches for the alarms of **all profiles**, which work like a profile's bell and switch:
+- **Global mute**: every alarm still shows full screen, **without sound**. Choose whether it **vibrates** (the default, also for profiles with vibration off) or stays completely silent.
+- **Global off**: **no alarm rings at all**, snoozed ones neither. The alarm log says why, the widget and the alarm lists skip these alarms. A **Test profile** still rings.
+
+**Tap** a switch to turn it on until you switch it off. **Long press** it for an end time, with the same picker as Off until (six quick choices, work weeks, date and time). Each switch has its **own end time** and turns itself off: if Global off ends before Global mute, the alarms ring silently until Global mute ends. The profiles keep their own settings. While either is on, a **red note on the Calendar tab** says so; tap it to open Quiet time. Both are in the backup.
+
+<img src="docs/screenshots/quiet-time.jpg" width="240" alt="Settings: Quiet time with Global mute and Global off" /> <img src="docs/screenshots/quiet-time-sheet.jpg" width="240" alt="Turn all alarms off until: quick choices, work weeks, date and time" /> <img src="docs/screenshots/quiet-time-note.jpg" width="240" alt="Red note on the Calendar tab: all alarms are off until Sunday" />
+
 ### Quiet near a Wi‑Fi
 In the profile's **Wi‑Fi** section, **Vibrate only near these Wi‑Fi networks** and **Flash only near these Wi‑Fi networks** take the sound away near chosen networks, for example in the office. Both are off by default; pick networks from a list or enter a name or MAC address. Near a vibrate network the alarm vibrates without sound, near a flash network it flashes without sound, near both it vibrates and flashes. Elsewhere it rings as usual.
 
@@ -196,7 +206,8 @@ Three Wi‑Fi networks in the examples: **Home** and **Home2** (two routers at h
 |---|---|
 | Bell on (silent) | Vibration, no sound, wherever you are; near a "Flash only" network it flashes too |
 | Profile set to vibrate only or flash only | Always like that; the Wi‑Fi sound options and the bell don't apply |
-| Global mute on | No sound; it vibrates only if global mute is set to vibrate and the alarm would vibrate |
+| [Global mute](#quiet-time-all-alarms-at-once) on | No sound; it vibrates when Global mute is set to vibrate (also if the profile has vibration off), otherwise it is completely silent |
+| [Global off](#quiet-time-all-alarms-at-once) on | Not at all, snoozed alarms neither; only a test of a profile rings |
 | **Test profile** (long press a profile) | As set in the profile: the test ignores the Wi‑Fi options and the bell |
 
 ### Alarm series
@@ -277,13 +288,14 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 | Entry | What is in it |
 |---|---|
 | Alarm log | Device statistics, then everything that happened to all calendar alarms, newest first, including how each was snoozed or dismissed (button, notification, volume or power button, flip, shake); kept 30 days (1 to 365); optionally every calendar check |
-| Alarms | **Global mute** (1 h, 2 h or until 8 AM, silent or vibrate), the app's alarm volume (profiles ring at a share of it), alarm screen, button and gesture actions |
+| Alarms | The app's alarm volume (profiles ring at a share of it), alarm screen, button and gesture actions |
 | Backup & Restore | Back up to / restore from a ZIP file, automatic backup to a folder (every 6 to 48 h) |
 | Calendars | Sync interval (5 min to 24 h, 1 h by default), default calendar for new profiles and series, how long finished series are listed |
 | Clock | Clock style, time zone, globe on or off |
 | Deleted profiles | [Deleted profiles](#deleted-profiles) and how many are kept |
 | Interface | Light, dark or system theme, AMOLED, accent color, font, language (English, German) |
 | Permissions management | [Permissions](#-privacy-and-permissions) and their status |
+| Quiet time | [Global mute and Global off](#quiet-time-all-alarms-at-once) for all alarms, until switched off or until a set time |
 | Stopwatch, Timers | Stopwatch font and volume buttons; timer style, sound, sorting and [timer view](#-clock-timer-and-stopwatch) |
 | Widgets | Look of the analog, digital, vertical and next alarm widgets |
 
@@ -300,6 +312,8 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 | Profile card | Long press | **Clone profile** or **Test profile** |
 | Profile switch | Long press | [Off until](#off-until) |
 | Bell on a profile card | Tap / long press | Ring [silently](#silent), or silently until a set time |
+| Settings > Quiet time, a switch | Tap / long press | [Global mute or Global off](#quiet-time-all-alarms-at-once), or until a set time |
+| Red Quiet time note, Calendar tab | Tap | Opens Settings > Quiet time |
 | **≡** handle | Drag | Order of the profiles |
 | Deleted profile | Long press | **Delete** or **Restore** |
 | Next alarm widget | Tap | [Widget menu](#next-alarm-widget) |
