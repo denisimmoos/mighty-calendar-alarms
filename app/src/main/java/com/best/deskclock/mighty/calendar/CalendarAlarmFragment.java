@@ -86,7 +86,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
 
     private final Runnable mReload = this::reload;
 
-    /** Updates the Wi-Fi line when the phone's Wi-Fi is turned on or off or connects. */
+    /** Updates the Wi-Fi line when the phone's Wi-Fi is turned on or off, connects or scanned. */
     private final android.content.BroadcastReceiver mWifiReceiver = new android.content.BroadcastReceiver() {
         @Override
         public void onReceive(android.content.Context context, android.content.Intent intent) {
@@ -99,6 +99,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         final android.content.IntentFilter filter = new android.content.IntentFilter(
             android.net.wifi.WifiManager.WIFI_STATE_CHANGED_ACTION);
         filter.addAction(android.net.wifi.WifiManager.NETWORK_STATE_CHANGED_ACTION);
+        filter.addAction(android.net.wifi.WifiManager.SCAN_RESULTS_AVAILABLE_ACTION);
         return filter;
     }
 
@@ -152,6 +153,34 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         super.onResume();
         updatePermissionCard();
         syncAndReload();
+        requestWifiScan();
+    }
+
+    /**
+     * Asks for a fresh Wi-Fi scan while the list is open, so a profile's Wi-Fi line tells what an
+     * alarm would do now, not what an old scan said. The results reload the list.
+     */
+    private void requestWifiScan() {
+        final android.content.Context appContext = requireContext().getApplicationContext();
+        if (!CalendarWifi.hasForegroundPermission(appContext)) {
+            return;
+        }
+        AppExecutors.getDiskIO().execute(() -> {
+            try {
+                for (CalendarProfile profile : CalendarProfile.getProfiles(appContext.getContentResolver())) {
+                    if (profile.wifiCheck || profile.vibrateWifi || profile.flashWifi) {
+                        final android.net.wifi.WifiManager wifi =
+                            appContext.getSystemService(android.net.wifi.WifiManager.class);
+                        if (wifi != null && wifi.isWifiEnabled()) {
+                            CalendarWifi.requestScan(wifi);
+                        }
+                        return;
+                    }
+                }
+            } catch (RuntimeException e) {
+                com.best.deskclock.utils.LogUtils.e("Could not ask for a Wi-Fi scan", e);
+            }
+        });
     }
 
     @Override

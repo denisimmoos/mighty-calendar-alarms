@@ -9,18 +9,27 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.content.res.ColorStateList;
+import android.os.Looper;
+import android.view.View;
+import android.widget.TextView;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.widget.TextViewCompat;
 
 import com.best.deskclock.R;
 import com.best.deskclock.provider.AlarmInstance;
+import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.SdkUtils;
+import com.google.android.material.color.MaterialColors;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Keeps a calendar alarm quiet when its profile only rings near certain Wi-Fi networks and the
@@ -92,15 +101,15 @@ public final class CalendarWifiGate {
      * Shows the status on a line with a Wi-Fi icon: red when the alarms are skipped, a yellow
      * icon when they ring only because Wi-Fi is off and "ring anyway" is on.
      */
-    public static void showStatus(android.widget.TextView view, Status status, String text) {
-        view.setVisibility(text == null ? android.view.View.GONE : android.view.View.VISIBLE);
+    public static void showStatus(TextView view, Status status, String text) {
+        view.setVisibility(text == null ? View.GONE : View.VISIBLE);
         view.setText(text);
-        final int normal = com.google.android.material.color.MaterialColors.getColor(view,
+        final int normal = MaterialColors.getColor(view,
             com.google.android.material.R.attr.colorOnSurfaceVariant);
         final int textColor;
         final int iconColor;
         if (isSkipping(status)) {
-            textColor = iconColor = com.google.android.material.color.MaterialColors.getColor(view,
+            textColor = iconColor = MaterialColors.getColor(view,
                 androidx.appcompat.R.attr.colorError);
         } else if (status == Status.WIFI_OFF_RINGS) {
             textColor = normal;
@@ -109,8 +118,8 @@ public final class CalendarWifiGate {
             textColor = iconColor = normal;
         }
         view.setTextColor(textColor);
-        androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(view,
-            android.content.res.ColorStateList.valueOf(iconColor));
+        TextViewCompat.setCompoundDrawableTintList(view,
+            ColorStateList.valueOf(iconColor));
     }
 
     /**
@@ -127,8 +136,8 @@ public final class CalendarWifiGate {
      */
     public static final class QuietCheck {
         private final Context mContext;
-        private final java.util.Map<Long, CalendarProfile> mProfiles = new java.util.HashMap<>();
-        private final java.util.Map<Long, Boolean> mSkipping = new java.util.HashMap<>();
+        private final Map<Long, CalendarProfile> mProfiles = new HashMap<>();
+        private final Map<Long, Boolean> mSkipping = new HashMap<>();
         private Boolean mAnyCheck;
 
         public QuietCheck(Context context) {
@@ -155,7 +164,7 @@ public final class CalendarWifiGate {
                     // No profile has a Wi-Fi condition: nothing to read.
                     return false;
                 }
-                final com.best.deskclock.provider.CalendarAlarmEvent event = com.best.deskclock.provider.CalendarAlarmEvent
+                final CalendarAlarmEvent event = CalendarAlarmEvent
                     .getEventForAlarm(mContext.getContentResolver(), instance.mAlarmId);
                 if (event == null || event.isTest()) {
                     return false;
@@ -170,7 +179,7 @@ public final class CalendarWifiGate {
                 }
                 // On the main thread (Clock tab) only the titles are compared, so the calendar is
                 // not read there; the widget and the alarm itself check the whole occurrence.
-                final boolean mainThread = android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
+                final boolean mainThread = Looper.myLooper() == Looper.getMainLooper();
                 return CalendarAlarmFallback.find(mContext, event, !mainThread) == null;
             } catch (RuntimeException e) {
                 LogUtils.e("CalendarWifiGate: could not check alarm " + instance.mAlarmId, e);
@@ -198,7 +207,7 @@ public final class CalendarWifiGate {
         }
         final CalendarProfile profile;
         try {
-            final com.best.deskclock.provider.CalendarAlarmEvent event = com.best.deskclock.provider.CalendarAlarmEvent
+            final CalendarAlarmEvent event = CalendarAlarmEvent
                 .getEventForAlarm(context.getContentResolver(), instance.mAlarmId);
             if (event == null || event.isTest()) {
                 // Not a calendar alarm, or a test of the profile, which always rings.
@@ -209,7 +218,9 @@ public final class CalendarWifiGate {
             LogUtils.e("CalendarWifiGate: could not read the profile of alarm " + instance.mAlarmId, e);
             return null;
         }
-        Status status = status(context, profile, true);
+        // No scan request yet: when the networks are not found, checkAfterScan asks for one. In
+        // the background Android allows about one scan per 30 minutes, so none is wasted.
+        Status status = status(context, profile, false);
         if (status == Status.AWAY) {
             // In deep sleep Android has no recent scan: ask for one and wait a few seconds. If it
             // still can't be checked, the alarm rings (and the log says so).

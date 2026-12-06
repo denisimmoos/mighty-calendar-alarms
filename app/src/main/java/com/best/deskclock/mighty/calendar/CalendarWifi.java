@@ -11,6 +11,7 @@ import android.location.LocationManager;
 import android.net.wifi.ScanResult;
 import android.net.wifi.WifiInfo;
 import android.net.wifi.WifiManager;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.text.TextUtils;
 
@@ -27,6 +28,7 @@ import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashMap;
@@ -203,7 +205,7 @@ public final class CalendarWifi {
     }
 
     private static String comparableName(String name) {
-        return java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFC)
+        return Normalizer.normalize(name, Normalizer.Form.NFC)
             .replaceAll("[\\p{Cf}\\p{Cc}]", "")
             .replaceAll("[\\s\\u00A0]+", " ")
             .trim()
@@ -364,7 +366,7 @@ public final class CalendarWifi {
         final long before = newestScanMicros(context);
         Result result = check(context, networks, true);
         final boolean wait = result == Result.NO_SCAN || (waitWhenAway && result == Result.NOT_NEAR);
-        if (!wait || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+        if (!wait || Looper.myLooper() == Looper.getMainLooper()) {
             return result;
         }
         final long until = SystemClock.elapsedRealtime() + waitMs;
@@ -535,12 +537,18 @@ public final class CalendarWifi {
             if (results != null) {
                 for (ScanResult result : results) {
                     final String bssid = normalizeBssid(result.BSSID);
-                    if (bssid.isEmpty() || bssid.equals(HIDDEN_BSSID) || byBssid.containsKey(bssid)) {
+                    if (bssid.isEmpty() || bssid.equals(HIDDEN_BSSID)) {
+                        continue;
+                    }
+                    final long ageSeconds = (nowMicros - result.timestamp) / 1_000_000L;
+                    final Seen connected = byBssid.get(bssid);
+                    if (connected != null) {
+                        // The connected network keeps its live signal and gets the scan's age.
+                        byBssid.put(bssid, new Seen(connected.ssid, bssid, connected.level, true, ageSeconds));
                         continue;
                     }
                     final String ssid = result.SSID == null ? "" : result.SSID;
-                    byBssid.put(bssid, new Seen(ssid, bssid, result.level, bssid.equals(connectedBssid),
-                        (nowMicros - result.timestamp) / 1_000_000L));
+                    byBssid.put(bssid, new Seen(ssid, bssid, result.level, false, ageSeconds));
                 }
             }
             requestScan(wifi);
