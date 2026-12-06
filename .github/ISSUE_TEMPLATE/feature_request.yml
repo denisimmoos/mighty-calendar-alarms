@@ -1,0 +1,29 @@
+name: Feature request
+description: An idea for something new or a change.
+labels: [enhancement]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for your idea! English or German, both are fine.
+        Please don't post personal data: use examples instead.
+  - type: textarea
+    id: want
+    attributes:
+      label: What you would like
+      placeholder: A profile that only vibrates at night.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: Why
+      description: The situation where you need it.
+      placeholder: My partner sleeps next to me and I still want to be woken for early meetings.
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: How you imagine it working, screenshots or examples from other apps.

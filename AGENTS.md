@@ -28,7 +28,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - Every debug APK for the user comes with a test plan of at most 6 steps, committed in `docs/test-plans/` (see `.agents/skills/test-plans`).
 - Push only after the user's ok, to the current branch. Never force. A push that raises `versionName` makes a release: betas from `feature/development`, full versions from `main` (see `.agents/skills/branches`). Never delete `feature/development`.
 - Never put personal information into the repo (code, skills, commits, issues, comments, docs, images): see `.agents/skills/privacy`.
-- Close issues only when the user says so, always with a comment.
+- Close issues only when the user says so, always with a comment. Exception: the STALE step of `.agents/skills/issue-replies` (no answer for 4 weeks), shown to the user like every reply draft.
 - Issue order: safety net, silent failures, cleanup, other bugs, features, umbrella issues last (see `.agents/skills/github-issues`).
 - Dependabot: one weekly group PR (`all-updates`). Run the tests, check that nothing proprietary came in, then ask before merging.
 

@@ -3,7 +3,8 @@
 `MCA_Issues.tsk.xml` is a [Tasker](https://tasker.joaoapps.com/) task for Android. It checks the open GitHub issues of this repository and shows a pop-up when there is something new:
 
 - issues that have no comment yet (shown on every check until they get one), and
-- issues that got a new comment since the last check.
+- issues that got a new comment since the last check, and
+- issues where the author hasn't answered our summary for 14 days (shown as "no answer 14 days" until the reminder, and later the closing comment, is posted).
 
 The pop-up lists the issues. Tap an issue to open it on GitHub, or tap **Ask Claude**: that opens Claude Code with a prompt to answer the issue following [`.agents/skills/issue-replies`](../../.agents/skills/issue-replies/SKILL.md). Claude shows the draft reply first and posts it only after your OK. With more than three issues, the third button opens the list of all open issues on GitHub.
 

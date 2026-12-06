@@ -15,20 +15,26 @@ function iso(d) { return d.toISOString().replace(/\.\d+Z$/, 'Z'); }
 var now = iso(new Date());
 var last = global('MCA_LAST');
 if (!last || last.charAt(0) != '2') last = iso(new Date(Date.now() - 7 * 86400000));
+var stale = iso(new Date(Date.now() - 14 * 86400000));
+function waiting(i) {
+  return i.updated_at &lt; stale &amp;&amp; i.labels.some(function (l) { return l.name == 'needs-confirmation'; });
+}
 var xhr = new XMLHttpRequest();
 xhr.open('GET', 'https://api.github.com/repos/' + repo + '/issues?state=open&amp;per_page=100&amp;nocache=' + Date.now(), false);
 xhr.setRequestHeader('Accept', 'application/vnd.github+json');
 xhr.send();
 if (xhr.status == 200) {
   var list = JSON.parse(xhr.responseText).filter(function (i) {
-    // Unanswered issues (no comment yet) show on every run; others only when changed since the last run.
-    return !i.pull_request &amp;&amp; (i.comments == 0 || i.updated_at &gt; last);
+    // Unanswered issues (no comment yet) show on every run; others only when changed since the last run;
+    // issues waiting 14+ days for the author's OK show on every run until the reminder or close is posted.
+    return !i.pull_request &amp;&amp; (i.comments == 0 || i.updated_at &gt; last || waiting(i));
   });
   setGlobal('MCA_LAST', now);
   var n = list.length;
   if (n &gt; 0) {
     var lines = list.map(function (i) {
-      return '#' + i.number + (i.comments == 0 ? ' (new) ' : ' (answered) ') + i.title;
+      var state = i.comments == 0 ? ' (new) ' : (waiting(i) ? ' (no answer 14 days) ' : ' (answered) ');
+      return '#' + i.number + state + i.title;
     });
     setLocal('mca_title', repo.split('/')[1] + ': ' + n + ' new issue' + (n &gt; 1 ? 's' : ''));
     setLocal('mca_text', lines.join('\n\n'));
