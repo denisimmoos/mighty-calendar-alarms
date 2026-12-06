@@ -1,0 +1,5 @@
+• Prüfung der ganzen App vor 1.2.0.
+• Eine Kalenderprüfung kann eine gleichzeitige Profiländerung nicht mehr rückgängig machen.
+• Ein neuer Alarm übernimmt nie die Endzeit eines alten.
+• „einmal am Tag", „1 Timer", „Einmal geklingelt" statt „1 Mal".
+• Ungenutzter Code entfernt.

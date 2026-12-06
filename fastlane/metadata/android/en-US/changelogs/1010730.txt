@@ -1,0 +1,5 @@
+• Review of the whole app before 1.2.0.
+• A calendar check can no longer undo a profile change made at the same moment.
+• A new alarm never takes over the end time of an old one.
+• "once a day", "1 timer", "Rung once" instead of "1 times".
+• Unused code removed.
