@@ -1,0 +1,1 @@
+• Einstellungen zurücksetzen speichert zuerst eine vollständige Sicherung: im Ordner für automatische Sicherungen oder an einem Ort Ihrer Wahl. Ohne Sicherung kein Zurücksetzen.

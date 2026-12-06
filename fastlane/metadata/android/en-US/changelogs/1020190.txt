@@ -1,0 +1,1 @@
+• Reset settings saves a full backup first: in the automatic backup folder, or you choose where. No backup, no reset.
