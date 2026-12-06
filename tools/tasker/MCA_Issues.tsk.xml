@@ -1,0 +1,222 @@
+<TaskerData sr="" dvi="1" tv="6.4.15">
+	<Task sr="task901">
+		<cdate>1796536800000</cdate>
+		<edate>1796541000000</edate>
+		<id>901</id>
+		<nme>MCA Issues</nme>
+		<pri>100</pri>
+		<Action sr="act0" ve="7">
+			<code>129</code>
+			<label>Check GitHub issues</label>
+			<Str sr="arg0" ve="3">// MCA issue check: open issues without an answer yet, plus issues that got a new comment since the last check.
+var repo = 'denisimmoos/mighty-calendar-alarms'; // owner/repo to watch
+var branch = 'feature/development';               // branch Claude Code reads
+function iso(d) { return d.toISOString().replace(/\.\d+Z$/, 'Z'); }
+var now = iso(new Date());
+var last = global('MCA_LAST');
+if (!last || last.charAt(0) != '2') last = iso(new Date(Date.now() - 7 * 86400000));
+var xhr = new XMLHttpRequest();
+xhr.open('GET', 'https://api.github.com/repos/' + repo + '/issues?state=open&amp;per_page=100&amp;nocache=' + Date.now(), false);
+xhr.setRequestHeader('Accept', 'application/vnd.github+json');
+xhr.send();
+if (xhr.status == 200) {
+  var list = JSON.parse(xhr.responseText).filter(function (i) {
+    // Unanswered issues (no comment yet) show on every run; others only when changed since the last run.
+    return !i.pull_request &amp;&amp; (i.comments == 0 || i.updated_at &gt; last);
+  });
+  setGlobal('MCA_LAST', now);
+  var n = list.length;
+  if (n &gt; 0) {
+    var lines = list.map(function (i) {
+      return '#' + i.number + (i.comments == 0 ? ' (new) ' : ' (answered) ') + i.title;
+    });
+    setLocal('mca_title', repo.split('/')[1] + ': ' + n + ' new issue' + (n &gt; 1 ? 's' : ''));
+    setLocal('mca_text', lines.join('\n\n'));
+    // Buttons: one per issue (up to 3); with more than 3 the third button opens all of them.
+    var map = {};
+    var b = [];
+    var shown = n &gt; 3 ? 2 : n;
+    for (var k = 0; k &lt; shown; k++) {
+      var it = list[k];
+      var label = '#' + it.number;
+      var prompt = 'Read GitHub issue #' + it.number + ' (' + it.html_url + ') of ' + repo +
+        '. Read AGENTS.md, then follow .agents/skills/issue-replies/SKILL.md exactly (same rules and guardrails as the scheduled issue replies) for this one issue, using the code on ' + branch +
+        '. Show me the comment draft and post it only after I say OK.';
+      b.push(label);
+      map[label] = {
+        title: '#' + it.number + ' ' + it.title,
+        issue: it.html_url,
+        claude: 'claude://code/new?q=' + encodeURIComponent(prompt) + '&amp;repo=' + encodeURIComponent(repo) +
+          '&amp;branch=' + encodeURIComponent(branch)
+      };
+    }
+    if (n &gt; 3) {
+      var all = 'All ' + n;
+      b.push(all);
+      map[all] = { all: 'https://github.com/' + repo + '/issues?q=' + encodeURIComponent('is:issue is:open sort:updated-desc') };
+    } else if (n &lt; 3) {
+      b.push('Later');
+    }
+    setLocal('mca_b1', b[0]);
+    setLocal('mca_b2', b[1]);
+    if (b.length &gt; 2) setLocal('mca_b3', b[2]);
+    setLocal('mca_map', JSON.stringify(map));
+  }
+}</Str>
+			<Str sr="arg1" ve="3"/>
+			<Int sr="arg2" val="1"/>
+			<Int sr="arg3" val="30"/>
+		</Action>
+		<Action sr="act1" ve="7">
+			<code>37</code>
+			<ConditionList sr="if">
+				<Condition sr="c0" ve="3">
+					<lhs>%mca_text</lhs>
+					<op>12</op>
+					<rhs></rhs>
+				</Condition>
+			</ConditionList>
+		</Action>
+		<Action sr="act2" ve="7">
+			<code>37</code>
+			<ConditionList sr="if">
+				<Condition sr="c0" ve="3">
+					<lhs>%mca_b3</lhs>
+					<op>12</op>
+					<rhs></rhs>
+				</Condition>
+			</ConditionList>
+		</Action>
+		<Action sr="act3" ve="7">
+			<code>377</code>
+			<se>false</se>
+			<Bundle sr="arg0">
+				<Vals sr="val">
+					<net.dinglisch.android.tasker.RELEVANT_VARIABLES>&lt;StringArray sr=""&gt;&lt;_array_net.dinglisch.android.tasker.RELEVANT_VARIABLES0&gt;%td_button
+Button
+The label of the button that was clicked&lt;/_array_net.dinglisch.android.tasker.RELEVANT_VARIABLES0&gt;&lt;/StringArray&gt;</net.dinglisch.android.tasker.RELEVANT_VARIABLES>
+					<net.dinglisch.android.tasker.RELEVANT_VARIABLES-type>[Ljava.lang.String;</net.dinglisch.android.tasker.RELEVANT_VARIABLES-type>
+				</Vals>
+			</Bundle>
+			<Str sr="arg1" ve="3">%mca_title</Str>
+			<Str sr="arg2" ve="3">%mca_text</Str>
+			<Str sr="arg3" ve="3">%mca_b1</Str>
+			<Str sr="arg4" ve="3">%mca_b2</Str>
+			<Str sr="arg5" ve="3">%mca_b3</Str>
+			<Int sr="arg6" val="300"/>
+			<Int sr="arg7" val="0"/>
+			<Str sr="arg8" ve="3"/>
+			<Str sr="arg9" ve="3"/>
+		</Action>
+		<Action sr="act4" ve="7">
+			<code>43</code>
+		</Action>
+		<Action sr="act5" ve="7">
+			<code>377</code>
+			<se>false</se>
+			<Bundle sr="arg0">
+				<Vals sr="val">
+					<net.dinglisch.android.tasker.RELEVANT_VARIABLES>&lt;StringArray sr=""&gt;&lt;_array_net.dinglisch.android.tasker.RELEVANT_VARIABLES0&gt;%td_button
+Button
+The label of the button that was clicked&lt;/_array_net.dinglisch.android.tasker.RELEVANT_VARIABLES0&gt;&lt;/StringArray&gt;</net.dinglisch.android.tasker.RELEVANT_VARIABLES>
+					<net.dinglisch.android.tasker.RELEVANT_VARIABLES-type>[Ljava.lang.String;</net.dinglisch.android.tasker.RELEVANT_VARIABLES-type>
+				</Vals>
+			</Bundle>
+			<Str sr="arg1" ve="3">%mca_title</Str>
+			<Str sr="arg2" ve="3">%mca_text</Str>
+			<Str sr="arg3" ve="3">%mca_b1</Str>
+			<Str sr="arg4" ve="3">%mca_b2</Str>
+			<Str sr="arg5" ve="3"/>
+			<Int sr="arg6" val="300"/>
+			<Int sr="arg7" val="0"/>
+			<Str sr="arg8" ve="3"/>
+			<Str sr="arg9" ve="3"/>
+		</Action>
+		<Action sr="act6" ve="7">
+			<code>38</code>
+		</Action>
+		<Action sr="act7" ve="7">
+			<code>129</code>
+			<label>Which issue</label>
+			<Str sr="arg0" ve="3">// Which button was tapped in the issue list.
+var e = JSON.parse(local('mca_map'))[local('td_button')];
+if (e &amp;&amp; e.all) setLocal('mca_open', e.all);
+if (e &amp;&amp; e.issue) {
+  setLocal('mca_pick', e.title);
+  setLocal('mca_pick_json', JSON.stringify(e));
+}</Str>
+			<Str sr="arg1" ve="3"/>
+			<Int sr="arg2" val="1"/>
+			<Int sr="arg3" val="30"/>
+		</Action>
+		<Action sr="act8" ve="7">
+			<code>37</code>
+			<ConditionList sr="if">
+				<Condition sr="c0" ve="3">
+					<lhs>%mca_pick</lhs>
+					<op>12</op>
+					<rhs></rhs>
+				</Condition>
+			</ConditionList>
+		</Action>
+		<Action sr="act9" ve="7">
+			<code>377</code>
+			<se>false</se>
+			<Bundle sr="arg0">
+				<Vals sr="val">
+					<net.dinglisch.android.tasker.RELEVANT_VARIABLES>&lt;StringArray sr=""&gt;&lt;_array_net.dinglisch.android.tasker.RELEVANT_VARIABLES0&gt;%td_button
+Button
+The label of the button that was clicked&lt;/_array_net.dinglisch.android.tasker.RELEVANT_VARIABLES0&gt;&lt;/StringArray&gt;</net.dinglisch.android.tasker.RELEVANT_VARIABLES>
+					<net.dinglisch.android.tasker.RELEVANT_VARIABLES-type>[Ljava.lang.String;</net.dinglisch.android.tasker.RELEVANT_VARIABLES-type>
+				</Vals>
+			</Bundle>
+			<Str sr="arg1" ve="3">%mca_pick</Str>
+			<Str sr="arg2" ve="3">Open the issue on GitHub, or ask Claude Code to answer it?</Str>
+			<Str sr="arg3" ve="3">Open issue</Str>
+			<Str sr="arg4" ve="3">Ask Claude</Str>
+			<Str sr="arg5" ve="3">Cancel</Str>
+			<Int sr="arg6" val="300"/>
+			<Int sr="arg7" val="0"/>
+			<Str sr="arg8" ve="3"/>
+			<Str sr="arg9" ve="3"/>
+		</Action>
+		<Action sr="act10" ve="7">
+			<code>129</code>
+			<label>Open or ask</label>
+			<Str sr="arg0" ve="3">// Open the issue or start Claude Code with the issue.
+var e = JSON.parse(local('mca_pick_json'));
+var b = local('td_button');
+if (b == 'Open issue') setLocal('mca_open', e.issue);
+if (b == 'Ask Claude') setLocal('mca_open', e.claude);</Str>
+			<Str sr="arg1" ve="3"/>
+			<Int sr="arg2" val="1"/>
+			<Int sr="arg3" val="30"/>
+		</Action>
+		<Action sr="act11" ve="7">
+			<code>38</code>
+		</Action>
+		<Action sr="act12" ve="7">
+			<code>37</code>
+			<ConditionList sr="if">
+				<Condition sr="c0" ve="3">
+					<lhs>%mca_open</lhs>
+					<op>12</op>
+					<rhs></rhs>
+				</Condition>
+			</ConditionList>
+		</Action>
+		<Action sr="act13" ve="7">
+			<code>104</code>
+			<Str sr="arg0" ve="3">%mca_open</Str>
+			<App sr="arg1"/>
+			<Int sr="arg2" val="0"/>
+			<Str sr="arg3" ve="3"/>
+		</Action>
+		<Action sr="act14" ve="7">
+			<code>38</code>
+		</Action>
+		<Action sr="act15" ve="7">
+			<code>38</code>
+		</Action>
+	</Task>
+</TaskerData>
