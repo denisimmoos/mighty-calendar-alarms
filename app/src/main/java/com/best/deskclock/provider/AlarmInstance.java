@@ -285,83 +285,10 @@ public final class AlarmInstance implements ClockContract.InstancesColumns {
     }
 
     /**
-     * Get the next instance of an alarm given its alarmId
-     *
-     * @param contentResolver provides access to the content model
-     * @param alarmId         of instance desired
-     * @return the next instance of an alarm by alarmId.
-     */
-    public static AlarmInstance getNextUpcomingInstanceByAlarmId(ContentResolver contentResolver, long alarmId) {
-        final List<AlarmInstance> alarmInstances = getInstancesByAlarmId(contentResolver, alarmId);
-        if (alarmInstances.isEmpty()) {
-            return null;
-        }
-        AlarmInstance nextAlarmInstance = alarmInstances.get(0);
-        for (AlarmInstance instance : alarmInstances) {
-            if (instance.getAlarmTime().before(nextAlarmInstance.getAlarmTime())) {
-                nextAlarmInstance = instance;
-            }
-        }
-        return nextAlarmInstance;
-    }
-
-    /**
-     * Returns the next upcoming alarm instance among all stored alarm instances that share the specified label.
-     *
-     * <p>This method scans all alarm instances in the database, filters them by the given {@code targetLabel},
-     * and selects the one whose scheduled time is strictly in the future and closest to the current time.
-     * If no future instance with the matching label exists, this method returns {@code null}.</p>
-     *
-     * @param contentResolver the content resolver used to query alarm instances
-     * @param targetLabel     the label used to filter the synchronized alarms
-     * @return the next upcoming {@link AlarmInstance} matching the label, or {@code null} if none exists
-     */
-    public static AlarmInstance getNextAlarmInstanceByLabel(ContentResolver contentResolver, String targetLabel) {
-        final String selection = LABEL + "=?";
-        final String[] args = {targetLabel};
-        List<AlarmInstance> instances = AlarmInstance.getInstances(contentResolver, selection, args);
-
-        long now = System.currentTimeMillis();
-        AlarmInstance next = null;
-
-        for (AlarmInstance instance : instances) {
-            long time = instance.getAlarmTime().getTimeInMillis();
-            if (time > now) {
-                if (next == null || time < next.getAlarmTime().getTimeInMillis()) {
-                    next = instance;
-                }
-            }
-        }
-
-        return next;
-    }
-
-    /**
      * Get alarm instances in the specified state.
      */
     public static List<AlarmInstance> getInstancesByState(ContentResolver contentResolver, int state) {
         return getInstances(contentResolver, ALARM_STATE + "=" + state);
-    }
-
-    /**
-     * Returns the alarm instance for the given alarm that is either currently firing
-     * or snoozed. If no such instance exists, {@code null} is returned.
-     */
-    public static AlarmInstance getFiredOrSnoozedInstanceForAlarm(ContentResolver cr, long alarmId) {
-        final String selection = ALARM_ID + "=? AND " + ALARM_STATE + " IN (?, ?)";
-        final String[] args = {
-            String.valueOf(alarmId),
-            String.valueOf(AlarmInstance.FIRED_STATE),
-            String.valueOf(AlarmInstance.SNOOZE_STATE)
-        };
-
-        List<AlarmInstance> instances = AlarmInstance.getInstances(cr, selection, args);
-
-        if (!instances.isEmpty()) {
-            return instances.get(0);
-        }
-
-        return null;
     }
 
     /**
@@ -426,6 +353,8 @@ public final class AlarmInstance implements ClockContract.InstancesColumns {
             if (instance.mId != instanceId) {
                 AlarmStateManager.unregisterInstance(context, instance);
                 deleteInstance(contentResolver, instance.mId);
+                // Instance numbers can be given out again: nothing of this one may stick to a new one.
+                com.best.deskclock.mighty.calendar.CalendarAlarmTimes.forget(context, instance.mId);
             }
         }
     }

@@ -58,7 +58,7 @@ import java.util.Locale;
 import java.util.TimeZone;
 
 /**
- * The word board (Denis 2026-11-30): builds an alarm series by tapping words, such as
+ * The word board: builds an alarm series by tapping words, such as
  * "Every · last · Wednesday · of the month · at 09:00 · for 1 h · forever", "Every · 27th",
  * "Every · year · 27 · March" or set dates such as "On the · 7 · 9 · 12 · October · at 09:30".
  * The board only offers words that fit next; numbers, times and lengths of any size come from a
@@ -481,13 +481,6 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         inAMonth.add(Calendar.MONTH, 1);
         return datePicker(R.string.series_until_pick, inAMonth.getTimeInMillis(), first, 0, "series_until",
             mSeries::addUntil);
-    }
-
-    /** The day picked in UTC becomes midnight of that day here. */
-    @VisibleForTesting
-    void onUntilPicked(long utcDay) {
-        mSeries.addUntil(AlarmSeries.fromUtcDay(utcDay));
-        update();
     }
 
     @VisibleForTesting
@@ -1019,7 +1012,7 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
                     CustomToast.showLong(this, getString(R.string.series_no_series));
                     return;
                 }
-                // Grouped by calendar, in the style of the calendar picker (Denis 2026-11-30).
+                // Grouped by calendar, in the style of the calendar picker.
                 final ListAdapter adapter = seriesAdapter(this, events, calendars, System.currentTimeMillis());
                 new MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.series_choose_series)

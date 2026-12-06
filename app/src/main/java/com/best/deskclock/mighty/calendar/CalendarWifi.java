@@ -294,7 +294,7 @@ public final class CalendarWifi {
         try {
             final WifiInfo info = wifi.getConnectionInfo();
             // Connected to another network says nothing: "Home" may be in range while connected
-            // to "Home2". Only a recent scan tells (Denis 2026-12-05).
+            // to "Home2". Only a recent scan tells.
             if (info != null) {
                 for (Network network : networks) {
                     if (network.matches(info.getSSID(), info.getBSSID())) {

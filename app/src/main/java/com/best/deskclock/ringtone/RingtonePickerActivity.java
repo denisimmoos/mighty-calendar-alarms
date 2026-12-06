@@ -203,19 +203,6 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
         });
 
     /**
-     * @return an intent that launches the ringtone picker to edit the ringtone of the given
-     * {@code alarm}
-     */
-    public static Intent createAlarmRingtonePickerIntent(Context context, Alarm alarm) {
-        return new Intent(context, RingtonePickerActivity.class)
-            .putExtra(EXTRA_TITLE, R.string.alarm_sound)
-            .putExtra(EXTRA_RINGTONE_URI, alarm.alert)
-            .putExtra(EXTRA_DEFAULT_RINGTONE_URI, RingtoneManager.getDefaultUri(TYPE_ALARM))
-            .putExtra(EXTRA_DEFAULT_RINGTONE_NAME, R.string.default_alarm_ringtone_title)
-            .putExtra(EXTRA_RETURN_RESULT_ONLY, true);
-    }
-
-    /**
      * @return an intent that launches the ringtone picker for a calendar alarm profile. The picked
      * ringtone is only returned as a result.
      */

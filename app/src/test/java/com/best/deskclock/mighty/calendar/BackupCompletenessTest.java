@@ -33,7 +33,7 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * Every app setting must come back from the main backup (Denis, 2026-11-29). This fills in every
+ * Every app setting must come back from the main backup. This fills in every
  * setting of every settings screen, plus settings of each type that no screen shows, makes a
  * backup, wipes the settings, restores, and checks that each one is back with its value. A new
  * setting that the backup leaves out makes this test fail.

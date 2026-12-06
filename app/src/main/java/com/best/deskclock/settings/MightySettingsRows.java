@@ -25,8 +25,11 @@ public final class MightySettingsRows {
         if (pref == null) {
             return;
         }
+        final int rung = DeviceStats.getTotalRingCount(context);
+        final int snoozed = DeviceStats.getTotalSnoozeCount(context);
         pref.setSummary(context.getString(R.string.mighty_device_stats_summary,
-            DeviceStats.getTotalRingCount(context), DeviceStats.getTotalSnoozeCount(context)));
+            context.getResources().getQuantityString(R.plurals.mighty_device_stats_rung, rung, rung),
+            context.getResources().getQuantityString(R.plurals.mighty_device_stats_snoozed, snoozed, snoozed)));
     }
 
     public static void showDeviceStatsDialog(Context context, Preference pref) {

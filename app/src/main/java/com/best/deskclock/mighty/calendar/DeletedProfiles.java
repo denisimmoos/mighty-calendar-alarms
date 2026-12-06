@@ -14,7 +14,7 @@ import com.best.deskclock.provider.CalendarProfile;
 import java.util.List;
 
 /**
- * Settings > Deleted profiles: how many deleted profiles are kept (Denis 2026-11-30: 50 by
+ * Settings > Deleted profiles: how many deleted profiles are kept (50 by
  * default, at most 100). When there are more, the ones deleted longest ago are deleted
  * permanently. The setting is in backups like every other one.
  */

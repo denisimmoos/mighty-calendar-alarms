@@ -168,7 +168,7 @@ public class SilenceBellTest {
         return types;
     }
 
-    /** Denis: the bell keeps every alarm of the profile quiet: start, before start, before the end, end. */
+    /** The bell keeps every alarm of the profile quiet: start, before start, before the end, end. */
     @Test
     public void allFourRingTimesOfASilencedProfileRingWithoutSound() {
         final com.best.deskclock.provider.CalendarAlarmEvent event =

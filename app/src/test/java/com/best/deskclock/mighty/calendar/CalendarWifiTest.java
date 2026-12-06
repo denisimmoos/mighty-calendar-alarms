@@ -560,7 +560,7 @@ public class CalendarWifiTest {
         assertEquals(skipping, CalendarWifiGate.shouldSkip(mContext, instance()) != null);
     }
 
-    /** Denis 2026-12-05: a snoozed alarm rings again with sound, also after leaving the Wi-Fi. */
+    /** A snoozed alarm rings again with sound, also after leaving the Wi-Fi. */
     @Test
     public void snoozedAlarmRingsAgainAlsoAwayFromTheWifi() {
         useWifi(true, new CalendarWifi.Network("Home", ""));
@@ -579,7 +579,7 @@ public class CalendarWifiTest {
     }
 
     /**
-     * Denis 2026-12-05: rings only near "Home", vibrates only near "Home2". Connected to Home
+     * rings only near "Home", vibrates only near "Home2". Connected to Home
      * and Home2 in range: no sound. Being connected to Home must not count as "Home2 away".
      */
     @Test
@@ -613,7 +613,7 @@ public class CalendarWifiTest {
         assertFalse(CalendarRingMode.decideAfterScan(mContext, instance()).sound);
     }
 
-    /** Denis 2026-12-05: rings only near "Home", connected to "Home2", Home in range: it rings. */
+    /** Rings only near "Home", connected to "Home2", Home in range: it rings. */
     @Test
     public void connectedToAnotherWifiWithTheChosenOneInRangeRings() {
         useWifi(true, new CalendarWifi.Network("Home", ""));

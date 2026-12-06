@@ -22,8 +22,7 @@ import java.util.Map;
 /**
  * When several profiles match an event, the one highest in the list rings for it. If that
  * profile's Wi-Fi condition keeps its alarm quiet, the next matching profile below it rings
- * instead, with its own sound, vibration, volume, ring time and snooze lengths (Denis,
- * 2026-11-29). A single profile still never rings away from its Wi-Fi.
+ * instead, with its own sound, vibration, volume, ring time and snooze lengths. A single profile still never rings away from its Wi-Fi.
  *
  * <p>The alarm stays linked to its event row of the first profile; which profile it rings with
  * is remembered per alarm, so the snooze buttons and vibration follow that profile.</p>

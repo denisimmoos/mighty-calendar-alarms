@@ -70,7 +70,7 @@
             android:text="@string/calendar_alarm_choose_calendar"
             app:icon="@drawable/ic_calendar_clock" />
 
-        <!-- Where the default calendar is set (Denis 2026-12-01). -->
+        <!-- Where the default calendar is set. -->
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/default_calendar_hint"
             android:layout_width="match_parent"
@@ -505,7 +505,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- Vibrate only / flash only near chosen Wi-Fi networks (#35), in the Wi-Fi section (Denis) -->
+        <!-- Vibrate only / flash only near chosen Wi-Fi networks (#35), in the Wi-Fi section -->
         <LinearLayout
             android:id="@+id/sound_wifi_fields"
             android:layout_width="match_parent"

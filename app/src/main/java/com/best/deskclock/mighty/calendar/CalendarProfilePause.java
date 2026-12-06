@@ -46,7 +46,7 @@ public final class CalendarProfilePause {
 
     /**
      * @return the end of {@code weeks} work weeks (Monday to Friday): back on Saturday 00:00, so
-     * weekend alarms ring (Denis 2026-11-30). The current week counts when today is a work day; on
+     * weekend alarms ring. The current week counts when today is a work day; on
      * a weekend the first work week is the coming one.
      */
     public static long workWeeks(long now, int weeks) {
@@ -238,17 +238,19 @@ public final class CalendarProfilePause {
     static boolean resumeDue(Context context, List<CalendarProfile> profiles, long now) {
         boolean resumed = false;
         for (CalendarProfile profile : profiles) {
-            if (profile.isSilentUntil() && profile.silentUntil <= now) {
+            // Only the end itself is written: this copy was read when the check started, and the
+            // user may have changed the profile since.
+            if (profile.isSilentUntil() && profile.silentUntil <= now
+                && CalendarProfile.endSilence(context.getContentResolver(), profile.id, profile.silentUntil)) {
                 profile.silentUntil = 0;
-                profile.updateProfile(context.getContentResolver());
                 CalendarAlarmLog.recordPause(context, profile, CalendarAlarmLog.SOUND_BACK,
                     CalendarAlarmLog.RESUMED_AUTO);
                 LogUtils.i("CalendarProfilePause: profile " + profile.id + " rings with sound again");
             }
-            if (profile.isPaused() && profile.offUntil <= now) {
+            if (profile.isPaused() && profile.offUntil <= now
+                && CalendarProfile.endPause(context.getContentResolver(), profile.id, profile.offUntil)) {
                 profile.enabled = true;
                 profile.offUntil = 0;
-                profile.updateProfile(context.getContentResolver());
                 // Events that started during the pause must not ring now as "arrived late".
                 CalendarAlarmSync.markProfileChecked(context, profile.id, now);
                 CalendarAlarmLog.recordPause(context, profile, CalendarAlarmLog.RESUMED, CalendarAlarmLog.RESUMED_AUTO);

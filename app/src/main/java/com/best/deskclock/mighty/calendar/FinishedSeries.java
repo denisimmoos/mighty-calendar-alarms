@@ -9,8 +9,8 @@ import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
 
 /**
- * How long finished series stay in "Edit an existing series" (Settings > Calendars,
- * Denis 2026-11-30): 0 to 365 days, 30 by default.
+ * How long finished series stay in "Edit an existing series" (Settings > Calendars):
+ * 0 to 365 days, 30 by default.
  */
 public final class FinishedSeries {
 

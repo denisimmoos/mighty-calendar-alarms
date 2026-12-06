@@ -126,7 +126,7 @@ public class AlarmSeriesTest {
             days(s.nextDates(now(), 3)));
     }
 
-    /** Denis: "every 27th of each month" must be easy: Every, then 27. */
+    /** "every 27th of each month" must be easy: Every, then 27. */
     @Test
     public void every27thRightAfterEvery() {
         final AlarmSeries s = series(AlarmSeries.HOW, 1);
@@ -287,7 +287,7 @@ public class AlarmSeriesTest {
         assertEquals(utc.getTimeInMillis(), (long) event.getAsLong(CalendarContract.Events.DTSTART));
     }
 
-    /** Denis: "How long?" needs any length. */
+    /** "How long?" needs any length. */
     @Test
     public void customLengthAndCount() {
         final AlarmSeries s = series(AlarmSeries.HOW, 1, AlarmSeries.UNIT, AlarmSeries.DAY, AlarmSeries.TIME, 8 * 60,
@@ -648,7 +648,7 @@ public class AlarmSeriesTest {
         return c.get();
     }
 
-    /** Denis 2026-11-30: the date picker did not work. It opens on a day, so OK works right away. */
+    /** The date picker did not work. It opens on a day, so OK works right away. */
     @Test
     public void untilDatePickerWorks() {
         setUpProvider();

@@ -21,10 +21,4 @@ public final class ToastManager {
         sToast = toast;
     }
 
-    public static void cancelToast() {
-        if (sToast != null)
-            sToast.cancel();
-        sToast = null;
-    }
-
 }

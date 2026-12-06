@@ -606,7 +606,11 @@ public final class AlarmNotifications {
      * @return the sort key that specifies the order of this alarm notification
      */
     private static String createSortKey(AlarmInstance instance) {
-        final String timeKey = SORT_KEY_FORMAT.format(instance.getAlarmTime().getTime());
+        final String timeKey;
+        // Notifications are built on several threads; SimpleDateFormat is not thread-safe.
+        synchronized (SORT_KEY_FORMAT) {
+            timeKey = SORT_KEY_FORMAT.format(instance.getAlarmTime().getTime());
+        }
         final boolean missedAlarm = instance.mAlarmState == AlarmInstance.MISSED_STATE;
         return missedAlarm ? ("MISSED " + timeKey) : timeKey;
     }

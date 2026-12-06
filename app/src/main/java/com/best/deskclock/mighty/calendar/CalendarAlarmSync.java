@@ -214,6 +214,7 @@ public final class CalendarAlarmSync {
                     // At least remove the alarm itself so it can't ring any more.
                     for (AlarmInstance instance : AlarmInstance.getInstancesByAlarmId(cr, alarmId)) {
                         AlarmInstance.deleteInstance(cr, instance.mId);
+                        CalendarAlarmTimes.forget(context, instance.mId);
                     }
                     Alarm.deleteAlarm(cr, alarmId);
                 } catch (Throwable ignored) {
@@ -460,7 +461,7 @@ public final class CalendarAlarmSync {
             LogUtils.i("CalendarAlarmSync: profile " + profile.id + " now watches calendar " + calendar.id);
             profile.calendarId = calendar.id;
             profile.calendarName = calendar.displayName;
-            profile.updateProfile(context.getContentResolver());
+            profile.updateCalendar(context.getContentResolver());
         }
         final List<DeviceCalendars.EventInstance> instances = calendar != null && calendar.id < 0
             ? new java.util.ArrayList<>()
@@ -775,11 +776,6 @@ public final class CalendarAlarmSync {
         }
     }
 
-    /**
-     * Makes the alarm of the event match the profile.
-     *
-     * @return the id of the event's alarm afterwards, or {@link Alarm#INVALID_ID} if it has none
-     */
     /**
      * Brings both alarms of an event up to date: the alarm at the ring time (the event start, or
      * the offset before it), and with an offset that also rings at the start, a second alarm then.
@@ -1198,6 +1194,8 @@ public final class CalendarAlarmSync {
     private static void scheduleInstance(Context context, Alarm alarm, long ringTime) {
         final AlarmInstance instance = alarm.createInstanceAfter(Calendar.getInstance());
         instance.addInstance(context.getContentResolver());
+        // SQLite can give a new instance the number of a deleted one: start without its moved end.
+        CalendarAlarmTimes.forget(context, instance.mId);
         // The real moment, which the clock time can't tell in the repeated hour of autumn or
         // after a change of time zone.
         final long minute = TimeUnit.MINUTES.toMillis(1);

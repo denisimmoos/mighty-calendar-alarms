@@ -12,7 +12,7 @@ import com.best.deskclock.DeskClockApplication;
 import java.util.List;
 
 /**
- * The calendar every new profile starts with (Settings > Default calendar, Denis 2026-11-30).
+ * The calendar every new profile starts with (Settings > Default calendar).
  * Kept by id and by account and name: after a restore on another phone the ids differ, so the
  * calendar is found again by its account and name.
  */

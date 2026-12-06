@@ -280,7 +280,7 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
                 }
             }
 
-            // The intro text of the first launch, read only (Denis 2026-12-05).
+            // The intro text of the first launch, read only.
             case KEY_ABOUT_FEATURES ->
                 startActivity(com.best.deskclock.setup.FirstLaunch.createViewIntent(requireContext()));
 

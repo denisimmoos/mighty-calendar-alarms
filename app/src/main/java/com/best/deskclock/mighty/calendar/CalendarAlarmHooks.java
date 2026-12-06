@@ -95,7 +95,7 @@ public final class CalendarAlarmHooks {
             }
 
             // A calendar profile may only ring near certain Wi-Fi networks. A snoozed alarm
-            // already rang near them: it rings again wherever the phone is now (Denis 2026-12-05).
+            // already rang near them: it rings again wherever the phone is now.
             CalendarWifi.Result skip = instance.mAlarmState == AlarmInstance.SNOOZE_STATE
                 ? null : CalendarWifiGate.shouldSkip(context, instance);
             if (skip == CalendarWifi.Result.NO_SCAN) {

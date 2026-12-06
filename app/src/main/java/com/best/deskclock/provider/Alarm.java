@@ -25,7 +25,6 @@ import androidx.annotation.NonNull;
 import com.best.deskclock.R;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.Weekdays;
-import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.RingtoneUtils;
 import com.best.deskclock.utils.SdkUtils;
 
@@ -559,10 +558,6 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
         return deletedRows == 1;
     }
 
-    public boolean isDeleteAfterUse() {
-        return !isRecurring() && deleteAfterUse;
-    }
-
     /**
      * @return {@code true} if this alarm repeats on a fixed interval (hours/minutes).
      */
@@ -659,13 +654,6 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
 
         long timeMillis = utcTime.getTimeInMillis();
         return timeMillis >= pauseStartDate && timeMillis <= pauseEndDate;
-    }
-
-    public void clearPauseIfExpired() {
-        if (isPauseSet() && AlarmUtils.isPauseExpired(pauseEndDate)) {
-            pauseStartDate = 0;
-            pauseEndDate = 0;
-        }
     }
 
     public AlarmInstance createInstanceAfter(Calendar time) {

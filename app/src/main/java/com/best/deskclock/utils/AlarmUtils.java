@@ -11,13 +11,11 @@ import static com.best.deskclock.DeskClockApplication.getDefaultSharedPreference
 import android.content.Context;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
-import android.text.format.DateUtils;
 import android.view.View;
 import android.view.Window;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import androidx.annotation.VisibleForTesting;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -29,13 +27,10 @@ import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.uicomponents.toast.CustomToast;
-import com.best.deskclock.uicomponents.toast.SnackbarManager;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.text.SimpleDateFormat;
 import java.util.Calendar;
 import java.util.Date;
-import java.util.Formatter;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
@@ -107,21 +102,6 @@ public class AlarmUtils {
         SimpleDateFormat simpleDateFormat = new SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale);
 
         return simpleDateFormat.format(new Date(calendar.getTimeInMillis()));
-    }
-
-    /**
-     * Formats the date of the given alarm into a localized string.
-     * The year is automatically omitted if the alarm is scheduled for the current year.
-     *
-     * @param alarm The alarm containing the date to be formatted.
-     * @return A localized string representing the alarm's date.
-     */
-    public static String formatAlarmDate(Alarm alarm) {
-        Calendar calendar = Calendar.getInstance();
-        boolean isCurrentYear = alarm.year == calendar.get(Calendar.YEAR);
-        calendar.set(alarm.year, alarm.month, alarm.day);
-        String pattern = DateFormat.getBestDateTimePattern(Locale.getDefault(), isCurrentYear ? "MMMMd" : "yyyyMMMMd");
-        return new SimpleDateFormat(pattern, Locale.getDefault()).format(calendar.getTime());
     }
 
     /**
@@ -319,48 +299,10 @@ public class AlarmUtils {
     }
 
     /**
-     * Formats the start and end dates of a pause into a readable, localized string.
-     *
-     * @param context     The context used to access formatting resources.
-     * @param startMillis The start date of the pause in milliseconds (UTC).
-     * @param endMillis   The end date of the pause in milliseconds (UTC).
-     * @return A formatted date range string with the first letter capitalized, or an empty string if the provided dates are invalid.
-     */
-    public static String formatPauseDateRange(Context context, long startMillis, long endMillis) {
-        if (startMillis <= 0 || endMillis <= 0) {
-            return "";
-        }
-
-        // FORMAT_SHOW_DATE : Displays the day and month (and the year if it is a different year than the current one).
-        // FORMAT_ABBREV_MONTH : Displays "Dec" instead of "December" to save space.
-        int flags = DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH;
-
-        // The MaterialDatePicker returns the end date as 00:00:00.
-        // To ensure that DateUtils includes this last day in the display, we artificially shift this date to
-        // the very end of the day (11:59:59 p.m.).
-        long adjustedEndMillis = getEndOfDayMillis(endMillis);
-
-        Formatter formatter = new Formatter(new StringBuilder(), Locale.getDefault());
-        String dateRange = DateUtils.formatDateRange(context, formatter, startMillis, adjustedEndMillis, flags, "UTC").toString();
-
-        return FormattedTextUtils.capitalizeFirstLetter(dateRange, Locale.getDefault());
-    }
-
-    /**
      * Shifts a timestamp to the very end of the day (11:59:59 PM).
      */
     public static long getEndOfDayMillis(long timeMillis) {
         return timeMillis + TimeUnit.DAYS.toMillis(1) - 1;
-    }
-
-    /**
-     * Checks whether the end date of a pause has completely passed.
-     */
-    public static boolean isPauseExpired(long endMillis) {
-        if (endMillis <= 0) {
-            return false;
-        }
-        return System.currentTimeMillis() > getEndOfDayMillis(endMillis);
     }
 
     /**
@@ -388,58 +330,6 @@ public class AlarmUtils {
         final Calendar c = Calendar.getInstance();
         c.setTimeInMillis(timeInMillis);
         return getFormattedTime(context, c);
-    }
-
-    /**
-     * format "Alarm set for 2 days, 7 hours, and 53 minutes from now."
-     */
-    @VisibleForTesting
-    static String formatElapsedTimeUntilAlarm(Context context, long delta) {
-        // If the alarm will ring within 60 seconds, just report "less than a minute."
-        final String[] formats = context.getResources().getStringArray(R.array.alarm_set);
-        if (delta < DateUtils.MINUTE_IN_MILLIS) {
-            return formats[0];
-        }
-
-        // Otherwise, format the remaining time until the alarm rings.
-
-        // Round delta upwards to the nearest whole minute. (e.g. 7m 58s -> 8m)
-        final long remainder = delta % DateUtils.MINUTE_IN_MILLIS;
-        delta += remainder == 0 ? 0 : (DateUtils.MINUTE_IN_MILLIS - remainder);
-
-        long days = delta / (1000 * 60 * 60 * 24);
-        long remainingMillis = delta % (1000 * 60 * 60 * 24);
-
-        long hours = remainingMillis / (1000 * 60 * 60);
-        remainingMillis %= (1000 * 60 * 60);
-
-        long minutes = remainingMillis / (1000 * 60);
-
-        String daySeq = FormattedTextUtils.getNumberFormattedQuantityString(context, R.plurals.days, (int) days);
-        String hourSeq = FormattedTextUtils.getNumberFormattedQuantityString(context, R.plurals.hours, (int) hours);
-        String minSeq = FormattedTextUtils.getNumberFormattedQuantityString(context, R.plurals.minutes, (int) minutes);
-
-        final boolean showDays = days > 0;
-        final boolean showHours = hours > 0;
-        final boolean showMinutes = minutes > 0;
-
-        // Compute the index of the most appropriate time format based on the time delta.
-        final int index = (showDays ? 1 : 0) | (showHours ? 2 : 0) | (showMinutes ? 4 : 0);
-
-        return String.format(formats[index], daySeq, hourSeq, minSeq);
-    }
-
-    public static void popAlarmSetToast(Context context, long alarmTime) {
-        final long alarmTimeDelta = alarmTime - System.currentTimeMillis();
-        final String text = formatElapsedTimeUntilAlarm(context, alarmTimeDelta);
-        CustomToast.showLongWithManager(context, text);
-    }
-
-    public static void popAlarmSetSnackbar(View snackbarAnchor, long alarmTime) {
-        final long alarmTimeDelta = alarmTime - System.currentTimeMillis();
-        final String text = formatElapsedTimeUntilAlarm(snackbarAnchor.getContext(), alarmTimeDelta);
-        SnackbarManager.show(Snackbar.make(snackbarAnchor, text, Snackbar.LENGTH_SHORT));
-        snackbarAnchor.announceForAccessibility(text);
     }
 
 }

@@ -1407,7 +1407,7 @@ public class CalendarAlarmSyncTest {
         assertTrue(Alarm.getAlarms(mCr, null).isEmpty());
     }
 
-    /** Denis 2026-11-29: a running event moved twice showed three entries and kept old end alarms. */
+    /** A running event moved twice showed three entries and kept old end alarms. */
     @Test
     public void movedRunningEventKeepsOnlyOneEntryAndOneAlarmAtTheEnd() {
         mProfile.ringAtEnd = true;
@@ -1440,7 +1440,7 @@ public class CalendarAlarmSyncTest {
     }
 
     /**
-     * Denis 2026-11-29: the alarm at the end was snoozed (the event extended to 11:40), then the
+     * the alarm at the end was snoozed (the event extended to 11:40), then the
      * start was changed to 11:25 and the end to 11:35: the old entry with its snoozed alarm stayed.
      */
     @Test
@@ -1660,7 +1660,7 @@ public class CalendarAlarmSyncTest {
     }
 
     /**
-     * Denis 2026-11-29: the event got the new end, but calendar apps kept showing the old one
+     * the event got the new end, but calendar apps kept showing the old one
      * until a Google refresh. Android only rebuilds an event's occurrences when the start is part
      * of the change, so the unchanged start goes along with the new end.
      */
@@ -1682,7 +1682,7 @@ public class CalendarAlarmSyncTest {
     }
 
     /**
-     * Denis 2026-11-29: after the snooze the event left the profile's list, because the calendar
+     * after the snooze the event left the profile's list, because the calendar
      * still said it had ended. While its alarm at the end is snoozed, the list keeps the new end.
      */
     @Test
@@ -1739,7 +1739,7 @@ public class CalendarAlarmSyncTest {
         assertEquals(now + TimeUnit.MINUTES.toMillis(25), events().get(0).end);
     }
 
-    /** Denis 2026-11-29: an alarm at the end that stops after its maximum ring time leaves the event. */
+    /** An alarm at the end that stops after its maximum ring time leaves the event. */
     @Test
     public void timeoutOfTheEndAlarmDoesNotExtendTheEvent() throws Exception {
         Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);
@@ -1945,7 +1945,7 @@ public class CalendarAlarmSyncTest {
         assertNull(AlarmInstance.getInstance(mCr, instance.mId));
     }
 
-    /** An event with guests is extended too: the calendar then notifies them (Denis wants that). */
+    /** An event with guests is extended too: the calendar then notifies them (wanted). */
     @Test
     public void snoozeOfTheEndAlarmExtendsAnEventWithGuests() throws Exception {
         Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);
@@ -1986,7 +1986,7 @@ public class CalendarAlarmSyncTest {
         assertEquals(CHANGES.toString(), 1, CHANGES.size());
         assertTrue(CHANGES.get(0), CHANGES.get(0).contains("dtend="));
         assertTrue(events().get(0).end >= now + TimeUnit.MINUTES.toMillis(9));
-        // Denis 2026-11-29: the alarm log says so, at the snooze of the alarm at the end.
+        // the alarm log says so, at the snooze of the alarm at the end.
         CalendarAlarmLog.Entry extended = null;
         for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(mContext, mProfile.id)) {
             if (CalendarAlarmLog.EXTENDED.equals(entry.type)) {
@@ -2236,7 +2236,7 @@ public class CalendarAlarmSyncTest {
         assertEquals("1 h 30 min", CalendarSyncInterval.describeLength(mContext, 90));
         assertEquals("Every 5 min · 288 times a day", CalendarSyncInterval.describe(mContext, 5));
         assertEquals("Every 1 h 30 min · 16 times a day", CalendarSyncInterval.describe(mContext, 90));
-        assertEquals("Every 24 h · 1 times a day", CalendarSyncInterval.describe(mContext, 24 * 60));
+        assertEquals("Every 24 h · once a day", CalendarSyncInterval.describe(mContext, 24 * 60));
     }
 
     /** The check runs at the interval chosen in the settings. */
@@ -2385,7 +2385,7 @@ public class CalendarAlarmSyncTest {
         assertEquals(1, read.createContentValues().getAsInteger(CalendarProfile.RING_BEFORE_END).intValue());
     }
 
-    /** Denis 2026-12-05: "Ring when the event starts" is its own option, also without an offset. */
+    /** "Ring when the event starts" is its own option, also without an offset. */
     @Test
     public void withoutRingAtStartOnlyTheEndRings() throws Exception {
         final long begin = inHours(3);
@@ -2430,7 +2430,7 @@ public class CalendarAlarmSyncTest {
         assertFalse(CalendarProfile.getProfiles(mCr).get(0).ringAtStart);
     }
 
-    /** Denis 2026-12-05: the look-ahead always reads 12 hours more than the chosen days. */
+    /** The look-ahead always reads 12 hours more than the chosen days. */
     @Test
     public void lookaheadReadsTwelveHoursMore() {
         mProfile.lookaheadDays = 30;

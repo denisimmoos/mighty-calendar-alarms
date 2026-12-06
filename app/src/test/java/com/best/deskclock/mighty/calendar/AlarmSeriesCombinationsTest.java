@@ -81,7 +81,7 @@ public class AlarmSeriesCombinationsTest {
             AlarmSeries.MONTH_DAY, 28))).isEmpty());
     }
 
-    /** Denis: leap year included? Monthly on the 29th rings in February only in leap years. */
+    /** Leap year included? Monthly on the 29th rings in February only in leap years. */
     @Test
     public void the29thInFebruaryOnlyInLeapYears() {
         final AlarmSeries s = timed(series(AlarmSeries.HOW, 1, AlarmSeries.UNIT, AlarmSeries.MONTH,

@@ -173,7 +173,7 @@ public final class DeviceCalendars {
 
     /**
      * @return {@code true} for a calendar of an Outlook, Microsoft 365 or Exchange account. The
-     * app never changes events in these calendars (Denis, 2026-11-30): snoozing doesn't extend
+     * app never changes events in these calendars: snoozing doesn't extend
      * them.
      */
     public static boolean isOutlookAccountType(String accountType) {

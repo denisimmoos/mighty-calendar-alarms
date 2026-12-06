@@ -6,7 +6,6 @@
 
 package com.best.deskclock.data;
 
-import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 import static android.text.format.DateUtils.SECOND_IN_MILLIS;
 import static androidx.core.app.NotificationCompat.Action;
 import static androidx.core.app.NotificationCompat.Builder;
@@ -16,14 +15,12 @@ import static com.best.deskclock.utils.NotificationUtils.TIMER_MISSED_NOTIFICATI
 import static com.best.deskclock.utils.NotificationUtils.TIMER_MODEL_NOTIFICATION_CHANNEL_ID;
 
 import android.annotation.SuppressLint;
-import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.SystemClock;
 import android.text.TextUtils;
@@ -39,8 +36,6 @@ import com.best.deskclock.R;
 import com.best.deskclock.events.Events;
 import com.best.deskclock.timer.ExpiredTimersActivity;
 import com.best.deskclock.timer.TimerService;
-import com.best.deskclock.utils.AlarmUtils;
-import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.Utils;
 
 import java.util.ArrayList;
@@ -56,8 +51,6 @@ class TimerNotificationBuilder {
     private static final String URI_SCHEME_TIMER_RESET = "timer:reset:";
     private static final String URI_SCHEME_TIMER_SHOW = "timer:show:";
     private static final String URI_SCHEME_TIMER_ADD = "timer:add:";
-
-    private static final int REQUEST_CODE_UPCOMING = 0;
 
     /**
      * @param timer the timer on which to base the chronometer display

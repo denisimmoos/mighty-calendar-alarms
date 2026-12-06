@@ -39,7 +39,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.List;
 
 /**
- * Settings > Deleted profiles (Denis 2026-11-30): profiles deleted in the Calendar tab wait here.
+ * Settings > Deleted profiles: profiles deleted in the Calendar tab wait here.
  * A tap shows its settings, read-only, with Restore below them. A long press shows Delete on the
  * left and Restore on the right, in the bubbles of the Calendar tab's long press. "Clean up profiles" floats at the bottom of the screen like a
  * profile's History bubble and deletes all of them permanently. How many are kept is set at the top;
@@ -102,7 +102,7 @@ public class DeletedProfilesFragment extends ScreenFragment {
         mHandler.removeCallbacks(mReload);
         dismissBubbles();
         if (isRemoving() || requireActivity().isFinishing()) {
-            // Moving the slider deletes nothing (Denis 2026-11-30). Only when leaving the menu
+            // Moving the slider deletes nothing. Only when leaving the menu
             // are the oldest deleted profiles over the number deleted permanently.
             final Context appContext = requireContext().getApplicationContext();
             CalendarAlarmSync.EXECUTOR.execute(() -> DeletedProfiles.trim(appContext));

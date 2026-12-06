@@ -218,7 +218,7 @@ public class AlarmSeriesEditTest {
             header.findViewById(com.best.deskclock.R.id.picker_account)).getText().toString());
     }
 
-    /** Denis: only current series, and finished ones only from the last 30 days. */
+    /** Only current series, and finished ones only from the last 30 days. */
     @Test
     public void seriesListShowsCurrentAndLatelyEnded() {
         final long now = System.currentTimeMillis();

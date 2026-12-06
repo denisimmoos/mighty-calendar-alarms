@@ -396,7 +396,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
 
     /**
      * @return {@code true} if the profile rings without sound anyway (vibrate only, flash only or
-     * the silent ringtone): the card shows no bell (Denis 2026-12-05, #36).
+     * the silent ringtone): the card shows no bell (#36).
      */
     public boolean hasNoSound() {
         return flashOnly || vibrateOnly || com.best.deskclock.utils.RingtoneUtils.RINGTONE_SILENT.equals(ringtone);
@@ -513,12 +513,6 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         return new EventFilter(this);
     }
 
-    /** @return {@code true} if at least one of the title, location and description filters is filled in. */
-    public boolean hasAnyFilter() {
-        return !TextUtils.isEmpty(titleRegex) || !TextUtils.isEmpty(locationRegex)
-            || !TextUtils.isEmpty(descriptionRegex);
-    }
-
     /**
      * The title, location and description filters of a profile. A filter that is empty doesn't
      * count. With "one filter is enough" (the default) an event matches if any filled-in filter
@@ -550,10 +544,6 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         /** @return whether the event's place is needed to match; reading rooms costs a query. */
         public boolean usesLocation() {
             return mUsesLocation;
-        }
-
-        public boolean usesDescription() {
-            return mUsesDescription;
         }
 
         /** @return {@code true} if only the title filter is filled in, as before the other filters. */
@@ -604,14 +594,6 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         public boolean matches(@Nullable String title, @Nullable String location, @Nullable String description) {
             return Boolean.TRUE.equals(match(title, location, description));
         }
-    }
-
-    /**
-     * @return {@code true} if the event title matches this profile's regex. A regex that runs away
-     * on a title (catastrophic backtracking) counts as no match instead of blocking the app.
-     */
-    public static boolean titleMatches(@Nullable Pattern pattern, @Nullable String title) {
-        return Boolean.TRUE.equals(matchTitle(pattern, title));
     }
 
     /**
@@ -761,7 +743,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     /**
      * Always added to the chosen look-ahead: an event exactly at its edge, for example one that
      * rings 30 days before, is already known half a day earlier and can't be missed between two
-     * checks (Denis 2026-12-05).
+     * checks.
      */
     public static final long LOOKAHEAD_MARGIN_MS = 12L * 60 * 60 * 1000;
 
@@ -855,6 +837,46 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         // Same for deleting: a profile read before it was deleted can't bring it back.
         values.remove(DELETED_AT);
         cr.update(getContentUri(id), values, null, null);
+    }
+
+    /**
+     * Writes only the calendar the profile watches. A calendar check uses this, so its copy of
+     * the profile, read when the check started, can't undo a change the user made meanwhile.
+     */
+    public void updateCalendar(ContentResolver cr) {
+        if (id == INVALID_ID) {
+            return;
+        }
+        final ContentValues values = new ContentValues(2);
+        values.put(CALENDAR_ID, calendarId);
+        values.put(CALENDAR_NAME, calendarName);
+        cr.update(getContentUri(id), values, null, null);
+    }
+
+    /**
+     * Switches the profile on again at the end of its "Off until", if that pause is still the one
+     * set: a pause changed or ended meanwhile is left as the user set it.
+     *
+     * @return {@code true} if the profile was switched on
+     */
+    public static boolean endPause(ContentResolver cr, long profileId, long offUntil) {
+        final ContentValues values = new ContentValues(2);
+        values.put(ENABLED, 1);
+        values.put(OFF_UNTIL, 0);
+        return cr.update(getContentUri(profileId), values, OFF_UNTIL + "=? AND " + ENABLED + "=0",
+            new String[]{String.valueOf(offUntil)}) > 0;
+    }
+
+    /**
+     * Ends "Silence until" (the bell), if that silence is still the one set.
+     *
+     * @return {@code true} if the profile rings with sound again
+     */
+    public static boolean endSilence(ContentResolver cr, long profileId, long silentUntil) {
+        final ContentValues values = new ContentValues(1);
+        values.put(SILENT_UNTIL, 0);
+        return cr.update(getContentUri(profileId), values, SILENT_UNTIL + "=?",
+            new String[]{String.valueOf(silentUntil)}) > 0;
     }
 
     /**

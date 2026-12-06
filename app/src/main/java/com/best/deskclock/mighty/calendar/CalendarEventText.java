@@ -6,40 +6,18 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 
-import androidx.core.text.HtmlCompat;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.regex.Pattern;
 
 /**
- * Turns calendar event text into what the alarm screen shows.
+ * Opens the place of a calendar event in a maps app.
  */
 public final class CalendarEventText {
 
     private static final String GOOGLE_MAPS_PACKAGE = "com.google.android.apps.maps";
 
-    /** Google Calendar stores descriptions written on the web as HTML. */
-    private static final Pattern HTML_TAG = Pattern.compile("<(br|p|div|span|b|i|u|a|ul|ol|li|strong|em)\\b[^>]*>",
-        Pattern.CASE_INSENSITIVE);
-
-    /** Longest description shown; the rest is cut off. */
-    private static final int MAX_DESCRIPTION_LENGTH = 2000;
-
     private CalendarEventText() {
-    }
-
-    /**
-     * @return the description as plain text, with HTML formatting removed if it has any.
-     */
-    public static CharSequence toDisplayText(String description) {
-        String text = description.length() > MAX_DESCRIPTION_LENGTH
-            ? description.substring(0, MAX_DESCRIPTION_LENGTH) + "…"
-            : description;
-        if (HTML_TAG.matcher(text).find()) {
-            text = HtmlCompat.fromHtml(text, HtmlCompat.FROM_HTML_MODE_COMPACT).toString();
-        }
-        return text.trim();
     }
 
     /**

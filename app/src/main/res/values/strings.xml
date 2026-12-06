@@ -975,7 +975,10 @@
     <!-- Notification title when timer is paused. [CHAR LIMIT=25] -->
     <string name="timer_paused">Timer paused</string>
     <!-- Notification title when at least one timer, of those in use, is counting down. -->
-    <string name="timers_in_use"><xliff:g example="7" id="number">%d</xliff:g> timers</string>
+    <plurals name="timers_in_use">
+        <item quantity="one"><xliff:g example="1" id="number">%d</xliff:g> timer</item>
+        <item quantity="other"><xliff:g example="7" id="number">%d</xliff:g> timers</item>
+    </plurals>
     <!-- Title of clock color. -->
     <string name="clock_color_title">Clock color</string>
     <!-- Title to set the default color of the clock. -->
@@ -1314,11 +1317,8 @@
     <string name="calendars_title">Calendars</string>
     <string name="calendars_summary">Sync every %1$s · default calendar: %2$s · finished series: %3$s</string>
     <!-- Back up & Restore dialog message -->
-    <string name="backup_restore_dialog_message">Do you want to back up or restore application data?</string>
     <!-- Back up button in the Backup and Restore dialog -->
-    <string name="backup_button_title">Back up</string>
     <!-- Restore button in the Backup and Restore dialog -->
-    <string name="restore_button_title">Restore</string>
     <!-- Toast message when backup is complete -->
     <string name="toast_message_for_backup">Backup completed</string>
     <!-- Toast message when backup fails -->
@@ -1347,7 +1347,15 @@
     <!-- Title of the device statistics preference -->
     <string name="mighty_device_stats_title">Device statistics</string>
     <!-- Summary of the device statistics preference. %1$d = ring count, %2$d = snooze count -->
-    <string name="mighty_device_stats_summary">Rung %1$d times, snoozed %2$d times</string>
+    <string name="mighty_device_stats_summary">%1$s, %2$s</string>
+    <plurals name="mighty_device_stats_rung">
+        <item quantity="one">Rung once</item>
+        <item quantity="other">Rung %d times</item>
+    </plurals>
+    <plurals name="mighty_device_stats_snoozed">
+        <item quantity="one">snoozed once</item>
+        <item quantity="other">snoozed %d times</item>
+    </plurals>
     <!-- Message of the device statistics dialog. %1$d = ring count, %2$d = snooze count -->
     <string name="mighty_device_stats_dialog_message">Total alarm rings: %1$d\nTotal snoozes: %2$d</string>
     <!-- Button that resets device statistics -->
@@ -1536,18 +1544,11 @@
     <string name="calendar_alarm_test_profile">Test profile</string>
     <string name="calendar_alarm_test_title">Test: %s</string>
     <string name="calendar_alarm_clone_name">%s (clone)</string>
-    <string name="calendar_alarm_ends_on">ends %s</string>
     <string name="calendar_alarm_extended_until">Event extended until %s</string>
     <string name="calendar_alarm_extend_no_permission">Event not extended: no permission to change the calendar</string>
     <string name="calendar_alarm_extend_failed">The calendar did not accept the longer event</string>
     <string name="calendar_alarm_extend_reverted">The calendar set the event end back to %s</string>
     <string name="calendar_alarm_snooze_extends">Snoozing extends the event by the snooze time</string>
-    <string name="calendar_alarm_event_ended">Event ended at %s</string>
-    <string name="calendar_alarm_event_ends">Event ends now</string>
-    <string name="calendar_alarm_rings_at_and_end">Rings at %s and at the end</string>
-    <string name="calendar_alarm_rings_at_start_and_end">Rings at %s, at the start and at the end</string>
-    <string name="calendar_alarm_running_rings_at_end">Running · rings at the end, %s</string>
-    <string name="calendar_alarm_rings_at_and_start">Rings at %s and at the start</string>
     <string name="calendar_alarm_event_in">Event in %s</string>
     <string name="calendar_alarm_duration_minutes">%d min</string>
     <string name="calendar_alarm_duration_hours">%d h</string>
@@ -1610,7 +1611,10 @@
     <string name="calendar_sync_good_to_know_category_title">Good to know</string>
     <string name="calendar_sync_battery_title">Battery use</string>
     <string name="calendar_sync_when_title">When frequent syncing helps</string>
-    <string name="calendar_sync_interval_summary">Every %1$s · %2$d times a day</string>
+    <plurals name="calendar_sync_interval_summary">
+        <item quantity="one">Every %1$s · once a day</item>
+        <item quantity="other">Every %1$s · %2$d times a day</item>
+    </plurals>
     <string name="calendar_sync_interval_minutes">%d min</string>
     <string name="calendar_sync_interval_hours">%d h</string>
     <string name="calendar_sync_interval_hours_minutes">%1$d h %2$d min</string>
@@ -1751,7 +1755,6 @@
     <string name="timer_disk_chip_every_five">5 min</string>
     <string name="timer_disk_count_left">Min. left</string>
     <string name="timer_disk_count_elapsed">Since start</string>
-    <string name="timer_disk_vibration_row_description">Beep or vibrate for this timer</string>
     <string name="timer_disk_vibrate_count_title">Count the minutes</string>
     <string name="timer_disk_vibrate_count_left">Full minutes left (25:00, 24:00 …)</string>
     <string name="timer_disk_vibrate_count_elapsed">Minutes since the start (set 4:23: at 3:23, 2:23 …)</string>
@@ -1784,7 +1787,6 @@
     <string name="calendar_pause_today">Today</string>
     <string name="calendar_pause_tomorrow">Tomorrow</string>
     <string name="calendar_pause_turned_off">%1$s is off until %2$s</string>
-    <string name="calendar_pause_hint_long_press">Long press the switch to turn off until a set time</string>
     <plurals name="calendar_pause_days_count">
         <item quantity="one">%d day</item>
         <item quantity="other">%d days</item>
@@ -2039,7 +2041,6 @@
         <item quantity="one">%1$d alarm of “%2$s” rings silently in this time</item>
         <item quantity="other">%1$d alarms of “%2$s” ring silently in this time</item>
     </plurals>
-    <string name="calendar_silence_profile_silent">rings silently</string>
     <string name="alarm_log_silenced_until">Silenced until %s</string>
     <string name="alarm_log_silenced">Silenced</string>
     <string name="alarm_log_sound_back_auto">Sound back on: silence ended</string>

@@ -16,13 +16,7 @@ import static java.util.Calendar.TUESDAY;
 import static java.util.Calendar.WEDNESDAY;
 
 import android.content.Context;
-import android.graphics.Color;
-import android.graphics.Typeface;
-import android.text.SpannableStringBuilder;
-import android.text.Spanned;
 import android.text.TextUtils;
-import android.text.style.ForegroundColorSpan;
-import android.text.style.StyleSpan;
 import android.util.ArrayMap;
 
 import androidx.annotation.NonNull;
@@ -30,7 +24,6 @@ import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.R;
 import com.best.deskclock.utils.FormattedTextUtils;
-import com.google.android.material.color.MaterialColors;
 
 import java.text.DateFormatSymbols;
 import java.util.Arrays;
@@ -86,52 +79,6 @@ public record Weekdays(int mBits) {
      */
     public static Weekdays fromBits(int bits) {
         return new Weekdays(bits);
-    }
-
-    /**
-     * @param calendarDays an array containing any or all of the following values
-     *                     <ul>
-     *                     <li>{@link Calendar#SUNDAY}</li>
-     *                     <li>{@link Calendar#MONDAY}</li>
-     *                     <li>{@link Calendar#TUESDAY}</li>
-     *                     <li>{@link Calendar#WEDNESDAY}</li>
-     *                     <li>{@link Calendar#THURSDAY}</li>
-     *                     <li>{@link Calendar#FRIDAY}</li>
-     *                     <li>{@link Calendar#SATURDAY}</li>
-     *                     </ul>
-     * @return a Weekdays instance representing the given {@code calendarDays}
-     */
-    public static Weekdays fromCalendarDays(int... calendarDays) {
-        int bits = 0;
-        for (int calendarDay : calendarDays) {
-            final Integer bit = sCalendarDayToBit.get(calendarDay);
-            if (bit != null) {
-                bits = bits | bit;
-            }
-        }
-        return new Weekdays(bits);
-    }
-
-    /**
-     * @param calendarDay any of the following values
-     *                    <ul>
-     *                    <li>{@link Calendar#SUNDAY}</li>
-     *                    <li>{@link Calendar#MONDAY}</li>
-     *                    <li>{@link Calendar#TUESDAY}</li>
-     *                    <li>{@link Calendar#WEDNESDAY}</li>
-     *                    <li>{@link Calendar#THURSDAY}</li>
-     *                    <li>{@link Calendar#FRIDAY}</li>
-     *                    <li>{@link Calendar#SATURDAY}</li>
-     *                    </ul>
-     * @param on          {@code true} if the {@code calendarDay} is on; {@code false} otherwise
-     * @return a WeekDays instance with the {@code calendarDay} mutated
-     */
-    public Weekdays setBit(int calendarDay, boolean on) {
-        final Integer bit = sCalendarDayToBit.get(calendarDay);
-        if (bit == null) {
-            return this;
-        }
-        return new Weekdays(on ? (mBits | bit) : (mBits & ~bit));
     }
 
     /**
@@ -271,16 +218,6 @@ public record Weekdays(int mBits) {
         return toString(context, order, false);
     }
 
-    /**
-     * @param context for accessing resources
-     * @param order   the order in which to present the weekdays
-     * @return the enabled weekdays in the given {@code order} in a manner that
-     * is most appropriate for talk-back
-     */
-    public String toAccessibilityString(Context context, Order order) {
-        return toString(context, order, true);
-    }
-
     @VisibleForTesting
     int getCount() {
         int count = 0;
@@ -325,54 +262,6 @@ public record Weekdays(int mBits) {
             }
         }
         return builder.toString();
-    }
-
-    /**
-     * Returns a styled representation of the repeating days of the week.
-     * <p>
-     * This method builds a {@link SpannableStringBuilder} containing the names of the days
-     * on which the alarm is set to repeat. The day corresponding to the next scheduled alarm
-     * (if provided) will be colored and displayed in bold.
-     * </p>
-     *
-     * @param context        the context used to access resources
-     * @param order          the preferred order of weekdays (e.g., starting on Monday or Sunday)
-     * @param forceLongNames whether to force the use of full weekday names
-     * @param nextAlarmDay   the calendar day (e.g., {@link Calendar#MONDAY}) of the next alarm;
-     *                       if matched, that day will be styled in bold
-     * @return a {@link CharSequence} with the formatted and styled weekday names
-     */
-    public CharSequence toStyledString(Context context, Order order, boolean forceLongNames, int nextAlarmDay) {
-        if (!isRepeating()) {
-            return "";
-        }
-
-        final boolean longNames = forceLongNames || getCount() <= 1;
-        final DateFormatSymbols dfs = new DateFormatSymbols();
-        final String[] weekdays = longNames ? dfs.getWeekdays() : dfs.getShortWeekdays();
-        final String separator = context.getString(R.string.day_concat);
-
-        final SpannableStringBuilder builder = new SpannableStringBuilder();
-        for (int calendarDay : order.getCalendarDays()) {
-            if (isBitOn(calendarDay)) {
-                if (!TextUtils.isEmpty(builder)) {
-                    builder.append(separator);
-                }
-
-                String dayName = FormattedTextUtils.capitalizeFirstLetter(weekdays[calendarDay], Locale.getDefault());
-
-                int start = builder.length();
-                builder.append(dayName);
-                int end = builder.length();
-
-                if (calendarDay == nextAlarmDay) {
-                    int primaryColor = MaterialColors.getColor(context, androidx.appcompat.R.attr.colorPrimary, Color.BLACK);
-                    builder.setSpan(new ForegroundColorSpan(primaryColor), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                    builder.setSpan(new StyleSpan(Typeface.BOLD), start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
-                }
-            }
-        }
-        return builder;
     }
 
     /**

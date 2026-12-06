@@ -21,12 +21,12 @@ import java.util.List;
  *
  * <p>The signal also plays once when a timer starts (start button, resume) and when the time of a
  * running timer is changed by dragging the handle: at the mark the timer starts on, or once if
- * that is not a mark (Denis, 2026-11-30). The drag only changes the timer when the finger is
+ * that is not a mark. The drag only changes the timer when the finger is
  * lifted, so nothing plays while dragging.
  */
 public final class TimerDiskVibrations {
 
-    // Long, full-strength pulses so they are felt in a pocket (Denis: 70 ms was too weak).
+    // Long, full-strength pulses so they are felt in a pocket (70 ms was too weak).
     private static final long[] ONE = {0, 450};
     private static final long[] TWO = {0, 450, 250, 450};
     private static final int[] ONE_AMPLITUDES = {0, 255};

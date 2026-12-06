@@ -409,8 +409,8 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         fab.setVisibility(VISIBLE);
         fab.setImageResource(R.drawable.ic_add);
         fab.setContentDescription(getString(R.string.calendar_alarm_add_profile));
-        // Long press: a new event in the calendar app (Denis 2026-11-29), or a new alarm series
-        // built on the word board (Denis 2026-11-30).
+        // Long press: a new event in the calendar app, or a new alarm series
+        // built on the word board.
         fab.setOnLongClickListener(v -> {
             mFabBubbles = ProfileActionBubbles.show(v,
                 R.string.series_bubble_event, R.drawable.ic_add, this::openNewCalendarEvent,
@@ -469,7 +469,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
 
     /**
      * Drag a profile by its handle to change the order: when several profiles match an event,
-     * the one higher up rings (Denis 2026-11-29). Long press stays with Clone and Test.
+     * the one higher up rings. Long press stays with Clone and Test.
      */
     private final class DragCallback extends androidx.recyclerview.widget.ItemTouchHelper.Callback {
 
@@ -595,7 +595,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                         : com.google.android.material.R.attr.colorOnSurfaceVariant)));
             mItem.profileBell.setAlpha(profile.enabled || profile.isPaused() ? 1f : 0.38f);
             // Without a sound there is nothing to silence: a dark crossed-out bell that can't be
-            // tapped (Denis 2026-12-05).
+            // tapped.
             final boolean noSound = !silent && profile.hasNoSound();
             mItem.profileBell.setEnabled(!noSound);
             if (noSound) {

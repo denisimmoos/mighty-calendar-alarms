@@ -110,7 +110,7 @@ public class CalendarRingModeTest {
     public void silencedProfileVibratesWithoutSound() {
         final CalendarProfile p = profile(true, OFFICE, false, "");
         p.silentUntil = CalendarProfile.SILENT_FOREVER;
-        // Planned without vibration: it vibrates anyway (Denis 2026-12-05).
+        // Planned without vibration: it vibrates anyway.
         final CalendarRingMode noVibration = new CalendarRingMode(true, false, false, null);
         final CalendarRingMode m = CalendarRingMode.decide(noVibration, p, 0, CalendarRingModeTest::atOffice);
         assertFalse(m.sound);
@@ -159,7 +159,7 @@ public class CalendarRingModeTest {
         assertNull(CalendarRingMode.describe(CONTEXT, vibrateOnly, 0));
     }
 
-    /** Denis: ring only near "Home", vibrate only near "Home2", both in range: the quiet option wins. */
+    /** Ring only near "Home", vibrate only near "Home2", both in range: the quiet option wins. */
     @Test
     public void theQuietOptionWinsOverTheWifiThatLetsTheAlarmRing() {
         final String home = CalendarWifi.toJson(List.of(new CalendarWifi.Network("Home", "")));

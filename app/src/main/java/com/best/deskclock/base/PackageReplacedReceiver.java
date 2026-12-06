@@ -25,7 +25,10 @@ import com.best.deskclock.utils.LogUtils;
  */
 public class PackageReplacedReceiver extends BroadcastReceiver {
 
-    @SuppressLint({"WakelockTimeout", "Wakelock"})
+    /** Longest the phone stays awake for the update broadcast. */
+    private static final long RECEIVER_WAKE_LOCK_TIMEOUT_MS = 10 * 60 * 1000L;
+
+    @SuppressLint("Wakelock")
     @Override
     public void onReceive(Context context, Intent intent) {
         if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(intent.getAction())) {
@@ -36,7 +39,8 @@ public class PackageReplacedReceiver extends BroadcastReceiver {
 
         final PendingResult result = goAsync();
         final PowerManager.WakeLock wl = AlarmAlertWakeLock.createPartialWakeLock(context);
-        wl.acquire();
+        // A limit, so a check that hangs can never keep the phone awake.
+        wl.acquire(RECEIVER_WAKE_LOCK_TIMEOUT_MS);
 
         AppExecutors.getDiskIO().execute(() -> {
             try {
@@ -44,7 +48,9 @@ public class PackageReplacedReceiver extends BroadcastReceiver {
                 AlarmStateManager.fixAlarmInstances(context);
             } finally {
                 result.finish();
-                wl.release();
+                if (wl.isHeld()) {
+                    wl.release();
+                }
                 LogUtils.v("PackageReplacedReceiver finished");
             }
         });

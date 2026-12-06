@@ -28,7 +28,7 @@ public record TimerDiskVibrationChoice(boolean everyMinute, boolean everyFive, b
         if (stored != null) {
             final String[] parts = stored.split(",");
             if (parts.length >= 3) {
-                // Beep or vibrate is not chosen per timer (Denis, 2026-11-30): the setting decides.
+                // Beep or vibrate is not chosen per timer: the setting decides.
                 final boolean vibrate = SettingsDAO.isTimerDiskSignalVibrate(prefs);
                 return new TimerDiskVibrationChoice("1".equals(parts[0]), "1".equals(parts[1]),
                     "elapsed".equals(parts[2]), vibrate);

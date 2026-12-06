@@ -45,11 +45,6 @@ public final class RingtonePreviewKlaxon {
         }
     }
 
-    public static void stopPreviewFromSpeakers() {
-        LogUtils.i("RingtonePreviewKlaxon.stop()");
-        getInstance().getAsyncRingtonePlayer().stop();
-    }
-
     public static void start(Uri uri) {
         stop();
         LogUtils.i("RingtonePreviewKlaxon.start()");
@@ -62,12 +57,6 @@ public final class RingtonePreviewKlaxon {
         } else {
             getInstance().getAsyncRingtonePlayer().play(uri, 0);
         }
-    }
-
-    public static void startPreviewOnlyFromSpeakers(Uri uri) {
-        stopPreviewFromSpeakers();
-        LogUtils.i("RingtonePreviewKlaxon.start()");
-        getInstance().getAsyncRingtonePlayer().play(uri, 0);
     }
 
     public static synchronized void releaseResources() {

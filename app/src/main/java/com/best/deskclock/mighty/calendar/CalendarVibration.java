@@ -12,7 +12,6 @@ import androidx.annotation.Nullable;
 
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.LogUtils;
-import com.best.deskclock.utils.SdkUtils;
 
 /**
  * Vibration strength of calendar alarms. The strength is a percentage that maps to the vibration
@@ -39,16 +38,6 @@ public final class CalendarVibration {
     public static int toAmplitude(int percent) {
         final int clamped = CalendarProfile.clampVibrationStrength(percent);
         return Math.max(1, Math.min(255, Math.round(255f * clamped / 100f)));
-    }
-
-    /**
-     * @return the vibration strength of the calendar profile that created the alarm, or
-     * {@code null} for an alarm the user created.
-     */
-    @Nullable
-    public static Integer getStrengthForAlarm(ContentResolver cr, @Nullable Long alarmId) {
-        final CalendarProfile profile = getProfileForAlarm(cr, alarmId);
-        return profile == null ? null : profile.vibrationStrength;
     }
 
     /**

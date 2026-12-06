@@ -406,15 +406,6 @@ public class ThemeUtils {
     }
 
     /**
-     * @return a Material Expressive card with a custom background color.
-     */
-    public static Drawable expressiveCardBackgroundWithColor(Context context, int position, int totalCount,
-                                                             @ColorInt Integer color) {
-
-        return buildExpressiveCard(context, position, totalCount, false, color);
-    }
-
-    /**
      * @return a Material Expressive card for the landscape mode.
      */
     public static Drawable expressiveCardBackgroundForLandscape(Context context, int position, int totalCount) {

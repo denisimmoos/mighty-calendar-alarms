@@ -25,7 +25,7 @@ import com.best.deskclock.utils.SdkUtils;
 /**
  * Keeps the app running and the processor awake while a 60-minute timer with minute or
  * 5-minute signals runs, so {@link TimerSignals} plays them on time also in deep sleep.
- * Chosen by Denis over setAlarmClock, which would show the beeps as the phone's next alarm.
+ * Chosen over setAlarmClock, which would show the beeps as the phone's next alarm.
  * Started and stopped only by {@link TimerSignals}.
  */
 public final class TimerSignalService extends Service {

@@ -20,7 +20,7 @@ import java.util.List;
  * alarm was planned, or quieter because
  * <ul>
  *   <li>its profile is silenced with the bell on the profile card (#36): no sound, but it
- *   always vibrates, also when the profile has vibration off (Denis 2026-12-05);</li>
+ *   always vibrates, also when the profile has vibration off;</li>
  *   <li>the phone is near a Wi-Fi network chosen for "Vibrate only" or "Flash only" (#35): no
  *   sound, only vibration, only the flashlight, or both when both match.</li>
  * </ul>
@@ -129,7 +129,7 @@ public final class CalendarRingMode {
             return planned;
         }
         if (profile.isSilent(now)) {
-            // Silent, not unnoticed: it vibrates even if the profile doesn't (Denis 2026-12-05).
+            // Silent, not unnoticed: it vibrates even if the profile doesn't.
             // Near a "Flash only" network it flashes too: the bell and #35 add up, both quiet.
             final Boolean flashNear = planned.flash ? Boolean.FALSE
                 : near(profile.flashWifi, profile.flashWifiNetworks, checked);

@@ -406,7 +406,6 @@ public final class AlarmStateManager extends BroadcastReceiver {
      * still to come: in the repeated hour of autumn, the clock time is read as the first of the
      * two, an hour early
      */
-    @androidx.annotation.VisibleForTesting
     public static boolean firesBeforeRealTime(Calendar clockTime, Calendar real, long now) {
         return real != null && real.getTimeInMillis() - now > EARLY_FIRE_MS
             && clockTime.getTimeInMillis() - now <= EARLY_FIRE_MS;
@@ -645,7 +644,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
      * A snooze asked for by a button or gesture (volume, power, flip, shake) on a ringing calendar
      * alarm that may not be snoozed: the profile has snoozing off or its snooze limit is reached.
      * The alarm keeps ringing, and each press moves its end later by the first snooze length
-     * (Denis 2026-11-29: stop at 8:40, a press makes it 8:45, another 8:50), so the press never
+     * (stop at 8:40, a press makes it 8:45, another 8:50), so the press never
      * ends it. Only Dismiss, or a full ring without an answer, does.
      *
      * @return {@code true} if the instance is such an alarm and keeps ringing
@@ -799,46 +798,6 @@ public final class AlarmStateManager extends BroadcastReceiver {
     }
 
     /**
-     * Reschedules an already-snoozed alarm to fire {@code hoursFromNow} hours from now,
-     * without changing the snooze count or progressive-snooze progression.
-     */
-    public static void postponeSnooze(final Context context, AlarmInstance instance, int hoursFromNow) {
-        if (instance == null || hoursFromNow < 1) {
-            return;
-        }
-
-        final ContentResolver contentResolver = context.getContentResolver();
-        cancelScheduledInstanceStateChange(context, instance);
-
-        final Calendar newAlarmTime = Calendar.getInstance();
-        newAlarmTime.add(Calendar.HOUR_OF_DAY, hoursFromNow);
-
-        LogUtils.i("Postponing snoozed instance " + instance.mId + " by " + hoursFromNow
-            + "h to " + AlarmUtils.getFormattedTime(context, newAlarmTime));
-        instance.setAlarmTime(newAlarmTime);
-        instance.mAlarmState = AlarmInstance.SNOOZE_STATE;
-        instance.updateInstance(contentResolver);
-        rememberSnoozeTime(context, instance, newAlarmTime);
-
-        AlarmNotifications.showSnoozeNotification(context, instance);
-        scheduleInstanceStateChange(context, realAlarmTime(context, instance), instance, AlarmInstance.FIRED_STATE);
-
-        final int minutes = hoursFromNow * 60;
-        AppExecutors.getMainThread().post(() -> {
-            String displayTime = String.format(
-                context.getResources().getQuantityText(R.plurals.alarm_alert_snooze_set, minutes).toString(),
-                minutes);
-            if (DataModel.getDataModel().isApplicationInForeground()) {
-                CustomToast.showLong(context, displayTime);
-            } else {
-                Toast.makeText(context, displayTime, Toast.LENGTH_LONG).show();
-            }
-        });
-
-        updateNextAlarm(context);
-    }
-
-    /**
      * Computes the snooze duration (in minutes) that would apply the next time the given instance
      * is snoozed, taking progressive snooze extension into account. Useful for UI that wants to
      * preview the upcoming snooze duration (e.g. a snooze button label).
@@ -941,7 +900,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
     /**
      * The user tapped Dismiss in the "Upcoming alarm" notification: dismisses this alarm and every
      * other alarm of the same calendar event that has not rung yet (before, at the start and at
-     * the end), so the whole event stays quiet (Denis, 2026-12-05).
+     * the end), so the whole event stays quiet.
      */
     public static void preDismissEvent(Context context, AlarmInstance instance) {
         final ContentResolver cr = context.getContentResolver();
@@ -1350,6 +1309,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
             if (alarm == null) {
                 unregisterInstance(context, instance);
                 AlarmInstance.deleteInstance(contentResolver, instance.mId);
+                CalendarAlarmTimes.forget(context, instance.mId);
                 LogUtils.e("Found instance without matching alarm; deleting instance %s", instance);
                 continue;
             }

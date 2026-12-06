@@ -67,7 +67,6 @@ import com.best.deskclock.base.KeepAliveService;
 import com.best.deskclock.base.RunnableFragment;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.mighty.calendar.CalendarSyncButton;
-import com.best.deskclock.settings.PreferencesDefaultValues;
 import com.best.deskclock.data.DataModel.SilentSetting;
 import com.best.deskclock.data.OnSilentSettingsListener;
 import com.best.deskclock.data.SettingsDAO;
@@ -574,10 +573,6 @@ public class DeskClock extends BaseActivity implements FabContainer {
 
             mBinding.deskClockBottomMenu.setPadding(0, 0, 0, bars.bottom);
         });
-    }
-
-    public DeskClockBinding getDeskClockBinding() {
-        return mBinding;
     }
 
     /**

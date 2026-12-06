@@ -205,9 +205,6 @@ public class TimerItem extends ConstraintLayout {
         fitTextToStyle();
     }
 
-    /**
-     * Shows the button that switches the view of the timers; without a listener it is hidden.
-     */
     /** The timer card shows the vibration switches below the disk; not in the preview. */
     public void setVibrationRowEnabled(boolean enabled) {
         mVibrationRowEnabled = enabled;

@@ -6,7 +6,7 @@ import static org.junit.Assert.assertEquals;
 
 import org.junit.Test;
 
-/** Disk view vibrations at full minutes (Denis, 2026-11-30). */
+/** Disk view vibrations at full minutes. */
 public class TimerDiskVibrationsTest {
 
     @Test

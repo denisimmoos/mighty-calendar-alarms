@@ -79,7 +79,8 @@ public final class CalendarSyncInterval {
      */
     public static String describe(Context context, int minutes) {
         final int perDay = Math.max(1, (24 * 60) / minutes);
-        return context.getString(R.string.calendar_sync_interval_summary, length(context, minutes), perDay);
+        return context.getResources().getQuantityString(R.plurals.calendar_sync_interval_summary, perDay,
+            length(context, minutes), perDay);
     }
 
     private static String length(Context context, int minutes) {

@@ -125,7 +125,7 @@ public class CalendarEventExtenderDeviceTest {
     }
 
     /**
-     * Denis 2026-11-29: event 18:30 to 18:35, the alarm at the end rang at 18:35 and was snoozed
+     * event 18:30 to 18:35, the alarm at the end rang at 18:35 and was snoozed
      * 5 minutes on the alarm screen; the event must then end at 18:40.
      */
     @Test
@@ -216,7 +216,7 @@ public class CalendarEventExtenderDeviceTest {
         assertEquals(1, forToday);
     }
 
-    /** Denis 2026-11-29: an alarm that stopped after its maximum ring time leaves the event. */
+    /** an alarm that stopped after its maximum ring time leaves the event. */
     @Test
     public void timeoutDoesNotExtendTheEvent() throws Exception {
         final long end = nextMinute() + 2 * MINUTE;

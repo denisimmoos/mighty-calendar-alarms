@@ -26,8 +26,6 @@ import android.content.res.Configuration;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Looper;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
 import android.provider.OpenableColumns;
 import android.text.Spanned;
 import android.text.format.DateUtils;
@@ -265,20 +263,6 @@ public class Utils {
      */
     public static Context getSafeStorageContext(Context context) {
         return context.createDeviceProtectedStorageContext();
-    }
-
-    /**
-     * Set the vibration duration if the device is equipped with a vibrator and if vibration is enabled in the settings.
-     *
-     * @param context      to define whether the device is equipped with a vibrator.
-     * @param milliseconds Hours to display (if any)
-     */
-    public static void setVibrationTime(Context context, long milliseconds) {
-        final boolean isVibrationsEnabled = SettingsDAO.isVibrationsEnabled(getDefaultSharedPreferences(context));
-        final Vibrator vibrator = context.getSystemService(Vibrator.class);
-        if (isVibrationsEnabled) {
-            vibrator.vibrate(VibrationEffect.createOneShot(milliseconds, VibrationEffect.DEFAULT_AMPLITUDE));
-        }
     }
 
     /**

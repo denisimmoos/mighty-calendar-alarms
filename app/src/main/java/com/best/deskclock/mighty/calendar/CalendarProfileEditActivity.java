@@ -1117,7 +1117,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                     return;
                 }
 
-                // Grouped by account, with the source of each (Denis 2026-11-30).
+                // Grouped by account, with the source of each.
                 CalendarPicker.show(this, calendars, mProfile.calendarId, false, info -> {
                     mProfile.calendarId = info.id;
                     mProfile.accountName = info.accountName;
@@ -1369,7 +1369,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private void updateExtendOnSnoozeVisibility() {
         final boolean shown = mBinding.ringAtEndSwitch.isChecked() && mBinding.snoozeSwitch.isChecked();
         mBinding.extendOnSnoozeSwitch.setVisibility(shown ? VISIBLE : GONE);
-        // Outlook events are never changed: the option is grayed out and says why (Denis).
+        // Outlook events are never changed: the option is grayed out and says why.
         if (mCalendarIsOutlook) {
             mBinding.extendOnSnoozeSwitch.setChecked(false);
         }

@@ -43,7 +43,7 @@ import java.io.FileOutputStream;
 import java.util.ArrayList;
 import java.util.List;
 
-/** The calendar picker, grouped by account with the source of each (Denis 2026-11-30). */
+/** The calendar picker, grouped by account with the source of each. */
 @RunWith(RobolectricTestRunner.class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = 35, qualifiers = "en-rGB-w411dp-h891dp-xxhdpi")

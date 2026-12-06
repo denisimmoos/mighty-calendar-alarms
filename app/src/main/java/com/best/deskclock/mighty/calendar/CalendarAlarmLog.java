@@ -425,12 +425,6 @@ public final class CalendarAlarmLog {
         }
     }
 
-    /** @return {@code true} for a profile switched off until a set time or on again after it. */
-    public static boolean isPause(Entry entry) {
-        return PAUSED.equals(entry.type) || RESUMED.equals(entry.type)
-            || SILENCED.equals(entry.type) || SOUND_BACK.equals(entry.type);
-    }
-
     /**
      * Writes a calendar check if it added, changed or removed alarms, could not read the
      * calendars, or was started by the user; every check if {@link #KEY_LOG_ALL_CHECKS} is on.
@@ -723,7 +717,7 @@ public final class CalendarAlarmLog {
         }
     }
 
-    /** A profile was deleted permanently: its entries go with it (Denis 2026-11-30). */
+    /** A profile was deleted permanently: its entries go with it. */
     static void deleteProfileEntries(Context context, long profileId) {
         try {
             context.getContentResolver().delete(EventLogStore.CONTENT_URI,

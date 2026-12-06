@@ -498,7 +498,7 @@ public class CalendarAlarmLogTest {
         assertEquals(2, checks().size());
         assertTrue(CalendarAlarmLog.isProblem(checks().get(0)));
     }
-    // ---- Settings > Deleted profiles (Denis 2026-11-30) ----
+    // ---- Settings > Deleted profiles ----
 
     private void addLaterWorkEvent() {
         final Calendar c = Calendar.getInstance();
@@ -642,7 +642,7 @@ public class CalendarAlarmLogTest {
         assertTrue(CalendarAlarmEvent.getEventsForProfile(mCr, deleted.get(0).id).isEmpty());
     }
 
-    /** Dismiss in the "Upcoming alarm" notification stops every alarm of the event (Denis, 2026-12-05). */
+    /** Dismiss in the "Upcoming alarm" notification stops every alarm of the event. */
     @Test(timeout = 120000)
     public void dismissFromUpcomingNotificationStopsAllAlarmsOfTheEvent() {
         mProfile.offsetEnabled = true;

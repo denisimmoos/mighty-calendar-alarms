@@ -136,13 +136,6 @@ public class PillView extends View {
         }
     }
 
-    public void setPillHeight(float height) {
-        if (mHeight != height) {
-            mHeight = height;
-            invalidate();
-        }
-    }
-
     public float getPillCenterX() {
         return mCenterX;
     }

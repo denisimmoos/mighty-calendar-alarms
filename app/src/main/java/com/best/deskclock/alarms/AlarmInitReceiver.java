@@ -41,6 +41,9 @@ import java.util.List;
 
 public class AlarmInitReceiver extends BroadcastReceiver {
 
+    /** Longest the phone stays awake for one broadcast, also if a calendar check hangs. */
+    static final long RECEIVER_WAKE_LOCK_TIMEOUT_MS = 10 * 60 * 1000L;
+
     private static final String ACTION_UPDATE_ALARM_STATUS = "org.codeaurora.poweroffalarm.action.UPDATE_ALARM";
 
     private static final int SNOOZE_STATUS = 2;
@@ -67,7 +70,7 @@ public class AlarmInitReceiver extends BroadcastReceiver {
      * </ul>
      */
 
-    @SuppressLint({"WakelockTimeout", "Wakelock"})
+    @SuppressLint("Wakelock")
     @Override
     public void onReceive(final Context context, Intent intent) {
         final String action = intent.getAction();
@@ -77,7 +80,8 @@ public class AlarmInitReceiver extends BroadcastReceiver {
 
         final PendingResult result = goAsync();
         final WakeLock wl = AlarmAlertWakeLock.createPartialWakeLock(context);
-        wl.acquire();
+        // A limit, so a check that hangs can never keep the phone awake.
+        wl.acquire(RECEIVER_WAKE_LOCK_TIMEOUT_MS);
 
         // We need to increment the global id out of the async task to prevent race conditions
         SettingsDAO.updateGlobalIntentId(prefs);
@@ -175,7 +179,9 @@ public class AlarmInitReceiver extends BroadcastReceiver {
                 }
             } finally {
                 result.finish();
-                wl.release();
+                if (wl.isHeld()) {
+                    wl.release();
+                }
                 LogUtils.v("AlarmInitReceiver finished");
             }
         });

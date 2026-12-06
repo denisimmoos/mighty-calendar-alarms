@@ -346,7 +346,7 @@ public class CalendarSnoozeTest {
         final AlarmInstance after = AlarmInstance.getInstance(mCr, instanceId);
         assertNotNull(after);
         assertEquals(AlarmInstance.FIRED_STATE, after.mAlarmState);
-        // ... and each press moves its end later by the first snooze length (Denis 2026-11-29:
+        // ... and each press moves its end later by the first snooze length (for example:
         // stop at 8:40, a press makes it 8:45, a second press 8:50).
         final long normalEnd = after.getTimeout(mContext).getTimeInMillis();
         assertTrue(scheduledNear(normalEnd + TimeUnit.MINUTES.toMillis(SNOOZE_MINUTES)));

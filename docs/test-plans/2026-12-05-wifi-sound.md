@@ -9,7 +9,7 @@ APK: `MCA-debug-wifi-sound-*.apk` (also has the bell, #36). Installs over the ex
 5. **#35** Pick a network that is not near (enter a made-up name by hand): the alarm rings normally with sound.
 6. **#35** Turn on "Vibrate only (no sound)" under Sound and vibration: the two Wi-Fi switches disappear. Make a backup, change the networks, restore: the switches and networks are back.
 
-## Snooze and Wi-Fi (Denis 2026-12-05)
+## Snooze and Wi-Fi
 
 1. Profile "Only ring near a chosen Wi-Fi" = Home. At home, let the alarm ring and snooze it.
 2. Leave the Wi-Fi range (or turn the router off) before the snooze ends.

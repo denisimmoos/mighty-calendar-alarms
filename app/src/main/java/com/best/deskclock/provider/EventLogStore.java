@@ -150,53 +150,10 @@ public final class EventLogStore implements ClockContract.EventLogColumns {
     }
 
     /**
-     * @return the events recorded for the alarm with the given stable UUID, most recent first.
-     */
-    public static List<EventLogEntry> getEventsForAlarm(ContentResolver contentResolver, String alarmUuid) {
-        return getEvents(contentResolver, ALARM_UUID + "=?", new String[]{alarmUuid});
-    }
-
-    /**
      * Deletes every recorded event.
      */
     public static void clear(ContentResolver contentResolver) {
         contentResolver.delete(CONTENT_URI, null, null);
     }
 
-    /**
-     * Deletes events recorded strictly before the given timestamp.
-     */
-    public static void clearOlderThan(ContentResolver contentResolver, long timestampMillis) {
-        contentResolver.delete(CONTENT_URI, TIMESTAMP + "<?", new String[]{String.valueOf(timestampMillis)});
-    }
-
-    /**
-     * Exports every recorded event as a CSV string. The first line is the header row.
-     */
-    public static String exportCsv(ContentResolver contentResolver) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("id,timestamp,event_type,alarm_uuid,alarm_label,details\n");
-
-        for (EventLogEntry entry : getEvents(contentResolver)) {
-            sb.append(entry.id).append(',')
-                .append(entry.timestamp).append(',')
-                .append(csvEscape(entry.eventType)).append(',')
-                .append(csvEscape(entry.alarmUuid)).append(',')
-                .append(csvEscape(entry.alarmLabel)).append(',')
-                .append(csvEscape(entry.details))
-                .append('\n');
-        }
-
-        return sb.toString();
-    }
-
-    private static String csvEscape(String value) {
-        if (value == null) {
-            return "";
-        }
-        if (value.contains(",") || value.contains("\"") || value.contains("\n")) {
-            return "\"" + value.replace("\"", "\"\"") + "\"";
-        }
-        return value;
-    }
 }
