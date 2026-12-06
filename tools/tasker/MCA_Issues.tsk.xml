@@ -19,11 +19,11 @@ var stale = iso(new Date(Date.now() - 14 * 86400000));
 function waiting(i) {
   return i.updated_at &lt; stale &amp;&amp; i.labels.some(function (l) { return l.name == 'needs-confirmation'; });
 }
-// Issue text for the second pop-up: without markdown headings, comments and long blank runs, max 250 characters, so the buttons stay visible.
+// Issue text for the second pop-up: without markdown headings, comments and long blank runs, max 4000 characters (the text scrolls, the short buttons stay below it).
 function shortText(body) {
   var t = String(body || '(no text)').replace(/&lt;!--[\s\S]*?--&gt;/g, '').replace(/^#+\s*/gm, '')
     .replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
-  return t.length &gt; 250 ? t.slice(0, 250) + ' …' : t;
+  return t.length &gt; 4000 ? t.slice(0, 4000) + ' …' : t;
 }
 var xhr = new XMLHttpRequest();
 xhr.open('GET', 'https://api.github.com/repos/' + repo + '/issues?state=open&amp;per_page=100&amp;nocache=' + Date.now(), false);
