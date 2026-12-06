@@ -1,0 +1,1 @@
+• Nur in der Nähe eines gewählten WLANs klingeln: klingelt wieder, wenn das Telefon nur in Reichweite eines gewählten Netzes ist (nicht verbunden) und ein WLAN-Scan es verpasst hat. Netze aus den letzten 30 Minuten zählen, und bevor der Alarm still bleibt, wartet er ein paar Sekunden auf einen neuen Scan.

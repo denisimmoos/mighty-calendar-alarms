@@ -5,6 +5,7 @@ package com.best.deskclock.mighty.calendar;
 import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
 import android.net.wifi.ScanResult;
@@ -18,6 +19,7 @@ import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.core.location.LocationManagerCompat;
 
+import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.SdkUtils;
 
@@ -389,8 +391,8 @@ public final class CalendarWifi {
         private SeenMemory() {
         }
 
-        private static android.content.SharedPreferences prefs(Context context) {
-            return com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, PREFS);
+        private static SharedPreferences prefs(Context context) {
+            return DeskClockApplication.getDeviceSharedPreferences(context, PREFS);
         }
 
         private static String key(@Nullable String ssid, @Nullable String bssid) {
@@ -401,9 +403,9 @@ public final class CalendarWifi {
         static void remember(Context context, List<ScanResult> results, long nowMicros) {
             try {
                 final long now = System.currentTimeMillis();
-                final android.content.SharedPreferences prefs = prefs(context);
+                final SharedPreferences prefs = prefs(context);
                 final Map<String, ?> all = prefs.getAll();
-                android.content.SharedPreferences.Editor editor = null;
+                SharedPreferences.Editor editor = null;
                 for (ScanResult result : results) {
                     final long age = (nowMicros - result.timestamp) / 1000L;
                     if (age < 0 || age > MAX_SCAN_AGE_MS) {

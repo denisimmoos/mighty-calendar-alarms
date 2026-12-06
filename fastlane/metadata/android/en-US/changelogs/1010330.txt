@@ -1,0 +1,1 @@
+• Only ring near a chosen Wi-Fi: rings again when the phone is only in range of a chosen network (not connected) and one Wi-Fi scan missed it. Networks seen in the last 30 minutes count, and before staying quiet the alarm waits a few seconds for a fresh scan.
