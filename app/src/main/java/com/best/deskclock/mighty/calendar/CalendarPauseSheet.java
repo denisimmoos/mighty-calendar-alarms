@@ -79,7 +79,7 @@ public final class CalendarPauseSheet {
     /** "Silence until..." (bell, #36) instead of "Turn off until...". */
     private final boolean mSilence;
     /**
-     * For all alarms (Settings > Alarms) instead of one profile: "Global off" or, with
+     * For all alarms (Settings > Quiet time) instead of one profile: "Global off" or, with
      * {@link #mSilence}, "Global mute". {@link #mProfile} is {@code null} then.
      */
     private final boolean mGlobal;
@@ -120,7 +120,7 @@ public final class CalendarPauseSheet {
     }
 
     /**
-     * Shows the picker for all alarms (Settings > Alarms): with {@code mute}, "Global mute" (the
+     * Shows the picker for all alarms (Settings > Quiet time): with {@code mute}, "Global mute" (the
      * alarms show without sound, they vibrate or not as chosen); otherwise "Global off" (no alarm
      * rings at all). {@code onSaved} runs after saving.
      */
@@ -248,9 +248,21 @@ public final class CalendarPauseSheet {
         final long profileId = mGlobal ? -1 : mProfile.id;
         AppExecutors.getDiskIO().execute(() -> {
             final List<Long> times = new ArrayList<>();
+            // For all alarms: only those of switched-on profiles, without profile tests.
+            final java.util.Set<Long> onProfiles = new java.util.HashSet<>();
+            if (mGlobal) {
+                for (CalendarProfile profile : CalendarProfile.getProfiles(appContext.getContentResolver())) {
+                    if (profile.enabled) {
+                        onProfiles.add(profile.id);
+                    }
+                }
+            }
             for (CalendarAlarmEvent event : mGlobal
                 ? CalendarAlarmEvent.getAllEvents(appContext.getContentResolver())
                 : CalendarAlarmEvent.getEventsForProfile(appContext.getContentResolver(), profileId)) {
+                if (mGlobal && (event.isTest() || !onProfiles.contains(event.profileId))) {
+                    continue;
+                }
                 if (event.userEnabled && !event.isDismissed()) {
                     times.add(event.begin);
                 }

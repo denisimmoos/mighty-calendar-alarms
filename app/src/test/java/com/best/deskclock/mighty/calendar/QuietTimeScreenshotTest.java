@@ -39,6 +39,10 @@ import java.util.Calendar;
 public class QuietTimeScreenshotTest {
 
     private static final String DE = "de-w411dp-h891dp-xxhdpi";
+    /** README images: 720x1600, dark, demo data. */
+    private static final String README = "en-rUS-w360dp-h800dp-night-xhdpi";
+
+    private boolean mReadme;
 
     private static String dir() {
         final String d = System.getProperty("screenshotDir");
@@ -67,20 +71,27 @@ public class QuietTimeScreenshotTest {
     }
 
     /** Two profiles with alarms every morning. */
-    private static void setUp(Application context) throws Exception {
+    private void setUp(Application context) throws Exception {
         Shadows.shadowOf(context).grantPermissions(Manifest.permission.READ_CALENDAR,
             Manifest.permission.POST_NOTIFICATIONS);
         com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(context).edit()
             .putString("key_accent_color", "11").commit();
         Robolectric.setupContentProvider(CalendarAlarmSyncTest.FakeCalendarProvider.class, CalendarContract.AUTHORITY);
         CalendarAlarmSyncTest.clearEvents();
-        CalendarAlarmSyncTest.CALENDARS.put(3L, "name@example.com");
-        for (String[] p : new String[][]{{"Work", "Alarm:"}, {"Medication", "Pill"}}) {
+        final String account = mReadme ? "Demo" : "name@example.com";
+        CalendarAlarmSyncTest.CALENDARS.put(3L, account);
+        if (mReadme) {
+            CalendarAlarmSyncTest.CALENDAR_NAMES.put(3L, "Work");
+        }
+        final String[][] profiles = mReadme
+            ? new String[][]{{"Alarms", "^Alarm:"}, {"Stand-up", "^Stand-up"}}
+            : new String[][]{{"Work", "Alarm:"}, {"Medication", "Pill"}};
+        for (String[] p : profiles) {
             final CalendarProfile profile = new CalendarProfile();
             profile.name = p[0];
             profile.calendarId = 3;
             profile.calendarName = "Work";
-            profile.accountName = "name@example.com";
+            profile.accountName = account;
             profile.titleRegex = p[1];
             profile.addProfile(context.getContentResolver());
         }
@@ -91,8 +102,9 @@ public class QuietTimeScreenshotTest {
         c.set(Calendar.MILLISECOND, 0);
         for (int i = 1; i <= 10; i++) {
             c.add(Calendar.DAY_OF_YEAR, 1);
-            CalendarAlarmSyncTest.addEvent(i, 3, c.getTimeInMillis(), "Alarm: Stand-up");
-            CalendarAlarmSyncTest.addEvent(100 + i, 3, c.getTimeInMillis() + 60 * 60_000L, "Pill");
+            CalendarAlarmSyncTest.addEvent(i, 3, c.getTimeInMillis(), mReadme ? "Alarm: Wake up" : "Alarm: Stand-up");
+            CalendarAlarmSyncTest.addEvent(100 + i, 3, c.getTimeInMillis() + 60 * 60_000L,
+                mReadme ? "Stand-up" : "Pill");
         }
         CalendarAlarmSync.syncAll(context);
     }
@@ -126,7 +138,7 @@ public class QuietTimeScreenshotTest {
             if (scene == 0) {
                 final androidx.recyclerview.widget.RecyclerView list =
                     root.findViewById(androidx.preference.R.id.recycler_view);
-                list.scrollBy(0, 1300);
+                list.scrollBy(0, mReadme ? 700 : 1300);
                 drain();
             }
             if (scene == 3 || scene == 4) {
@@ -191,6 +203,18 @@ public class QuietTimeScreenshotTest {
         }
     }
 
+    @Test @Config(qualifiers = README) public void readmeQuietTime() throws Exception {
+        mReadme = true;
+        shoot("readme-quiet-time.png", 2);
+    }
+    @Test @Config(qualifiers = README) public void readmeOffSheet() throws Exception {
+        mReadme = true;
+        shoot("readme-quiet-time-sheet.png", 4);
+    }
+    @Test @Config(qualifiers = README) public void readmeCalendarNote() throws Exception {
+        mReadme = true;
+        shoot("readme-quiet-time-note.png", 5);
+    }
     @Test public void mainEn() throws Exception { shoot("1-settings-main.png", 0); }
     @Test @Config(qualifiers = DE) public void mainDe() throws Exception { shoot("1-settings-main-de.png", 0); }
     @Test public void offEn() throws Exception { shoot("2-quiet-time-off.png", 1); }
