@@ -37,6 +37,7 @@ Read the matching `SKILL.md` **before each of these steps**, not once per sessio
 
 - `.agents/skills/token-budget`: always.
 - `.agents/skills/github-issues`: "GitHub issues", "open issues", check or analyse issues, write or edit an issue.
+- `.agents/skills/issue-replies`: answer an issue or the open issues ("Ask Claude" from the MCA Issues Tasker task): summary to confirm with OK, guardrails.
 - `.agents/skills/release`: debug build, release, version bump.
 - `.agents/skills/branches`: which branch gets work, betas and full releases; merging, pushing `main`.
 - `.agents/skills/emulator-testing`: testing a fix, the "Done when" of an issue.
