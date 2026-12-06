@@ -19,6 +19,12 @@ var stale = iso(new Date(Date.now() - 14 * 86400000));
 function waiting(i) {
   return i.updated_at &lt; stale &amp;&amp; i.labels.some(function (l) { return l.name == 'needs-confirmation'; });
 }
+// Issue text for the second pop-up: without markdown headings, comments and long blank runs, max 700 characters.
+function shortText(body) {
+  var t = String(body || '(no text)').replace(/&lt;!--[\s\S]*?--&gt;/g, '').replace(/^#+\s*/gm, '')
+    .replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+  return t.length &gt; 700 ? t.slice(0, 700) + ' …' : t;
+}
 var xhr = new XMLHttpRequest();
 xhr.open('GET', 'https://api.github.com/repos/' + repo + '/issues?state=open&amp;per_page=100&amp;nocache=' + Date.now(), false);
 xhr.setRequestHeader('Accept', 'application/vnd.github+json');
@@ -51,6 +57,7 @@ if (xhr.status == 200) {
       b.push(label);
       map[label] = {
         title: '#' + it.number + ' ' + it.title,
+        text: shortText(it.body),
         issue: it.html_url,
         claude: 'claude://code/new?q=' + encodeURIComponent(prompt) + '&amp;repo=' + encodeURIComponent(repo) +
           '&amp;branch=' + encodeURIComponent(branch)
@@ -149,6 +156,7 @@ var e = JSON.parse(local('mca_map'))[local('td_button')];
 if (e &amp;&amp; e.all) setLocal('mca_open', e.all);
 if (e &amp;&amp; e.issue) {
   setLocal('mca_pick', e.title);
+  setLocal('mca_pick_text', e.text + '\n\nOpen the issue on GitHub, or ask Claude Code to answer it?');
   setLocal('mca_pick_json', JSON.stringify(e));
 }</Str>
 			<Str sr="arg1" ve="3"/>
@@ -177,7 +185,7 @@ The label of the button that was clicked&lt;/_array_net.dinglisch.android.tasker
 				</Vals>
 			</Bundle>
 			<Str sr="arg1" ve="3">%mca_pick</Str>
-			<Str sr="arg2" ve="3">Open the issue on GitHub, or ask Claude Code to answer it?</Str>
+			<Str sr="arg2" ve="3">%mca_pick_text</Str>
 			<Str sr="arg3" ve="3">Open issue</Str>
 			<Str sr="arg4" ve="3">Ask Claude</Str>
 			<Str sr="arg5" ve="3">Cancel</Str>
