@@ -6,7 +6,7 @@
 - issues that got a new comment since the last check, and
 - issues where the author hasn't answered our summary for 14 days (shown as "no answer 14 days" until the reminder, and later the closing comment, is posted).
 
-The pop-up lists the issues. Tap an issue to open it on GitHub, or tap **Ask Claude**: that opens Claude Code with a prompt to answer the issue following [`.agents/skills/issue-replies`](../../.agents/skills/issue-replies/SKILL.md). Claude shows the draft reply first and posts it only after your OK. With more than three issues, the third button opens the list of all open issues on GitHub.
+The pop-up lists the issues. Tap an issue to see its text (shortened), then **Open** to open it on GitHub or **Claude** to ask Claude Code: that opens Claude Code with a prompt to answer the issue following [`.agents/skills/issue-replies`](../../.agents/skills/issue-replies/SKILL.md). Claude shows the draft reply first and posts it only after your OK. With more than three issues, the third button opens the list of all open issues on GitHub.
 
 The task contains no credentials. It reads the public GitHub API without signing in (`https://api.github.com/repos/denisimmoos/mighty-calendar-alarms/issues`), which allows 60 requests per hour, far more than an hourly check needs. It stores only the time of the last check, in the Tasker global variable `%MCA_LAST`. The first check looks back 7 days.
 
@@ -15,7 +15,7 @@ The task contains no credentials. It reads the public GitHub API without signing
 1. Copy `MCA_Issues.tsk.xml` to the phone (download it from GitHub with the **Download raw file** button).
 2. In Tasker, open the **Tasks** tab, long-press the tab title, choose **Import Task** and pick the file.
 3. Run the task **MCA Issues** once with the play button to test it. If there is nothing new, nothing is shown.
-4. For **Ask Claude**, the Claude app must be installed and signed in.
+4. For **Claude**, the Claude app must be installed and signed in.
 
 ## Run it every hour
 

@@ -19,11 +19,11 @@ var stale = iso(new Date(Date.now() - 14 * 86400000));
 function waiting(i) {
   return i.updated_at &lt; stale &amp;&amp; i.labels.some(function (l) { return l.name == 'needs-confirmation'; });
 }
-// Issue text for the second pop-up: without markdown headings, comments and long blank runs, max 700 characters.
+// Issue text for the second pop-up: without markdown headings, comments and long blank runs, max 250 characters, so the buttons stay visible.
 function shortText(body) {
   var t = String(body || '(no text)').replace(/&lt;!--[\s\S]*?--&gt;/g, '').replace(/^#+\s*/gm, '')
     .replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
-  return t.length &gt; 700 ? t.slice(0, 700) + ' …' : t;
+  return t.length &gt; 250 ? t.slice(0, 250) + ' …' : t;
 }
 var xhr = new XMLHttpRequest();
 xhr.open('GET', 'https://api.github.com/repos/' + repo + '/issues?state=open&amp;per_page=100&amp;nocache=' + Date.now(), false);
@@ -156,7 +156,7 @@ var e = JSON.parse(local('mca_map'))[local('td_button')];
 if (e &amp;&amp; e.all) setLocal('mca_open', e.all);
 if (e &amp;&amp; e.issue) {
   setLocal('mca_pick', e.title);
-  setLocal('mca_pick_text', e.text + '\n\nOpen the issue on GitHub, or ask Claude Code to answer it?');
+  setLocal('mca_pick_text', e.text);
   setLocal('mca_pick_json', JSON.stringify(e));
 }</Str>
 			<Str sr="arg1" ve="3"/>
@@ -186,8 +186,8 @@ The label of the button that was clicked&lt;/_array_net.dinglisch.android.tasker
 			</Bundle>
 			<Str sr="arg1" ve="3">%mca_pick</Str>
 			<Str sr="arg2" ve="3">%mca_pick_text</Str>
-			<Str sr="arg3" ve="3">Open issue</Str>
-			<Str sr="arg4" ve="3">Ask Claude</Str>
+			<Str sr="arg3" ve="3">Open</Str>
+			<Str sr="arg4" ve="3">Claude</Str>
 			<Str sr="arg5" ve="3">Cancel</Str>
 			<Int sr="arg6" val="300"/>
 			<Int sr="arg7" val="0"/>
@@ -200,8 +200,8 @@ The label of the button that was clicked&lt;/_array_net.dinglisch.android.tasker
 			<Str sr="arg0" ve="3">// Open the issue or start Claude Code with the issue.
 var e = JSON.parse(local('mca_pick_json'));
 var b = local('td_button');
-if (b == 'Open issue') setLocal('mca_open', e.issue);
-if (b == 'Ask Claude') setLocal('mca_open', e.claude);</Str>
+if (b == 'Open') setLocal('mca_open', e.issue);
+if (b == 'Claude') setLocal('mca_open', e.claude);</Str>
 			<Str sr="arg1" ve="3"/>
 			<Int sr="arg2" val="1"/>
 			<Int sr="arg3" val="30"/>
