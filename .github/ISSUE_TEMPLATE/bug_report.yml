@@ -7,7 +7,7 @@ body:
     attributes:
       label: What happens
       description: English or German. What went wrong, and what did you expect?
-      placeholder: The alarm for "Alarm: Dentist" didn't ring.
+      placeholder: 'The alarm for "Alarm: Dentist" didn''t ring.'
     validations:
       required: true
   - type: input
