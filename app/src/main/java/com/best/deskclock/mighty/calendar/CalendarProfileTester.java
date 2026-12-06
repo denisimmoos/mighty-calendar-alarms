@@ -90,6 +90,8 @@ public final class CalendarProfileTester {
                 final AlarmInstance instance = alarm.createInstanceAfter(time);
                 instance.setAlarmTime(time);
                 instance.addInstance(cr);
+                // A reused instance number starts without the moved ring end of the old one.
+                CalendarAlarmTimes.forget(context, instance.mId);
                 CalendarAlarmTimes.setRealTime(context, instance.mId, time.getTimeInMillis());
                 result[0] = instance;
                 LogUtils.i("CalendarProfileTester: test alarm " + alarm.id + " for profile " + profileId);
