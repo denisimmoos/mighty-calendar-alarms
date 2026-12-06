@@ -616,6 +616,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mBinding.wifiSwitch.setChecked(mProfile.wifiCheck);
             mBinding.wifiOffRingsSwitch.setChecked(mProfile.wifiOffRings);
         }
+        mBinding.wifiHelp.setText(getString(R.string.calendar_alarm_wifi_help,
+            WifiSeenWindow.describe(this, WifiSeenWindow.getMinutes(this))));
         mBinding.wifiFields.setVisibility(mBinding.wifiSwitch.isChecked() ? VISIBLE : GONE);
         mBinding.wifiSwitch.setOnCheckedChangeListener((button, checked) -> {
             mBinding.wifiFields.setVisibility(checked ? VISIBLE : GONE);
@@ -938,8 +940,13 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                     final CalendarWifi.Seen network = seen.get(i);
                     final String name = network.ssid.isEmpty()
                         ? getString(R.string.calendar_alarm_wifi_hidden_name) : network.ssid;
+                    // How old the scan is tells whether the phone sees the network now.
+                    final String age = network.ageSeconds < 0 ? ""
+                        : " · " + getString(R.string.calendar_alarm_wifi_seen_ago, network.ageSeconds < 120
+                            ? getString(R.string.calendar_alarm_wifi_seconds, network.ageSeconds)
+                            : getString(R.string.calendar_alarm_wifi_minutes, network.ageSeconds / 60));
                     items[i] = name + "\n" + network.bssid + " · " + network.level + " dBm"
-                        + (network.connected ? " · " + getString(R.string.calendar_alarm_wifi_connected) : "");
+                        + (network.connected ? " · " + getString(R.string.calendar_alarm_wifi_connected) : "") + age;
                 }
                 new MaterialAlertDialogBuilder(this)
                     .setTitle(R.string.calendar_alarm_wifi_list_title)

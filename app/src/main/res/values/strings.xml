@@ -1494,7 +1494,7 @@
     <string name="calendar_alarm_wifi_status_off_skips">Wi-Fi off: won’t ring</string>
     <string name="calendar_alarm_wifi_skipped_off">Wi-Fi was off.</string>
     <string name="calendar_alarm_wifi_off_rings">Ring anyway when the phone’s Wi-Fi is turned off</string>
-    <string name="calendar_alarm_wifi_help">The alarm only rings if the phone is connected to one of these networks or saw it in range in the last 30 minutes. Otherwise it stays quiet and you get a notification. Choose by name to match every access point of a network, or by MAC address to match one access point.</string>
+    <string name="calendar_alarm_wifi_help">The alarm only rings if the phone is connected to one of these networks or saw it in range in the last %1$s (Settings &gt; Calendars). Otherwise it stays quiet and you get a notification. Choose by name to match every access point of a network, or by MAC address to match one access point.</string>
     <string name="calendar_alarm_wifi_none">No network chosen yet</string>
     <string name="calendar_alarm_wifi_choose">Choose from list</string>
     <string name="calendar_alarm_wifi_enter">Enter by hand</string>
@@ -2068,4 +2068,13 @@
     <string name="calendar_quiet_split">No sound: vibrates only near %1$s, flashes only near %2$s</string>
     <string name="calendar_alarm_sound_wifi_help">Near one of these networks (connected or seen in the latest scan) the alarm has no sound. With both options on and both near, it vibrates and blinks. If the Wi-Fi above lets the alarm ring and one of these networks is in range too, the alarm has no sound. Elsewhere, or if the Wi-Fi can\'t be checked, it rings normally.</string>
     <string name="calendar_alarm_sound_wifi_permission">To check the Wi-Fi when an alarm rings, allow location “All the time” (tap here). Without it, the alarms ring normally.</string>
+    <string name="wifi_seen_category">Wi-Fi</string>
+    <string name="wifi_seen_slider_title">A Wi-Fi counts as in range for</string>
+    <string name="wifi_seen_shorter">Shorter</string>
+    <string name="wifi_seen_longer">Longer</string>
+    <string name="wifi_seen_info_title">About Wi-Fi in range</string>
+    <string name="wifi_seen_info">Profiles that only ring near a chosen Wi-Fi, or only vibrate or flash near one, also count a network the phone is not connected to but saw in range. While the screen is off, Android looks for Wi-Fi networks only now and then, and a network with a weak signal is missing from some of these scans. So a network still counts as in range for the time set here after the phone last saw it.\n\nRecommended: 30 minutes. That bridges the gaps between Android\'s scans while the phone sleeps, so one missed scan doesn\'t keep an alarm quiet.\n\nShorter: the phone counts as away sooner after you leave, but an alarm can stay quiet although you are still near the network.\n\nLonger: fewer alarms stay quiet by mistake, but for up to this long after you left, alarms still ring as if you were there (and \u201cvibrate/flash only\u201d networks keep them quiet).</string>
+    <string name="calendar_alarm_wifi_seen_ago">seen %1$s ago</string>
+    <string name="calendar_alarm_wifi_seconds">%1$d s</string>
+    <string name="calendar_alarm_wifi_minutes">%1$d min</string>
 </resources>

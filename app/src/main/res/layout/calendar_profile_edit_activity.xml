@@ -436,6 +436,7 @@
             android:orientation="vertical">
 
             <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/wifi_help"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:text="@string/calendar_alarm_wifi_help"

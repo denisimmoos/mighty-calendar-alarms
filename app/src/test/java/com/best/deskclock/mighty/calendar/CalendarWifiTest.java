@@ -300,6 +300,53 @@ public class CalendarWifiTest {
         assertEquals(CalendarWifi.Result.NOT_NEAR, CalendarWifiGate.shouldSkip(mContext, instance()));
     }
 
+    @Test
+    public void seenWindowFromTheSettingsDecidesHowLongANetworkCounts() {
+        useWifi(true, new CalendarWifi.Network("Home Wi-Fi", ""), new CalendarWifi.Network("Office", ""));
+        connect(null, null);
+        assertEquals(WifiSeenWindow.DEFAULT_MINUTES, WifiSeenWindow.getMinutes(mContext));
+        // Seen 40 minutes ago: away with the default 30, in range with 60.
+        final List<ScanResult> results = new ArrayList<>();
+        final ScanResult office = ShadowScanResult.newInstance("Office", "33:33:33:33:33:33", "", -80, 2412);
+        office.timestamp = (SystemClock.elapsedRealtime() - 40 * 60_000L) * 1000L;
+        final ScanResult cafe = ShadowScanResult.newInstance("Cafe", "11:11:11:11:11:11", "", -50, 2412);
+        cafe.timestamp = (SystemClock.elapsedRealtime() - 60_000L) * 1000L;
+        results.add(office);
+        results.add(cafe);
+        Shadows.shadowOf(mWifi).setScanResults(results);
+        assertEquals(CalendarWifi.Result.NOT_NEAR, CalendarWifiGate.shouldSkip(mContext, instance()));
+        WifiSeenWindow.setMinutes(mContext, 60);
+        assertNull(CalendarWifiGate.shouldSkip(mContext, instance()));
+        // Remembered across scans with the longer window too.
+        seeInRange("Cafe", "11:11:11:11:11:11", 60_000L);
+        assertNull(CalendarWifiGate.shouldSkip(mContext, instance()));
+        WifiSeenWindow.setMinutes(mContext, 10);
+        assertEquals(CalendarWifi.Result.NOT_NEAR, CalendarWifiGate.shouldSkip(mContext, instance()));
+        // Bounds and 5-minute steps.
+        assertEquals(5, WifiSeenWindow.clamp(1));
+        assertEquals(120, WifiSeenWindow.clamp(500));
+        assertEquals(45, WifiSeenWindow.clamp(44));
+    }
+
+    /** Without CHANGE_WIFI_STATE Android refuses every scan request with a SecurityException. */
+    @Test
+    public void appMayAskForWifiScans() throws Exception {
+        final String[] requested = mContext.getPackageManager().getPackageInfo(mContext.getPackageName(),
+            android.content.pm.PackageManager.GET_PERMISSIONS).requestedPermissions;
+        assertTrue(java.util.Arrays.asList(requested).contains(Manifest.permission.CHANGE_WIFI_STATE));
+    }
+
+    @Test
+    public void namesMatchLikeAPersonReadsThem() {
+        final CalendarWifi.Network network = new CalendarWifi.Network("Home Wi-Fi", "");
+        assertTrue(network.matches("Home Wi-Fi ", ""));
+        assertTrue(network.matches("\"home  wi-fi\"", ""));
+        assertTrue(network.matches("Home\u200B Wi-Fi", ""));
+        assertTrue(new CalendarWifi.Network("Caf\u00e9", "").matches("Cafe\u0301", ""));
+        assertFalse(network.matches("Home Wi-Fi 2", ""));
+        assertFalse(network.matches(null, ""));
+    }
+
     /** Issue #10: in deep sleep Android has no recent scan; the alarm rings and the log says why. */
     @Test
     public void ringsInDeepSleepWhenNoWifiScanIsPossible() {

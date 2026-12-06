@@ -42,6 +42,9 @@
 
     <!-- Used by calendar profiles that only ring near a Wi-Fi, to read the current network. -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
+    <!-- Asking Android for a fresh Wi-Fi scan before such an alarm rings (WifiManager.startScan).
+         Without it every scan request fails and only Android's own, rare scans count. -->
+    <uses-permission android:name="android.permission.CHANGE_WIFI_STATE" />
     <!-- Reading Wi-Fi names and MAC addresses needs location access. Android 12 and newer only
          grant fine location if coarse location is requested with it. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />

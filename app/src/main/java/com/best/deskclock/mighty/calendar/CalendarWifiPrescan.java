@@ -113,7 +113,7 @@ public final class CalendarWifiPrescan extends BroadcastReceiver {
         try {
             final WifiManager wifi = context.getSystemService(WifiManager.class);
             if (wifi != null && wifi.isWifiEnabled()) {
-                final boolean started = wifi.startScan();
+                final boolean started = CalendarWifi.requestScan(wifi);
                 LogUtils.i("CalendarWifiPrescan: scanning before a calendar alarm: " + started);
                 recordScanResult(context, started, System.currentTimeMillis());
             }

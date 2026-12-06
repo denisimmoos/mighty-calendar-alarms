@@ -684,7 +684,7 @@
     <string name="calendar_alarm_wifi_status_off_skips">WLAN aus: klingelt nicht</string>
     <string name="calendar_alarm_wifi_skipped_off">Das WLAN war aus.</string>
     <string name="calendar_alarm_wifi_off_rings">Trotzdem klingeln, wenn das WLAN des Telefons ausgeschaltet ist</string>
-    <string name="calendar_alarm_wifi_help">Der Wecker klingelt nur, wenn das Telefon mit einem dieser Netze verbunden ist oder es in den letzten 30 Minuten in Reichweite gesehen hat. Sonst bleibt er still und du bekommst eine Benachrichtigung. Wähle nach Name, um alle Zugangspunkte eines Netzes zu erfassen, oder nach MAC-Adresse für einen bestimmten Zugangspunkt.</string>
+    <string name="calendar_alarm_wifi_help">Der Wecker klingelt nur, wenn das Telefon mit einem dieser Netze verbunden ist oder es in den letzten %1$s in Reichweite gesehen hat (Einstellungen &gt; Kalender). Sonst bleibt er still und du bekommst eine Benachrichtigung. Wähle nach Name, um alle Zugangspunkte eines Netzes zu erfassen, oder nach MAC-Adresse für einen bestimmten Zugangspunkt.</string>
     <string name="calendar_alarm_wifi_none">Noch kein Netz gewählt</string>
     <string name="calendar_alarm_wifi_choose">Aus Liste wählen</string>
     <string name="calendar_alarm_wifi_enter">Von Hand eingeben</string>
@@ -1263,4 +1263,13 @@
     <string name="calendar_quiet_split">Kein Ton: nur Vibration in der Nähe von %1$s, nur Blitz in der Nähe von %2$s</string>
     <string name="calendar_alarm_sound_wifi_help">In der Nähe eines dieser Netze (verbunden oder im letzten Scan gesehen) klingelt der Wecker ohne Ton. Sind beide Optionen an und beide in der Nähe, vibriert und blitzt er. Lässt das WLAN oben den Wecker klingeln und ist auch eines dieser Netze in der Nähe, klingelt er ohne Ton. Anderswo, oder wenn das WLAN nicht geprüft werden kann, klingelt er normal.</string>
     <string name="calendar_alarm_sound_wifi_permission">Um das WLAN beim Klingeln zu prüfen, erlaube den Standort „Immer“ (hier tippen). Ohne klingeln die Wecker normal.</string>
+    <string name="wifi_seen_category">WLAN</string>
+    <string name="wifi_seen_slider_title">Ein WLAN gilt als in Reichweite für</string>
+    <string name="wifi_seen_shorter">Kürzer</string>
+    <string name="wifi_seen_longer">Länger</string>
+    <string name="wifi_seen_info_title">Über WLAN in Reichweite</string>
+    <string name="wifi_seen_info">Profile, die nur in der Nähe eines gewählten WLANs klingeln oder dort nur vibrieren oder blinken, zählen auch ein Netz, mit dem das Telefon nicht verbunden ist, das es aber in Reichweite gesehen hat. Bei ausgeschaltetem Bildschirm sucht Android nur ab und zu nach WLANs, und ein Netz mit schwachem Signal fehlt in manchen dieser Suchen. Darum gilt ein Netz noch so lange als in Reichweite, wie hier eingestellt, nachdem das Telefon es zuletzt gesehen hat.\n\nEmpfohlen: 30 Minuten. Das überbrückt die Pausen zwischen Androids Suchen, während das Telefon schläft, sodass eine verpasste Suche keinen Wecker stumm lässt.\n\nKürzer: Das Telefon gilt früher als weg, wenn du gehst, aber ein Wecker kann still bleiben, obwohl du noch in der Nähe des Netzes bist.\n\nLänger: Weniger Wecker bleiben aus Versehen still, aber bis zu so lange nach dem Gehen klingeln Wecker noch, als wärst du dort (und Netze mit \u201eNur vibrieren/blinken\u201c halten sie leise).</string>
+    <string name="calendar_alarm_wifi_seen_ago">vor %1$s gesehen</string>
+    <string name="calendar_alarm_wifi_seconds">%1$d s</string>
+    <string name="calendar_alarm_wifi_minutes">%1$d min</string>
 </resources>

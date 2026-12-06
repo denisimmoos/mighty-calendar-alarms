@@ -106,8 +106,8 @@ public class SettingsStructureTest {
     public void calendarsHoldSyncDefaultCalendarAndFinishedSeries() throws Exception {
         final CalendarsSettingsFragment fragment = open(new CalendarsSettingsFragment());
         assertEquals(List.of("key_calendar_sync_interval_minutes", "key_default_calendar",
-            "key_series_finished_days", "key_calendar_sync_battery_hint", "key_calendar_sync_when_hint",
-            "key_calendars_series_info"), keys(fragment.getPreferenceScreen()));
+            "key_series_finished_days", "key_wifi_seen_minutes", "key_calendar_sync_battery_hint",
+            "key_calendar_sync_when_hint", "key_calendars_series_info", "key_wifi_seen_info"), keys(fragment.getPreferenceScreen()));
     }
 
     @Test

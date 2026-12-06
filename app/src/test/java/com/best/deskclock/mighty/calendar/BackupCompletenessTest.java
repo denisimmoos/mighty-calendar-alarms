@@ -85,6 +85,7 @@ public class BackupCompletenessTest {
             .putBoolean("key_display_timezone_globe", false)
             .putInt(CalendarSyncInterval.KEY, 15)
             .putInt(FinishedSeries.KEY_DAYS, 7)
+            .putInt(WifiSeenWindow.KEY, 45)
             .putLong(DefaultCalendar.KEY_ID, 12L)
             .putString(DefaultCalendar.KEY_ACCOUNT, "me@example.org")
             .putString(DefaultCalendar.KEY_NAME, "Family")

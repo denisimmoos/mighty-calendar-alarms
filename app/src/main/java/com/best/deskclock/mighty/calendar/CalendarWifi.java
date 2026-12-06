@@ -42,8 +42,11 @@ import java.util.concurrent.TimeUnit;
  */
 public final class CalendarWifi {
 
-    /** Scan results older than this don't count, so an old scan can't make the phone "near". */
-    static final long MAX_SCAN_AGE_MS = TimeUnit.MINUTES.toMillis(30);
+    /**
+     * Default of how long a network counts as in range after it was last seen; the user sets it
+     * in Settings > Calendars ({@link WifiSeenWindow}). Older results can't make the phone "near".
+     */
+    static final long MAX_SCAN_AGE_MS = TimeUnit.MINUTES.toMillis(WifiSeenWindow.DEFAULT_MINUTES);
 
     /** MAC address Android reports when the app may not see the real one. */
     private static final String HIDDEN_BSSID = "02:00:00:00:00:00";
@@ -84,7 +87,7 @@ public final class CalendarWifi {
             if (isEmpty()) {
                 return false;
             }
-            if (!ssid.isEmpty() && !ssid.equals(cleanSsid(otherSsid))) {
+            if (!ssid.isEmpty() && !sameName(ssid, cleanSsid(otherSsid))) {
                 return false;
             }
             return bssid.isEmpty() || bssid.equals(normalizeBssid(otherBssid));
@@ -119,12 +122,15 @@ public final class CalendarWifi {
         /** Signal strength in dBm. */
         public final int level;
         public final boolean connected;
+        /** How long ago the last scan saw it, in seconds; -1 if unknown (only connected). */
+        public final long ageSeconds;
 
-        Seen(String ssid, String bssid, int level, boolean connected) {
+        Seen(String ssid, String bssid, int level, boolean connected, long ageSeconds) {
             this.ssid = ssid;
             this.bssid = bssid;
             this.level = level;
             this.connected = connected;
+            this.ageSeconds = ageSeconds;
         }
     }
 
@@ -185,6 +191,23 @@ public final class CalendarWifi {
         final String value = normalizeBssid(bssid);
         // The placeholder Android reports for a hidden MAC address would match every network.
         return value.isEmpty() || (value.matches("([0-9a-f]{2}:){5}[0-9a-f]{2}") && !value.equals(HIDDEN_BSSID));
+    }
+
+    /**
+     * @return {@code true} if two network names are the same for a person: spaces at the ends,
+     * repeated spaces, invisible characters, letter case and the Unicode form of umlauts don't
+     * count. Typing a name by hand, or a router that pads its name, must not keep an alarm quiet.
+     */
+    static boolean sameName(@Nullable String a, @Nullable String b) {
+        return a != null && b != null && comparableName(a).equals(comparableName(b));
+    }
+
+    private static String comparableName(String name) {
+        return java.text.Normalizer.normalize(name, java.text.Normalizer.Form.NFC)
+            .replaceAll("[\\p{Cf}\\p{Cc}]", "")
+            .replaceAll("[\\s\\u00A0]+", " ")
+            .trim()
+            .toLowerCase(Locale.ROOT);
     }
 
     @Nullable
@@ -279,14 +302,15 @@ public final class CalendarWifi {
                 }
             }
             final long nowMicros = SystemClock.elapsedRealtime() * 1000L;
+            final long maxAgeMs = WifiSeenWindow.millis(context);
             final List<ScanResult> results = wifi.getScanResults();
             boolean near = false;
             if (results != null) {
                 // Every fresh result is remembered first: Android only keeps the latest scan, and
                 // one scan that misses a weak network must not make the phone "away".
-                SeenMemory.remember(context, results, nowMicros);
+                SeenMemory.remember(context, results, nowMicros, maxAgeMs);
                 for (ScanResult result : results) {
-                    if (nowMicros - result.timestamp > MAX_SCAN_AGE_MS * 1000L) {
+                    if (nowMicros - result.timestamp > maxAgeMs * 1000L) {
                         continue;
                     }
                     fresh = true;
@@ -297,12 +321,12 @@ public final class CalendarWifi {
                     }
                 }
             }
-            if (near || SeenMemory.seenRecently(context, networks, System.currentTimeMillis())) {
+            if (near || SeenMemory.seenRecently(context, networks, System.currentTimeMillis(), maxAgeMs)) {
                 return Result.NEAR;
             }
             if (scan) {
                 // Fresh results for the next check, for example after a snooze.
-                wifi.startScan();
+                requestScan(wifi);
             }
         } catch (Exception e) {
             LogUtils.e("CalendarWifi: could not check Wi-Fi", e);
@@ -359,6 +383,22 @@ public final class CalendarWifi {
         return result;
     }
 
+    /**
+     * Asks Android for a new scan. A refused request (too many scans, or a missing permission)
+     * must not hide what the results already show.
+     *
+     * @return {@code true} if Android started the scan
+     */
+    @SuppressWarnings("deprecation")
+    static boolean requestScan(WifiManager wifi) {
+        try {
+            return wifi.startScan();
+        } catch (RuntimeException e) {
+            LogUtils.e("CalendarWifi: could not start a Wi-Fi scan", e);
+            return false;
+        }
+    }
+
     /** @return the time of the newest scan result, in elapsed-realtime microseconds, or 0. */
     @SuppressLint("MissingPermission")
     private static long newestScanMicros(Context context) {
@@ -378,7 +418,7 @@ public final class CalendarWifi {
     }
 
     /**
-     * Networks seen in range in the last {@link #MAX_SCAN_AGE_MS}, across scans. Android only
+     * Networks seen in range in the last {@link WifiSeenWindow} minutes, across scans. Android only
      * hands out the latest scan, and a network with a weak signal is not in every scan: without
      * this memory one missed scan made the phone "away" from it. Device state, not a setting, so
      * not in the backup.
@@ -400,7 +440,7 @@ public final class CalendarWifi {
             return (name == null ? "" : name) + "\n" + normalizeBssid(bssid);
         }
 
-        static void remember(Context context, List<ScanResult> results, long nowMicros) {
+        static void remember(Context context, List<ScanResult> results, long nowMicros, long maxAgeMs) {
             try {
                 final long now = System.currentTimeMillis();
                 final SharedPreferences prefs = prefs(context);
@@ -408,7 +448,7 @@ public final class CalendarWifi {
                 SharedPreferences.Editor editor = null;
                 for (ScanResult result : results) {
                     final long age = (nowMicros - result.timestamp) / 1000L;
-                    if (age < 0 || age > MAX_SCAN_AGE_MS) {
+                    if (age < 0 || age > maxAgeMs) {
                         continue;
                     }
                     final String bssid = normalizeBssid(result.BSSID);
@@ -427,9 +467,10 @@ public final class CalendarWifi {
                     editor.putLong(key, seenAt);
                 }
                 if (editor != null) {
-                    // Forget what is too old to count.
+                    // Forget what is too old to count, even with the longest window.
+                    final long keepMs = TimeUnit.MINUTES.toMillis(WifiSeenWindow.MAX_MINUTES);
                     for (Map.Entry<String, ?> entry : all.entrySet()) {
-                        if (!(entry.getValue() instanceof Long t) || now - t > MAX_SCAN_AGE_MS || t > now) {
+                        if (!(entry.getValue() instanceof Long t) || now - t > keepMs || t > now) {
                             editor.remove(entry.getKey());
                         }
                     }
@@ -440,10 +481,10 @@ public final class CalendarWifi {
             }
         }
 
-        static boolean seenRecently(Context context, List<Network> networks, long now) {
+        static boolean seenRecently(Context context, List<Network> networks, long now, long maxAgeMs) {
             try {
                 for (Map.Entry<String, ?> entry : prefs(context).getAll().entrySet()) {
-                    if (!(entry.getValue() instanceof Long t) || now - t > MAX_SCAN_AGE_MS || t > now) {
+                    if (!(entry.getValue() instanceof Long t) || now - t > maxAgeMs || t > now) {
                         continue;
                     }
                     final String key = entry.getKey();
@@ -487,9 +528,10 @@ public final class CalendarWifi {
             final String connectedSsid = info == null ? null : cleanSsid(info.getSSID());
             final String connectedBssid = info == null ? "" : normalizeBssid(info.getBSSID());
             if (connectedSsid != null && !connectedBssid.isEmpty() && !connectedBssid.equals(HIDDEN_BSSID)) {
-                byBssid.put(connectedBssid, new Seen(connectedSsid, connectedBssid, info.getRssi(), true));
+                byBssid.put(connectedBssid, new Seen(connectedSsid, connectedBssid, info.getRssi(), true, -1));
             }
             final List<ScanResult> results = wifi.getScanResults();
+            final long nowMicros = SystemClock.elapsedRealtime() * 1000L;
             if (results != null) {
                 for (ScanResult result : results) {
                     final String bssid = normalizeBssid(result.BSSID);
@@ -497,10 +539,11 @@ public final class CalendarWifi {
                         continue;
                     }
                     final String ssid = result.SSID == null ? "" : result.SSID;
-                    byBssid.put(bssid, new Seen(ssid, bssid, result.level, bssid.equals(connectedBssid)));
+                    byBssid.put(bssid, new Seen(ssid, bssid, result.level, bssid.equals(connectedBssid),
+                        (nowMicros - result.timestamp) / 1_000_000L));
                 }
             }
-            wifi.startScan();
+            requestScan(wifi);
         } catch (Exception e) {
             LogUtils.e("CalendarWifi: could not list Wi-Fi networks", e);
         }
