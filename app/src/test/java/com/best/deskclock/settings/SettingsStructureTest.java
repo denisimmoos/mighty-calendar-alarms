@@ -97,7 +97,7 @@ public class SettingsStructureTest {
             titles.add(screen.getPreference(i).getTitle().toString());
         }
         assertEquals(List.of("Alarm log", "Alarms", "Backup & Restore", "Calendars", "Clock",
-            "Deleted profiles", "Interface", "Permissions management", "Stopwatch", "Timers", "Wi-Fi", "Widgets"), titles);
+            "Deleted profiles", "Interface", "Permissions management", "Quiet time", "Stopwatch", "Timers", "Wi-Fi", "Widgets"), titles);
         assertNull(screen.findPreference("key_mighty_features"));
         assertNull(screen.findPreference("key_calendar_sync_settings"));
     }
@@ -128,11 +128,15 @@ public class SettingsStructureTest {
             fragment.findPreference("key_mighty_backup_interval_hours").getSummary().toString());
     }
 
+    /** Global mute moved from Alarms to its own submenu Quiet time, next to Global off. */
     @Test
-    public void globalMuteIsFirstInAlarms() throws Exception {
-        final AlarmSettingsFragment fragment = open(new AlarmSettingsFragment());
-        assertEquals("key_mighty_global_mute", keys(fragment.getPreferenceScreen()).get(0));
-        assertEquals("Off", fragment.findPreference("key_mighty_global_mute").getSummary().toString());
+    public void globalMuteAndOffAreInQuietTime() throws Exception {
+        assertNull(open(new AlarmSettingsFragment()).findPreference("key_mighty_global_mute"));
+        final QuietTimeSettingsFragment fragment = open(new QuietTimeSettingsFragment());
+        assertEquals(List.of("key_mighty_global_mute", "key_global_off", "key_quiet_time_info"),
+            keys(fragment.getPreferenceScreen()));
+        assertEquals("Off. Long press for an end time",
+            fragment.findPreference("key_mighty_global_mute").getSummary().toString());
     }
 
     @Test

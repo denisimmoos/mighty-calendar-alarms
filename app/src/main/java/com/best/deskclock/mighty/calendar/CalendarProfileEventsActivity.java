@@ -26,6 +26,7 @@ import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.databinding.CalendarEventItemBinding;
 import com.best.deskclock.databinding.CalendarProfileEventsActivityBinding;
+import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
@@ -585,6 +586,9 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             // Off until a set time: alarms after the pause look and work as usual.
             final boolean inPause = profile.isPaused() && event.begin < profile.offUntil;
             final boolean profileEnabled = profile.enabled || (profile.isPaused() && !inPause);
+            // Settings > Quiet time > Global off: no alarm rings before its end.
+            final boolean inGlobalOff = GlobalMuteController.isOffActive(context)
+                && event.begin < GlobalMuteController.getOffEndTime(context);
             mItem.eventSwitch.setVisibility(android.view.View.VISIBLE);
             bindCommon(context, event, now);
 
@@ -595,6 +599,11 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             if (inPause) {
                 ring += " · " + context.getString(R.string.calendar_pause_profile_off_until,
                     CalendarProfilePause.formatEnd(context, profile.offUntil));
+            } else if (inGlobalOff) {
+                final long end = GlobalMuteController.getOffEndTime(context);
+                ring += " · " + (end == GlobalMuteController.FOREVER
+                    ? context.getString(R.string.global_off_in_list_forever)
+                    : context.getString(R.string.global_off_in_list, CalendarProfilePause.formatEnd(context, end)));
             }
             mItem.eventRing.setText(ring);
             // The profile's own list: the line would only repeat the profile (issue #6).
@@ -605,7 +614,7 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             mItem.eventSwitch.setEnabled(profileEnabled);
             mItem.eventSwitch.setOnCheckedChangeListener((button, checked) -> setEventEnabled(event, checked));
 
-            itemView.setAlpha(profileEnabled && event.userEnabled && !consumed ? 1f : 0.6f);
+            itemView.setAlpha(profileEnabled && event.userEnabled && !consumed && !inGlobalOff ? 1f : 0.6f);
             itemView.setOnClickListener(v -> openInCalendar(context, event));
         }
     }

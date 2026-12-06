@@ -5,12 +5,14 @@ package com.best.deskclock.mighty.mute;
 import android.content.Context;
 import android.content.SharedPreferences;
 
-import java.util.Calendar;
-
 /**
- * Stores and evaluates a "global mute until time X" setting that temporarily silences (or forces
- * vibrate-only) every alarm that fires while it is active, regardless of the individual alarm's
- * own ringtone/vibrate settings.
+ * Settings > Quiet time, for the alarms of all profiles:
+ * <ul>
+ *   <li>Global mute: until an end time (or {@link #FOREVER}), every alarm still shows but rings
+ *   without sound, and vibrates or not as chosen, whatever its profile says;</li>
+ *   <li>Global off: until its own end time, no alarm rings at all (a profile test still does).</li>
+ * </ul>
+ * Both run on their own clock: when Global off ends first, Global mute goes on.
  */
 public final class GlobalMuteController {
 
@@ -27,6 +29,13 @@ public final class GlobalMuteController {
     private static final String PREFS_NAME = "global_mute_prefs";
     private static final String KEY_END_TIME = "mute_end_time_millis";
     private static final String KEY_MODE = "mute_mode";
+    /** End of "Global off" (no alarm rings at all), independent of the mute. */
+    private static final String KEY_OFF_END_TIME = "off_end_time_millis";
+    /** The mode last chosen, so a plain tap on the switch uses it again. */
+    private static final String KEY_LAST_MODE = "last_mute_mode";
+
+    /** End time of a mute or off that lasts until the switch is turned off again. */
+    public static final long FOREVER = Long.MAX_VALUE;
 
     private GlobalMuteController() {
     }
@@ -42,6 +51,7 @@ public final class GlobalMuteController {
         prefs(context).edit()
             .putLong(KEY_END_TIME, endTimeMillis)
             .putString(KEY_MODE, mode.name())
+            .putString(KEY_LAST_MODE, mode.name())
             .apply();
     }
 
@@ -87,23 +97,76 @@ public final class GlobalMuteController {
         }
     }
 
-    // Convenience presets used by the UI.
-
-    public static void muteForOneHour(Context context, Mode mode) {
-        enableUntil(context, System.currentTimeMillis() + 60L * 60L * 1000L, mode);
+    /** @return the mode chosen last time, for a plain tap on the switch; Vibrate at first */
+    public static Mode getLastMode(Context context) {
+        final String value = prefs(context).getString(KEY_LAST_MODE, Mode.VIBRATE.name());
+        try {
+            return Mode.valueOf(value);
+        } catch (IllegalArgumentException | NullPointerException e) {
+            return Mode.VIBRATE;
+        }
     }
 
-    public static void muteForTwoHours(Context context, Mode mode) {
-        enableUntil(context, System.currentTimeMillis() + 2L * 60L * 60L * 1000L, mode);
+    // Global off: no alarm rings at all. Runs on its own clock; a mute that lasts longer goes on
+    // after the off ends.
+
+    /** Turns all alarms off until the given time, or until switched on again with {@link #FOREVER}. */
+    public static void offUntil(Context context, long endTimeMillis) {
+        prefs(context).edit().putLong(KEY_OFF_END_TIME, endTimeMillis).apply();
     }
 
-    public static void muteUntilTomorrowMorning(Context context, Mode mode) {
-        final Calendar calendar = Calendar.getInstance();
-        calendar.add(Calendar.DAY_OF_YEAR, 1);
-        calendar.set(Calendar.HOUR_OF_DAY, 8);
-        calendar.set(Calendar.MINUTE, 0);
-        calendar.set(Calendar.SECOND, 0);
-        calendar.set(Calendar.MILLISECOND, 0);
-        enableUntil(context, calendar.getTimeInMillis(), mode);
+    /** Ends "Global off" now. */
+    public static void disableOff(Context context) {
+        prefs(context).edit().remove(KEY_OFF_END_TIME).apply();
+    }
+
+    /** @return {@code true} while "Global off" is on (end time in the future) */
+    public static boolean isOffActive(Context context) {
+        final long end = prefs(context).getLong(KEY_OFF_END_TIME, 0L);
+        return end > 0L && System.currentTimeMillis() < end;
+    }
+
+    /** @return the end of "Global off", or 0 if it isn't set */
+    public static long getOffEndTime(Context context) {
+        return prefs(context).getLong(KEY_OFF_END_TIME, 0L);
+    }
+
+    // Backup ("Mighty settings" > "globalMute")
+
+    /** Global mute and Global off, with their end times and modes, for the backup. */
+    public static org.json.JSONObject exportForBackup(Context context) throws org.json.JSONException {
+        final SharedPreferences prefs = prefs(context);
+        final org.json.JSONObject json = new org.json.JSONObject();
+        json.put(KEY_END_TIME, prefs.getLong(KEY_END_TIME, 0L));
+        json.put(KEY_MODE, prefs.getString(KEY_MODE, Mode.SILENT.name()));
+        json.put(KEY_LAST_MODE, getLastMode(context).name());
+        json.put(KEY_OFF_END_TIME, prefs.getLong(KEY_OFF_END_TIME, 0L));
+        return json;
+    }
+
+    /**
+     * Restores what {@link #exportForBackup} saved. An end that has passed means off. Older
+     * backups ({@code null}) leave everything as it is.
+     */
+    public static void restoreFromBackup(Context context, org.json.JSONObject json) {
+        if (json == null) {
+            return;
+        }
+        final long now = System.currentTimeMillis();
+        final SharedPreferences.Editor editor = prefs(context).edit();
+        final long end = json.optLong(KEY_END_TIME, 0L);
+        if (end > now) {
+            editor.putLong(KEY_END_TIME, end).putString(KEY_MODE, json.optString(KEY_MODE, Mode.SILENT.name()));
+        } else {
+            editor.remove(KEY_END_TIME).remove(KEY_MODE);
+        }
+        editor.putString(KEY_LAST_MODE, json.optString(KEY_LAST_MODE, Mode.VIBRATE.name()));
+        final long offEnd = json.optLong(KEY_OFF_END_TIME, 0L);
+        if (offEnd > now) {
+            editor.putLong(KEY_OFF_END_TIME, offEnd);
+        } else {
+            editor.remove(KEY_OFF_END_TIME);
+        }
+        editor.apply();
     }
 }

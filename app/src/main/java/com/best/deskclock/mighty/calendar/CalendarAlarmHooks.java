@@ -7,6 +7,7 @@ import android.content.Context;
 import androidx.annotation.Nullable;
 
 import com.best.deskclock.alarms.AlarmStateManager;
+import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.LogUtils;
@@ -36,6 +37,8 @@ public final class CalendarAlarmHooks {
             HAND_OVER,
             /** Stay quiet: the Wi-Fi condition is not met. The alarm is used up. */
             SKIP,
+            /** Stay quiet: Settings > Quiet time > Global off is on. The alarm is used up. */
+            GLOBAL_OFF,
             /** Too early (repeated hour of autumn): ring at {@link #waitUntil}. */
             WAIT
         }
@@ -85,6 +88,12 @@ public final class CalendarAlarmHooks {
                 return new Decision(Decision.Action.WAIT, real, null, null, Collections.emptyList());
             }
 
+            // Global off: no alarm rings, snoozed ones neither. A test of a profile still rings.
+            if (GlobalMuteController.isOffActive(context) && !isTest(context, instance)) {
+                LogUtils.i("Calendar alarm instance " + instance.mId + " stays quiet: global off");
+                return new Decision(Decision.Action.GLOBAL_OFF, null, null, null, Collections.emptyList());
+            }
+
             // A calendar profile may only ring near certain Wi-Fi networks. A snoozed alarm
             // already rang near them: it rings again wherever the phone is now (Denis 2026-12-05).
             CalendarWifi.Result skip = instance.mAlarmState == AlarmInstance.SNOOZE_STATE
@@ -115,5 +124,11 @@ public final class CalendarAlarmHooks {
             CalendarAlarmLog.record(context, old, CalendarAlarmLog.REPLACED, 0, null);
         }
         return new Decision(action, null, null, details, replaced);
+    }
+
+    private static boolean isTest(Context context, AlarmInstance instance) {
+        final com.best.deskclock.provider.CalendarAlarmEvent event = com.best.deskclock.provider.CalendarAlarmEvent
+            .getEventForAlarm(context.getContentResolver(), instance.mAlarmId);
+        return event != null && event.isTest();
     }
 }

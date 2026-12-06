@@ -15,6 +15,7 @@ import androidx.fragment.app.FragmentManager;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.databinding.CalendarPauseSheetBinding;
+import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.uicomponents.toast.CustomToast;
@@ -77,11 +78,21 @@ public final class CalendarPauseSheet {
     private boolean mUpdating;
     /** "Silence until..." (bell, #36) instead of "Turn off until...". */
     private final boolean mSilence;
+    /**
+     * For all alarms (Settings > Alarms) instead of one profile: "Global off" or, with
+     * {@link #mSilence}, "Global mute". {@link #mProfile} is {@code null} then.
+     */
+    private final boolean mGlobal;
+    /** Global mute: the mode chips, "Vibrate" and "Silent". */
+    private Chip mVibrateChip;
+    /** Called after a global choice is saved, to update the settings row. */
+    private Runnable mOnSaved;
 
     private CalendarPauseSheet(Context context, FragmentManager fragmentManager, CalendarProfile profile,
             boolean silence) {
         mContext = context;
         mSilence = silence;
+        mGlobal = profile == null;
         mFragmentManager = fragmentManager;
         mProfile = profile;
         mBinding = CalendarPauseSheetBinding.inflate(LayoutInflater.from(context));
@@ -108,6 +119,20 @@ public final class CalendarPauseSheet {
         return sheet;
     }
 
+    /**
+     * Shows the picker for all alarms (Settings > Alarms): with {@code mute}, "Global mute" (the
+     * alarms show without sound, they vibrate or not as chosen); otherwise "Global off" (no alarm
+     * rings at all). {@code onSaved} runs after saving.
+     */
+    public static CalendarPauseSheet showGlobal(Context context, FragmentManager fragmentManager, boolean mute,
+            Runnable onSaved) {
+        final CalendarPauseSheet sheet = new CalendarPauseSheet(context, fragmentManager, null, mute);
+        sheet.mOnSaved = onSaved;
+        sheet.bind();
+        sheet.mDialog.show();
+        return sheet;
+    }
+
     @VisibleForTesting
     CalendarPauseSheetBinding getBinding() {
         return mBinding;
@@ -119,10 +144,18 @@ public final class CalendarPauseSheet {
     }
 
     private void bind() {
-        mBinding.pauseTitle.setText(mContext.getString(
-            mSilence ? R.string.calendar_silence_title : R.string.calendar_pause_title,
-            CalendarAlarmLog.displayName(mProfile)));
-        if (mSilence) {
+        if (mGlobal) {
+            mBinding.pauseTitle.setText(mSilence ? R.string.global_mute_sheet_title : R.string.global_off_sheet_title);
+        } else {
+            mBinding.pauseTitle.setText(mContext.getString(
+                mSilence ? R.string.calendar_silence_title : R.string.calendar_pause_title,
+                CalendarAlarmLog.displayName(mProfile)));
+        }
+        if (mGlobal) {
+            mBinding.pauseHint.setText(mSilence ? R.string.global_mute_sheet_hint : R.string.global_off_sheet_hint);
+            mBinding.pauseBackOn.setText(mSilence ? R.string.calendar_silence_back_on : R.string.calendar_pause_back_on);
+            mBinding.pauseConfirm.setText(mSilence ? R.string.calendar_silence_confirm : R.string.calendar_pause_confirm);
+        } else if (mSilence) {
             mBinding.pauseHint.setText(R.string.calendar_silence_hint);
             mBinding.pauseBackOn.setText(R.string.calendar_silence_back_on);
             mBinding.pauseConfirm.setText(R.string.calendar_silence_confirm);
@@ -160,7 +193,33 @@ public final class CalendarPauseSheet {
         mBinding.pauseCancel.setOnClickListener(v -> mDialog.dismiss());
         mBinding.pauseConfirm.setOnClickListener(v -> confirm());
 
-        if (mSilence && mProfile.isSilentUntil() && mProfile.silentUntil > System.currentTimeMillis()) {
+        if (mGlobal && mSilence) {
+            mBinding.pauseModeSection.setVisibility(View.VISIBLE);
+            mBinding.pauseMode.setVisibility(View.VISIBLE);
+            final boolean active = GlobalMuteController.isActive(mContext);
+            final GlobalMuteController.Mode mode = active
+                ? GlobalMuteController.getMode(mContext)
+                : GlobalMuteController.getLastMode(mContext);
+            mVibrateChip = addChip(inflater, mBinding.pauseMode,
+                mContext.getString(R.string.global_mute_mode_vibrate), 1, null);
+            final Chip silentChip = addChip(inflater, mBinding.pauseMode,
+                mContext.getString(R.string.global_mute_mode_silent), 0, null);
+            mBinding.pauseMode.setSingleSelection(true);
+            mBinding.pauseMode.setSelectionRequired(true);
+            (mode == GlobalMuteController.Mode.SILENT ? silentChip : mVibrateChip)
+                .setChecked(true);
+        }
+
+        final long currentEnd = !mGlobal ? 0 : mSilence
+            ? GlobalMuteController.getEndTime(mContext)
+            : GlobalMuteController.getOffEndTime(mContext);
+        if (mGlobal && currentEnd > System.currentTimeMillis()
+                && currentEnd != GlobalMuteController.FOREVER) {
+            // An active global choice starts with its current end, to change it.
+            mCustomEnd = currentEnd;
+        } else if (mGlobal) {
+            checkDefaultOnly();
+        } else if (mSilence && mProfile.isSilentUntil() && mProfile.silentUntil > System.currentTimeMillis()) {
             // A silenced profile starts with the current end of its silence, to change it.
             mCustomEnd = mProfile.silentUntil;
         } else if (!mSilence && mProfile.isPaused() && mProfile.offUntil > System.currentTimeMillis()) {
@@ -186,11 +245,12 @@ public final class CalendarPauseSheet {
 
     private void loadAlarmTimes() {
         final Context appContext = mContext.getApplicationContext();
-        final long profileId = mProfile.id;
+        final long profileId = mGlobal ? -1 : mProfile.id;
         AppExecutors.getDiskIO().execute(() -> {
             final List<Long> times = new ArrayList<>();
-            for (CalendarAlarmEvent event : CalendarAlarmEvent.getEventsForProfile(
-                appContext.getContentResolver(), profileId)) {
+            for (CalendarAlarmEvent event : mGlobal
+                ? CalendarAlarmEvent.getAllEvents(appContext.getContentResolver())
+                : CalendarAlarmEvent.getEventsForProfile(appContext.getContentResolver(), profileId)) {
                 if (event.userEnabled && !event.isDismissed()) {
                     times.add(event.begin);
                 }
@@ -384,6 +444,23 @@ public final class CalendarPauseSheet {
     private void confirm() {
         // The same end as is saved (at least a minute ahead), so the message tells the truth.
         final long end = CalendarProfilePause.clampEnd(getEnd(), System.currentTimeMillis());
+        if (mGlobal) {
+            if (mSilence) {
+                GlobalMuteController.enableUntil(mContext, end,
+                    mVibrateChip.isChecked() ? GlobalMuteController.Mode.VIBRATE
+                        : GlobalMuteController.Mode.SILENT);
+            } else {
+                GlobalMuteController.offUntil(mContext, end);
+            }
+            CustomToast.show(mContext, mContext.getString(
+                mSilence ? R.string.global_mute_done : R.string.global_off_done,
+                CalendarProfilePause.formatEnd(mContext, end)));
+            if (mOnSaved != null) {
+                mOnSaved.run();
+            }
+            mDialog.dismiss();
+            return;
+        }
         if (mSilence) {
             CalendarProfilePause.silence(mContext, mProfile.id, end);
         } else {
@@ -419,6 +496,13 @@ public final class CalendarPauseSheet {
             if (time >= now && time < end) {
                 skipped++;
             }
+        }
+        if (mGlobal) {
+            mBinding.pauseSkipped.setText(skipped == 0
+                ? mContext.getString(R.string.global_none_in_time)
+                : mContext.getResources().getQuantityString(
+                    mSilence ? R.plurals.global_mute_count : R.plurals.global_off_count, skipped, skipped));
+            return;
         }
         mBinding.pauseSkipped.setText(skipped == 0
             ? mContext.getString(R.string.calendar_pause_none_skipped, CalendarAlarmLog.displayName(mProfile))

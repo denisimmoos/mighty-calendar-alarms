@@ -570,17 +570,8 @@
     <string name="mighty_device_stats_dialog_message">Weckerklingeln gesamt: %1$d\nSchlummern gesamt: %2$d</string>
     <string name="mighty_reset_stats">Zurücksetzen</string>
 
-    <string name="mighty_category_global_mute">Globaler Stummmodus</string>
+    <string name="mighty_category_global_mute">Alle Wecker</string>
     <string name="mighty_global_mute_title">Globaler Stummmodus</string>
-    <string name="mighty_global_mute_active_summary">Aktiv bis %1$s</string>
-    <string name="mighty_global_mute_inactive_summary">Aus</string>
-    <string name="mighty_mute_1h_silent">1 Stunde stumm (lautlos)</string>
-    <string name="mighty_mute_1h_vibrate">1 Stunde stumm (nur vibrieren)</string>
-    <string name="mighty_mute_2h_silent">2 Stunden stumm (lautlos)</string>
-    <string name="mighty_mute_2h_vibrate">2 Stunden stumm (nur vibrieren)</string>
-    <string name="mighty_mute_until_tomorrow_silent">Bis morgen 8 Uhr stumm (lautlos)</string>
-    <string name="mighty_mute_until_tomorrow_vibrate">Bis morgen 8 Uhr stumm (nur vibrieren)</string>
-    <string name="mighty_mute_disable">Globalen Stummmodus beenden</string>
 
 
     <string name="mighty_category_backup">Automatisches Backup</string>
@@ -1274,4 +1265,42 @@
     <string name="calendar_alarm_wifi_minutes">%1$d min</string>
     <string name="wifi_settings_title">WLAN</string>
     <string name="wifi_settings_summary">WLAN-bezogene Einstellungen</string>
+    <!-- Einstellungen > Wecker: Global aus und Globaler Stummmodus -->
+    <string name="global_off_title">Global aus</string>
+    <string name="global_switch_summary_off">Aus. Lange drücken für eine Endzeit</string>
+    <string name="global_off_summary_forever">An: kein Wecker klingelt, bis du ihn ausschaltest</string>
+    <string name="global_off_summary_until">An: kein Wecker klingelt bis %s</string>
+    <string name="global_mute_summary_forever_vibrate">An: Wecker vibrieren nur, bis du ihn ausschaltest</string>
+    <string name="global_mute_summary_forever_silent">An: Wecker sind lautlos, bis du ihn ausschaltest</string>
+    <string name="global_mute_summary_until_vibrate">An: Wecker vibrieren nur bis %s</string>
+    <string name="global_mute_summary_until_silent">An: Wecker sind lautlos bis %s</string>
+    <string name="global_off_sheet_title">Alle Wecker ausschalten bis…</string>
+    <string name="global_off_sheet_hint">Kein Wecker eines Profils klingelt. Schaltet sich von selbst wieder ein. Dauert der globale Stummmodus länger, geht er danach weiter.</string>
+    <string name="global_mute_sheet_title">Alle Wecker lautlos bis…</string>
+    <string name="global_mute_sheet_hint">Die Wecker aller Profile erscheinen weiter im Vollbild, aber ohne Ton. Der Ton kommt von selbst wieder.</string>
+    <string name="global_mute_mode_section">Während lautlos</string>
+    <string name="global_mute_mode_vibrate">Vibrieren</string>
+    <string name="global_mute_mode_silent">Ohne Vibration</string>
+    <string name="global_mute_done">Alle Wecker klingeln lautlos bis %s</string>
+    <string name="global_off_done">Alle Wecker sind aus bis %s</string>
+    <string name="global_none_in_time">Kein Wecker in dieser Zeit</string>
+    <plurals name="global_off_count">
+        <item quantity="one">%d Wecker klingelt in dieser Zeit nicht</item>
+        <item quantity="other">%d Wecker klingeln in dieser Zeit nicht</item>
+    </plurals>
+    <plurals name="global_mute_count">
+        <item quantity="one">%d Wecker klingelt in dieser Zeit lautlos</item>
+        <item quantity="other">%d Wecker klingeln in dieser Zeit lautlos</item>
+    </plurals>
+    <string name="quiet_time_title">Ruhezeit</string>
+    <string name="quiet_time_summary">Stumm- &amp; Aus-Einstellungen</string>
+    <string name="quiet_time_info_title">So funktioniert es</string>
+    <string name="quiet_time_info">Globaler Stummmodus: Die Wecker aller Profile erscheinen weiter im Vollbild, aber ohne Ton. Global aus: Kein Wecker klingelt.\n\nTippe auf einen Schalter, um ihn einzuschalten, bis du ihn wieder ausschaltest. Lange drücken, um eine Endzeit zu wählen.\n\nBeide haben ihre eigene Endzeit. Endet Global aus vor dem Stummmodus, bleiben die Wecker lautlos, bis der Stummmodus endet.\n\nProfile behalten ihre eigenen Einstellungen: Ein ausgeschaltetes Profil bleibt aus, ein lautloses bleibt lautlos.</string>
+    <string name="alarm_log_skip_global_off">Global aus war an</string>
+    <string name="global_off_in_list">alle Wecker aus bis %s</string>
+    <string name="global_off_in_list_forever">alle Wecker aus (Global aus)</string>
+    <string name="quiet_time_note_off_forever">Alle Wecker sind aus (Global aus)</string>
+    <string name="quiet_time_note_off_until">Alle Wecker sind aus bis %s</string>
+    <string name="quiet_time_note_mute_forever">Alle Wecker sind lautlos (Globaler Stummmodus)</string>
+    <string name="quiet_time_note_mute_until">Alle Wecker sind lautlos bis %s</string>
 </resources>

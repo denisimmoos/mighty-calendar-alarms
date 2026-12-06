@@ -32,6 +32,7 @@ import com.best.deskclock.data.Timer;
 import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
 import com.best.deskclock.mighty.calendar.CalendarAlarmStatus;
 import com.best.deskclock.mighty.calendar.CalendarProfileRestore;
+import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.provider.Alarm;
 
 import org.json.JSONArray;
@@ -317,6 +318,7 @@ public class BackupAndRestoreUtils {
         final JSONObject mighty = new JSONObject();
         mighty.put("backup", com.best.deskclock.mighty.backup.JsonBackupManager.exportSettings(context));
         mighty.put("stats", com.best.deskclock.mighty.stats.DeviceStats.exportForBackup(context));
+        mighty.put("globalMute", GlobalMuteController.exportForBackup(context));
         jsonObject.put(KEY_MIGHTY_SETTINGS, mighty);
 
         // Calendar alarm profiles; their alarms are rebuilt from the calendar after a restore.
@@ -574,6 +576,12 @@ public class BackupAndRestoreUtils {
                 com.best.deskclock.mighty.stats.DeviceStats.restoreFromBackup(context, mighty.optJSONObject("stats"));
             } catch (Throwable e) {
                 LogUtils.e("Could not restore the statistics", e);
+            }
+            try {
+                GlobalMuteController.restoreFromBackup(context,
+                    mighty.optJSONObject("globalMute"));
+            } catch (Throwable e) {
+                LogUtils.e("Could not restore Global mute and Global off", e);
             }
         }
 

@@ -9,6 +9,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 
+import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.LogUtils;
 
@@ -258,6 +259,22 @@ public final class CalendarProfilePause {
         return resumed;
     }
 
+    /**
+     * Global mute or Global off (Settings > Quiet time) was changed: plans the wake-up at the end
+     * of Global off and updates the next alarm in the widgets. Runs in the background.
+     */
+    public static void globalChanged(Context context) {
+        final Context appContext = context.getApplicationContext();
+        CalendarAlarmSync.EXECUTOR.execute(() -> {
+            try {
+                schedule(appContext, CalendarProfile.getProfiles(appContext.getContentResolver()));
+                com.best.deskclock.alarms.AlarmStateManager.updateNextAlarm(appContext);
+            } catch (Throwable e) {
+                LogUtils.e("CalendarProfilePause: could not apply Quiet time", e);
+            }
+        });
+    }
+
     /** @return when the next pause ends, or 0 if no profile is paused */
     static long nextEnd(List<CalendarProfile> profiles) {
         long next = 0;
@@ -276,7 +293,14 @@ public final class CalendarProfilePause {
      * Plans the wake-up at the end of the next pause, or cancels it when nothing is paused.
      */
     static void schedule(Context context, List<CalendarProfile> profiles) {
-        final long next = nextEnd(profiles);
+        long next = nextEnd(profiles);
+        // The end of Global off (Settings > Quiet time): the widget shows the next alarm again.
+        final long globalOffEnd = GlobalMuteController.isOffActive(context)
+            ? GlobalMuteController.getOffEndTime(context) : 0;
+        if (globalOffEnd > 0 && globalOffEnd != GlobalMuteController.FOREVER
+                && (next == 0 || globalOffEnd < next)) {
+            next = globalOffEnd;
+        }
         try {
             final AlarmManager am = context.getSystemService(AlarmManager.class);
             final PendingIntent intent = createPendingIntent(context);
@@ -308,6 +332,8 @@ public final class CalendarProfilePause {
             CalendarAlarmSync.EXECUTOR.execute(() -> {
                 try {
                     CalendarAlarmSync.syncAll(appContext, CalendarAlarmLog.TRIGGER_OTHER);
+                    // Global off may have ended: the next alarm shows again.
+                    com.best.deskclock.alarms.AlarmStateManager.updateNextAlarm(appContext);
                 } catch (Throwable e) {
                     LogUtils.e("CalendarProfilePause: check at the end of a pause failed", e);
                 } finally {

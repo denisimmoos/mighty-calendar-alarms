@@ -38,6 +38,7 @@ import com.best.deskclock.base.AlarmAlertWakeLock;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.events.Events;
+import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.mighty.stats.DeviceStats;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
@@ -540,7 +541,7 @@ public class AlarmService extends Service {
                               com.best.deskclock.mighty.calendar.CalendarRingMode mode) {
         // Global mute decides sound and vibration itself; the profile's quieter mode would say
         // something that didn't happen.
-        if (mode.reason != null && !com.best.deskclock.mighty.mute.GlobalMuteController.isActive(this)) {
+        if (mode.reason != null && !GlobalMuteController.isActive(this)) {
             com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(this, instance,
                 com.best.deskclock.mighty.calendar.CalendarAlarmLog.RING_MODE, 0, mode.reason);
         }

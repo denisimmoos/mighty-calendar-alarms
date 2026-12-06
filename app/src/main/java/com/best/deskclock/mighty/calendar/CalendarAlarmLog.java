@@ -133,6 +133,8 @@ public final class CalendarAlarmLog {
     public static final String SKIP_WIFI_OFF = "wifi_off";
     public static final String SKIP_ALARM_OFF = "alarm_off";
     public static final String SKIP_PROFILE_OFF = "profile_off";
+    /** Settings > Quiet time > Global off was on. */
+    public static final String SKIP_GLOBAL_OFF = "global_off";
     /** The event was added to the calendar too long after its start for its alarm to ring. */
     public static final String SKIP_ARRIVED_LATE = "arrived_late";
     /** Not near the chosen Wi-Fi as far as known, but Android refused a fresh Wi-Fi scan before. */
@@ -1044,6 +1046,7 @@ public final class CalendarAlarmLog {
             case SKIP_WIFI_OFF -> context.getString(R.string.alarm_log_skip_wifi_off);
             case SKIP_ALARM_OFF -> context.getString(R.string.alarm_log_skip_alarm_off);
             case SKIP_PROFILE_OFF -> context.getString(R.string.alarm_log_skip_profile_off);
+            case SKIP_GLOBAL_OFF -> context.getString(R.string.alarm_log_skip_global_off);
             case SKIP_ARRIVED_LATE -> context.getString(R.string.alarm_log_skip_arrived_late);
             case SKIP_WIFI_NO_SCAN -> context.getString(R.string.alarm_log_skip_wifi_no_scan);
             default -> reason;

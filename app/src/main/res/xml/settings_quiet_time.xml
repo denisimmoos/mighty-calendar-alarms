@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        android:title="@string/mighty_category_global_mute"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false">
+
+        <com.best.deskclock.settings.GlobalSwitchPreference
+            android:key="key_mighty_global_mute"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/mighty_global_mute_title"
+            android:persistent="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <com.best.deskclock.settings.GlobalSwitchPreference
+            android:key="key_global_off"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/global_off_title"
+            android:persistent="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/calendar_sync_good_to_know_category_title"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false">
+
+        <Preference
+            android:key="key_quiet_time_info"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/quiet_time_info_title"
+            android:summary="@string/quiet_time_info"
+            android:persistent="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

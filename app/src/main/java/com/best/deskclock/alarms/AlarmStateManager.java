@@ -39,6 +39,7 @@ import com.best.deskclock.mighty.calendar.CalendarAlarmTimes;
 import com.best.deskclock.mighty.calendar.CalendarEventExtender;
 import com.best.deskclock.mighty.calendar.CalendarWifiGate;
 import com.best.deskclock.mighty.calendar.CalendarWifiPrescan;
+import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.mighty.stats.DeviceStats;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
@@ -228,12 +229,22 @@ public final class AlarmStateManager extends BroadcastReceiver {
         alarmInstances.sort((a, b) -> a.getAlarmTime().compareTo(b.getAlarmTime()));
         final CalendarWifiGate.QuietCheck quiet =
             new CalendarWifiGate.QuietCheck(context);
+        // Settings > Quiet time > Global off: the alarms before its end don't ring.
         for (AlarmInstance instance : alarmInstances) {
+            if (isInGlobalOff(context, instance)) {
+                continue;
+            }
             if (!quiet.staysQuiet(instance)) {
                 return instance;
             }
         }
         return null;
+    }
+
+    /** @return {@code true} if Global off (Settings > Quiet time) lasts past the alarm's time */
+    private static boolean isInGlobalOff(Context context, AlarmInstance instance) {
+        return GlobalMuteController.isOffActive(context)
+            && instance.getAlarmTime().getTimeInMillis() < GlobalMuteController.getOffEndTime(context);
     }
 
     /**
@@ -518,8 +529,11 @@ public final class AlarmStateManager extends BroadcastReceiver {
         instance.mAlarmState = AlarmInstance.NOTIFICATION_STATE;
         instance.updateInstance(contentResolver);
 
-        // Setup instance notification and scheduling timers
-        AlarmNotifications.showUpcomingNotification(context, instance);
+        // Setup instance notification and scheduling timers. During Global off the alarm won't
+        // ring, so no "upcoming alarm" notification either.
+        if (!isInGlobalOff(context, instance)) {
+            AlarmNotifications.showUpcomingNotification(context, instance);
+        }
         scheduleInstanceStateChange(context, realAlarmTime(context, instance), instance, AlarmInstance.FIRED_STATE);
     }
 
@@ -545,6 +559,12 @@ public final class AlarmStateManager extends BroadcastReceiver {
             case SKIP -> {
                 CalendarWifiGate.notifySkipped(context, instance, decision.skipReason);
                 // Like a dismissed alarm: the one-time calendar alarm is used up.
+                deleteInstanceAndUpdateParent(context, instance, false, false);
+                return;
+            }
+            case GLOBAL_OFF -> {
+                CalendarAlarmLog.record(context, instance, CalendarAlarmLog.SKIPPED, 0,
+                    CalendarAlarmLog.SKIP_GLOBAL_OFF);
                 deleteInstanceAndUpdateParent(context, instance, false, false);
                 return;
             }

@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.base.DeskClockFragment;
+import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.databinding.CalendarAlarmFragmentBinding;
 import com.best.deskclock.databinding.CalendarProfileItemBinding;
 import com.best.deskclock.provider.CalendarAlarmEvent;
@@ -253,9 +254,34 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             status.append('\n').append(getString(R.string.calendar_alarm_battery_hint));
         }
         mBinding.statusText.setText(status);
+        updateQuietTimeNote(context);
         mBinding.statusText.setClickable(batteryOptimized);
         mBinding.statusText.setOnClickListener(batteryOptimized ? v -> startActivity(
             new Intent(context, com.best.deskclock.settings.PermissionsManagementActivity.class)) : null);
+    }
+
+    /**
+     * A red line while Settings > Quiet time is on, so no one forgets that alarms are off or
+     * silent. Global off wins: while it is on, nothing rings.
+     */
+    private void updateQuietTimeNote(android.content.Context context) {
+        final String text;
+        if (GlobalMuteController.isOffActive(context)) {
+            final long end = GlobalMuteController.getOffEndTime(context);
+            text = end == GlobalMuteController.FOREVER ? getString(R.string.quiet_time_note_off_forever)
+                : getString(R.string.quiet_time_note_off_until, CalendarProfilePause.formatEnd(context, end));
+        } else if (GlobalMuteController.isActive(context)) {
+            final long end = GlobalMuteController.getEndTime(context);
+            text = end == GlobalMuteController.FOREVER ? getString(R.string.quiet_time_note_mute_forever)
+                : getString(R.string.quiet_time_note_mute_until, CalendarProfilePause.formatEnd(context, end));
+        } else {
+            text = null;
+        }
+        mBinding.quietTimeNote.setVisibility(text == null ? GONE : VISIBLE);
+        mBinding.quietTimeNote.setText(text);
+        mBinding.quietTimeNote.setOnClickListener(text == null ? null : v -> startActivity(
+            new Intent(context, com.best.deskclock.settings.SettingsActivity.class)
+                .putExtra(com.best.deskclock.settings.SettingsActivity.EXTRA_OPEN_QUIET_TIME, true)));
     }
 
     /**
@@ -281,6 +307,9 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             final long now = System.currentTimeMillis();
             final List<DeviceCalendars.CalendarInfo> calendars = DeviceCalendars.hasPermission(appContext)
                 ? DeviceCalendars.getCalendars(appContext) : null;
+            // Global off (Settings > Quiet time): alarms before its end don't ring.
+            final long globalOffEnd = GlobalMuteController.isOffActive(appContext)
+                ? GlobalMuteController.getOffEndTime(appContext) : 0;
             for (CalendarProfile profile : CalendarProfile.getProfiles(appContext.getContentResolver())) {
                 int count = 0;
                 long next = -1;
@@ -292,7 +321,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                         && !event.isDismissed()) {
                         // A running event shows when it rings at its end.
                         final long when = event.begin > now ? event.begin : event.end;
-                        if (profile.isPaused() && when < profile.offUntil) {
+                        if ((profile.isPaused() && when < profile.offUntil) || when < globalOffEnd) {
                             continue;
                         }
                         count++;

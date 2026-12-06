@@ -37,6 +37,22 @@
         android:textColor="?attr/colorOnSurfaceVariant"
         android:textSize="14sp" />
 
+    <!-- Global mute only: vibrate or stay completely silent while muted. -->
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/pause_mode_section"
+        style="@style/CalendarPauseSection"
+        android:layout_marginTop="16dp"
+        android:text="@string/global_mute_mode_section"
+        android:visibility="gone" />
+
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/pause_mode"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:chipSpacingHorizontal="6dp"
+        app:chipSpacingVertical="0dp" />
+
     <com.google.android.material.textview.MaterialTextView
         style="@style/CalendarPauseSection"
         android:layout_marginTop="16dp"

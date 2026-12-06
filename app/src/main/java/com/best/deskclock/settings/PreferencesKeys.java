@@ -33,6 +33,8 @@ public class PreferencesKeys {
     public static final String KEY_CALENDARS_SETTINGS = "key_calendars_settings";
     public static final String KEY_WIDGETS_SETTINGS = "key_widgets_settings";
     public static final String KEY_WIFI_SETTINGS = "key_wifi_settings";
+    public static final String KEY_QUIET_TIME_SETTINGS = "key_quiet_time_settings";
+    public static final String KEY_GLOBAL_OFF = "key_global_off";
     public static final String KEY_PERMISSIONS_MANAGEMENT = "key_permissions_management";
     public static final String KEY_BACKUP_RESTORE_PREFERENCES = "key_backup_restore_preferences";
     public static final String KEY_BACKUP_TO_FILE = "key_backup_to_file";

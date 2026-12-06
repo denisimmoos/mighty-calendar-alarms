@@ -57,7 +57,6 @@ public class AlarmSettingsFragment extends ScreenFragment
 
     private boolean mHasExternalAudioDeviceConnected;
 
-    Preference mGlobalMutePref;
     Preference mAlarmDisplayCustomizationPref;
     Preference mAlarmFontPref;
     Preference mAlarmRingtonePref;
@@ -144,8 +143,6 @@ public class AlarmSettingsFragment extends ScreenFragment
 
         addPreferencesFromResource(R.xml.settings_alarm);
 
-        mGlobalMutePref = findPreference(KEY_MIGHTY_GLOBAL_MUTE);
-        mGlobalMutePref.setOnPreferenceClickListener(this);
         mAlarmDisplayCustomizationPref = findPreference(KEY_ALARM_DISPLAY_CUSTOMIZATION);
         mAlarmFontPref = findPreference(KEY_ALARM_FONT);
         mAlarmRingtonePref = findPreference(KEY_DEFAULT_ALARM_RINGTONE);
@@ -179,8 +176,6 @@ public class AlarmSettingsFragment extends ScreenFragment
 
         restoreCustomFileDialogIfNeeded(KEY_ALARM_FONT, mAlarmFontPref, fontPickerLauncher, null);
 
-        MightySettingsRows.updateGlobalMuteSummary(requireContext(), mGlobalMutePref);
-
         updateRingtonePreferences();
 
         if (mHasExternalAudioDeviceConnected) {
@@ -210,7 +205,7 @@ public class AlarmSettingsFragment extends ScreenFragment
 
     @Override
     public void onDestroy() {
-        nullifyPreferenceListeners(mGlobalMutePref, mAlarmDisplayCustomizationPref, mAlarmFontPref, mAlarmRingtonePref, mAlarmVolumePref,
+        nullifyPreferenceListeners(mAlarmDisplayCustomizationPref, mAlarmFontPref, mAlarmRingtonePref, mAlarmVolumePref,
             mAdvancedAudioPlaybackPref, mAutoRoutingToExternalAudioDevicePref, mSystemMediaVolume, mExternalAudioDeviceVolumePref,
             mAlarmVibrationCategory, mVibrationPatternPref, mEnableSnoozedOrDismissedAlarmVibrationsPref, mVolumeButtonsPref,
             mPowerButtonPref, mFlipActionPref, mShakeActionPref, mShakeIntensityPref);
@@ -276,8 +271,6 @@ public class AlarmSettingsFragment extends ScreenFragment
         }
 
         switch (pref.getKey()) {
-            case KEY_MIGHTY_GLOBAL_MUTE -> MightySettingsRows.showGlobalMuteDialog(context, mGlobalMutePref);
-
             case KEY_ALARM_DISPLAY_CUSTOMIZATION -> animateAndShowFragment(new AlarmDisplayCustomizationFragment());
 
             case KEY_ALARM_FONT -> selectCustomFile(mAlarmFontPref, fontPickerLauncher, SettingsDAO.getAlarmFont(mPrefs), KEY_ALARM_FONT,
@@ -473,7 +466,6 @@ public class AlarmSettingsFragment extends ScreenFragment
     }
 
     private void nullifyAllPrefs() {
-        mGlobalMutePref = null;
         mAlarmDisplayCustomizationPref = null;
         mAlarmFontPref = null;
         mAlarmRingtonePref = null;

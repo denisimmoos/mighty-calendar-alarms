@@ -1356,19 +1356,9 @@
     <!-- Preference that opens an in-app event log viewer -->
     <!-- Single event log row. %1$s = date/time, %2$s = event type, %3$s = alarm label, %4$s = details -->
 
-    <string name="mighty_category_global_mute">Global mute</string>
+    <string name="mighty_category_global_mute">All alarms</string>
     <!-- Title of the global mute preference and dialog -->
     <string name="mighty_global_mute_title">Global mute</string>
-    <!-- Summary shown when global mute is active. %1$s = time it ends -->
-    <string name="mighty_global_mute_active_summary">Active until %1$s</string>
-    <string name="mighty_global_mute_inactive_summary">Off</string>
-    <string name="mighty_mute_1h_silent">Mute for 1 hour (silent)</string>
-    <string name="mighty_mute_1h_vibrate">Mute for 1 hour (vibrate only)</string>
-    <string name="mighty_mute_2h_silent">Mute for 2 hours (silent)</string>
-    <string name="mighty_mute_2h_vibrate">Mute for 2 hours (vibrate only)</string>
-    <string name="mighty_mute_until_tomorrow_silent">Mute until tomorrow 8 AM (silent)</string>
-    <string name="mighty_mute_until_tomorrow_vibrate">Mute until tomorrow 8 AM (vibrate only)</string>
-    <string name="mighty_mute_disable">Disable global mute</string>
 
 
     <string name="mighty_category_backup">Automatic backup</string>
@@ -2079,4 +2069,42 @@
     <string name="calendar_alarm_wifi_minutes">%1$d min</string>
     <string name="wifi_settings_title">Wi-Fi</string>
     <string name="wifi_settings_summary">Wi-Fi related settings</string>
+    <!-- Settings > Alarms: Global off and Global mute, like a profile's switch and bell -->
+    <string name="global_off_title">Global off</string>
+    <string name="global_switch_summary_off">Off. Long press for an end time</string>
+    <string name="global_off_summary_forever">On: no alarm rings until you switch it off</string>
+    <string name="global_off_summary_until">On: no alarm rings until %s</string>
+    <string name="global_mute_summary_forever_vibrate">On: alarms only vibrate until you switch it off</string>
+    <string name="global_mute_summary_forever_silent">On: alarms are silent until you switch it off</string>
+    <string name="global_mute_summary_until_vibrate">On: alarms only vibrate until %s</string>
+    <string name="global_mute_summary_until_silent">On: alarms are silent until %s</string>
+    <string name="global_off_sheet_title">Turn all alarms off until…</string>
+    <string name="global_off_sheet_hint">No alarm of any profile rings. Turns back on by itself. If Global mute lasts longer, it goes on afterwards.</string>
+    <string name="global_mute_sheet_title">Silence all alarms until…</string>
+    <string name="global_mute_sheet_hint">The alarms of all profiles still show full screen, without sound. The sound comes back by itself.</string>
+    <string name="global_mute_mode_section">While silent</string>
+    <string name="global_mute_mode_vibrate">Vibrate</string>
+    <string name="global_mute_mode_silent">No vibration</string>
+    <string name="global_mute_done">All alarms ring silently until %s</string>
+    <string name="global_off_done">All alarms are off until %s</string>
+    <string name="global_none_in_time">No alarm in this time</string>
+    <plurals name="global_off_count">
+        <item quantity="one">%d alarm won\'t ring in this time</item>
+        <item quantity="other">%d alarms won\'t ring in this time</item>
+    </plurals>
+    <plurals name="global_mute_count">
+        <item quantity="one">%d alarm rings silently in this time</item>
+        <item quantity="other">%d alarms ring silently in this time</item>
+    </plurals>
+    <string name="quiet_time_title">Quiet time</string>
+    <string name="quiet_time_summary">Mute &amp; off settings</string>
+    <string name="quiet_time_info_title">How it works</string>
+    <string name="quiet_time_info">Global mute: the alarms of all profiles still show full screen, without sound. Global off: no alarm rings at all.\n\nTap a switch to turn it on until you switch it off. Long press it to pick an end time.\n\nBoth have their own end time. If Global off ends before Global mute, the alarms stay silent until Global mute ends.\n\nProfiles keep their own settings: a profile that is off stays off, a silenced profile stays silent.</string>
+    <string name="alarm_log_skip_global_off">Global off was on</string>
+    <string name="global_off_in_list">all alarms off until %s</string>
+    <string name="global_off_in_list_forever">all alarms off (Global off)</string>
+    <string name="quiet_time_note_off_forever">All alarms are off (Global off)</string>
+    <string name="quiet_time_note_off_until">All alarms are off until %s</string>
+    <string name="quiet_time_note_mute_forever">All alarms are silent (Global mute)</string>
+    <string name="quiet_time_note_mute_until">All alarms are silent until %s</string>
 </resources>

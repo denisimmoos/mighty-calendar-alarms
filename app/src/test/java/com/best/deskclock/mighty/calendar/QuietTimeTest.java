@@ -1,0 +1,267 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.best.deskclock.mighty.calendar;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+
+import android.Manifest;
+import android.app.Application;
+import android.content.ContentResolver;
+import android.provider.CalendarContract;
+
+import androidx.preference.SwitchPreferenceCompat;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.test.core.app.ApplicationProvider;
+
+import com.best.deskclock.R;
+import com.best.deskclock.alarms.AlarmStateManager;
+import com.best.deskclock.mighty.mute.GlobalMuteController;
+import com.best.deskclock.mighty.mute.GlobalMuteController.Mode;
+import com.best.deskclock.provider.AlarmInstance;
+import com.best.deskclock.provider.CalendarAlarmEvent;
+import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.settings.QuietTimeSettingsFragment;
+import com.best.deskclock.settings.SettingsActivity;
+
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowLooper;
+
+import java.util.Calendar;
+
+/** Settings > Quiet time: Global mute and Global off. */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35, qualifiers = "en")
+public class QuietTimeTest {
+
+    private static final long HOUR = 3_600_000L;
+
+    private Application mContext;
+    private ContentResolver mCr;
+    private CalendarProfile mProfile;
+
+    @Before
+    public void setUp() {
+        mContext = ApplicationProvider.getApplicationContext();
+        mCr = mContext.getContentResolver();
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.READ_CALENDAR);
+        Robolectric.setupContentProvider(CalendarAlarmSyncTest.FakeCalendarProvider.class, CalendarContract.AUTHORITY);
+        mProfile = new CalendarProfile();
+        mProfile.name = "Work";
+        mProfile.calendarId = 7;
+        mProfile.calendarName = "Calendar 7";
+        mProfile.accountName = "someone@example.com";
+        mProfile.titleRegex = "^Alarm:";
+        mProfile.addProfile(mCr);
+        final Calendar c = Calendar.getInstance();
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        c.add(Calendar.HOUR_OF_DAY, 2);
+        CalendarAlarmSyncTest.clearEvents();
+        CalendarAlarmSyncTest.addEvent(1, 7, c.getTimeInMillis(), "Alarm: Wake up");
+        CalendarAlarmSync.syncAll(mContext);
+        GlobalMuteController.disable(mContext);
+        GlobalMuteController.disableOff(mContext);
+    }
+
+    @After
+    public void drain() throws Exception {
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+        com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+    }
+
+    private AlarmInstance instance() {
+        final long alarmId = CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).get(0).alarmId;
+        return AlarmInstance.getInstancesByAlarmId(mCr, alarmId).get(0);
+    }
+
+    /** @return {@code true} if the alarm rang, {@code false} if it stayed quiet */
+    private boolean fire(AlarmInstance instance) {
+        AlarmStateManager.setFiredState(mContext, instance);
+        final AlarmInstance after = AlarmInstance.getInstance(mCr, instance.mId);
+        return after != null && after.mAlarmState == AlarmInstance.FIRED_STATE;
+    }
+
+    // Saved state
+
+    @Test
+    public void tapMeansUntilSwitchedOff() {
+        GlobalMuteController.enableUntil(mContext, GlobalMuteController.FOREVER, Mode.VIBRATE);
+        GlobalMuteController.offUntil(mContext, GlobalMuteController.FOREVER);
+        assertTrue(GlobalMuteController.isActive(mContext));
+        assertTrue(GlobalMuteController.isOffActive(mContext));
+        GlobalMuteController.disableOff(mContext);
+        assertFalse(GlobalMuteController.isOffActive(mContext));
+        assertTrue("mute runs on its own", GlobalMuteController.isActive(mContext));
+    }
+
+    @Test
+    public void offEndingFirstLeavesTheMuteRunning() {
+        final long now = System.currentTimeMillis();
+        GlobalMuteController.enableUntil(mContext, now + 2 * HOUR, Mode.SILENT);
+        GlobalMuteController.offUntil(mContext, now - 1);
+        assertFalse(GlobalMuteController.isOffActive(mContext));
+        assertTrue(GlobalMuteController.isActive(mContext));
+        assertEquals(Mode.SILENT, GlobalMuteController.getMode(mContext));
+    }
+
+    @Test
+    public void lastModeIsUsedForATapAndVibrateAtFirst() {
+        assertEquals(Mode.VIBRATE, GlobalMuteController.getLastMode(mContext));
+        GlobalMuteController.enableUntil(mContext, System.currentTimeMillis() + HOUR, Mode.SILENT);
+        GlobalMuteController.disable(mContext);
+        assertEquals(Mode.SILENT, GlobalMuteController.getLastMode(mContext));
+    }
+
+    @Test
+    public void backupWithPassedEndsRestoresOff() throws Exception {
+        final long now = System.currentTimeMillis();
+        GlobalMuteController.enableUntil(mContext, now + HOUR, Mode.SILENT);
+        GlobalMuteController.offUntil(mContext, now + HOUR);
+        final JSONObject json = GlobalMuteController.exportForBackup(mContext);
+        json.put("mute_end_time_millis", now - HOUR);
+        json.put("off_end_time_millis", now - HOUR);
+        GlobalMuteController.restoreFromBackup(mContext, json);
+        assertFalse(GlobalMuteController.isActive(mContext));
+        assertFalse(GlobalMuteController.isOffActive(mContext));
+        assertEquals(Mode.SILENT, GlobalMuteController.getLastMode(mContext));
+        // An older backup without Quiet time leaves it as it is.
+        GlobalMuteController.offUntil(mContext, GlobalMuteController.FOREVER);
+        GlobalMuteController.restoreFromBackup(mContext, null);
+        assertTrue(GlobalMuteController.isOffActive(mContext));
+    }
+
+    // Ringing
+
+    @Test
+    public void globalOffKeepsTheAlarmQuietAndLogsIt() {
+        GlobalMuteController.offUntil(mContext, GlobalMuteController.FOREVER);
+        final AlarmInstance instance = instance();
+        assertFalse(fire(instance));
+        assertNull("used up like a skipped alarm", AlarmInstance.getInstance(mCr, instance.mId));
+    }
+
+    @Test
+    public void globalOffAlsoKeepsASnoozedAlarmQuiet() {
+        final AlarmInstance instance = instance();
+        instance.mAlarmState = AlarmInstance.SNOOZE_STATE;
+        instance.updateInstance(mCr);
+        GlobalMuteController.offUntil(mContext, System.currentTimeMillis() + HOUR);
+        assertFalse(fire(AlarmInstance.getInstance(mCr, instance.mId)));
+    }
+
+    @Test
+    public void alarmRingsAgainAfterGlobalOffEnded() {
+        GlobalMuteController.offUntil(mContext, System.currentTimeMillis() - 1);
+        GlobalMuteController.enableUntil(mContext, System.currentTimeMillis() + HOUR, Mode.VIBRATE);
+        assertTrue(fire(instance()));
+        assertTrue("rings, muted", GlobalMuteController.isActive(mContext));
+    }
+
+    @Test
+    public void testOfAProfileRingsDuringGlobalOff() {
+        GlobalMuteController.offUntil(mContext, GlobalMuteController.FOREVER);
+        final AlarmInstance test = CalendarProfileTester.create(mContext, mProfile.id, System.currentTimeMillis());
+        assertTrue(fire(test));
+    }
+
+    @Test
+    public void widgetSkipsAlarmsBeforeTheEndOfGlobalOff() {
+        assertNotNull(AlarmStateManager.getNextRingingAlarm(mContext));
+        GlobalMuteController.offUntil(mContext, System.currentTimeMillis() + 3 * HOUR);
+        assertNull(AlarmStateManager.getNextRingingAlarm(mContext));
+        GlobalMuteController.offUntil(mContext, System.currentTimeMillis() + HOUR);
+        assertNotNull("the alarm after the end shows", AlarmStateManager.getNextRingingAlarm(mContext));
+    }
+
+    // Settings screen
+
+    private QuietTimeSettingsFragment open(ActivityController<SettingsActivity> controller) throws Exception {
+        drain();
+        ShadowLooper.idleMainLooper();
+        final QuietTimeSettingsFragment fragment = new QuietTimeSettingsFragment();
+        controller.get().getSupportFragmentManager().beginTransaction()
+            .replace(R.id.content_frame, fragment).commitNow();
+        ShadowLooper.idleMainLooper();
+        return fragment;
+    }
+
+    @Test
+    public void tapOnTheSwitchesTurnsThemOnWithoutEnd() throws Exception {
+        try (ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            final QuietTimeSettingsFragment fragment = open(c);
+            final SwitchPreferenceCompat mute = fragment.findPreference("key_mighty_global_mute");
+            final SwitchPreferenceCompat off = fragment.findPreference("key_global_off");
+            assertFalse(mute.isChecked());
+            mute.performClick();
+            off.performClick();
+            assertTrue(mute.isChecked());
+            assertTrue(off.isChecked());
+            assertEquals(GlobalMuteController.FOREVER, GlobalMuteController.getEndTime(mContext));
+            assertEquals(Mode.VIBRATE, GlobalMuteController.getMode(mContext));
+            assertEquals(GlobalMuteController.FOREVER, GlobalMuteController.getOffEndTime(mContext));
+            assertEquals("On: alarms only vibrate until you switch it off", mute.getSummary().toString());
+            assertEquals("On: no alarm rings until you switch it off", off.getSummary().toString());
+            mute.performClick();
+            assertFalse(mute.isChecked());
+            assertFalse(GlobalMuteController.isActive(mContext));
+            assertTrue("off stays on", GlobalMuteController.isOffActive(mContext));
+            // Nothing lands in the main settings, which have their own backup.
+            assertFalse(com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(mContext)
+                .contains("key_mighty_global_mute"));
+        }
+    }
+
+    @Test
+    public void longPressOpensTheSheetAndSavesTheChosenEndAndMode() throws Exception {
+        try (ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            final QuietTimeSettingsFragment fragment = open(c);
+            final RecyclerView list = fragment.getListView();
+            list.measure(0, 0);
+            list.layout(0, 0, 1080, 2000);
+            // Rows: category, Global mute, Global off.
+            assertTrue(list.getChildAt(1).performLongClick());
+            ShadowLooper.idleMainLooper();
+            final CalendarPauseSheet sheet = fragment.getSheet();
+            assertNotNull(sheet);
+            assertTrue(sheet.getDialog().isShowing());
+            assertFalse("a long press doesn't flip the switch", GlobalMuteController.isActive(mContext));
+            final var b = sheet.getBinding();
+            assertEquals("Silence all alarms until…", b.pauseTitle.getText().toString());
+            b.pauseMode.getChildAt(1).performClick(); // No vibration
+            b.pauseWeeks.getChildAt(0).performClick(); // 1 hour
+            b.pauseConfirm.performClick();
+            ShadowLooper.idleMainLooper();
+            assertTrue(GlobalMuteController.isActive(mContext));
+            assertEquals(Mode.SILENT, GlobalMuteController.getMode(mContext));
+            final long end = GlobalMuteController.getEndTime(mContext);
+            assertTrue(Math.abs(end - (System.currentTimeMillis() + HOUR)) < 2 * 60_000L);
+            final SwitchPreferenceCompat mute = fragment.findPreference("key_mighty_global_mute");
+            assertTrue(mute.isChecked());
+            assertTrue(mute.getSummary().toString().startsWith("On: alarms are silent until "));
+
+            // Global off: no mode chips, the same presets.
+            assertTrue(list.getChildAt(2).performLongClick());
+            ShadowLooper.idleMainLooper();
+            final var off = fragment.getSheet().getBinding();
+            assertEquals("Turn all alarms off until…", off.pauseTitle.getText().toString());
+            assertEquals(android.view.View.GONE, off.pauseMode.getVisibility());
+            off.pauseConfirm.performClick();
+            ShadowLooper.idleMainLooper();
+            assertTrue(GlobalMuteController.isOffActive(mContext));
+            assertTrue(GlobalMuteController.getOffEndTime(mContext) > System.currentTimeMillis());
+        }
+    }
+}

@@ -52,7 +52,7 @@ public class BackupCompletenessTest {
 
     private static final int[] SCREENS = {
         R.xml.settings, R.xml.settings_about, R.xml.settings_alarm, R.xml.settings_alarm_display,
-        R.xml.settings_alarm_log, R.xml.settings_backup_restore, R.xml.settings_calendars, R.xml.settings_wifi,
+        R.xml.settings_alarm_log, R.xml.settings_backup_restore, R.xml.settings_calendars, R.xml.settings_wifi, R.xml.settings_quiet_time,
         R.xml.settings_clock, R.xml.settings_deleted_profiles,
         R.xml.settings_customize_analog_widget, R.xml.settings_customize_digital_widget,
         R.xml.settings_customize_next_alarm_widget, R.xml.settings_customize_vertical_widget,
@@ -110,6 +110,12 @@ public class BackupCompletenessTest {
         DeviceStats.onAlarmFired(context);
         DeviceStats.onAlarmFired(context);
         DeviceStats.onAlarmSnoozed(context);
+        // Settings > Quiet time keeps Global mute and Global off outside the main settings too.
+        final long muteEnd = System.currentTimeMillis() + 3_600_000L;
+        com.best.deskclock.mighty.mute.GlobalMuteController.enableUntil(context, muteEnd,
+            com.best.deskclock.mighty.mute.GlobalMuteController.Mode.SILENT);
+        com.best.deskclock.mighty.mute.GlobalMuteController.offUntil(context,
+            com.best.deskclock.mighty.mute.GlobalMuteController.FOREVER);
 
         final Map<String, Object> before = new HashMap<>(prefs.getAll());
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
@@ -119,6 +125,8 @@ public class BackupCompletenessTest {
         JsonBackupManager.setScheduleEnabled(context, false);
         JsonBackupManager.setIntervalHours(context, 24);
         DeviceStats.reset(context);
+        com.best.deskclock.mighty.mute.GlobalMuteController.disable(context);
+        com.best.deskclock.mighty.mute.GlobalMuteController.disableOff(context);
         BackupAndRestoreUtils.readJson(context, prefs, new ByteArrayInputStream(out.toByteArray()));
         com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
 
@@ -143,6 +151,11 @@ public class BackupCompletenessTest {
         assertEquals(12, JsonBackupManager.getIntervalHours(context));
         assertEquals(3, DeviceStats.getTotalRingCount(context));
         assertEquals(1, DeviceStats.getTotalSnoozeCount(context));
+        assertEquals(muteEnd, com.best.deskclock.mighty.mute.GlobalMuteController.getEndTime(context));
+        assertEquals(com.best.deskclock.mighty.mute.GlobalMuteController.Mode.SILENT,
+            com.best.deskclock.mighty.mute.GlobalMuteController.getMode(context));
+        assertEquals(com.best.deskclock.mighty.mute.GlobalMuteController.FOREVER,
+            com.best.deskclock.mighty.mute.GlobalMuteController.getOffEndTime(context));
 
         // The running stopwatch comes back paused with its time, without this phone's start time.
         assertEquals(2, ((Integer) after.get("sw_state_1")).intValue());

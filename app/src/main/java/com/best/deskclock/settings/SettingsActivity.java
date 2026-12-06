@@ -64,6 +64,13 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                 .replace(R.id.content_frame, new SettingsFragment())
                 .disallowAddToBackStack()
                 .commit();
+            if (getIntent().getBooleanExtra(EXTRA_OPEN_QUIET_TIME, false)) {
+                // From the note on the Calendar tab; Back leads to the main settings.
+                getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.content_frame, new QuietTimeSettingsFragment())
+                    .addToBackStack(null)
+                    .commit();
+            }
         }
     }
 
@@ -83,6 +90,9 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
         outState.putBoolean(KEY_APPBAR_EXPANDED, mIsAppBarExpanded);
     }
 
+    /** Opens Settings > Quiet time right away. */
+    public static final String EXTRA_OPEN_QUIET_TIME = "open_quiet_time";
+
     public static class SettingsFragment extends ScreenFragment implements Preference.OnPreferenceClickListener {
 
         Preference mInterfaceCustomizationPref;
@@ -95,6 +105,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
         Preference mStopwatchSettingsPref;
         Preference mWidgetsSettings;
         Preference mWifiSettingsPref;
+        Preference mQuietTimePref;
         Preference mPermissionsManagement;
         Preference mPermissionMessage;
         Preference mBackupRestorePref;
@@ -123,6 +134,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mStopwatchSettingsPref = findPreference(KEY_STOPWATCH_SETTINGS);
             mWidgetsSettings = findPreference(KEY_WIDGETS_SETTINGS);
             mWifiSettingsPref = findPreference(KEY_WIFI_SETTINGS);
+            mQuietTimePref = findPreference(KEY_QUIET_TIME_SETTINGS);
             mPermissionsManagement = findPreference(KEY_PERMISSIONS_MANAGEMENT);
             mPermissionMessage = findPreference(KEY_PERMISSION_MESSAGE);
             mBackupRestorePref = findPreference(KEY_BACKUP_RESTORE_PREFERENCES);
@@ -181,7 +193,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
         public void onDestroy() {
             nullifyPreferenceListeners(mInterfaceCustomizationPref, mClockSettingsPref, mAlarmSettingsPref, mCalendarsPref, mAlarmLogPref, mDeletedProfilesPref,
                 mTimerSettingsPref,
-                mStopwatchSettingsPref, mWidgetsSettings, mWifiSettingsPref, mPermissionsManagement, mPermissionMessage,
+                mStopwatchSettingsPref, mWidgetsSettings, mWifiSettingsPref, mQuietTimePref, mPermissionsManagement, mPermissionMessage,
                 mBackupRestorePref);
 
             nullifyAllPrefs();
@@ -211,6 +223,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                 case KEY_WIDGETS_SETTINGS -> animateAndShowFragment(new WidgetSettingsFragment());
 
                 case KEY_WIFI_SETTINGS -> animateAndShowFragment(new WifiSettingsFragment());
+
+                case KEY_QUIET_TIME_SETTINGS -> animateAndShowFragment(new QuietTimeSettingsFragment());
 
                 case KEY_PERMISSION_MESSAGE, KEY_PERMISSIONS_MANAGEMENT ->
                     animateAndShowFragment(new PermissionsManagementActivity.PermissionsManagementFragment());
@@ -243,6 +257,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mWidgetsSettings.setOnPreferenceClickListener(this);
 
             mWifiSettingsPref.setOnPreferenceClickListener(this);
+
+            mQuietTimePref.setOnPreferenceClickListener(this);
 
             mPermissionsManagement.setOnPreferenceClickListener(this);
 
@@ -304,6 +320,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mStopwatchSettingsPref = null;
             mWidgetsSettings = null;
             mWifiSettingsPref = null;
+            mQuietTimePref = null;
             mPermissionsManagement = null;
             mPermissionMessage = null;
             mBackupRestorePref = null;
