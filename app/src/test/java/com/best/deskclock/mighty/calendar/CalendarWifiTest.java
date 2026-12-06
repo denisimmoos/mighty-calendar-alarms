@@ -340,11 +340,24 @@ public class CalendarWifiTest {
     public void namesMatchLikeAPersonReadsThem() {
         final CalendarWifi.Network network = new CalendarWifi.Network("Home Wi-Fi", "");
         assertTrue(network.matches("Home Wi-Fi ", ""));
-        assertTrue(network.matches("\"home  wi-fi\"", ""));
+        assertTrue(network.matches("\"Home  Wi-Fi\"", ""));
+        assertFalse(network.matches("home wi-fi", ""));
         assertTrue(network.matches("Home\u200B Wi-Fi", ""));
         assertTrue(new CalendarWifi.Network("Caf\u00e9", "").matches("Cafe\u0301", ""));
         assertFalse(network.matches("Home Wi-Fi 2", ""));
         assertFalse(network.matches(null, ""));
+    }
+
+    /** Review 2026-12-06: a snoozed alarm rings anywhere, so the widget keeps showing it. */
+    @Test
+    public void snoozedAlarmAwayFromTheWifiStillShowsAsNext() {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect("Cafe", "11:11:11:11:11:11");
+        seeInRange("Cafe", "11:11:11:11:11:11", 60_000);
+        final AlarmInstance instance = instance();
+        assertTrue(new CalendarWifiGate.QuietCheck(mContext).staysQuiet(instance));
+        instance.mAlarmState = AlarmInstance.SNOOZE_STATE;
+        assertFalse(new CalendarWifiGate.QuietCheck(mContext).staysQuiet(instance));
     }
 
     /** Issue #10: in deep sleep Android has no recent scan; the alarm rings and the log says why. */

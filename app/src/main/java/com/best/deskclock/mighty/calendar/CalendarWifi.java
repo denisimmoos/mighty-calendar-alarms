@@ -197,8 +197,8 @@ public final class CalendarWifi {
 
     /**
      * @return {@code true} if two network names are the same for a person: spaces at the ends,
-     * repeated spaces, invisible characters, letter case and the Unicode form of umlauts don't
-     * count. Typing a name by hand, or a router that pads its name, must not keep an alarm quiet.
+     * repeated spaces, invisible characters and the Unicode form of umlauts don't count. Letter
+     * case does, like for Android: "home" is another network than "Home".
      */
     static boolean sameName(@Nullable String a, @Nullable String b) {
         return a != null && b != null && comparableName(a).equals(comparableName(b));
@@ -208,8 +208,7 @@ public final class CalendarWifi {
         return Normalizer.normalize(name, Normalizer.Form.NFC)
             .replaceAll("[\\p{Cf}\\p{Cc}]", "")
             .replaceAll("[\\s\\u00A0]+", " ")
-            .trim()
-            .toLowerCase(Locale.ROOT);
+            .trim();
     }
 
     @Nullable
@@ -548,7 +547,7 @@ public final class CalendarWifi {
                         continue;
                     }
                     final String ssid = result.SSID == null ? "" : result.SSID;
-                    byBssid.put(bssid, new Seen(ssid, bssid, result.level, false, ageSeconds));
+                    byBssid.put(bssid, new Seen(ssid, bssid, result.level, bssid.equals(connectedBssid), ageSeconds));
                 }
             }
             requestScan(wifi);

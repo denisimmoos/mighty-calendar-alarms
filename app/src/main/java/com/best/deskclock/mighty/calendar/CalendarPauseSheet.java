@@ -382,11 +382,8 @@ public final class CalendarPauseSheet {
     }
 
     private void confirm() {
-        long end = getEnd();
-        if (end <= System.currentTimeMillis()) {
-            // Only a date and time chosen long ago and saved later: the soonest possible end.
-            end = CalendarProfilePause.clampEnd(end, System.currentTimeMillis());
-        }
+        // The same end as is saved (at least a minute ahead), so the message tells the truth.
+        final long end = CalendarProfilePause.clampEnd(getEnd(), System.currentTimeMillis());
         if (mSilence) {
             CalendarProfilePause.silence(mContext, mProfile.id, end);
         } else {

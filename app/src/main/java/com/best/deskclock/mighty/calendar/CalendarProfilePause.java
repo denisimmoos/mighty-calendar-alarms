@@ -130,13 +130,21 @@ public final class CalendarProfilePause {
         final Context appContext = context.getApplicationContext();
         CalendarAlarmSync.EXECUTOR.execute(() -> {
             final ContentResolver cr = appContext.getContentResolver();
-            final CalendarProfile profile = CalendarProfile.getProfile(cr, profileId);
+            final CalendarProfile[] saved = new CalendarProfile[1];
+            // Read and write while no calendar check runs, so it can't write back an older copy.
+            CalendarAlarmSync.runExclusive(() -> {
+                final CalendarProfile profile = CalendarProfile.getProfile(cr, profileId);
+                if (profile != null) {
+                    profile.enabled = false;
+                    profile.offUntil = clampEnd(until, System.currentTimeMillis());
+                    profile.updateProfile(cr);
+                    saved[0] = profile;
+                }
+            });
+            final CalendarProfile profile = saved[0];
             if (profile == null) {
                 return;
             }
-            profile.enabled = false;
-            profile.offUntil = clampEnd(until, System.currentTimeMillis());
-            profile.updateProfile(cr);
             CalendarAlarmLog.recordPause(appContext, profile, CalendarAlarmLog.PAUSED,
                 String.valueOf(profile.offUntil));
             // Also plans the wake-up at the end of the pause.
@@ -155,13 +163,20 @@ public final class CalendarProfilePause {
         final Context appContext = context.getApplicationContext();
         CalendarAlarmSync.EXECUTOR.execute(() -> {
             final ContentResolver cr = appContext.getContentResolver();
-            final CalendarProfile profile = CalendarProfile.getProfile(cr, profileId);
+            final CalendarProfile[] saved = new CalendarProfile[1];
+            CalendarAlarmSync.runExclusive(() -> {
+                final CalendarProfile profile = CalendarProfile.getProfile(cr, profileId);
+                if (profile != null) {
+                    profile.silentUntil = until == CalendarProfile.SILENT_FOREVER
+                        ? CalendarProfile.SILENT_FOREVER : clampEnd(until, System.currentTimeMillis());
+                    profile.updateProfile(cr);
+                    saved[0] = profile;
+                }
+            });
+            final CalendarProfile profile = saved[0];
             if (profile == null) {
                 return;
             }
-            profile.silentUntil = until == CalendarProfile.SILENT_FOREVER
-                ? CalendarProfile.SILENT_FOREVER : clampEnd(until, System.currentTimeMillis());
-            profile.updateProfile(cr);
             CalendarAlarmLog.recordPause(appContext, profile, CalendarAlarmLog.SILENCED,
                 profile.silentUntil > 0 ? String.valueOf(profile.silentUntil) : "");
             // Plans the wake-up at the end of the silence; the widget and lists show it.
@@ -174,12 +189,19 @@ public final class CalendarProfilePause {
         final Context appContext = context.getApplicationContext();
         CalendarAlarmSync.EXECUTOR.execute(() -> {
             final ContentResolver cr = appContext.getContentResolver();
-            final CalendarProfile profile = CalendarProfile.getProfile(cr, profileId);
-            if (profile == null || profile.silentUntil == 0) {
+            final CalendarProfile[] saved = new CalendarProfile[1];
+            CalendarAlarmSync.runExclusive(() -> {
+                final CalendarProfile profile = CalendarProfile.getProfile(cr, profileId);
+                if (profile != null && profile.silentUntil != 0) {
+                    profile.silentUntil = 0;
+                    profile.updateProfile(cr);
+                    saved[0] = profile;
+                }
+            });
+            final CalendarProfile profile = saved[0];
+            if (profile == null) {
                 return;
             }
-            profile.silentUntil = 0;
-            profile.updateProfile(cr);
             CalendarAlarmLog.recordPause(appContext, profile, CalendarAlarmLog.SOUND_BACK,
                 CalendarAlarmLog.RESUMED_MANUAL);
             CalendarAlarmSync.syncProfile(appContext, profileId);

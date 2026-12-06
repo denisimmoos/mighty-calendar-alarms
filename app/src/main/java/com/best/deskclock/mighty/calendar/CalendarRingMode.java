@@ -95,10 +95,15 @@ public final class CalendarRingMode {
             if (profile == null) {
                 return planned;
             }
-            return decide(planned, profile, System.currentTimeMillis(),
-                networks -> waitForScan
-                    ? CalendarWifi.checkAfterScan(context, networks, CalendarWifi.SCAN_WAIT_MS)
-                    : CalendarWifi.check(context, networks, true));
+            // One wait for a scan covers both lists: the second one reads the same results.
+            final boolean[] waited = new boolean[1];
+            return decide(planned, profile, System.currentTimeMillis(), networks -> {
+                if (waitForScan && !waited[0]) {
+                    waited[0] = true;
+                    return CalendarWifi.checkAfterScan(context, networks, CalendarWifi.SCAN_WAIT_MS);
+                }
+                return CalendarWifi.check(context, networks, !waited[0]);
+            });
         } catch (Exception e) {
             LogUtils.e("CalendarRingMode: rings as planned", e);
             return planned;
@@ -118,17 +123,19 @@ public final class CalendarRingMode {
             noScan[0] |= result == CalendarWifi.Result.NO_SCAN;
             return result;
         };
+        // A profile that has no sound anyway (vibrate only, flash only) stays as it is, also
+        // while silenced: silencing takes the sound away, it adds nothing.
+        if (!planned.sound) {
+            return planned;
+        }
         if (profile.isSilent(now)) {
             // Silent, not unnoticed: it vibrates even if the profile doesn't (Denis 2026-12-05).
             // Near a "Flash only" network it flashes too: the bell and #35 add up, both quiet.
             final Boolean flashNear = planned.flash ? Boolean.FALSE
                 : near(profile.flashWifi, profile.flashWifiNetworks, checked);
+            // The vibration is certain, so it never waits for a scan: without one, no flash.
             return new CalendarRingMode(false, true, planned.flash || Boolean.TRUE.equals(flashNear),
-                REASON_SILENCED, flashNear == null && noScan[0]);
-        }
-        // A profile that has no sound anyway (vibrate only, flash only) stays as it is.
-        if (!planned.sound) {
-            return planned;
+                REASON_SILENCED, false);
         }
         final Boolean vibrateNear = near(profile.vibrateWifi, profile.vibrateWifiNetworks, checked);
         final Boolean flashNear = near(profile.flashWifi, profile.flashWifiNetworks, checked);

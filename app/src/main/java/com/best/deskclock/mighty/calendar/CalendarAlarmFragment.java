@@ -86,10 +86,22 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
 
     private final Runnable mReload = this::reload;
 
+    private static final long SCAN_RELOAD_MS = 30_000;
+    private long mLastScanReload;
+
     /** Updates the Wi-Fi line when the phone's Wi-Fi is turned on or off, connects or scanned. */
     private final android.content.BroadcastReceiver mWifiReceiver = new android.content.BroadcastReceiver() {
         @Override
         public void onReceive(android.content.Context context, android.content.Intent intent) {
+            // Scan results come every half minute or so while the screen is on: reload for them
+            // at most every 30 seconds, for a change of the Wi-Fi state right away.
+            final long now = android.os.SystemClock.elapsedRealtime();
+            if (android.net.wifi.WifiManager.SCAN_RESULTS_AVAILABLE_ACTION.equals(intent.getAction())) {
+                if (now - mLastScanReload < SCAN_RELOAD_MS) {
+                    return;
+                }
+                mLastScanReload = now;
+            }
             mHandler.removeCallbacks(mReload);
             mHandler.postDelayed(mReload, 300);
         }

@@ -538,7 +538,9 @@ public class AlarmService extends Service {
     /** Starts sound, vibration and flashlight as decided for this alarm. */
     private void startRinging(AlarmInstance instance,
                               com.best.deskclock.mighty.calendar.CalendarRingMode mode) {
-        if (mode.reason != null) {
+        // Global mute decides sound and vibration itself; the profile's quieter mode would say
+        // something that didn't happen.
+        if (mode.reason != null && !com.best.deskclock.mighty.mute.GlobalMuteController.isActive(this)) {
             com.best.deskclock.mighty.calendar.CalendarAlarmLog.record(this, instance,
                 com.best.deskclock.mighty.calendar.CalendarAlarmLog.RING_MODE, 0, mode.reason);
         }

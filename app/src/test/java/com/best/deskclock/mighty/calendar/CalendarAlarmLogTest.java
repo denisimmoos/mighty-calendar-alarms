@@ -113,6 +113,23 @@ public class CalendarAlarmLogTest {
         AlarmStateManager.deleteInstanceAndUpdateParent(mContext, AlarmInstance.getInstance(mCr, instance.mId), false);
     }
 
+    /** Review 2026-12-06: the ring-mode note after "rang" must not hide how long it rang. */
+    @Test(timeout = 120000)
+    public void ringModeNoteKeepsTheRingTime() {
+        final AlarmInstance instance = instanceOf(mProfile);
+        AlarmStateManager.setFiredState(mContext, instance);
+        final AlarmInstance fired = AlarmInstance.getInstance(mCr, instance.mId);
+        CalendarAlarmLog.record(mContext, fired, CalendarAlarmLog.RING_MODE, 0, CalendarRingMode.REASON_SILENCED);
+        final CalendarAlarmLog.Entry rang = CalendarAlarmLog.getEntries(mContext, mProfile.id).get(1);
+        assertEquals(CalendarAlarmLog.RANG, rang.type);
+        final CalendarAlarmLog.Entry later = new CalendarAlarmLog.Entry();
+        later.profileId = mProfile.id;
+        later.eventKey = rang.eventKey;
+        later.slot = rang.slot;
+        later.time = rang.time + 40_000;
+        assertEquals(40, CalendarAlarmLog.secondsRinging(mCr, later));
+    }
+
     @Test(timeout = 120000)
     public void ringSnoozeAndDismissAreLoggedPerProfile() {
         ringSnoozeRingDismiss(mProfile);

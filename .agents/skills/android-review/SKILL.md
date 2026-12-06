@@ -14,7 +14,7 @@ For each point: does the change touch it, and is it handled on Android 8 and on 
 - Force stop: all alarms are gone until the app runs again (#23).
 - Boot and update: `BOOT_COMPLETED`, `LOCKED_BOOT_COMPLETED`, `MY_PACKAGE_REPLACED`, `TIME_SET`, `TIMEZONE_CHANGED` reschedule everything.
 - Background location (10+): Wi-Fi names need "Allow all the time" and location on. Missing means "can't check", not "away".
-- Wi-Fi "near" = connected or seen in a scan younger than 30 min. Connected to one network says nothing about another ("Home" can be in range while connected to "Home2"). No recent scan: ask for one and wait up to 8 s off the main thread under the alarm's wake lock; still unknown means ring and log it.
+- Wi-Fi "near" = connected or seen in range within the time set in Settings > Wi-Fi (default 30 min, remembered across scans). `startScan` needs `CHANGE_WIFI_STATE` (Robolectric does not enforce it; a test checks the manifest), and in the background Android allows about one scan per 30 min: don't waste it. Connected to one network says nothing about another ("Home" can be in range while connected to "Home2"). No recent scan: ask for one and wait up to 8 s off the main thread under the alarm's wake lock; still unknown means ring and log it.
 - Per-ring decisions (Wi-Fi condition, quiet Wi-Fi, bell) are made when each alarm starts, for all four ring times (before start, start, before end, end) and every snooze. A snoozed alarm always rings again; only the first ring checks "Only ring near".
 - Full-screen intent (14+): `USE_FULL_SCREEN_INTENT` can be revoked; fall back to a heads-up notification that still rings.
 - Notifications (13+): `POST_NOTIFICATIONS` can be denied; the alarm must still ring.

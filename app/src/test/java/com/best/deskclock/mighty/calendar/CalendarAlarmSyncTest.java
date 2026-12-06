@@ -803,6 +803,29 @@ public class CalendarAlarmSyncTest {
             CalendarWifiPrescan.nextScanTime(mContext, now));
     }
 
+    /** Review 2026-12-06: vibrate/flash-only lists need a fresh scan too; snoozes only for them. */
+    @Test
+    public void wifiScanIsPlannedForQuietListsAndNotForSnoozedRingConditions() {
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Dentist"));
+        CalendarAlarmSync.syncAll(mContext);
+        final long now = System.currentTimeMillis();
+        mProfile.vibrateWifi = true;
+        mProfile.vibrateWifiNetworks = CalendarWifi.toJson(List.of(new CalendarWifi.Network("Office", "")));
+        mProfile.updateProfile(mCr);
+        final AlarmInstance instance = AlarmInstance.getInstances(mCr, null).get(0);
+        final long expected = instance.getAlarmTime().getTimeInMillis() - CalendarWifiPrescan.LEAD_MS;
+        assertEquals(expected, CalendarWifiPrescan.nextScanTime(mContext, now));
+
+        // Snoozed with only a ring condition: it rings again anywhere, no scan needed.
+        mProfile.vibrateWifi = false;
+        mProfile.wifiCheck = true;
+        mProfile.wifiNetworks = CalendarWifi.toJson(List.of(new CalendarWifi.Network("Home", "")));
+        mProfile.updateProfile(mCr);
+        instance.mAlarmState = AlarmInstance.SNOOZE_STATE;
+        instance.updateInstance(mCr);
+        assertEquals(-1, CalendarWifiPrescan.nextScanTime(mContext, now));
+    }
+
     @Test
     public void declinedEventsAreSkippedAndMaybeOnlyWhenAsked() {
         EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: declined", 0,

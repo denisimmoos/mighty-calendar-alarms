@@ -149,7 +149,8 @@ public final class CalendarWifiGate {
          * is not met, and no other matching profile below it rings instead.
          */
         public boolean staysQuiet(AlarmInstance instance) {
-            if (instance.mAlarmId == null) {
+            // A snoozed alarm rings again wherever the phone is (CalendarAlarmHooks).
+            if (instance.mAlarmId == null || instance.mAlarmState == AlarmInstance.SNOOZE_STATE) {
                 return false;
             }
             try {

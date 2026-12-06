@@ -191,4 +191,26 @@ public class CalendarRingModeTest {
         assertTrue(a.vibrate);
         assertFalse(a.flash);
     }
+
+    /** Review 2026-12-06: silencing takes the sound away and adds nothing to a soundless profile. */
+    @Test
+    public void silencedProfileWithoutSoundStaysAsItIs() {
+        final CalendarProfile p = profile(false, "", true, OFFICE);
+        p.silentUntil = CalendarProfile.SILENT_FOREVER;
+        final CalendarRingMode flashOnly = new CalendarRingMode(false, false, true, null);
+        final CalendarRingMode m = CalendarRingMode.decide(flashOnly, p, 0, CalendarRingModeTest::atOffice);
+        assertFalse(m.sound);
+        assertFalse(m.vibrate);
+        assertTrue(m.flash);
+    }
+
+    /** A silenced profile vibrates for sure, so it never waits for a Wi-Fi scan. */
+    @Test
+    public void silencedProfileNeverWaitsForAScan() {
+        final CalendarProfile p = profile(false, "", true, OFFICE);
+        p.silentUntil = CalendarProfile.SILENT_FOREVER;
+        final CalendarRingMode m = CalendarRingMode.decide(PLANNED, p, 0, networks -> CalendarWifi.Result.NO_SCAN);
+        assertTrue(m.vibrate);
+        assertFalse(m.needsScan);
+    }
 }

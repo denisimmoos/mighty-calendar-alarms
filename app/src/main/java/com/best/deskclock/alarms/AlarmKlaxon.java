@@ -154,8 +154,10 @@ public final class AlarmKlaxon {
             }
         }
 
+        // Global mute "Vibrate" makes every alarm vibrate, also one whose own vibration is off:
+        // muted must never mean unnoticed.
         final boolean shouldVibrate = globalMuteActive
-            ? globalMuteMode == GlobalMuteController.Mode.VIBRATE && mode.vibrate
+            ? globalMuteMode == GlobalMuteController.Mode.VIBRATE
             : mode.vibrate;
 
         if (shouldVibrate) {

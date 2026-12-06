@@ -94,6 +94,12 @@ public final class CalendarAlarmLog {
     /** The alarm rang quieter than planned; details = a {@code CalendarRingMode.REASON_} value. */
     public static final String RING_MODE = "CAL_RING_MODE";
 
+    /**
+     * Leaves out the ring-mode note written right after "rang": it says how the alarm rang, not
+     * that something happened to it, so the lookups of the last state skip it.
+     */
+    private static final String NOT_A_NOTE = EventLogStore.EVENT_TYPE + "!=?";
+
     /** Why a calendar check ran. */
     public static final String TRIGGER_INTERVAL = "interval";
     public static final String TRIGGER_CHANGE = "change";
@@ -536,8 +542,9 @@ public final class CalendarAlarmLog {
             final long since = System.currentTimeMillis() - TimeUnit.MINUTES.toMillis(5);
             try (Cursor c = cr.query(EventLogStore.CONTENT_URI, new String[]{EventLogStore._ID, EventLogStore.EVENT_TYPE},
                 EventLogStore.PROFILE_ID + "=? AND " + EventLogStore.EVENT_KEY + "=? AND " + EventLogStore.SLOT
-                    + "=? AND " + EventLogStore.TIMESTAMP + ">=?",
-                new String[]{String.valueOf(event.profileId), event.eventKey, String.valueOf(slot), String.valueOf(since)},
+                    + "=? AND " + EventLogStore.TIMESTAMP + ">=? AND " + NOT_A_NOTE,
+                new String[]{String.valueOf(event.profileId), event.eventKey, String.valueOf(slot), String.valueOf(since),
+                    RING_MODE},
                 EventLogStore.TIMESTAMP + " DESC, " + EventLogStore._ID + " DESC LIMIT 1")) {
                 if (c != null && c.moveToFirst() && RANG.equals(c.getString(1))) {
                     cr.delete(EventLogStore.CONTENT_URI, EventLogStore._ID + "=?",
@@ -598,8 +605,9 @@ public final class CalendarAlarmLog {
         }
         try (Cursor c = cr.query(EventLogStore.CONTENT_URI,
             new String[]{EventLogStore.EVENT_TYPE, EventLogStore.TIMESTAMP},
-            EventLogStore.PROFILE_ID + "=? AND " + EventLogStore.EVENT_KEY + "=? AND " + EventLogStore.SLOT + "=?",
-            new String[]{String.valueOf(entry.profileId), entry.eventKey, String.valueOf(entry.slot)},
+            EventLogStore.PROFILE_ID + "=? AND " + EventLogStore.EVENT_KEY + "=? AND " + EventLogStore.SLOT + "=? AND "
+                + NOT_A_NOTE,
+            new String[]{String.valueOf(entry.profileId), entry.eventKey, String.valueOf(entry.slot), RING_MODE},
             EventLogStore.TIMESTAMP + " DESC, " + EventLogStore._ID + " DESC LIMIT 1")) {
             if (c == null || !c.moveToFirst() || !RANG.equals(c.getString(0))) {
                 return 0;

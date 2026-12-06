@@ -23,7 +23,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Asks Android for a fresh Wi-Fi scan shortly before an alarm of a profile with a Wi-Fi
- * condition rings. While the phone sleeps, Android scans rarely, and without fresh results a phone
+ * condition, or a "vibrate / flash only near" list, rings. While the phone sleeps, Android scans rarely, and without fresh results a phone
  * that is only in range of the chosen Wi-Fi (not connected to it) would count as away.
  */
 public final class CalendarWifiPrescan extends BroadcastReceiver {
@@ -81,7 +81,7 @@ public final class CalendarWifiPrescan extends BroadcastReceiver {
         final ContentResolver cr = context.getContentResolver();
         final List<AlarmInstance> instances = AlarmInstance.getInstances(cr,
             AlarmInstance.ALARM_STATE + "<" + AlarmInstance.FIRED_STATE);
-        final Map<Long, Boolean> checksWifi = new HashMap<>();
+        final Map<Long, int[]> checksWifi = new HashMap<>();
         long next = -1;
         for (AlarmInstance instance : instances) {
             if (instance.mAlarmId == null) {
@@ -91,17 +91,26 @@ public final class CalendarWifiPrescan extends BroadcastReceiver {
             if (scanTime <= now || (next >= 0 && scanTime >= next)) {
                 continue;
             }
-            Boolean wifi = checksWifi.get(instance.mAlarmId);
-            if (wifi == null) {
+            int[] checks = checksWifi.get(instance.mAlarmId);
+            if (checks == null) {
                 final CalendarProfile profile = CalendarAlarmRules.getProfileForAlarm(cr, instance.mAlarmId);
-                wifi = profile != null && profile.wifiCheck && !CalendarWifi.parse(profile.wifiNetworks).isEmpty();
-                checksWifi.put(instance.mAlarmId, wifi);
+                checks = new int[]{usesList(profile != null && profile.wifiCheck, profile == null ? null : profile.wifiNetworks),
+                    profile != null && (usesList(profile.vibrateWifi, profile.vibrateWifiNetworks) == 1
+                        || usesList(profile.flashWifi, profile.flashWifiNetworks) == 1) ? 1 : 0};
+                checksWifi.put(instance.mAlarmId, checks);
             }
-            if (wifi) {
+            // A snoozed alarm rings again wherever the phone is: only its quiet lists are checked.
+            final boolean snoozed = instance.mAlarmState == AlarmInstance.SNOOZE_STATE;
+            if ((checks[0] == 1 && !snoozed) || checks[1] == 1) {
                 next = scanTime;
             }
         }
         return next;
+    }
+
+    /** @return 1 if the switch is on and the list has a network, else 0 */
+    private static int usesList(boolean on, String networks) {
+        return on && !CalendarWifi.parse(networks).isEmpty() ? 1 : 0;
     }
 
     @SuppressLint("MissingPermission")
