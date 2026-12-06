@@ -1,0 +1,4 @@
+• Only ring near a chosen Wi-Fi works when the phone is only in range (not connected): the app may now ask Android for Wi-Fi scans.
+• Network names match even with extra spaces or other letter case.
+• New: Settings > Calendars > Wi-Fi, how long a network counts as in range (default 30 min).
+• Choose from list shows when each network was seen.

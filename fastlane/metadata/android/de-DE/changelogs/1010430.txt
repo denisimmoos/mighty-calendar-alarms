@@ -1,0 +1,4 @@
+• Nur in der Nähe eines WLANs klingeln funktioniert, wenn das Telefon nur in Reichweite ist (nicht verbunden): die App darf jetzt WLAN-Suchen anfordern.
+• Netznamen passen auch mit zusätzlichen Leerzeichen oder anderer Groß-/Kleinschreibung.
+• Neu: Einstellungen > Kalender > WLAN, wie lange ein Netz als in Reichweite gilt (Standard 30 Min.).
+• Die Liste zeigt, wann jedes Netz gesehen wurde.
