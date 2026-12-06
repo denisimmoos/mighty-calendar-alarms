@@ -1,0 +1,5 @@
+• New Settings > Quiet time: Global mute and Global off for all alarms.
+• Tap a switch for on until switched off, long press for an end time (same picker as Off until).
+• Global off: no alarm rings; Global mute: no sound, vibrate or silent.
+• Red note on the Calendar tab while one is on.
+• Both are in the backup.

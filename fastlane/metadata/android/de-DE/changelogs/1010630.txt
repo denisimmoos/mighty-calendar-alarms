@@ -1,0 +1,5 @@
+• Neu: Einstellungen > Ruhezeit: Globaler Stummmodus und Global aus für alle Wecker.
+• Schalter antippen: an, bis du ihn ausschaltest; lange drücken: Endzeit wählen (wie bei Aus bis).
+• Global aus: kein Wecker klingelt; Stummmodus: ohne Ton, mit oder ohne Vibration.
+• Roter Hinweis im Kalender-Tab, solange eins an ist.
+• Beides ist im Backup.
