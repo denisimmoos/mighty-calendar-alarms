@@ -275,6 +275,31 @@ public class CalendarWifiTest {
         assertEquals(CalendarWifi.Result.NOT_NEAR, CalendarWifiGate.shouldSkip(mContext, instance()));
     }
 
+    /**
+     * Two chosen networks, not connected, only in range of the second one with a weak signal:
+     * a later scan that misses it must not make the phone "away" within 30 minutes.
+     */
+    @Test
+    public void ringsNearTheSecondChosenWifiAlsoWhenTheLastScanMissedIt() {
+        useWifi(true, new CalendarWifi.Network("Home Wi-Fi", ""), new CalendarWifi.Network("Office", ""));
+        connect(null, null);
+        seeInRange("Office", "33:33:33:33:33:33", 5 * 60_000L);
+        assertNull(CalendarWifiGate.shouldSkip(mContext, instance()));
+        // The next scan sees only another network.
+        seeInRange("Cafe", "11:11:11:11:11:11", 60_000L);
+        assertNull(CalendarWifiGate.shouldSkip(mContext, instance()));
+        assertTrue(fire());
+    }
+
+    @Test
+    public void networkSeenLongerThanHalfAnHourAgoIsForgotten() {
+        useWifi(true, new CalendarWifi.Network("Home Wi-Fi", ""), new CalendarWifi.Network("Office", ""));
+        connect(null, null);
+        seeInRange("Office", "33:33:33:33:33:33", CalendarWifi.MAX_SCAN_AGE_MS + 60_000L);
+        seeInRange("Cafe", "11:11:11:11:11:11", 60_000L);
+        assertEquals(CalendarWifi.Result.NOT_NEAR, CalendarWifiGate.shouldSkip(mContext, instance()));
+    }
+
     /** Issue #10: in deep sleep Android has no recent scan; the alarm rings and the log says why. */
     @Test
     public void ringsInDeepSleepWhenNoWifiScanIsPossible() {

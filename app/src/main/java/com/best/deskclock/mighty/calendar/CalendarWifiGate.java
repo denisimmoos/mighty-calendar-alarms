@@ -214,7 +214,7 @@ public final class CalendarWifiGate {
             // In deep sleep Android has no recent scan: ask for one and wait a few seconds. If it
             // still can't be checked, the alarm rings (and the log says so).
             final CalendarWifi.Result result = CalendarWifi.checkAfterScan(context,
-                CalendarWifi.parse(profile.wifiNetworks), CalendarWifi.SCAN_WAIT_MS);
+                CalendarWifi.parse(profile.wifiNetworks), CalendarWifi.SCAN_WAIT_MS, true);
             if (result == CalendarWifi.Result.NEAR) {
                 status = Status.NEAR;
             } else if (result == CalendarWifi.Result.NO_SCAN) {

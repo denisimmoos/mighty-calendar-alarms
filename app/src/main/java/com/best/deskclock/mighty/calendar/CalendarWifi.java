@@ -278,7 +278,11 @@ public final class CalendarWifi {
             }
             final long nowMicros = SystemClock.elapsedRealtime() * 1000L;
             final List<ScanResult> results = wifi.getScanResults();
+            boolean near = false;
             if (results != null) {
+                // Every fresh result is remembered first: Android only keeps the latest scan, and
+                // one scan that misses a weak network must not make the phone "away".
+                SeenMemory.remember(context, results, nowMicros);
                 for (ScanResult result : results) {
                     if (nowMicros - result.timestamp > MAX_SCAN_AGE_MS * 1000L) {
                         continue;
@@ -286,10 +290,13 @@ public final class CalendarWifi {
                     fresh = true;
                     for (Network network : networks) {
                         if (network.matches(result.SSID, result.BSSID)) {
-                            return Result.NEAR;
+                            near = true;
                         }
                     }
                 }
+            }
+            if (near || SeenMemory.seenRecently(context, networks, System.currentTimeMillis())) {
+                return Result.NEAR;
             }
             if (scan) {
                 // Fresh results for the next check, for example after a snooze.
@@ -317,20 +324,144 @@ public final class CalendarWifi {
      * @return {@link Result#NO_SCAN} if there are still no fresh results after waiting.
      */
     public static Result checkAfterScan(Context context, List<Network> networks, long waitMs) {
+        return checkAfterScan(context, networks, waitMs, false);
+    }
+
+    /**
+     * @param waitWhenAway {@code true} to also wait for the scan when the older results say
+     *                     "not near". The ring condition passes it: a weak network that the last
+     *                     scan missed would otherwise keep the alarm quiet, and an alarm that stays
+     *                     quiet loses nothing by waiting a few seconds.
+     */
+    public static Result checkAfterScan(Context context, List<Network> networks, long waitMs,
+                                        boolean waitWhenAway) {
+        final long before = newestScanMicros(context);
         Result result = check(context, networks, true);
-        if (result != Result.NO_SCAN || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+        final boolean wait = result == Result.NO_SCAN || (waitWhenAway && result == Result.NOT_NEAR);
+        if (!wait || android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
             return result;
         }
         final long until = SystemClock.elapsedRealtime() + waitMs;
         while (SystemClock.elapsedRealtime() < until) {
             SystemClock.sleep(SCAN_POLL_MS);
             result = check(context, networks, false);
-            if (result != Result.NO_SCAN) {
+            if (result == Result.NEAR || result == Result.UNKNOWN || result == Result.WIFI_OFF) {
+                break;
+            }
+            // Not near: decided only once a scan newer than the old results has come in.
+            if (result == Result.NOT_NEAR && newestScanMicros(context) > before) {
                 break;
             }
         }
         LogUtils.i("CalendarWifi: waited for a Wi-Fi scan, result %s", result);
         return result;
+    }
+
+    /** @return the time of the newest scan result, in elapsed-realtime microseconds, or 0. */
+    @SuppressLint("MissingPermission")
+    private static long newestScanMicros(Context context) {
+        long newest = 0;
+        try {
+            final WifiManager wifi = context.getApplicationContext().getSystemService(WifiManager.class);
+            final List<ScanResult> results = wifi == null ? null : wifi.getScanResults();
+            if (results != null) {
+                for (ScanResult result : results) {
+                    newest = Math.max(newest, result.timestamp);
+                }
+            }
+        } catch (Exception e) {
+            LogUtils.e("CalendarWifi: could not read scan results", e);
+        }
+        return newest;
+    }
+
+    /**
+     * Networks seen in range in the last {@link #MAX_SCAN_AGE_MS}, across scans. Android only
+     * hands out the latest scan, and a network with a weak signal is not in every scan: without
+     * this memory one missed scan made the phone "away" from it. Device state, not a setting, so
+     * not in the backup.
+     */
+    static final class SeenMemory {
+        private static final String PREFS = "calendar_wifi_seen";
+        /** Don't write again for a network seen less than this ago. */
+        private static final long WRITE_STEP_MS = TimeUnit.MINUTES.toMillis(1);
+
+        private SeenMemory() {
+        }
+
+        private static android.content.SharedPreferences prefs(Context context) {
+            return com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, PREFS);
+        }
+
+        private static String key(@Nullable String ssid, @Nullable String bssid) {
+            final String name = cleanSsid(ssid);
+            return (name == null ? "" : name) + "\n" + normalizeBssid(bssid);
+        }
+
+        static void remember(Context context, List<ScanResult> results, long nowMicros) {
+            try {
+                final long now = System.currentTimeMillis();
+                final android.content.SharedPreferences prefs = prefs(context);
+                final Map<String, ?> all = prefs.getAll();
+                android.content.SharedPreferences.Editor editor = null;
+                for (ScanResult result : results) {
+                    final long age = (nowMicros - result.timestamp) / 1000L;
+                    if (age < 0 || age > MAX_SCAN_AGE_MS) {
+                        continue;
+                    }
+                    final String bssid = normalizeBssid(result.BSSID);
+                    if (bssid.equals(HIDDEN_BSSID) || (bssid.isEmpty() && cleanSsid(result.SSID) == null)) {
+                        continue;
+                    }
+                    final long seenAt = now - age;
+                    final String key = key(result.SSID, result.BSSID);
+                    final Object old = all.get(key);
+                    if (old instanceof Long t && t > seenAt - WRITE_STEP_MS) {
+                        continue;
+                    }
+                    if (editor == null) {
+                        editor = prefs.edit();
+                    }
+                    editor.putLong(key, seenAt);
+                }
+                if (editor != null) {
+                    // Forget what is too old to count.
+                    for (Map.Entry<String, ?> entry : all.entrySet()) {
+                        if (!(entry.getValue() instanceof Long t) || now - t > MAX_SCAN_AGE_MS || t > now) {
+                            editor.remove(entry.getKey());
+                        }
+                    }
+                    editor.apply();
+                }
+            } catch (Exception e) {
+                LogUtils.e("CalendarWifi: could not remember the networks in range", e);
+            }
+        }
+
+        static boolean seenRecently(Context context, List<Network> networks, long now) {
+            try {
+                for (Map.Entry<String, ?> entry : prefs(context).getAll().entrySet()) {
+                    if (!(entry.getValue() instanceof Long t) || now - t > MAX_SCAN_AGE_MS || t > now) {
+                        continue;
+                    }
+                    final String key = entry.getKey();
+                    final int split = key.lastIndexOf('\n');
+                    if (split < 0) {
+                        continue;
+                    }
+                    final String ssid = key.substring(0, split);
+                    final String bssid = key.substring(split + 1);
+                    for (Network network : networks) {
+                        if (network.matches(ssid, bssid)) {
+                            return true;
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                LogUtils.e("CalendarWifi: could not read the networks in range", e);
+            }
+            return false;
+        }
     }
 
     /**
