@@ -24,7 +24,7 @@ Ask the user which one. Never release without an explicit ok.
 1. Raise `versionName` and `versionCode` in `app/build.gradle`. Both stay literal values (F-Droid reads them). Code = (major*10000 + minor*100 + patch)*100 + stage; stage beta = 30+n, rc = 50+n, final = 90. Examples: 1.1.0-beta → 1010030, 1.2.0 → 1020090. Which minor (even stable, odd pre-release) comes from `.agents/skills/branches`. The build stops with the right code if they don't match.
 2. `docs/release-notes/v<version>.md`: short, for users, what changed.
 3. `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` and the same in `de-DE` (German). Max 500 characters.
-4. Add the new version on top of the **App version** dropdown in `.github/ISSUE_TEMPLATE/bug_report.yml` and `feature_request.yml` (same list in both; check the YAML parses, a broken form disappears without an error).
+4. Add the new version on top of the **App version** dropdown in `.github/ISSUE_TEMPLATE/bug_report.yml` (check the YAML parses, a broken form disappears without an error).
 5. One commit, push after ok, to the release branch (see Branches). `tests.yml` tests the commit; when it is green on `feature/development` or `main`, it starts `release.yml`, which sees the new version, builds the signed APK (no second test run), creates the tag and the release. A red Tests run means no release: fix, push again.
 6. Check the run: `gh run list --workflow release.yml --limit 1` (REST: `gh api 'repos/{owner}/{repo}/actions/workflows/release.yml/runs?per_page=1'`).
 7. Deliver only the release APK (`MightyCalendarAlarms-v<version>.apk` from the release), no debug APK.

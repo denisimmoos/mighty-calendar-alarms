@@ -16,7 +16,7 @@ body:
       label: App version
       description: Settings > About. The newest version is on top.
       options:
-        # Release skill: add each new release on top, in both forms.
+        # Release skill: add each new release on top.
         - 1.1.1-beta
         - 1.1.0-beta
         - 1.0.2
@@ -42,5 +42,31 @@ body:
         - Android 10
         - Android 9
         - Android 8.0 / 8.1
+    validations:
+      required: true
+  - type: dropdown
+    id: phone-brand
+    attributes:
+      label: Phone brand
+      options:
+        - Samsung
+        - Xiaomi / Redmi / POCO
+        - Huawei / Honor
+        - OnePlus / OPPO / Realme
+        - Google Pixel
+        - Motorola
+        - Sony
+        - Nokia
+        - Other
+    validations:
+      required: true
+  - type: dropdown
+    id: how-often
+    attributes:
+      label: How often does it happen?
+      options:
+        - Always
+        - Sometimes
+        - Once
     validations:
       required: true
