@@ -1,60 +1,17 @@
 name: Bug report
-description: Something doesn't work as it should, for example an alarm that didn't ring.
+description: Something doesn't work as it should.
 labels: [bug]
 body:
-  - type: markdown
-    attributes:
-      value: |
-        Thank you for reporting a bug! English or German, both are fine.
-        Please don't post personal data (email addresses, real names of calendars or Wi-Fi networks): use examples instead.
   - type: textarea
     id: what-happens
     attributes:
       label: What happens
-      description: What went wrong?
+      description: English or German. What went wrong, and what did you expect?
       placeholder: The alarm for "Alarm: Dentist" didn't ring.
     validations:
       required: true
-  - type: textarea
-    id: expected
-    attributes:
-      label: What you expected
-      placeholder: It should ring 10 minutes before the event.
-    validations:
-      required: true
-  - type: textarea
-    id: steps
-    attributes:
-      label: Steps to reproduce
-      description: As exactly as you can, with the screen and setting names the app shows.
-      placeholder: |
-        1. Profile with regex "Alarm:" and 10 min offset
-        2. Event "Alarm: Dentist" in 15 minutes
-        3. Lock the phone
-    validations:
-      required: true
   - type: input
-    id: app-version
+    id: versions
     attributes:
-      label: App version
-      description: Settings > About.
-      placeholder: 1.1.1-beta
-    validations:
-      required: true
-  - type: input
-    id: android-version
-    attributes:
-      label: Android version
-      placeholder: Android 14
-    validations:
-      required: true
-  - type: input
-    id: phone
-    attributes:
-      label: Phone model
-      placeholder: Pixel 8, Samsung Galaxy S23, ...
-  - type: textarea
-    id: more
-    attributes:
-      label: Anything else
-      description: Calendar type (Google, Exchange, DAVx5, phone), battery saver settings, an entry from Settings > Alarm log, screenshots.
+      label: App and Android version (optional)
+      placeholder: 1.1.1-beta, Android 14
