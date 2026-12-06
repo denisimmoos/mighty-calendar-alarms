@@ -10,3 +10,20 @@ body:
       placeholder: A profile that only vibrates at night.
     validations:
       required: true
+  - type: dropdown
+    id: app-version
+    attributes:
+      label: Version you are currently using
+      description: Settings > About. The newest version is on top.
+      options:
+        # Release skill: add each new release on top, in both forms.
+        - 1.1.1-beta
+        - 1.1.0-beta
+        - 1.0.2
+        - 1.0.2-beta
+        - 1.0.1
+        - 1.0.1-beta
+        - 1.0.0
+        - Older (0.x beta)
+    validations:
+      required: true

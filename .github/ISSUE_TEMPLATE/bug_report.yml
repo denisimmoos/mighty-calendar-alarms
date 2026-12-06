@@ -16,7 +16,7 @@ body:
       label: App version
       description: Settings > About. The newest version is on top.
       options:
-        # Release skill: add each new release on top.
+        # Release skill: add each new release on top, in both forms.
         - 1.1.1-beta
         - 1.1.0-beta
         - 1.0.2
