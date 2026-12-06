@@ -1,0 +1,7 @@
+• Bell: silence a profile's alarms (vibrate, no sound), also until a set time.
+• Vibrate or flash only near chosen Wi-Fi networks.
+• Settings > Quiet time: Global mute and Global off for all alarms.
+• Off until / Silence until: six quick choices.
+• Settings > Wi-Fi: how long a network counts as in range.
+• "Only ring near a Wi-Fi" works when only in range; snoozed alarms always ring again.
+• Review of the whole app: fixes and cleanup.

@@ -1,0 +1,7 @@
+• Glocke: Profil stumm schalten (vibriert, kein Ton), auch bis zu einer Zeit.
+• Nur vibrieren oder blinken in der Nähe gewählter WLANs.
+• Einstellungen > Ruhezeit: Globaler Stummmodus und Global aus für alle Alarme.
+• Aus bis / Stumm bis: sechs Schnellwahlen.
+• Einstellungen > WLAN: wie lange ein Netz als in Reichweite gilt.
+• „Nur in WLAN-Nähe klingeln" klappt auch nur in Reichweite; geschlummerte Alarme klingeln immer wieder.
+• App geprüft und aufgeräumt.

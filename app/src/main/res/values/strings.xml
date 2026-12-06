@@ -2108,4 +2108,10 @@
     <string name="quiet_time_note_off_until">All alarms are off until %s</string>
     <string name="quiet_time_note_mute_forever">All alarms are silent (Global mute)</string>
     <string name="quiet_time_note_mute_until">All alarms are silent until %s</string>
+    <!-- Keep Android Open (Settings > About) -->
+    <string name="keep_android_open_title">Keep Android Open</string>
+    <string name="keep_android_open_message_italic"><![CDATA[<i>\"Starting September 2026, a silent update, pushed by Google without asking, will block every Android app whose developer hasn\'t registered with Google, signed their contract, paid up and handed over government ID.\"</i><br/><br/>]]></string>
+    <string name="keep_android_open_message"><![CDATA[I disagree with this. Mighty Calendar Alarms is free and open source and stays that way.<br/><br/>If installing apps from outside the Play Store gets harder, \"Solution\" shows ways to keep using it.]]></string>
+    <string name="keep_android_open_more_info_button">More info</string>
+    <string name="keep_android_open_solution_button">Solution</string>
 </resources>

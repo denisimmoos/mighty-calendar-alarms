@@ -45,7 +45,7 @@ The minor number says what a version is (since 2026-12-05):
 
 1. The beta it comes from was tested by the user on the phone.
 2. On `feature/development` (or a `release/v<version>` branch from it): one commit that sets the full version, the next even minor (`1.2.0`, code `…90`), its release notes and fastlane changelogs EN/DE. Push the branch, wait for green CI.
-3. Check the links (see below), then show the user the release notes before pushing `main`. Every full release on `main` gets a real classic, positive haiku on top of its notes: the romanized original, an English translation and the poet with years, a different one each time. A major release (x.0.0) also gets a codename. Never invent a haiku. Betas get none. So far: 1.0.0 Issa "yuki tokete", 1.0.1 Buson "na no hana ya", 1.0.2 Buson "osoki hi no".
+3. Check the links with `.agents/skills/release-urls` (see also below), then show the user the release notes before pushing `main`. Every full release on `main` gets a real classic, positive haiku on top of its notes: the romanized original, an English translation and the poet with years, a different one each time. A major release (x.0.0) also gets a codename. Never invent a haiku. Betas get none. So far: 1.0.0 Issa "yuki tokete", 1.0.1 Buson "na no hana ya", 1.0.2 Buson "osoki hi no".
 4. After the user's ok: push that commit to `main` as a fast-forward (`git push origin <sha>:main`). Never force: if `main` is not an ancestor, stop and ask.
 5. After the green Tests run on `main`, `release.yml` creates the tag and the full release (not a pre-release).
 6. Fast-forward `feature/development` to the same commit (the tag exists, so nothing is released twice). Next betas start the next odd minor, for example `1.3.0-beta` (code 1030030) after `1.2.0`.

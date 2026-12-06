@@ -46,3 +46,4 @@ Read the matching `SKILL.md` **before each of these steps**, not once per sessio
 - `.agents/skills/test-plans`: a debug APK for the user, "test plan", what to test.
 - `.agents/skills/android-review`: code review, new features, Android version differences.
 - `.agents/skills/readme-screenshots`: new or changed images for the README.
+- `.agents/skills/release-urls`: before every push to `main` (full release): check all URLs.

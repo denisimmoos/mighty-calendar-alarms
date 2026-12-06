@@ -1304,4 +1304,10 @@
     <string name="quiet_time_note_off_until">Alle Wecker sind aus bis %s</string>
     <string name="quiet_time_note_mute_forever">Alle Wecker sind lautlos (Globaler Stummmodus)</string>
     <string name="quiet_time_note_mute_until">Alle Wecker sind lautlos bis %s</string>
+    <!-- Keep Android Open (Einstellungen > Info) -->
+    <string name="keep_android_open_title">Keep Android Open</string>
+    <string name="keep_android_open_message_italic"><![CDATA[<i>\"Ab September 2026 blockiert ein stilles Update, das Google ohne Zustimmung verteilt, jede Android-App, deren Entwickler sich nicht bei Google registriert, den Vertrag unterschrieben, bezahlt und einen Ausweis vorgelegt hat.\"</i><br/><br/>]]></string>
+    <string name="keep_android_open_message"><![CDATA[Damit bin ich nicht einverstanden. Mighty Calendar Alarms ist frei und quelloffen und bleibt es.<br/><br/>Wird die Installation von Apps außerhalb des Play Store schwieriger, zeigt \"Lösung\" Wege, die App weiter zu nutzen.]]></string>
+    <string name="keep_android_open_more_info_button">Mehr Infos</string>
+    <string name="keep_android_open_solution_button">Lösung</string>
 </resources>
