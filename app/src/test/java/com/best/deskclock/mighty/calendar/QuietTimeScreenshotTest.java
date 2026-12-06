@@ -117,7 +117,11 @@ public class QuietTimeScreenshotTest {
         GlobalMuteController.disableOff(context);
         if (scene == 5) {
             GlobalMuteController.offUntil(context, nextSunday8());
-            shootCalendarTab(name);
+            shootCalendarTab(name, false);
+            return;
+        }
+        if (scene == 6) {
+            shootCalendarTab(name, true);
             return;
         }
         if (scene == 2) {
@@ -138,8 +142,17 @@ public class QuietTimeScreenshotTest {
             if (scene == 0) {
                 final androidx.recyclerview.widget.RecyclerView list =
                     root.findViewById(androidx.preference.R.id.recycler_view);
-                list.scrollBy(0, mReadme ? 700 : 1300);
+                list.scrollBy(0, mReadme ? 10000 : 1300);
                 drain();
+                if (mReadme) {
+                    // The release build's title, not "Settings debug version".
+                    final com.google.android.material.appbar.CollapsingToolbarLayout toolbar =
+                        root.findViewById(R.id.collapsing_toolbar);
+                    toolbar.setTitle(c.get().getString(R.string.settings));
+                    final com.google.android.material.appbar.AppBarLayout appBar = root.findViewById(R.id.app_bar);
+                    appBar.setExpanded(false, false);
+                    drain();
+                }
             }
             if (scene == 3 || scene == 4) {
                 final androidx.recyclerview.widget.RecyclerView list =
@@ -159,7 +172,7 @@ public class QuietTimeScreenshotTest {
     }
 
     /** The Calendar tab with the red note while Global off is on. */
-    private void shootCalendarTab(String name) throws Exception {
+    private void shootCalendarTab(String name, boolean pauseSheet) throws Exception {
         try (ActivityController<androidx.appcompat.app.AppCompatActivity> controller =
                  Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class)) {
             final androidx.appcompat.app.AppCompatActivity activity = controller.get();
@@ -169,7 +182,17 @@ public class QuietTimeScreenshotTest {
             final CalendarAlarmFragment fragment = new CalendarAlarmFragment();
             activity.getSupportFragmentManager().beginTransaction().add(android.R.id.content, fragment).commitNow();
             drain();
-            save(draw(activity.getWindow().getDecorView(), null), name);
+            View sheet = null;
+            if (pauseSheet) {
+                // "Turn off until" of the first profile: long press its switch.
+                final View root = activity.getWindow().getDecorView();
+                layout(root, root.getWidth(), root.getHeight());
+                final androidx.recyclerview.widget.RecyclerView list = fragment.requireView().findViewById(R.id.profiles_list);
+                list.getChildAt(0).findViewById(R.id.profile_switch).performLongClick();
+                drain();
+                sheet = fragment.getPauseSheet().getDialog().getWindow().getDecorView();
+            }
+            save(draw(activity.getWindow().getDecorView(), sheet), name);
         }
         drain();
     }
@@ -203,6 +226,14 @@ public class QuietTimeScreenshotTest {
         }
     }
 
+    @Test @Config(qualifiers = README) public void readmeSettings() throws Exception {
+        mReadme = true;
+        shoot("readme-settings.png", 0);
+    }
+    @Test @Config(qualifiers = README) public void readmeOffUntilPicker() throws Exception {
+        mReadme = true;
+        shoot("readme-off-until-picker.png", 6);
+    }
     @Test @Config(qualifiers = README) public void readmeQuietTime() throws Exception {
         mReadme = true;
         shoot("readme-quiet-time.png", 2);

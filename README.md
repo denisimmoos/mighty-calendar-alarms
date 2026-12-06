@@ -157,7 +157,7 @@ The silence covers **every alarm of the profile**: at the start, before the star
 ### Quiet near a Wi‑Fi
 In the profile's **Wi‑Fi** section, **Vibrate only near these Wi‑Fi networks** and **Flash only near these Wi‑Fi networks** take the sound away near chosen networks, for example in the office. Both are off by default; pick networks from a list or enter a name or MAC address. Near a vibrate network the alarm vibrates without sound, near a flash network it flashes without sound, near both it vibrates and flashes. Elsewhere it rings as usual.
 
-"Near" means connected to the network or seeing it in a recent Wi‑Fi scan; being connected to another network doesn't count as away. Without a recent scan the alarm asks for one and waits up to 8 seconds before it makes any sound. The profile card says which networks make it quiet. The check needs location **All the time**; without it, the alarms ring as usual.
+"Near" means connected to the network or having seen it in a Wi‑Fi scan of the **last 30 minutes** (5 to 120, in **Settings > Wi‑Fi**: with the screen off, Android scans only now and then and can miss a weak network); being connected to another network doesn't count as away. Without a recent scan the alarm asks for one and waits up to 8 seconds before it makes any sound. The profile card says which networks make it quiet. The check needs location **All the time**; without it, the alarms ring as usual.
 
 <img src="docs/screenshots/wifi-sound-editor.jpg" width="240" alt="Profile editor: vibrate only and flash only near chosen Wi-Fi networks" />
 
@@ -166,7 +166,7 @@ In the profile's **Wi‑Fi** section, **Vibrate only near these Wi‑Fi networks
 1. **Only ring near a chosen Wi‑Fi** decides *whether* the first ring happens. Away from those networks the alarm is skipped (the alarm log says why), unless a lower profile matches the event. A snooze always rings again, wherever you are.
 2. **Vibrate only / Flash only near …** decide *how* it rings: near one of their networks there is no sound. They never make a skipped alarm ring.
 3. **The bell** takes the sound away everywhere; the alarm vibrates, and flashes too near a "Flash only" network.
-4. "Near" means connected **or** seen in a recent scan. Being connected to one network says nothing about the others: connected to "Home2", "Home" can still be in range. Without a recent scan the alarm asks for one and waits up to 8 seconds; if it still can't tell, it rings with sound and the alarm log says so.
+4. "Near" means connected **or** seen in a scan of the last 30 minutes (Settings > Wi‑Fi). Being connected to one network says nothing about the others: connected to "Home2", "Home" can still be in range. Without a recent scan the alarm asks for one and waits up to 8 seconds; if it still can't tell, it rings with sound and the alarm log says so.
 
 Three Wi‑Fi networks in the examples: **Home** and **Home2** (two routers at home, both often in range) and **Office**.
 
@@ -297,6 +297,7 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 | Permissions management | [Permissions](#-privacy-and-permissions) and their status |
 | Quiet time | [Global mute and Global off](#quiet-time-all-alarms-at-once) for all alarms, until switched off or until a set time |
 | Stopwatch, Timers | Stopwatch font and volume buttons; timer style, sound, sorting and [timer view](#-clock-timer-and-stopwatch) |
+| Wi‑Fi | How long a network seen in a scan counts as in range for the Wi‑Fi options of the profiles (30 minutes, 5 to 120) |
 | Widgets | Look of the analog, digital, vertical and next alarm widgets |
 
 > [!IMPORTANT]
