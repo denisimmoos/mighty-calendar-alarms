@@ -1,0 +1,2 @@
+• Same app as 1.2.0.
+• Updated store description.
