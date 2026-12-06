@@ -1261,7 +1261,7 @@
     <string name="calendar_quiet_flash">Nur Blitz, kein Ton, in der Nähe von %s</string>
     <string name="calendar_quiet_both">Vibration und Blitz, kein Ton, in der Nähe von %s</string>
     <string name="calendar_quiet_split">Kein Ton: nur Vibration in der Nähe von %1$s, nur Blitz in der Nähe von %2$s</string>
-    <string name="calendar_alarm_sound_wifi_help">In der Nähe eines dieser Netze (verbunden oder im letzten Scan gesehen) klingelt der Wecker ohne Ton. Sind beide Optionen an und beide in der Nähe, vibriert und blitzt er. Lässt das WLAN oben den Wecker klingeln und ist auch eines dieser Netze in der Nähe, klingelt er ohne Ton. Anderswo, oder wenn das WLAN nicht geprüft werden kann, klingelt er normal.</string>
+    <string name="calendar_alarm_sound_wifi_help">In der Nähe eines dieser Netze (verbunden, oder in den letzten %1$s in Reichweite gesehen, Einstellungen &gt; WLAN) klingelt der Wecker ohne Ton. Sind beide Optionen an und beide in der Nähe, vibriert und blitzt er. Lässt das WLAN oben den Wecker klingeln und ist auch eines dieser Netze in der Nähe, klingelt er ohne Ton. Anderswo, oder wenn das WLAN nicht geprüft werden kann, klingelt er normal.</string>
     <string name="calendar_alarm_sound_wifi_permission">Um das WLAN beim Klingeln zu prüfen, erlaube den Standort „Immer“ (hier tippen). Ohne klingeln die Wecker normal.</string>
     <string name="wifi_seen_category">In Reichweite</string>
     <string name="wifi_seen_slider_title">Ein WLAN gilt als in Reichweite für</string>
@@ -1273,5 +1273,5 @@
     <string name="calendar_alarm_wifi_seconds">%1$d s</string>
     <string name="calendar_alarm_wifi_minutes">%1$d min</string>
     <string name="wifi_settings_title">WLAN</string>
-    <string name="wifi_settings_summary">Ein WLAN gilt %1$s lang als in Reichweite</string>
+    <string name="wifi_settings_summary">WLAN-bezogene Einstellungen</string>
 </resources>

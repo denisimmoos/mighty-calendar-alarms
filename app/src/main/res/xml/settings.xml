@@ -97,6 +97,7 @@
         android:key="key_wifi_settings"
         android:layout="@layout/settings_preference_layout"
         android:title="@string/wifi_settings_title"
+        android:summary="@string/wifi_settings_summary"
         android:icon="@drawable/ic_calendar_wifi"
         app:singleLineTitle="false" />
 

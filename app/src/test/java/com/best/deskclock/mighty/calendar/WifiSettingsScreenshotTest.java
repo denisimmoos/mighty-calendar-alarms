@@ -50,6 +50,7 @@ public class WifiSettingsScreenshotTest {
 
     /** submenu false: the main settings scrolled to the end; true: Settings > Wi-Fi. */
     private void shoot(String name, boolean submenu) throws Exception {
+        final String dir = dir();
         final Application context = ApplicationProvider.getApplicationContext();
         DeskClockApplication.getDefaultSharedPreferences(context).edit()
             .putString("key_accent_color", "11").commit();
@@ -75,7 +76,7 @@ public class WifiSettingsScreenshotTest {
             root.layout(0, 0, w, h);
             final Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
             root.draw(new Canvas(bmp));
-            try (FileOutputStream fos = new FileOutputStream(new File(dir(), name))) {
+            try (FileOutputStream fos = new FileOutputStream(new File(dir, name))) {
                 bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
             }
         }

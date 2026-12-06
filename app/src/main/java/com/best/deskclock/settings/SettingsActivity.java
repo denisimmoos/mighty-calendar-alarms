@@ -30,7 +30,6 @@ import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
 import com.best.deskclock.mighty.calendar.CalendarSyncInterval;
 import com.best.deskclock.mighty.calendar.DefaultCalendar;
 import com.best.deskclock.mighty.calendar.FinishedSeries;
-import com.best.deskclock.mighty.calendar.WifiSeenWindow;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
 import com.best.deskclock.utils.BackupAndRestoreUtils;
 import com.best.deskclock.utils.PermissionUtils;
@@ -261,8 +260,6 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                 DefaultCalendar.describeName(requireContext()),
                 FinishedSeries.describe(requireContext(),
                     FinishedSeries.getDays(requireContext()))));
-            mWifiSettingsPref.setSummary(getString(R.string.wifi_settings_summary,
-                WifiSeenWindow.describe(requireContext(), WifiSeenWindow.getMinutes(requireContext()))));
             mAlarmLogPref.setSummary(CalendarAlarmLog.describeKeep(
                 requireContext(), CalendarAlarmLog.getKeepDays(requireContext())));
             final android.content.Context appContext = requireContext().getApplicationContext();

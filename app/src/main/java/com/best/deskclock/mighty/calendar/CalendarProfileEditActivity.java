@@ -827,9 +827,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mBinding.soundWifiHelp.setVisibility(vibrate || flash ? VISIBLE : GONE);
         // The check at ring time needs location "all the time"; without it the alarm rings normally.
         final boolean missing = (vibrate || flash) && !CalendarWifi.hasBackgroundPermission(this);
+        final String help = getString(R.string.calendar_alarm_sound_wifi_help,
+            WifiSeenWindow.describe(this, WifiSeenWindow.getMinutes(this)));
         mBinding.soundWifiHelp.setText(missing
-            ? getString(R.string.calendar_alarm_sound_wifi_help) + "\n\n" + getString(R.string.calendar_alarm_sound_wifi_permission)
-            : getString(R.string.calendar_alarm_sound_wifi_help));
+            ? help + "\n\n" + getString(R.string.calendar_alarm_sound_wifi_permission) : help);
         mBinding.soundWifiHelp.setOnClickListener(missing ? v -> requestLocation(false) : null);
         mBinding.soundWifiHelp.setClickable(missing);
     }
