@@ -49,6 +49,8 @@ public final class JsonBackupManager {
     // count towards MAX_DATED_BACKUPS, so they are cleaned up over time.
     private static final String OLD_FILE_PREFIX = "MightyCalendarAlarm-backup-";
     private static final String FILE_SUFFIX = ".zip";
+    /** Backups made before a reset; not rotated, since FILE_PREFIX does not match it. */
+    static final String BEFORE_RESET_PREFIX = "MightyCalendarAlarms-before-reset-";
     private static final String LATEST_FILE_NAME = FILE_PREFIX + "latest" + FILE_SUFFIX;
     private static final String MIME_ZIP = "application/zip";
 
@@ -172,6 +174,38 @@ public final class JsonBackupManager {
     }
 
     /**
+     * Writes a full backup into the automatic backup folder before a reset. Its own name
+     * ({@code MightyCalendarAlarms-before-reset-…}) keeps it out of the rotation of dated backups,
+     * so it is never deleted by later automatic backups. Safe to call from a background thread.
+     *
+     * @return the file name, or {@code null} if no folder is set or the export failed
+     */
+    @androidx.annotation.Nullable
+    public static String exportBeforeReset(Context context) {
+        final Uri treeUri = getTreeUri(context);
+        if (treeUri == null) {
+            return null;
+        }
+
+        try {
+            final DocumentFile dir = DocumentFile.fromTreeUri(context, treeUri);
+            if (dir == null || !dir.canWrite()) {
+                LogUtils.e("JsonBackupManager: backup folder is not writable");
+                return null;
+            }
+
+            final String dateStamp = new SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.US).format(new Date());
+            final String name = BEFORE_RESET_PREFIX + deviceNameForFile(context) + "-" + dateStamp + FILE_SUFFIX;
+            writeBackupFile(context, dir, name);
+            LogUtils.i("JsonBackupManager: backup before reset written");
+            return name;
+        } catch (Exception e) {
+            LogUtils.e("JsonBackupManager: backup before reset failed", e);
+            return null;
+        }
+    }
+
+    /**
      * @return the device name (or model) made safe for a file name.
      */
     private static String deviceNameForFile(Context context) {
@@ -290,13 +324,21 @@ public final class JsonBackupManager {
         }
     }
 
+    /**
+     * @return {@code true} for the dated automatic backups that rotation may delete; never the
+     *     latest backup or a backup made before a reset
+     */
+    static boolean isRotated(String name) {
+        return name != null && (name.startsWith(FILE_PREFIX) || name.startsWith(OLD_FILE_PREFIX))
+            && name.endsWith(FILE_SUFFIX) && !name.equals(LATEST_FILE_NAME)
+            && !name.equals(OLD_FILE_PREFIX + "latest" + FILE_SUFFIX);
+    }
+
     private static void rotateOldBackups(DocumentFile dir) {
         final List<DocumentFile> dated = new ArrayList<>();
         for (DocumentFile file : dir.listFiles()) {
             final String name = file.getName();
-            if (name != null && (name.startsWith(FILE_PREFIX) || name.startsWith(OLD_FILE_PREFIX))
-                && name.endsWith(FILE_SUFFIX) && !name.equals(LATEST_FILE_NAME)
-                && !name.equals(OLD_FILE_PREFIX + "latest" + FILE_SUFFIX)) {
+            if (isRotated(file.getName())) {
                 dated.add(file);
             }
         }

@@ -850,7 +850,13 @@
     <!-- Title button to reset all settings -->
     <string name="reset_settings_title">Reset settings</string>
     <!-- Confirmation message to reset all settings -->
-    <string name="reset_settings_message">Are you sure you want to reset all app settings?</string>
+    <string name="reset_settings_message">All app settings, profiles, custom sounds and the alarm log will be reset. A full backup is saved first: in your automatic backup folder if you set one, otherwise you choose where to save it. If the backup can\'t be saved, nothing is reset.</string>
+    <!-- Toast before the file picker for the backup made before a reset -->
+    <string name="reset_settings_pick_backup">Choose where to save the backup before the reset</string>
+    <!-- Toast when the backup before a reset failed, so nothing was reset -->
+    <string name="reset_settings_backup_failed">Backup failed, nothing was reset</string>
+    <!-- Toast when the backup before a reset was saved in the automatic backup folder. %s = file name -->
+    <string name="reset_settings_backup_saved_in_folder">Backup saved in your backup folder: %s</string>
     <!-- Toast message when reset is complete -->
     <string name="restart_app_dialog_title_for_reset">Reset completed</string>
     <!-- Toast message when restore is complete -->

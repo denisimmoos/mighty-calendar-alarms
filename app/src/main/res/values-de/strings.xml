@@ -409,7 +409,10 @@
     <string name="last_tab_used_title">Zuletzt verwendeter Tab</string>
     <string name="timer_time_warning_box_title">Falscher Wert eingegeben</string>
     <string name="reset_settings_title">Einstellungen zurücksetzen</string>
-    <string name="reset_settings_message">Sind Sie sicher, dass Sie alle App-Einstellungen zurücksetzen wollen?</string>
+    <string name="reset_settings_message">Alle App-Einstellungen, Profile, eigenen Wecktöne und das Alarm-Protokoll werden zurückgesetzt. Vorher wird eine vollständige Sicherung gespeichert: in Ihrem Ordner für automatische Sicherungen, falls Sie einen gewählt haben, sonst wählen Sie den Speicherort. Kann die Sicherung nicht gespeichert werden, wird nichts zurückgesetzt.</string>
+    <string name="reset_settings_pick_backup">Wählen Sie, wo die Sicherung vor dem Zurücksetzen gespeichert wird</string>
+    <string name="reset_settings_backup_failed">Sicherung fehlgeschlagen, nichts wurde zurückgesetzt</string>
+    <string name="reset_settings_backup_saved_in_folder">Sicherung im Sicherungsordner gespeichert: %s</string>
     <string name="blue_accent_color">Blau</string>
     <string name="restart_app_dialog_title_for_reset">Zurücksetzen abgeschlossen</string>
     <string name="display_date_title">Datum anzeigen</string>

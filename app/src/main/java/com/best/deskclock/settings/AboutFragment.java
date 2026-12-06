@@ -43,6 +43,7 @@ import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.base.KeepAliveService;
 import com.best.deskclock.data.SettingsDAO;
+import com.best.deskclock.mighty.backup.JsonBackupManager;
 import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
 import com.best.deskclock.mighty.calendar.CalendarAlarmSync;
 import com.best.deskclock.mighty.calendar.CalendarAlarmWorker;
@@ -118,6 +119,40 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
                         CustomToast.show(appContext, R.string.toast_message_for_backup);
                     }
                 });
+            });
+        });
+
+    /**
+     * Callback for the backup file the user picks before a reset: the reset only runs once the
+     * backup is written. Cancelling the picker cancels the reset.
+     */
+    private final ActivityResultLauncher<Intent> backupBeforeReset = registerForActivityResult(
+        new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (result.getResultCode() != Activity.RESULT_OK) {
+                return;
+            }
+
+            final Uri uri = result.getData() != null ? result.getData().getData() : null;
+            if (uri == null) {
+                return;
+            }
+
+            final Context appContext = requireContext().getApplicationContext();
+            AppExecutors.getDiskIO().execute(() -> {
+                boolean saved;
+                try (OutputStream out = appContext.getContentResolver().openOutputStream(uri)) {
+                    if (out == null) {
+                        throw new IOException("Could not open the backup file");
+                    }
+                    BackupAndRestoreUtils.writeFullBackup(appContext, mPrefs, out);
+                    saved = true;
+                } catch (Exception e) {
+                    LogUtils.e("Backup before reset failed", e);
+                    saved = false;
+                }
+
+                final boolean success = saved;
+                AppExecutors.getMainThread().post(() -> onBackupBeforeResetDone(appContext, success, null));
             });
         });
 
@@ -325,7 +360,7 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
             getString(R.string.reset_settings_message),
             null,
             getString(android.R.string.ok),
-            (d, w) -> resetPreferences(),
+            (d, w) -> backUpThenReset(),
             getString(android.R.string.cancel),
             null,
             null,
@@ -456,8 +491,59 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
      * </p>
      */
     @SuppressLint("ApplySharedPref")
-    private void resetPreferences() {
+    /**
+     * Saves a full backup before the reset. With an automatic backup folder the backup goes
+     * there without asking; otherwise (or if that fails) the user picks where to save it.
+     * The reset only runs after the backup was written.
+     */
+    private void backUpThenReset() {
         final Context appContext = requireContext().getApplicationContext();
+
+        if (JsonBackupManager.getTreeUri(appContext) == null) {
+            pickBackupFileBeforeReset();
+            return;
+        }
+
+        AppExecutors.getDiskIO().execute(() -> {
+            final String fileName = JsonBackupManager.exportBeforeReset(appContext);
+            AppExecutors.getMainThread().post(() -> {
+                if (fileName != null) {
+                    onBackupBeforeResetDone(appContext, true, fileName);
+                } else if (isAdded()) {
+                    // The folder is gone or not writable: let the user choose a file instead.
+                    pickBackupFileBeforeReset();
+                }
+            });
+        });
+    }
+
+    private void pickBackupFileBeforeReset() {
+        final String currentDateAndTime = DateFormat.format("yyyy_MM_dd_HH-mm-ss", new Date()).toString();
+        final Intent intent = new Intent(Intent.ACTION_CREATE_DOCUMENT)
+            .addCategory(Intent.CATEGORY_OPENABLE)
+            .putExtra(Intent.EXTRA_TITLE, getString(R.string.app_label)
+                + "_backup_before_reset_" + currentDateAndTime + ".zip")
+            .setType("application/zip");
+        CustomToast.show(requireContext().getApplicationContext(), R.string.reset_settings_pick_backup);
+        backupBeforeReset.launch(intent);
+    }
+
+    private void onBackupBeforeResetDone(Context appContext, boolean success, @Nullable String fileName) {
+        if (!success) {
+            // No backup, no reset.
+            CustomToast.show(appContext, R.string.reset_settings_backup_failed);
+            return;
+        }
+
+        if (fileName != null) {
+            CustomToast.show(appContext, appContext.getString(R.string.reset_settings_backup_saved_in_folder, fileName));
+        } else {
+            CustomToast.show(appContext, R.string.toast_message_for_backup);
+        }
+        resetPreferences(appContext);
+    }
+
+    private void resetPreferences(Context appContext) {
 
         BackupAndRestoreUtils.isRestoringBackupOrIsResettingApp = true;
 
