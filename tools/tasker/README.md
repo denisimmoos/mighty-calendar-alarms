@@ -27,5 +27,3 @@ Tasker runs a task on a schedule through a profile with a time context:
 The profile now starts the task every hour while Tasker is enabled. To stop it, switch the profile off or delete it. Set another time window (for example 08:00 to 20:00) to check only during the day.
 
 To change the repository or branch, edit the first two lines of the action **Check GitHub issues** (`repo` and `branch`).
-
-Files in `tools/` are not part of the app: pushing them starts no test, build or release workflow.
