@@ -1,0 +1,6 @@
+• Neu: Einstellungen > WLAN: wie lange ein WLAN als in Reichweite gilt (Standard 30 Min.), mit Erklärung.
+• Globales Stummschalten „Vibrieren“ vibriert wieder bei jedem Wecker.
+• Nur vibrieren/blinken in WLAN-Nähe bekommt vor dem Wecker eine neue Suche.
+• Stummgeschaltete Profile vibrieren sofort.
+• Ein schlummernder Wecker bleibt im Widget sichtbar.
+• Das Protokoll behält die Klingeldauer leiserer Wecker.

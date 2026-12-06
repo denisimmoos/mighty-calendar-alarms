@@ -1,0 +1,6 @@
+• New Settings > Wi-Fi: how long a Wi-Fi counts as in range (default 30 min), with an explanation.
+• Global mute "Vibrate" vibrates every alarm again.
+• Vibrate/flash-only near Wi-Fi gets a fresh scan before the alarm.
+• Silenced profiles vibrate right away.
+• A snoozed alarm stays visible in the widget.
+• Alarm log keeps the ring time of quieter alarms.
