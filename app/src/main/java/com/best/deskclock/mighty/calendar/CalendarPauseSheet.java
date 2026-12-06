@@ -37,15 +37,25 @@ import java.util.concurrent.TimeUnit;
 /**
  * The "Turn off until..." picker, opened by a long press on a profile's switch.
  * <p>
- * Two kinds of chips (Denis 2026-11-30): "Until Sunday" (back on Monday 00:00) and work weeks 1 to 5
- * (Monday to Friday, back on Saturday 00:00), which add up to at most 5 work weeks. Any other end is
- * set with Date and Time, which replace the chips. "Until Sunday" is chosen when the picker opens,
- * so it can always be saved, also when no alarm falls into the pause: events may still be added.
+ * Two kinds of chips: six presets in two rows of three: 1 hour, until tomorrow,
+ * until Sunday (back on Monday 00:00), 1 week, 2 weeks, until the end of the month; one at a time.
+ * And work weeks 1 to 5 (Monday to Friday, back on Saturday 00:00), which add up to at most 5 work
+ * weeks and replace the preset.
+ * Any other end is set with Date and Time, which replace the chips. "Until tomorrow" is chosen when
+ * the picker opens, so it can always be saved, also when no alarm falls into the pause: events may still be added.
  */
 public final class CalendarPauseSheet {
 
     /** Work weeks that can be added up. */
     static final int MAX_WORK_WEEKS = 5;
+
+    /** The presets, in the order of the chips. */
+    static final int PRESET_HOUR = 1;
+    static final int PRESET_TOMORROW = 2;
+    static final int PRESET_SUNDAY = 3;
+    static final int PRESET_WEEK = 4;
+    static final int PRESET_TWO_WEEKS = 5;
+    static final int PRESET_MONTH = 6;
 
     private final Context mContext;
     private final FragmentManager mFragmentManager;
@@ -54,6 +64,10 @@ public final class CalendarPauseSheet {
     private final BottomSheetDialog mDialog;
     /** "Until Sunday". */
     private Chip mSundayChip;
+    /** "Until tomorrow": checked when the picker opens and when nothing else is. */
+    private Chip mDefaultChip;
+    /** All presets, "Until Sunday" included; at most one is checked. */
+    private final List<Chip> mPresetChips = new ArrayList<>();
     private final List<Chip> mWorkWeekChips = new ArrayList<>();
     /** Begins of the profile's switched-on alarms, to say how many the pause skips. */
     private final List<Long> mAlarmTimes = new ArrayList<>();
@@ -114,13 +128,28 @@ public final class CalendarPauseSheet {
             mBinding.pauseConfirm.setText(R.string.calendar_silence_confirm);
         }
         final LayoutInflater inflater = LayoutInflater.from(mContext);
+        // Two rows of three, so the rows look the same in every language.
+        mPresetChips.add(addChip(inflater, mBinding.pauseWeeks,
+            mContext.getString(R.string.calendar_pause_preset_hour), PRESET_HOUR, null));
+        mDefaultChip = addChip(inflater, mBinding.pauseWeeks,
+            mContext.getString(R.string.calendar_pause_preset_tomorrow), PRESET_TOMORROW, null);
+        mPresetChips.add(mDefaultChip);
         mSundayChip = addChip(inflater, mBinding.pauseWeeks, mContext.getString(R.string.calendar_pause_until_sunday),
-            0, null);
+            PRESET_SUNDAY, null);
+        mPresetChips.add(mSundayChip);
+        mPresetChips.add(addChip(inflater, mBinding.pausePresetsMore,
+            mContext.getString(R.string.calendar_pause_preset_week), PRESET_WEEK, null));
+        mPresetChips.add(addChip(inflater, mBinding.pausePresetsMore,
+            mContext.getString(R.string.calendar_pause_preset_two_weeks), PRESET_TWO_WEEKS, null));
+        mPresetChips.add(addChip(inflater, mBinding.pausePresetsMore,
+            mContext.getString(R.string.calendar_pause_preset_month), PRESET_MONTH, null));
         for (int i = 1; i <= MAX_WORK_WEEKS; i++) {
             mWorkWeekChips.add(addChip(inflater, mBinding.pauseWorkWeeks, String.valueOf(i), i,
                 mContext.getResources().getQuantityString(R.plurals.calendar_pause_work_weeks_count, i, i)));
         }
-        mSundayChip.setOnCheckedChangeListener((c, checked) -> onChipChanged(c, checked));
+        for (Chip chip : mPresetChips) {
+            chip.setOnCheckedChangeListener((c, checked) -> onChipChanged(c, checked));
+        }
         for (Chip chip : mWorkWeekChips) {
             chip.setOnCheckedChangeListener((c, checked) -> onChipChanged(c, checked));
         }
@@ -138,7 +167,7 @@ public final class CalendarPauseSheet {
             // A paused profile starts with its current end, to change it.
             mCustomEnd = mProfile.offUntil;
         } else {
-            checkSundayOnly();
+            checkDefaultOnly();
         }
         update();
         loadAlarmTimes();
@@ -186,9 +215,19 @@ public final class CalendarPauseSheet {
         return sum;
     }
 
+    /** @return the checked preset, or 0 */
+    private int preset() {
+        for (Chip chip : mPresetChips) {
+            if (chip.isChecked()) {
+                return (Integer) chip.getTag();
+            }
+        }
+        return 0;
+    }
+
     /**
-     * Work weeks add up; "Until Sunday" stands alone. With no chip left and no date of its own,
-     * "Until Sunday" comes back, so there is always an end to save.
+     * Work weeks add up; a preset stands alone. With no chip left and no date of its own,
+     * "Until tomorrow" comes back, so there is always an end to save.
      */
     private void onChipChanged(android.widget.CompoundButton changed, boolean checked) {
         if (mUpdating) {
@@ -197,13 +236,18 @@ public final class CalendarPauseSheet {
         mUpdating = true;
         mCustomEnd = 0;
         if (checked) {
-            if (changed == mSundayChip) {
+            if (mPresetChips.contains(changed)) {
                 uncheck(mWorkWeekChips);
+                for (Chip chip : mPresetChips) {
+                    if (chip != changed) {
+                        chip.setChecked(false);
+                    }
+                }
             } else {
-                mSundayChip.setChecked(false);
+                uncheck(mPresetChips);
             }
-        } else if (workWeeks() == 0) {
-            mSundayChip.setChecked(true);
+        } else if (workWeeks() == 0 && preset() == 0) {
+            mDefaultChip.setChecked(true);
         }
         mUpdating = false;
         update();
@@ -215,10 +259,11 @@ public final class CalendarPauseSheet {
         }
     }
 
-    private void checkSundayOnly() {
+    private void checkDefaultOnly() {
         mUpdating = true;
         uncheck(mWorkWeekChips);
-        mSundayChip.setChecked(true);
+        uncheck(mPresetChips);
+        mDefaultChip.setChecked(true);
         mUpdating = false;
     }
 
@@ -228,7 +273,9 @@ public final class CalendarPauseSheet {
         if (mCustomEnd > 0) {
             return mCustomEnd;
         }
-        return endFor(System.currentTimeMillis(), workWeeks());
+        final int workWeeks = workWeeks();
+        return workWeeks > 0 ? endFor(System.currentTimeMillis(), workWeeks)
+            : presetEnd(System.currentTimeMillis(), preset());
     }
 
     /** @return the end for the chips: the work weeks, or "Until Sunday" when none is checked */
@@ -238,11 +285,29 @@ public final class CalendarPauseSheet {
             : CalendarProfilePause.untilSunday(now);
     }
 
+    /** @return the end of a preset; "Until tomorrow" for none */
+    static long presetEnd(long now, int preset) {
+        switch (preset) {
+            case PRESET_HOUR:
+                return CalendarProfilePause.hoursFromNow(now, 1);
+            case PRESET_WEEK:
+                return CalendarProfilePause.weeksFromNow(now, 1);
+            case PRESET_TWO_WEEKS:
+                return CalendarProfilePause.weeksFromNow(now, 2);
+            case PRESET_MONTH:
+                return CalendarProfilePause.untilEndOfMonth(now);
+            case PRESET_SUNDAY:
+                return CalendarProfilePause.untilSunday(now);
+            default:
+                return CalendarProfilePause.untilTomorrow(now);
+        }
+    }
+
     /** Switches from the chips to an end of its own. */
     private void setCustomEnd(long end) {
         mUpdating = true;
         uncheck(mWorkWeekChips);
-        mSundayChip.setChecked(false);
+        uncheck(mPresetChips);
         mUpdating = false;
         mCustomEnd = CalendarProfilePause.clampEnd(end, System.currentTimeMillis());
         update();
@@ -312,7 +377,7 @@ public final class CalendarPauseSheet {
 
     private void reset() {
         mCustomEnd = 0;
-        checkSundayOnly();
+        checkDefaultOnly();
         update();
     }
 
@@ -342,7 +407,7 @@ public final class CalendarPauseSheet {
         for (Chip chip : mWorkWeekChips) {
             chip.setEnabled(chip.isChecked() || workWeeks + (Integer) chip.getTag() <= MAX_WORK_WEEKS);
         }
-        mBinding.pauseReset.setEnabled(mCustomEnd > 0 || workWeeks > 0);
+        mBinding.pauseReset.setEnabled(mCustomEnd > 0 || workWeeks > 0 || preset() != PRESET_TOMORROW);
 
         final long end = getEnd();
         mBinding.pauseEndDate.setText(formatDay(mContext, end, now));

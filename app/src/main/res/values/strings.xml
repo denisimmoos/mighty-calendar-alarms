@@ -1783,8 +1783,13 @@
     <string name="alarm_log_paused">Turned off until %s</string>
     <string name="alarm_log_resumed_auto">On again: pause ended</string>
     <string name="alarm_log_resumed_manual">Switched on by hand: pause ended early</string>
-    <string name="calendar_pause_weeks">Week</string>
+    <string name="calendar_pause_weeks">Quick choice</string>
     <string name="calendar_pause_until_sunday">Until Sunday</string>
+    <string name="calendar_pause_preset_hour">1 hour</string>
+    <string name="calendar_pause_preset_tomorrow">Until tomorrow</string>
+    <string name="calendar_pause_preset_week">1 week</string>
+    <string name="calendar_pause_preset_two_weeks">2 weeks</string>
+    <string name="calendar_pause_preset_month">Until end of month</string>
     <string name="calendar_pause_reset">Reset</string>
     <string name="calendar_pause_today">Today</string>
     <string name="calendar_pause_tomorrow">Tomorrow</string>

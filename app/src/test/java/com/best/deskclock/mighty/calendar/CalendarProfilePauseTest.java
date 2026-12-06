@@ -111,6 +111,24 @@ public class CalendarProfilePauseTest {
     // Times
 
     @Test
+    public void presetsEnd() {
+        final long wednesday = at(2026, 12, 2, 10, 0);
+        assertEquals(at(2026, 12, 2, 11, 0), CalendarProfilePause.hoursFromNow(wednesday, 1));
+        assertEquals(at(2026, 12, 3, 0, 0), CalendarProfilePause.untilTomorrow(wednesday));
+        assertEquals(at(2026, 12, 9, 10, 0), CalendarProfilePause.weeksFromNow(wednesday, 1));
+        assertEquals(at(2026, 12, 16, 10, 0), CalendarProfilePause.weeksFromNow(wednesday, 2));
+        assertEquals(at(2027, 1, 1, 0, 0), CalendarProfilePause.untilEndOfMonth(wednesday));
+        assertEquals(at(2026, 3, 1, 0, 0), CalendarProfilePause.untilEndOfMonth(at(2026, 2, 28, 23, 0)));
+        // Late in the evening: "Until tomorrow" is still the coming midnight.
+        assertEquals(at(2026, 12, 3, 0, 0), CalendarProfilePause.untilTomorrow(at(2026, 12, 2, 23, 59)));
+        // Same time of day across the clock change (29 March 2026 in Europe).
+        assertEquals(at(2026, 4, 4, 7, 0), CalendarProfilePause.weeksFromNow(at(2026, 3, 28, 7, 0), 1));
+        // The sheet: no preset means "Until tomorrow".
+        assertEquals(at(2026, 12, 3, 0, 0), CalendarPauseSheet.presetEnd(wednesday, 0));
+        assertEquals(at(2026, 12, 7, 0, 0), CalendarPauseSheet.presetEnd(wednesday, CalendarPauseSheet.PRESET_SUNDAY));
+    }
+
+    @Test
     public void untilSundayIncludesSunday() {
         // Wednesday, Saturday and Sunday: back on the coming Monday at 00:00.
         assertEquals(at(2026, 12, 7, 0, 0), CalendarProfilePause.untilSunday(at(2026, 12, 2, 10, 0)));
@@ -420,39 +438,60 @@ public class CalendarProfilePauseTest {
             final CalendarPauseSheet sheet = CalendarPauseSheet.show(controller.get(),
                 controller.get().getSupportFragmentManager(), reload());
             final var b = sheet.getBinding();
-            assertEquals(1, b.pauseWeeks.getChildCount());
+            assertEquals(3, b.pauseWeeks.getChildCount());
+            assertEquals(3, b.pausePresetsMore.getChildCount());
             assertEquals(5, b.pauseWorkWeeks.getChildCount());
-            // Opens with "Until Sunday", ready to save (no alarm in the range needed).
-            assertTrue(chip(b.pauseWeeks, 0).isChecked());
-            assertEquals(CalendarProfilePause.untilSunday(System.currentTimeMillis()), sheet.getEnd());
+            final Chip tomorrow = chip(b.pauseWeeks, 1);
+            final Chip sunday = chip(b.pauseWeeks, 2);
+            // Opens with "Until tomorrow", ready to save (no alarm in the range needed).
+            assertTrue(tomorrow.isChecked());
+            assertEquals(CalendarProfilePause.untilTomorrow(System.currentTimeMillis()), sheet.getEnd());
             assertTrue(b.pauseConfirm.isEnabled());
             assertFalse(b.pauseReset.isEnabled());
 
-            // Work weeks add up to 5 and replace "Until Sunday".
+            // Presets: one at a time.
+            sunday.performClick();
+            assertFalse(tomorrow.isChecked());
+            assertEquals(CalendarProfilePause.untilSunday(System.currentTimeMillis()), sheet.getEnd());
+            assertTrue(b.pauseReset.isEnabled());
+            chip(b.pausePresetsMore, 2).performClick();
+            assertFalse(sunday.isChecked());
+            assertEquals(CalendarProfilePause.untilEndOfMonth(System.currentTimeMillis()), sheet.getEnd());
+            chip(b.pauseWeeks, 0).performClick();
+            assertTrue(Math.abs(sheet.getEnd() - System.currentTimeMillis() - 3_600_000L) < 120_000L);
+            chip(b.pausePresetsMore, 1).performClick();
+            assertFalse(chip(b.pauseWeeks, 0).isChecked());
+            assertTrue(Math.abs(sheet.getEnd() - System.currentTimeMillis() - 14 * 86_400_000L) < 2 * 3_600_000L);
+            // Unchecking the preset brings back "Until tomorrow".
+            chip(b.pausePresetsMore, 1).performClick();
+            assertTrue(tomorrow.isChecked());
+
+            // Work weeks add up to 5 and replace the preset.
             chip(b.pauseWorkWeeks, 0).performClick();
             chip(b.pauseWorkWeeks, 2).performClick();
-            assertFalse(chip(b.pauseWeeks, 0).isChecked());
+            assertFalse(tomorrow.isChecked());
             assertEquals(CalendarProfilePause.workWeeks(System.currentTimeMillis(), 4), sheet.getEnd());
             assertTrue(chip(b.pauseWorkWeeks, 0).isEnabled());
             assertFalse("4 + 2 > 5", chip(b.pauseWorkWeeks, 1).isEnabled());
             assertFalse("4 + 5 > 5", chip(b.pauseWorkWeeks, 4).isEnabled());
             assertTrue(b.pauseReset.isEnabled());
 
-            // Unchecking the last work week brings back "Until Sunday".
+            // Unchecking the last work week brings back "Until tomorrow".
             chip(b.pauseWorkWeeks, 0).performClick();
             chip(b.pauseWorkWeeks, 2).performClick();
-            assertTrue(chip(b.pauseWeeks, 0).isChecked());
-            // "Until Sunday" replaces the work weeks.
+            assertTrue(tomorrow.isChecked());
+            // A preset replaces the work weeks.
             chip(b.pauseWorkWeeks, 4).performClick();
             assertEquals(CalendarProfilePause.workWeeks(System.currentTimeMillis(), 5), sheet.getEnd());
-            chip(b.pauseWeeks, 0).performClick();
+            sunday.performClick();
             assertFalse(chip(b.pauseWorkWeeks, 4).isChecked());
             assertEquals(CalendarProfilePause.untilSunday(System.currentTimeMillis()), sheet.getEnd());
 
-            // Reset goes back to "Until Sunday".
+            // Reset goes back to "Until tomorrow".
             chip(b.pauseWorkWeeks, 1).performClick();
             b.pauseReset.performClick();
-            assertTrue(chip(b.pauseWeeks, 0).isChecked());
+            assertTrue(tomorrow.isChecked());
+            assertFalse(sunday.isChecked());
             assertFalse(chip(b.pauseWorkWeeks, 1).isChecked());
 
             // No alarm in the range (none at all here): saving works.

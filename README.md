@@ -133,7 +133,7 @@ An event rings only once, with the **first matching profile** in the list. The o
 <img src="docs/screenshots/overlap-note.jpg" width="240" alt="Red note on a profile whose events ring with profiles higher up" /> <img src="docs/screenshots/rings-with-other.jpg" width="240" alt="Events that ring with another profile, grayed out" />
 
 ### Off until
-**Long press a profile's switch** to turn it off until a set time: **Until Sunday** (back Monday 00:00), **1 to 5 work weeks** (Monday to Friday, back Saturday 00:00, tap several to add them up), or any **date and time**. The picker shows how many alarms won't ring. The profile switches itself back on, also after a restart; switching it on earlier clears the date.
+**Long press a profile's switch** to turn it off until a set time: six quick choices, **1 hour**, **Until tomorrow** (the default, back at 00:00), **Until Sunday** (back Monday 00:00), **1 week**, **2 weeks** and **Until end of month** (back on the 1st, 00:00), or **1 to 5 work weeks** (Monday to Friday, back Saturday 00:00, tap several to add them up), or any **date and time**. The picker shows how many alarms won't ring. The profile switches itself back on, also after a restart; switching it on earlier clears the date.
 
 <img src="docs/screenshots/off-until-picker.jpg" width="240" alt="Turn off until: Until Sunday, work weeks, date and time" /> <img src="docs/screenshots/off-until-card.jpg" width="240" alt="A profile that is off until Monday" />
 

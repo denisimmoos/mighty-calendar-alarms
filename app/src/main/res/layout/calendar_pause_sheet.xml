@@ -49,6 +49,14 @@
         app:chipSpacingHorizontal="6dp"
         app:chipSpacingVertical="0dp" />
 
+    <!-- The second row of presets: always three per row. -->
+    <com.google.android.material.chip.ChipGroup
+        android:id="@+id/pause_presets_more"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:chipSpacingHorizontal="6dp"
+        app:chipSpacingVertical="0dp" />
+
     <!-- Work weeks add up too, up to 5; each ends on Friday night (back on Saturday 00:00). -->
     <com.google.android.material.textview.MaterialTextView
         style="@style/CalendarPauseSection"

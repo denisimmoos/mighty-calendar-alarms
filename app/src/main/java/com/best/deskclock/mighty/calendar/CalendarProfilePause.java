@@ -64,6 +64,34 @@ public final class CalendarProfilePause {
         return c.getTimeInMillis();
     }
 
+    /** @return {@code hours} from now, to the next full minute */
+    public static long hoursFromNow(long now, int hours) {
+        return ceilMinute(now + TimeUnit.HOURS.toMillis(hours));
+    }
+
+    /** @return tomorrow at 00:00 */
+    public static long untilTomorrow(long now) {
+        final Calendar c = startOfDay(now);
+        c.add(Calendar.DAY_OF_YEAR, 1);
+        return c.getTimeInMillis();
+    }
+
+    /** @return the same time of day {@code weeks} weeks from now (also across a clock change), to the minute */
+    public static long weeksFromNow(long now, int weeks) {
+        final Calendar c = Calendar.getInstance();
+        c.setTimeInMillis(ceilMinute(now));
+        c.add(Calendar.DAY_OF_YEAR, 7 * weeks);
+        return c.getTimeInMillis();
+    }
+
+    /** @return the first day of next month at 00:00: the rest of this month is off */
+    public static long untilEndOfMonth(long now) {
+        final Calendar c = startOfDay(now);
+        c.set(Calendar.DAY_OF_MONTH, 1);
+        c.add(Calendar.MONTH, 1);
+        return c.getTimeInMillis();
+    }
+
     /** @return the end brought into the allowed range: at least a minute ahead, at most a year */
     public static long clampEnd(long end, long now) {
         final long min = ceilMinute(now + TimeUnit.MINUTES.toMillis(1));

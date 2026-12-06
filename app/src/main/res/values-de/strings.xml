@@ -980,8 +980,13 @@
     <string name="alarm_log_paused">Ausgeschaltet bis %s</string>
     <string name="alarm_log_resumed_auto">Wieder an: Pause zu Ende</string>
     <string name="alarm_log_resumed_manual">Von Hand eingeschaltet: Pause früher beendet</string>
-    <string name="calendar_pause_weeks">Woche</string>
+    <string name="calendar_pause_weeks">Schnellwahl</string>
     <string name="calendar_pause_until_sunday">Bis Sonntag</string>
+    <string name="calendar_pause_preset_hour">1 Stunde</string>
+    <string name="calendar_pause_preset_tomorrow">Bis morgen</string>
+    <string name="calendar_pause_preset_week">1 Woche</string>
+    <string name="calendar_pause_preset_two_weeks">2 Wochen</string>
+    <string name="calendar_pause_preset_month">Bis Monatsende</string>
     <string name="calendar_pause_reset">Zurücksetzen</string>
     <string name="calendar_pause_today">Heute</string>
     <string name="calendar_pause_tomorrow">Morgen</string>
