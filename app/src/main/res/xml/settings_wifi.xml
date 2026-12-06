@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+
+<PreferenceScreen
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+
+    <PreferenceCategory
+        android:title="@string/wifi_seen_category"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false">
+
+        <com.best.deskclock.mighty.calendar.WifiSeenMinutesPreference
+            android:key="key_wifi_seen_minutes"
+            android:layout="@layout/settings_preference_slider_layout"
+            android:title="@string/wifi_seen_slider_title"
+            android:persistent="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/calendar_sync_good_to_know_category_title"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false">
+
+        <Preference
+            android:key="key_wifi_seen_info"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/wifi_seen_info_title"
+            android:summary="@string/wifi_seen_info"
+            android:persistent="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
+
+</PreferenceScreen>

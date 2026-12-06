@@ -9,8 +9,8 @@ import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
 
 /**
- * How long a Wi-Fi network counts as in range after the phone last saw it (Settings >
- * Calendars): 5 to 120 minutes in steps of 5, 30 by default and recommended. Used by every
+ * How long a Wi-Fi network counts as in range after the phone last saw it (Settings > Wi-Fi):
+ * 5 to 120 minutes in steps of 5, 30 by default and recommended. Used by every
  * Wi-Fi option of a profile.
  */
 public final class WifiSeenWindow {

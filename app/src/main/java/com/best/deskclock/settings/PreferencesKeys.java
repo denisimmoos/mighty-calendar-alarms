@@ -32,6 +32,7 @@ public class PreferencesKeys {
     public static final String KEY_DELETED_PROFILES_SETTINGS = "key_deleted_profiles_settings";
     public static final String KEY_CALENDARS_SETTINGS = "key_calendars_settings";
     public static final String KEY_WIDGETS_SETTINGS = "key_widgets_settings";
+    public static final String KEY_WIFI_SETTINGS = "key_wifi_settings";
     public static final String KEY_PERMISSIONS_MANAGEMENT = "key_permissions_management";
     public static final String KEY_BACKUP_RESTORE_PREFERENCES = "key_backup_restore_preferences";
     public static final String KEY_BACKUP_TO_FILE = "key_backup_to_file";

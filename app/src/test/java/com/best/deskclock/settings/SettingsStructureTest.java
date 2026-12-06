@@ -97,7 +97,7 @@ public class SettingsStructureTest {
             titles.add(screen.getPreference(i).getTitle().toString());
         }
         assertEquals(List.of("Alarm log", "Alarms", "Backup & Restore", "Calendars", "Clock",
-            "Deleted profiles", "Interface", "Permissions management", "Stopwatch", "Timers", "Widgets"), titles);
+            "Deleted profiles", "Interface", "Permissions management", "Stopwatch", "Timers", "Wi-Fi", "Widgets"), titles);
         assertNull(screen.findPreference("key_mighty_features"));
         assertNull(screen.findPreference("key_calendar_sync_settings"));
     }
@@ -106,8 +106,15 @@ public class SettingsStructureTest {
     public void calendarsHoldSyncDefaultCalendarAndFinishedSeries() throws Exception {
         final CalendarsSettingsFragment fragment = open(new CalendarsSettingsFragment());
         assertEquals(List.of("key_calendar_sync_interval_minutes", "key_default_calendar",
-            "key_series_finished_days", "key_wifi_seen_minutes", "key_calendar_sync_battery_hint",
-            "key_calendar_sync_when_hint", "key_calendars_series_info", "key_wifi_seen_info"), keys(fragment.getPreferenceScreen()));
+            "key_series_finished_days", "key_calendar_sync_battery_hint", "key_calendar_sync_when_hint",
+            "key_calendars_series_info"), keys(fragment.getPreferenceScreen()));
+    }
+
+    @Test
+    public void wifiHoldsTheSeenWindowAndItsExplanation() throws Exception {
+        final WifiSettingsFragment fragment = open(new WifiSettingsFragment());
+        assertEquals(List.of("key_wifi_seen_minutes", "key_wifi_seen_info"), keys(fragment.getPreferenceScreen()));
+        assertEquals("30 minutes", fragment.findPreference("key_wifi_seen_minutes").getSummary().toString());
     }
 
     @Test

@@ -94,6 +94,13 @@
         app:singleLineTitle="false" />
 
     <Preference
+        android:key="key_wifi_settings"
+        android:layout="@layout/settings_preference_layout"
+        android:title="@string/wifi_settings_title"
+        android:icon="@drawable/ic_calendar_wifi"
+        app:singleLineTitle="false" />
+
+    <Preference
         android:key="key_widgets_settings"
         android:layout="@layout/settings_preference_layout"
         android:title="@string/widgets_settings"

@@ -30,6 +30,7 @@ import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
 import com.best.deskclock.mighty.calendar.CalendarSyncInterval;
 import com.best.deskclock.mighty.calendar.DefaultCalendar;
 import com.best.deskclock.mighty.calendar.FinishedSeries;
+import com.best.deskclock.mighty.calendar.WifiSeenWindow;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
 import com.best.deskclock.utils.BackupAndRestoreUtils;
 import com.best.deskclock.utils.PermissionUtils;
@@ -94,6 +95,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
         Preference mTimerSettingsPref;
         Preference mStopwatchSettingsPref;
         Preference mWidgetsSettings;
+        Preference mWifiSettingsPref;
         Preference mPermissionsManagement;
         Preference mPermissionMessage;
         Preference mBackupRestorePref;
@@ -121,6 +123,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mTimerSettingsPref = findPreference(KEY_TIMER_SETTINGS);
             mStopwatchSettingsPref = findPreference(KEY_STOPWATCH_SETTINGS);
             mWidgetsSettings = findPreference(KEY_WIDGETS_SETTINGS);
+            mWifiSettingsPref = findPreference(KEY_WIFI_SETTINGS);
             mPermissionsManagement = findPreference(KEY_PERMISSIONS_MANAGEMENT);
             mPermissionMessage = findPreference(KEY_PERMISSION_MESSAGE);
             mBackupRestorePref = findPreference(KEY_BACKUP_RESTORE_PREFERENCES);
@@ -179,7 +182,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
         public void onDestroy() {
             nullifyPreferenceListeners(mInterfaceCustomizationPref, mClockSettingsPref, mAlarmSettingsPref, mCalendarsPref, mAlarmLogPref, mDeletedProfilesPref,
                 mTimerSettingsPref,
-                mStopwatchSettingsPref, mWidgetsSettings, mPermissionsManagement, mPermissionMessage,
+                mStopwatchSettingsPref, mWidgetsSettings, mWifiSettingsPref, mPermissionsManagement, mPermissionMessage,
                 mBackupRestorePref);
 
             nullifyAllPrefs();
@@ -207,6 +210,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                 case KEY_CALENDARS_SETTINGS -> animateAndShowFragment(new CalendarsSettingsFragment());
 
                 case KEY_WIDGETS_SETTINGS -> animateAndShowFragment(new WidgetSettingsFragment());
+
+                case KEY_WIFI_SETTINGS -> animateAndShowFragment(new WifiSettingsFragment());
 
                 case KEY_PERMISSION_MESSAGE, KEY_PERMISSIONS_MANAGEMENT ->
                     animateAndShowFragment(new PermissionsManagementActivity.PermissionsManagementFragment());
@@ -238,6 +243,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
 
             mWidgetsSettings.setOnPreferenceClickListener(this);
 
+            mWifiSettingsPref.setOnPreferenceClickListener(this);
+
             mPermissionsManagement.setOnPreferenceClickListener(this);
 
             mBackupRestorePref.setOnPreferenceClickListener(this);
@@ -254,6 +261,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                 DefaultCalendar.describeName(requireContext()),
                 FinishedSeries.describe(requireContext(),
                     FinishedSeries.getDays(requireContext()))));
+            mWifiSettingsPref.setSummary(getString(R.string.wifi_settings_summary,
+                WifiSeenWindow.describe(requireContext(), WifiSeenWindow.getMinutes(requireContext()))));
             mAlarmLogPref.setSummary(CalendarAlarmLog.describeKeep(
                 requireContext(), CalendarAlarmLog.getKeepDays(requireContext())));
             final android.content.Context appContext = requireContext().getApplicationContext();
@@ -297,6 +306,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mTimerSettingsPref = null;
             mStopwatchSettingsPref = null;
             mWidgetsSettings = null;
+            mWifiSettingsPref = null;
             mPermissionsManagement = null;
             mPermissionMessage = null;
             mBackupRestorePref = null;

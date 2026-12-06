@@ -46,7 +46,7 @@ public final class CalendarWifi {
 
     /**
      * Default of how long a network counts as in range after it was last seen; the user sets it
-     * in Settings > Calendars ({@link WifiSeenWindow}). Older results can't make the phone "near".
+     * in Settings > Wi-Fi ({@link WifiSeenWindow}). Older results can't make the phone "near".
      */
     static final long MAX_SCAN_AGE_MS = TimeUnit.MINUTES.toMillis(WifiSeenWindow.DEFAULT_MINUTES);
 
