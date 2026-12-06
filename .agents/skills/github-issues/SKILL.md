@@ -11,7 +11,7 @@ description: >
 # GitHub issues
 
 "GitHub issues" or "open issues" always means the open ones:
-`gh issue list --repo denisimmoos/mighty-calendar-alarms --state open`
+`gh issue list --state open`
 
 ## Check, look at or analyse the issues
 
@@ -34,12 +34,14 @@ description: >
    `gh issue close N --comment "<what changed, commit, how tested, what is left for the user to check on the phone>"`
 8. Ask: debug build or release? Then follow the `release` skill.
 
+Answering issues (summary for the author to confirm with OK, guardrails) goes through `.agents/skills/issue-replies`.
+
 ## Writing or editing an issue
 
 - Show the draft first. Edit or file only after ok or yes.
 - Title prefix in lowercase: `major:` or `minor:`. Major: a planned alarm or signal doesn't ring, without warning, in a common situation. The user decides in the end.
 - Labels: `severity: major` or `severity: minor`, plus `bug` for bugs.
-- Issue type Bug, Feature or Task via GraphQL `updateIssueIssueType`, or REST where GraphQL is refused: `gh api -X PATCH repos/denisimmoos/mighty-calendar-alarms/issues/N -f type=Bug`.
+- Issue type Bug, Feature or Task via GraphQL `updateIssueIssueType`, or REST where GraphQL is refused: `gh api -X PATCH repos/{owner}/{repo}/issues/N -f type=Bug`.
 - Body short: What happens / Expected / Cause / Fix / Done when. Cause names the file and method. Say what was not verified.
 - Write the body to `build/issueN.md`, run `gh issue edit N --body-file …` in a separate call, then delete the file.
 
@@ -47,6 +49,6 @@ description: >
 
 Claude cloud sessions refuse `gh issue …` and GraphQL. Use:
 
-- List: `gh api 'repos/denisimmoos/mighty-calendar-alarms/issues?state=open&per_page=100' -q '.[] | select(.pull_request|not) | "\(.number) \(.title)"'`
-- Edit body: `gh api -X PATCH repos/denisimmoos/mighty-calendar-alarms/issues/N -F body=@build/issueN.md`
-- Close with comment: `gh api repos/denisimmoos/mighty-calendar-alarms/issues/N/comments -f body='…'`, then `gh api -X PATCH repos/denisimmoos/mighty-calendar-alarms/issues/N -f state=closed`
+- List: `gh api 'repos/{owner}/{repo}/issues?state=open&per_page=100' -q '.[] | select(.pull_request|not) | "\(.number) \(.title)"'`
+- Edit body: `gh api -X PATCH repos/{owner}/{repo}/issues/N -F body=@build/issueN.md`
+- Close with comment: `gh api repos/{owner}/{repo}/issues/N/comments -f body='…'`, then `gh api -X PATCH repos/{owner}/{repo}/issues/N -f state=closed`

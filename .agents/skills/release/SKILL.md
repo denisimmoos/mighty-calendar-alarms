@@ -15,7 +15,7 @@ Ask the user which one. Never release without an explicit ok.
 - `./gradlew :app:assembleDebug` → `app/build/outputs/apk/debug/`
 - It installs next to the normal app (applicationId `.debug`), so the settings of the normal app stay untouched.
 - The user has no cable. Hand over the file, never a GitHub release or tag (a tag would show in the README badge, and cloud sessions can't push or delete tags):
-  - In a Claude project thread: copy it to `/mnt/project-files/calendar-alert/` as `MCA-debug-<topic>-<short sha>.apk` (for example `MCA-debug-v1.1-features-8d38a3a.apk`) and attach it to the reply, with its test plan (`.agents/skills/test-plans`).
+  - In a Claude project thread: copy it to the project's shared files folder as `MCA-debug-<topic>-<short sha>.apk` (for example `MCA-debug-v1.1-features-8d38a3a.apk`) and attach it to the reply, with its test plan (`.agents/skills/test-plans`).
   - Locally: give the user the path.
 - The debug build uses the committed `app/debug.keystore`, so every debug build installs over the previous one.
 
@@ -25,7 +25,7 @@ Ask the user which one. Never release without an explicit ok.
 2. `docs/release-notes/v<version>.md`: short, for users, what changed.
 3. `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` and the same in `de-DE` (German). Max 500 characters.
 4. One commit, push after ok, to the release branch (see Branches). `tests.yml` tests the commit; when it is green on `feature/development` or `main`, it starts `release.yml`, which sees the new version, builds the signed APK (no second test run), creates the tag and the release. A red Tests run means no release: fix, push again.
-5. Check the run: `gh run list --workflow release.yml --limit 1` (REST: `gh api 'repos/denisimmoos/mighty-calendar-alarms/actions/workflows/release.yml/runs?per_page=1'`).
+5. Check the run: `gh run list --workflow release.yml --limit 1` (REST: `gh api 'repos/{owner}/{repo}/actions/workflows/release.yml/runs?per_page=1'`).
 6. Deliver only the release APK (`MightyCalendarAlarms-v<version>.apk` from the release), no debug APK.
 
 ## Branches
@@ -37,6 +37,6 @@ Which branch, which version number, the haiku for full releases: `.agents/skills
 - A dash in the version (0.10.3-beta) makes a pre-release.
 - The GitHub release list can hide new releases. The README's release badge links to `releases/latest` (full releases), the beta badge to `/tags`. Check with `gh release view v<version>`.
 - Never reuse or move an existing tag. A failed release gets a new version.
-- A run that fails with HTTP 429 from Maven Central, or on the flaky `CalendarAlarmReproTest.deleteButtonDeletesTheProfileAndItsAlarms`, is rerun: `gh run rerun <id> --failed` (REST: `gh api -X POST repos/denisimmoos/mighty-calendar-alarms/actions/runs/<id>/rerun-failed-jobs`). Never skip the test.
+- A run that fails with HTTP 429 from Maven Central, or on the flaky `CalendarAlarmReproTest.deleteButtonDeletesTheProfileAndItsAlarms`, is rerun: `gh run rerun <id> --failed` (REST: `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`). Never skip the test.
 - Cloud sessions can't create or edit GitHub release pages (HTTP 403). The text comes from `docs/release-notes/`; for a change after the release, give the user the text to paste into the release on GitHub.
 - The project rules in `AGENTS.md` (backup, database upgrades, settings surviving updates) apply to every release.

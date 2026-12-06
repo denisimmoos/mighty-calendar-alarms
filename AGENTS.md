@@ -27,6 +27,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - No phone is connected. Verify as in `.agents/skills/emulator-testing`: unit tests, emulator, then the user tests the downloaded debug build.
 - Every debug APK for the user comes with a test plan of at most 6 steps, committed in `docs/test-plans/` (see `.agents/skills/test-plans`).
 - Push only after the user's ok, to the current branch. Never force. A push that raises `versionName` makes a release: betas from `feature/development`, full versions from `main` (see `.agents/skills/branches`). Never delete `feature/development`.
+- Never put personal information into the repo (code, skills, commits, issues, comments, docs, images): see `.agents/skills/privacy`.
 - Close issues only when the user says so, always with a comment.
 - Issue order: safety net, silent failures, cleanup, other bugs, features, umbrella issues last (see `.agents/skills/github-issues`).
 - Dependabot: one weekly group PR (`all-updates`). Run the tests, check that nothing proprietary came in, then ask before merging.
@@ -36,6 +37,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 Read the matching `SKILL.md` **before each of these steps**, not once per session: rules change, and memory of them drifts. In particular, read it again before every debug APK for the user (`release`, `test-plans`), every version bump or push to `feature/development` or `main` (`release`, `branches`), and every README image (`readme-screenshots`).
 
 - `.agents/skills/token-budget`: always.
+- `.agents/skills/privacy`: before every commit, issue or comment, and every skill change.
 - `.agents/skills/github-issues`: "GitHub issues", "open issues", check or analyse issues, write or edit an issue.
 - `.agents/skills/issue-replies`: answer an issue or the open issues ("Ask Claude" from the MCA Issues Tasker task): summary to confirm with OK, guardrails.
 - `.agents/skills/release`: debug build, release, version bump.

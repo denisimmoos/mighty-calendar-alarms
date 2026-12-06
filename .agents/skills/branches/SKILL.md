@@ -18,7 +18,7 @@ description: >
 
 ## Version numbers: even minor stable, odd minor pre-release
 
-The minor number says what a version is (Denis 2026-12-05):
+The minor number says what a version is (since 2026-12-05):
 
 | Line | Kind | Branch | Example |
 |---|---|---|---|

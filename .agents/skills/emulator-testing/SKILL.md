@@ -61,5 +61,5 @@ Not yet checked on API 26: the "AndroidWifi" network and `KEYCODE_SLEEP`. Check 
 OEM battery savers, a real night of Doze, real Wi-Fi networks.
 
 - Build the debug APK and hand it over as in the `release` skill (Debug build). It installs next to the normal app.
-- Give the user a test plan, max 6 steps: set up, do, expected, then check Settings → Alarm log.
+- Give the user a test plan as in `.agents/skills/test-plans`.
 - Say clearly what stays unverified until the user reports back.
