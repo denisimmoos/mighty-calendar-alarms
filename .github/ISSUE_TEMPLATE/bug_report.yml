@@ -10,8 +10,37 @@ body:
       placeholder: 'The alarm for "Alarm: Dentist" didn''t ring.'
     validations:
       required: true
-  - type: input
-    id: versions
+  - type: dropdown
+    id: app-version
     attributes:
-      label: App and Android version (optional)
-      placeholder: 1.1.1-beta, Android 14
+      label: App version
+      description: Settings > About. The newest version is on top.
+      options:
+        # Release skill: add each new release on top, in both forms.
+        - 1.1.1-beta
+        - 1.1.0-beta
+        - 1.0.2
+        - 1.0.2-beta
+        - 1.0.1
+        - 1.0.1-beta
+        - 1.0.0
+        - Older (0.x beta)
+    validations:
+      required: true
+  - type: dropdown
+    id: android-version
+    attributes:
+      label: Android version
+      description: Phone settings > About phone.
+      options:
+        - Android 16
+        - Android 15
+        - Android 14
+        - Android 13
+        - Android 12 / 12L
+        - Android 11
+        - Android 10
+        - Android 9
+        - Android 8.0 / 8.1
+    validations:
+      required: true
