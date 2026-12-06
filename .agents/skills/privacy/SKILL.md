@@ -19,6 +19,10 @@ The repository and everything on its GitHub page are public. Personal informatio
 - Dates of personal decisions tied to a person ("X decided on ...").
 - Passwords, tokens, keys, keystores and their passwords (never, see `AGENTS.md`).
 
+## The one exception
+
+The maintainer's first name, Denis, is allowed in the public issue reply texts of `.agents/skills/issue-replies` ("Denis will look at your issue ..."), so the replies stay personal. Nowhere else, and never the surname.
+
 ## What to write instead
 
 - People: "the user", "the maintainer", "the repo owner"; for GitHub checks use `author_association` (OWNER), not a login.
