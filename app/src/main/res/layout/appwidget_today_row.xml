@@ -4,7 +4,8 @@
 -->
 
 <!-- One alarm of the Today widget: ring time, when the event runs and color (tap: the
-     profile's alarms), then event, place and profile (tap: edit the event). -->
+     profile's alarms), then event, place and profile (tap: edit the event). An alarm that is off
+     uses appwidget_today_row_off.xml: keep both layouts in step. -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"

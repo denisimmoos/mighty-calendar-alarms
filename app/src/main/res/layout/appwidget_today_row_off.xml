@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+
+<!-- An alarm of the Today widget that is switched off: appwidget_today_row.xml, all gray.
+     Its own layout, not colors set in code: the launcher reuses row views, and a reused row
+     would keep the gray of an alarm that was off. Keep both layouts in step. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:baselineAligned="false">
+
+    <LinearLayout
+        android:id="@+id/todayRowTimeArea"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:paddingVertical="5dp">
+
+        <LinearLayout
+            android:layout_width="70dp"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/todayRowTime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/today_widget_off_color"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <!-- When the event runs: 10:00–11:30. -->
+            <TextView
+                android:id="@+id/todayRowSpan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/today_widget_off_color"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+        </LinearLayout>
+
+        <!-- The event's color in the calendar. -->
+        <TextView
+            android:id="@+id/todayRowColor"
+            android:layout_width="18dp"
+            android:layout_height="wrap_content"
+            android:text="●"
+            android:textSize="14sp"
+            android:visibility="invisible" />
+
+    </LinearLayout>
+
+    <LinearLayout
+        android:id="@+id/todayRowEventArea"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:paddingVertical="5dp"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/todayRowTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="@color/today_widget_off_color"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/todayRowDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="@color/today_widget_off_color"
+            android:textSize="12sp" />
+
+    </LinearLayout>
+
+</LinearLayout>

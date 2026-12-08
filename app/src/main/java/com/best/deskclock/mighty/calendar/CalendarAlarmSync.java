@@ -421,9 +421,8 @@ public final class CalendarAlarmSync {
                 // Switching an alarm off also stops it if it is ringing or snoozed right now.
                 reconcileAlarms(appContext, profile, event, profile.enabled && enabled, true, !enabled);
                 event.save(cr);
-                // The widgets and the morning agenda read the saved switch: refresh them now.
-                // The refresh after the alarm change may run before the save, or not at all
-                // when switching on plans no new alarm.
+                // The widgets and the morning agenda show the saved switch; switching an alarm
+                // of the past on plans no new alarm, so nothing else would refresh them.
                 refreshViews(appContext);
             } catch (Throwable e) {
                 LogUtils.e("CalendarAlarmSync: failed to switch event " + eventRowId, e);
