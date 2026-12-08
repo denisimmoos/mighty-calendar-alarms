@@ -10,6 +10,8 @@ It leaves out issues that `.agents/skills/issue-replies` skips anyway: issues wi
 
 The pop-up lists the issues. Tap an issue to see its text (scrollable), then **Open** to open it on GitHub or **Claude** to ask Claude Code: that opens Claude Code with a prompt to answer the issue following [`.agents/skills/issue-replies`](../../.agents/skills/issue-replies/SKILL.md). Claude shows the draft reply first and posts it only after your OK. With more than three issues, the third button opens the list of all open issues on GitHub.
 
+To take an issue off the list: tap it, then **Open**, and on GitHub add the label `needs-maintainer` (**Labels** on the issue). The next run leaves it out. Remove the label to get it back on the list.
+
 The task contains no credentials. It reads the public GitHub API without signing in (`https://api.github.com/repos/denisimmoos/mighty-calendar-alarms/issues`), which allows 60 requests per hour, far more than an hourly check needs. It stores only the time of the last check, in the Tasker global variable `%MCA_LAST`. The first check looks back 7 days.
 
 ## Install
