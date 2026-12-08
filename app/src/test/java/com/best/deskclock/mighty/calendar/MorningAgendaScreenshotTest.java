@@ -75,7 +75,7 @@ public class MorningAgendaScreenshotTest {
             c.set(Calendar.MINUTE, demo.minute());
             final int state = morning && demo.state() == TodayAlarms.STATE_RANG ? TodayAlarms.STATE_RINGS : demo.state();
             items.add(new TodayAlarms.Item(c.getTimeInMillis(), demo.title(), demo.location(), demo.profile(),
-                state, items.size(), demo.color()));
+                state, items.size(), demo.color(), 1, c.getTimeInMillis(), 0));
         }
         return items;
     }

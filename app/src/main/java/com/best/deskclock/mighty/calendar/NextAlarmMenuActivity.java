@@ -3,7 +3,6 @@
 package com.best.deskclock.mighty.calendar;
 
 import android.Manifest;
-import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.ContentValues;
@@ -213,26 +212,7 @@ public class NextAlarmMenuActivity extends BaseActivity {
     }
 
     private void editEvent() {
-        final Uri uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, mTarget.event.eventId);
-        final Intent edit = new Intent(Intent.ACTION_EDIT, uri)
-            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, mTarget.event.begin)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        if (mTarget.event.end > 0) {
-            edit.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, mTarget.event.end);
-        }
-        try {
-            startActivity(edit);
-        } catch (ActivityNotFoundException e) {
-            // Some calendar apps can only show an event; editing starts from there.
-            final Intent view = new Intent(Intent.ACTION_VIEW, uri)
-                .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, mTarget.event.begin)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            try {
-                startActivity(view);
-            } catch (ActivityNotFoundException e2) {
-                CustomToast.showLong(this, getString(R.string.calendar_alarm_no_calendar_app));
-            }
-        }
+        CalendarEventLinks.edit(this, mTarget.event.eventId, mTarget.event.begin, mTarget.event.end);
         finish();
     }
 

@@ -1,33 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<!-- One alarm in the morning agenda pop-up: ring time, event, then place and profile. -->
+<!-- One alarm in the agenda window: ring time and color (tap: the profile's alarms), then
+     event, place and profile (tap: edit the event). -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingVertical="6dp"
     android:baselineAligned="false">
 
-    <TextView
-        android:id="@+id/agendaPopupTime"
-        android:layout_width="60dp"
-        android:layout_height="wrap_content"
-        android:textAppearance="?attr/textAppearanceBodyLarge"
-        android:textColor="?attr/colorOnSurface"
-        android:textStyle="bold" />
+    <LinearLayout
+        android:id="@+id/agendaPopupTimeArea"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:background="?attr/selectableItemBackground"
+        android:paddingVertical="6dp">
 
-    <!-- The event's color in the calendar. -->
-    <TextView
-        android:id="@+id/agendaPopupColor"
-        android:layout_width="18dp"
-        android:layout_height="wrap_content"
-        android:text="●"
-        android:textSize="16sp"
-        android:visibility="invisible" />
+        <TextView
+            android:id="@+id/agendaPopupTime"
+            android:layout_width="60dp"
+            android:layout_height="wrap_content"
+            android:textAppearance="?attr/textAppearanceBodyLarge"
+            android:textColor="?attr/colorOnSurface"
+            android:textStyle="bold" />
+
+        <!-- The event's color in the calendar. -->
+        <TextView
+            android:id="@+id/agendaPopupColor"
+            android:layout_width="18dp"
+            android:layout_height="wrap_content"
+            android:text="●"
+            android:textSize="16sp"
+            android:visibility="invisible" />
+
+    </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/agendaPopupEventArea"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:background="?attr/selectableItemBackground"
+        android:paddingVertical="6dp"
         android:orientation="vertical">
 
         <TextView

@@ -33,13 +33,16 @@ public final class TodayAlarms {
 
     /**
      * One alarm of the day. {@code location} and {@code profile} may be empty; {@code color} is
-     * the event's color in the calendar, 0 if it has none.
+     * the event's color in the calendar, 0 if it has none. {@code begin}/{@code end} are the
+     * event's occurrence (end 0 if unknown), {@code profileId} the profile it rings with.
      */
-    public record Item(long time, String title, String location, String profile, int state, long eventId, int color) {
+    public record Item(long time, String title, String location, String profile, int state, long eventId, int color,
+                       long profileId, long begin, long end) {
 
         /** @return this alarm with what the calendar app shows about its event. */
         Item withEvent(String location, int color) {
-            return new Item(time, title, location == null ? "" : location, profile, state, eventId, color);
+            return new Item(time, title, location == null ? "" : location, profile, state, eventId, color,
+                profileId, begin, end);
         }
     }
 
@@ -130,7 +133,8 @@ public final class TodayAlarms {
                 }
                 final String name = profile.name == null || profile.name.isEmpty() ? profile.calendarName : profile.name;
                 items.add(new Item(time, event.title == null ? "" : event.title, "", name,
-                    state(profile, event, time, now, offEnd, muteEnd), event.eventId, 0));
+                    state(profile, event, time, now, offEnd, muteEnd), event.eventId, 0,
+                    profile.id, event.begin, event.end));
             }
         }
         items.sort((x, y) -> Long.compare(x.time(), y.time()));

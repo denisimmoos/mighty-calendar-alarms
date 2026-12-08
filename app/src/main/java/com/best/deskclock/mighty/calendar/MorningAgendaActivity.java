@@ -2,6 +2,7 @@
 
 package com.best.deskclock.mighty.calendar;
 
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Paint;
@@ -24,7 +25,8 @@ import java.util.List;
 /**
  * Today's calendar alarms in a window, opened from the morning agenda notification or the app
  * shortcut "Today's alarms". Close (or a tap beside the window) shuts it; Profiles opens the list
- * of profiles.
+ * of profiles. In a row, the time opens the upcoming alarms of the alarm's profile and the event
+ * opens it in the calendar app for editing.
  */
 public class MorningAgendaActivity extends AppCompatActivity {
 
@@ -52,10 +54,29 @@ public class MorningAgendaActivity extends AppCompatActivity {
             AppExecutors.getMainThread().post(() -> {
                 if (!isFinishing() && !isDestroyed()) {
                     bind(root, items);
+                    bindTaps(this, root, items);
                     root.setVisibility(View.VISIBLE);
                 }
             });
         });
+    }
+
+    /** Time: the profile's upcoming alarms, with the profile list below it. Event: edit it. */
+    static void bindTaps(Activity activity, View view, List<TodayAlarms.Item> items) {
+        final ViewGroup rows = view.findViewById(R.id.agendaPopupRows);
+        for (int i = 0; i < items.size() && i < rows.getChildCount(); i++) {
+            final TodayAlarms.Item item = items.get(i);
+            final View row = rows.getChildAt(i);
+            row.findViewById(R.id.agendaPopupTimeArea).setOnClickListener(v -> {
+                activity.startActivities(new Intent[] {MorningAgenda.profilesIntent(activity),
+                    CalendarProfileEventsActivity.createIntent(activity, item.profileId())});
+                activity.finish();
+            });
+            row.findViewById(R.id.agendaPopupEventArea).setOnClickListener(v -> {
+                CalendarEventLinks.edit(activity, item.eventId(), item.begin(), item.end());
+                activity.finish();
+            });
+        }
     }
 
     /** Fills the window: title, day and one row per alarm, as in the Today widget. */
