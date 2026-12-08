@@ -99,7 +99,9 @@ class ShortcutController {
     private void applyShortcuts(List<ShortcutInfo> dynamicShortcuts, List<String> disabledShortcutIds,
                                 String disabledMessage) {
         try {
-            mShortcutManager.setDynamicShortcuts(dynamicShortcuts);
+            if (!mShortcutManager.setDynamicShortcuts(dynamicShortcuts)) {
+                LogUtils.w("ShortcutController: Android refused the shortcuts for now (rate limit)");
+            }
 
             if (!disabledShortcutIds.isEmpty()) {
                 mShortcutManager.disableShortcuts(disabledShortcutIds, disabledMessage);

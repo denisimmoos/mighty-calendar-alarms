@@ -277,6 +277,9 @@ public class DeskClock extends BaseActivity implements FabContainer {
         super.onStart();
 
         DataModel.getDataModel().addSilentSettingsListener(mSilentSettingChangeWatcher);
+        // Android limits shortcut changes from the background: while the app is on screen they
+        // always go through, so an update shows its new shortcuts after the first start.
+        com.best.deskclock.controller.Controller.getController().updateShortcuts();
     }
 
     @Override

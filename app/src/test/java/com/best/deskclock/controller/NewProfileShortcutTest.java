@@ -55,12 +55,30 @@ public class NewProfileShortcutTest {
         }
         assertNotNull(found);
         assertEquals("New series", found.getShortLabel().toString());
-        assertEquals(1, found.getRank());
+        assertEquals(2, found.getRank());
         final Intent[] intents = found.getIntents();
         assertEquals(2, intents.length);
         assertEquals(com.best.deskclock.DeskClock.class.getName(), intents[0].getComponent().getClassName());
         assertEquals(com.best.deskclock.mighty.calendar.AlarmSeriesActivity.class.getName(),
             intents[1].getComponent().getClassName());
+    }
+
+    /** "Today's alarms" comes right after "Create new profile", so launchers that show four keep it. */
+    @Test
+    public void todayShortcutOpensTheAgendaWindow() throws Exception {
+        final Application app = ApplicationProvider.getApplicationContext();
+        new ShortcutController().updateShortcuts();
+        waitForShortcutManager();
+        ShortcutInfo found = null;
+        for (ShortcutInfo info : app.getSystemService(ShortcutManager.class).getDynamicShortcuts()) {
+            if ("Show today's alarms".contentEquals(info.getLongLabel())) {
+                found = info;
+            }
+        }
+        assertNotNull(found);
+        assertEquals(1, found.getRank());
+        assertEquals(com.best.deskclock.mighty.calendar.MorningAgendaActivity.class.getName(),
+            found.getIntent().getComponent().getClassName());
     }
 
     /** ShortcutManager runs on the disk executor; wait until it is done. */
