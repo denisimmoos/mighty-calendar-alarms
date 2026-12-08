@@ -9,11 +9,20 @@
 
     <TextView
         android:id="@+id/agendaPopupTime"
-        android:layout_width="64dp"
+        android:layout_width="60dp"
         android:layout_height="wrap_content"
         android:textAppearance="?attr/textAppearanceBodyLarge"
         android:textColor="?attr/colorOnSurface"
         android:textStyle="bold" />
+
+    <!-- The event's color in the calendar. -->
+    <TextView
+        android:id="@+id/agendaPopupColor"
+        android:layout_width="18dp"
+        android:layout_height="wrap_content"
+        android:text="●"
+        android:textSize="16sp"
+        android:visibility="invisible" />
 
     <LinearLayout
         android:layout_width="0dp"

@@ -68,15 +68,26 @@ public class MorningAgendaActivity extends AppCompatActivity {
 
     @VisibleForTesting
     public void show(List<TodayAlarms.Item> items) {
-        final View view = createView(this, items);
-        mDialog = new MaterialAlertDialogBuilder(this)
+        final View view = createView(new android.view.ContextThemeWrapper(this, R.style.MorningAgendaDialogTheme), items);
+        mDialog = new MaterialAlertDialogBuilder(this, R.style.MorningAgendaDialogTheme)
             .setView(view)
             .setPositiveButton(R.string.morning_agenda_close, (d, w) -> d.dismiss())
             .setNeutralButton(R.string.morning_agenda_profiles, (d, w) ->
                 startActivity(MorningAgenda.profilesIntent(this)))
             .setOnDismissListener(d -> finish())
             .create();
+        roundCorners(this, mDialog);
         mDialog.show();
+    }
+
+    /** Round corners, as on the other windows of the app. */
+    static void roundCorners(Context context, AlertDialog dialog) {
+        final android.graphics.drawable.GradientDrawable background = new android.graphics.drawable.GradientDrawable();
+        background.setColor(com.google.android.material.color.MaterialColors.getColor(context,
+            com.google.android.material.R.attr.colorSurfaceContainerHigh, 0xFFF3EDF7));
+        background.setCornerRadius(28 * context.getResources().getDisplayMetrics().density);
+        final int inset = Math.round(24 * context.getResources().getDisplayMetrics().density);
+        dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.InsetDrawable(background, inset, 0, inset, 0));
     }
 
     static View createView(Context context, List<TodayAlarms.Item> items) {
@@ -98,6 +109,11 @@ public class MorningAgendaActivity extends AppCompatActivity {
             final TextView event = row.findViewById(R.id.agendaPopupEvent);
             final TextView details = row.findViewById(R.id.agendaPopupDetails);
             time.setText(TodayAlarms.time(context, item.time()));
+            final TextView color = row.findViewById(R.id.agendaPopupColor);
+            if (item.color() != 0) {
+                color.setTextColor(item.state() == TodayAlarms.STATE_OFF ? gray : item.color());
+                color.setVisibility(View.VISIBLE);
+            }
             event.setText(item.title());
             final String text = TodayAlarms.details(context, item, true);
             details.setText(text);

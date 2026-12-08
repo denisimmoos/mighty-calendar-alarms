@@ -14,11 +14,20 @@
 
     <TextView
         android:id="@+id/todayRowTime"
-        android:layout_width="64dp"
+        android:layout_width="58dp"
         android:layout_height="wrap_content"
         android:textColor="@color/widget_text_color"
         android:textSize="15sp"
         android:textStyle="bold" />
+
+    <!-- The event's color in the calendar. -->
+    <TextView
+        android:id="@+id/todayRowColor"
+        android:layout_width="18dp"
+        android:layout_height="wrap_content"
+        android:text="●"
+        android:textSize="14sp"
+        android:visibility="invisible" />
 
     <LinearLayout
         android:layout_width="0dp"

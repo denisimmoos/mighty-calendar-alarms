@@ -98,6 +98,7 @@ public class BackupCompletenessTest {
             .putInt(MorningAgenda.KEY_MINUTES, 6 * 60 + 15)
             .putLong(MorningAgenda.KEY_OFF_UNTIL, 4_102_444_800_000L)
             .putBoolean(MorningAgenda.KEY_POPUP, false)
+            .putInt(MorningAgenda.KEY_POPUP_MINUTES, 8 * 60 + 30)
             .putLong(MorningAgenda.KEY_POPUP_OFF_UNTIL, 4_102_444_800_000L)
             // Two named stopwatches, the first one running.
             .putStringSet("stopwatches_list", new HashSet<>(Arrays.asList("1", "2")))

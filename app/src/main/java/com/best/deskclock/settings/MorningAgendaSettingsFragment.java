@@ -28,6 +28,7 @@ public class MorningAgendaSettingsFragment extends ScreenFragment {
     private GlobalSwitchPreference mSwitchPref;
     private GlobalSwitchPreference mPopupPref;
     private Preference mTimePref;
+    private Preference mPopupTimePref;
     private CalendarPauseSheet mSheet;
     /** Switches the row back on on screen when "Off until" ends while the screen is open. */
     private final android.os.Handler mHandler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -60,7 +61,12 @@ public class MorningAgendaSettingsFragment extends ScreenFragment {
         mSwitchPref.setOnLongPress(() -> mSheet = CalendarPauseSheet.showAgenda(requireContext(),
             getParentFragmentManager(), false, this::refresh));
         mTimePref.setOnPreferenceClickListener(pref -> {
-            pickTime();
+            pickTime(MorningAgenda.KEY_MINUTES, MorningAgenda.getMinutes(requireContext()));
+            return true;
+        });
+        mPopupTimePref = findPreference("key_morning_agenda_popup_time");
+        mPopupTimePref.setOnPreferenceClickListener(pref -> {
+            pickTime(MorningAgenda.KEY_POPUP_MINUTES, MorningAgenda.getPopupMinutes(requireContext()));
             return true;
         });
         refresh();
@@ -122,16 +128,20 @@ public class MorningAgendaSettingsFragment extends ScreenFragment {
             mPopupPref.setSummary(popup ? R.string.morning_agenda_popup_summary
                 : R.string.morning_agenda_off_summary);
         }
-        final int minutes = MorningAgenda.getMinutes(context);
+        mTimePref.setSummary(format(context, MorningAgenda.getMinutes(context)));
+        mPopupTimePref.setEnabled(enabled && popup);
+        mPopupTimePref.setSummary(format(context, MorningAgenda.getPopupMinutes(context)));
+    }
+
+    private static String format(Context context, int minutes) {
         final Calendar c = Calendar.getInstance();
         c.set(Calendar.HOUR_OF_DAY, minutes / 60);
         c.set(Calendar.MINUTE, minutes % 60);
-        mTimePref.setSummary(DateFormat.getTimeFormat(context).format(c.getTime()));
+        return DateFormat.getTimeFormat(context).format(c.getTime());
     }
 
-    private void pickTime() {
+    private void pickTime(String key, int minutes) {
         final Context context = requireContext();
-        final int minutes = MorningAgenda.getMinutes(context);
         final MaterialTimePicker picker = new MaterialTimePicker.Builder()
             .setTimeFormat(DateFormat.is24HourFormat(context) ? TimeFormat.CLOCK_24H : TimeFormat.CLOCK_12H)
             .setHour(minutes / 60)
@@ -139,10 +149,10 @@ public class MorningAgendaSettingsFragment extends ScreenFragment {
             .build();
         picker.addOnPositiveButtonClickListener(v -> {
             com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(context).edit()
-                .putInt(MorningAgenda.KEY_MINUTES, picker.getHour() * 60 + picker.getMinute()).apply();
+                .putInt(key, picker.getHour() * 60 + picker.getMinute()).apply();
             MorningAgenda.schedule(context.getApplicationContext());
             refresh();
         });
-        picker.show(getParentFragmentManager(), "morning_agenda_time");
+        picker.show(getParentFragmentManager(), key);
     }
 }

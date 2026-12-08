@@ -31,8 +31,15 @@ public final class TodayAlarms {
     public static final int STATE_OFF = 2;
     public static final int STATE_RANG = 3;
 
-    /** One alarm of the day. {@code location} and {@code profile} may be empty. */
-    public record Item(long time, String title, String location, String profile, int state, long eventId) {
+    /**
+     * One alarm of the day. {@code location} and {@code profile} may be empty; {@code color} is
+     * the event's color in the calendar, 0 if it has none.
+     */
+    public record Item(long time, String title, String location, String profile, int state, long eventId, int color) {
+
+        public Item(long time, String title, String location, String profile, int state, long eventId) {
+            this(time, title, location, profile, state, eventId, 0);
+        }
     }
 
     private TodayAlarms() {
@@ -71,11 +78,12 @@ public final class TodayAlarms {
             ids.add(item.eventId());
         }
         final Map<Long, String> locations = ids.isEmpty() ? Map.of() : DeviceCalendars.getEventLocations(context, ids);
+        final Map<Long, Integer> colors = ids.isEmpty() ? Map.of() : DeviceCalendars.getEventColors(context, ids);
         final List<Item> result = new ArrayList<>(items.size());
         for (Item item : items) {
             final String location = locations.get(item.eventId());
             result.add(new Item(item.time(), item.title(), location == null ? "" : location, item.profile(),
-                item.state(), item.eventId()));
+                item.state(), item.eventId(), colors.getOrDefault(item.eventId(), 0)));
         }
         return result;
     }

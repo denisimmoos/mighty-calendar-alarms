@@ -122,6 +122,10 @@ public class MorningAgendaScreenshotTest {
                     ((TextView) row.findViewById(R.id.todayRowTime)).setText(time(context, (int) r[0], (int) r[1]));
                     ((TextView) row.findViewById(R.id.todayRowTitle)).setText((String) r[2]);
                     final int state = (int) r[5];
+                    final int[] colors = {0xFF039BE5, 0xFF33B679, 0xFFE67C73, 0xFFF6BF26};
+                    final TextView dot = row.findViewById(R.id.todayRowColor);
+                    dot.setTextColor(colors[i % colors.length]);
+                    dot.setVisibility(View.VISIBLE);
                     ((TextView) row.findViewById(R.id.todayRowDetails)).setText((de(context) ? r[4] : r[3])
                         + (state == 3 ? " · ✓ " + context.getString(R.string.morning_agenda_rang) : ""));
                     row.setAlpha(state == 2 ? 0.45f : 1f);
@@ -170,7 +174,9 @@ public class MorningAgendaScreenshotTest {
                     && !parts[1].equals("off") && !parts[1].equals("aus") ? parts[0] : "";
                 final String profile = location.isEmpty() ? parts[0] : parts[1];
                 final int state = (int) r[5] == 3 && !withRang ? TodayAlarms.STATE_RINGS : (int) r[5];
-                items.add(new TodayAlarms.Item(cal.getTimeInMillis(), (String) r[2], location, profile, state, 1));
+                final int[] colors = {0xFF039BE5, 0xFF33B679, 0xFFE67C73, 0xFFF6BF26};
+                items.add(new TodayAlarms.Item(cal.getTimeInMillis(), (String) r[2], location, profile, state, 1,
+                    colors[items.size() % colors.length]));
             }
         }
         return items;
@@ -185,11 +191,13 @@ public class MorningAgendaScreenshotTest {
             controller.setup();
             final java.util.List<TodayAlarms.Item> list = items(activity, empty, false);
             final androidx.appcompat.app.AlertDialog dialog =
-                new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
-                    .setView(MorningAgendaActivity.createView(activity, list))
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity, R.style.MorningAgendaDialogTheme)
+                    .setView(MorningAgendaActivity.createView(
+                        new android.view.ContextThemeWrapper(activity, R.style.MorningAgendaDialogTheme), list))
                     .setPositiveButton(R.string.morning_agenda_close, null)
                     .setNeutralButton(R.string.morning_agenda_profiles, null)
                     .create();
+            MorningAgendaActivity.roundCorners(activity, dialog);
             dialog.show();
             drain();
             final View root = activity.getWindow().getDecorView();

@@ -484,6 +484,32 @@ public final class DeviceCalendars {
      * out. Reads each event once, so call it off the main thread.
      */
     @NonNull
+    /**
+     * @return the color each event shows in the calendar app: its own color, or its calendar's.
+     * Events without a color are left out.
+     */
+    public static java.util.Map<Long, Integer> getEventColors(Context context, java.util.Collection<Long> eventIds) {
+        final java.util.Map<Long, Integer> result = new java.util.HashMap<>();
+        if (!hasPermission(context)) {
+            return result;
+        }
+        final String[] projection = {CalendarContract.Events.DISPLAY_COLOR};
+        for (Long eventId : new java.util.LinkedHashSet<>(eventIds)) {
+            if (eventId == null || eventId < 0) {
+                continue;
+            }
+            try (Cursor c = context.getContentResolver().query(ContentUris.withAppendedId(
+                CalendarContract.Events.CONTENT_URI, eventId), projection, null, null, null)) {
+                if (c != null && c.moveToFirst() && !c.isNull(0)) {
+                    result.put(eventId, c.getInt(0) | 0xFF000000);
+                }
+            } catch (Exception e) {
+                LogUtils.e("DeviceCalendars: could not read the event color", e);
+            }
+        }
+        return result;
+    }
+
     public static java.util.Map<Long, String> getEventLocations(Context context, java.util.Collection<Long> eventIds) {
         final java.util.Map<Long, String> result = new java.util.HashMap<>();
         if (!hasPermission(context)) {

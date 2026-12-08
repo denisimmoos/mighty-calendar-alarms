@@ -45,6 +45,8 @@ public final class MorningAgenda extends BroadcastReceiver {
     public static final String KEY_POPUP = "key_morning_agenda_popup";
     /** "Off until" of the pop-up, 0 when not paused. */
     public static final String KEY_POPUP_OFF_UNTIL = "key_morning_agenda_popup_off_until";
+    /** Minutes after midnight of the pop-up; unset, it follows the agenda's time. */
+    public static final String KEY_POPUP_MINUTES = "key_morning_agenda_popup_minutes";
     public static final boolean DEFAULT_ENABLED = true;
     public static final boolean DEFAULT_POPUP = true;
     /** The day (its midnight) of the agenda that is shown. Kept on this phone only. */
@@ -61,6 +63,7 @@ public final class MorningAgenda extends BroadcastReceiver {
     static final int MAX_ROWS = 8;
 
     private static final String ACTION_AGENDA = "com.best.deskclock.action.MORNING_AGENDA";
+    private static final String ACTION_POPUP = "com.best.deskclock.action.MORNING_AGENDA_POPUP";
     private static final String ACTION_NEW_DAY = "com.best.deskclock.action.TODAY_NEW_DAY";
 
     @Override
@@ -73,9 +76,10 @@ public final class MorningAgenda extends BroadcastReceiver {
                 final long now = System.currentTimeMillis();
                 if (ACTION_AGENDA.equals(action) && isEnabled(appContext) && !isPaused(appContext, now)) {
                     show(appContext);
-                    if (showsPopup(appContext, now)) {
-                        popUp(appContext);
-                    }
+                }
+                if (ACTION_POPUP.equals(action) && isEnabled(appContext) && !isPaused(appContext, now)
+                    && showsPopup(appContext, now)) {
+                    popUp(appContext);
                 }
                 TodayAppWidgetProvider.refresh(appContext);
             } catch (Throwable e) {
@@ -96,6 +100,10 @@ public final class MorningAgenda extends BroadcastReceiver {
         return DeskClockApplication.getDefaultSharedPreferences(context).getLong(KEY_OFF_UNTIL, 0);
     }
 
+    public static int getPopupMinutes(Context context) {
+        return DeskClockApplication.getDefaultSharedPreferences(context).getInt(KEY_POPUP_MINUTES, getMinutes(context));
+    }
+
     public static boolean isPopupEnabled(Context context) {
         return DeskClockApplication.getDefaultSharedPreferences(context).getBoolean(KEY_POPUP, DEFAULT_POPUP);
     }
@@ -114,6 +122,7 @@ public final class MorningAgenda extends BroadcastReceiver {
     public static void setPopupEnabled(Context context, boolean enabled) {
         DeskClockApplication.getDefaultSharedPreferences(context).edit()
             .putBoolean(KEY_POPUP, enabled).remove(KEY_POPUP_OFF_UNTIL).apply();
+        schedule(context.getApplicationContext());
     }
 
     /** "Off until" for the pop-up: the agenda comes as a notification only before {@code end}. */
@@ -183,6 +192,17 @@ public final class MorningAgenda extends BroadcastReceiver {
             } else {
                 am.cancel(agenda);
                 NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID);
+            }
+            final PendingIntent popup = pendingIntent(context, ACTION_POPUP);
+            if (isEnabled(context) && isPopupEnabled(context)) {
+                final long next = nextTime(now, getPopupMinutes(context));
+                if (!SdkUtils.isAtLeastAndroid12() || PermissionUtils.canScheduleExactAlarms(context)) {
+                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, popup);
+                } else {
+                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, popup);
+                }
+            } else {
+                am.cancel(popup);
             }
             // A new day: the Today widget shows the new day's alarms. No need to wake the phone.
             am.set(AlarmManager.RTC, TodayAlarms.endOfDay(now) + 1000, pendingIntent(context, ACTION_NEW_DAY));
@@ -332,6 +352,10 @@ public final class MorningAgenda extends BroadcastReceiver {
             final TodayAlarms.Item item = items.get(i);
             final RemoteViews row = new RemoteViews(context.getPackageName(), R.layout.notification_agenda_row);
             row.setTextViewText(R.id.agendaRowTime, TodayAlarms.time(context, item.time()));
+            if (item.color() != 0) {
+                row.setTextColor(R.id.agendaRowColor, item.state() == TodayAlarms.STATE_OFF ? gray : item.color());
+                row.setViewVisibility(R.id.agendaRowColor, android.view.View.VISIBLE);
+            }
             final String details = TodayAlarms.details(context, item, false);
             row.setTextViewText(R.id.agendaRowText, details.isEmpty() ? item.title() : item.title() + " · " + details);
             if (item.state() == TodayAlarms.STATE_OFF) {

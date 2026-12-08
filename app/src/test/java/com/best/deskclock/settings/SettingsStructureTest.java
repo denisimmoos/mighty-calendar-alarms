@@ -144,11 +144,13 @@ public class SettingsStructureTest {
     public void morningAgendaIsOnAt7ByDefault() throws Exception {
         final MorningAgendaSettingsFragment fragment = open(new MorningAgendaSettingsFragment());
         assertEquals(List.of("key_morning_agenda_enabled", "key_morning_agenda_time", "key_morning_agenda_popup",
-            "key_morning_agenda_info"),
+            "key_morning_agenda_popup_time", "key_morning_agenda_info"),
             keys(fragment.getPreferenceScreen()));
         assertTrue(((androidx.preference.SwitchPreferenceCompat) fragment.findPreference("key_morning_agenda_enabled")).isChecked());
         assertEquals("07:00", fragment.findPreference("key_morning_agenda_time").getSummary().toString());
         assertTrue(((androidx.preference.SwitchPreferenceCompat) fragment.findPreference("key_morning_agenda_popup")).isChecked());
+        // The pop-up follows the agenda's time until it gets its own.
+        assertEquals("07:00", fragment.findPreference("key_morning_agenda_popup_time").getSummary().toString());
     }
 
     @Test

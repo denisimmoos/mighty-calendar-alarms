@@ -1320,7 +1320,7 @@
     <string name="morning_agenda_enabled_summary">Eine stille Benachrichtigung mit den Kalenderweckern von heute</string>
     <string name="morning_agenda_time_title">Uhrzeit</string>
     <string name="morning_agenda_info_title">So funktioniert es</string>
-    <string name="morning_agenda_info">Einmal am Tag zu dieser Uhrzeit listet eine Benachrichtigung die Kalenderwecker des Tages auf: Uhrzeit, Termin und Profil. Sie kommt ohne Ton und ohne Vibration und bleibt, bis die nächste Agenda sie ersetzt. Sie aktualisiert sich, wenn ein Wecker klingelt oder ausgeschaltet wird.\n\nMit „Als Fenster anzeigen“ öffnen sich die Wecker zu dieser Zeit auch in einem Fenster über dem Bildschirm. Schließen schließt es.\n\nKlingelt heute kein Wecker, sagt die Benachrichtigung das.\n\nWecker, die nicht klingeln (Profil aus, Aus bis, Global aus), sind markiert, stumme auch.\n\nHalte einen Schalter lange gedrückt, um die Agenda oder das Fenster bis zu einer Zeit auszuschalten, zum Beispiel in den Ferien.\n\nTippe auf die Benachrichtigung oder das Widget „Wecker von heute“, um die Liste der Profile zu öffnen.</string>
+    <string name="morning_agenda_info">Einmal am Tag zu dieser Uhrzeit listet eine Benachrichtigung die Kalenderwecker des Tages auf: Uhrzeit, Termin und Profil. Sie kommt ohne Ton und ohne Vibration und bleibt, bis die nächste Agenda sie ersetzt. Sie aktualisiert sich, wenn ein Wecker klingelt oder ausgeschaltet wird.\n\nMit „Als Fenster anzeigen“ öffnen sich die Wecker zur Uhrzeit des Fensters auch in einem Fenster über dem Bildschirm. Schließen schließt es.\n\nKlingelt heute kein Wecker, sagt die Benachrichtigung das.\n\nWecker, die nicht klingeln (Profil aus, Aus bis, Global aus), sind markiert, stumme auch.\n\nHalte einen Schalter lange gedrückt, um die Agenda oder das Fenster bis zu einer Zeit auszuschalten, zum Beispiel in den Ferien.\n\nTippe auf die Benachrichtigung oder das Widget „Wecker von heute“, um die Liste der Profile zu öffnen.</string>
     <string name="morning_agenda_channel">Morgen-Agenda</string>
     <plurals name="morning_agenda_notification_title">
         <item quantity="one">Heute: %d Wecker</item>
@@ -1348,6 +1348,7 @@
     <string name="morning_agenda_popup_off_done">Agenda-Fenster aus bis %s</string>
     <string name="morning_agenda_popup_channel">Morgen-Agenda-Fenster</string>
     <string name="morning_agenda_popup_tap">Tippen, um die Wecker von heute zu sehen</string>
+    <string name="morning_agenda_popup_time_title">Uhrzeit des Fensters</string>
     <string name="today_widget">Wecker von heute</string>
     <string name="today_widget_description">Alle Kalenderwecker von heute</string>
     <string name="today_widget_header">Heute · %s</string>
