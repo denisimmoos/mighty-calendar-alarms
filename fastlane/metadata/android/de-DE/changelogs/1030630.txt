@@ -1,0 +1,1 @@
+• Behoben: ein aus- und wieder eingeschalteter Wecker bleibt im Widget „Wecker von heute“ und in der Morgen-Agenda nicht mehr grau.

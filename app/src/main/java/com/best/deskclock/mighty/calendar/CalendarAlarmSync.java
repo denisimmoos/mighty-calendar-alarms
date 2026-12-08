@@ -10,6 +10,7 @@ import android.net.Uri;
 import androidx.annotation.Nullable;
 
 import com.best.deskclock.alarms.AlarmStateManager;
+import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.Weekdays;
 import com.best.deskclock.provider.Alarm;
@@ -18,6 +19,7 @@ import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.RingtoneUtils;
+import com.best.deskclock.utils.WidgetUtils;
 
 import java.util.Calendar;
 import java.util.HashMap;
@@ -419,10 +421,19 @@ public final class CalendarAlarmSync {
                 // Switching an alarm off also stops it if it is ringing or snoozed right now.
                 reconcileAlarms(appContext, profile, event, profile.enabled && enabled, true, !enabled);
                 event.save(cr);
+                // The widgets and the morning agenda read the saved switch: refresh them now.
+                // The refresh after the alarm change may run before the save, or not at all
+                // when switching on plans no new alarm.
+                refreshViews(appContext);
             } catch (Throwable e) {
                 LogUtils.e("CalendarAlarmSync: failed to switch event " + eventRowId, e);
             }
         }
+    }
+
+    /** Shows the calendar alarms as saved now in the widgets and the morning agenda. */
+    private static void refreshViews(Context context) {
+        AppExecutors.getMainThread().post(() -> WidgetUtils.updateAllDigitalWidgets(context));
     }
 
     private static void syncProfile(Context context, CalendarProfile profile, long now, boolean canReadCalendar,

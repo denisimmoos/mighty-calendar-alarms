@@ -1,0 +1,1 @@
+• Fixed: an alarm switched off and on again no longer stays grayed out in the Today's alarms widget and the morning agenda.
