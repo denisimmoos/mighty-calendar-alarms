@@ -6,7 +6,7 @@
 - issues that got a new comment since the last check, and
 - issues where the author hasn't answered our summary for 14 days (shown as "no answer 14 days" until the reminder, and later the closing comment, is posted).
 
-It leaves out issues that `.agents/skills/issue-replies` skips anyway: issues the repo owner opened with a Claude Code footer (written by a Claude thread) and issues opened by a bot.
+It leaves out issues that `.agents/skills/issue-replies` skips anyway: issues with the label `needs-maintainer`, `confirmed` or `malicious`, issues the repo owner opened with a Claude Code footer (written by a Claude thread) and issues opened by a bot. To take an issue off the list, add the label `needs-maintainer`.
 
 The pop-up lists the issues. Tap an issue to see its text (scrollable), then **Open** to open it on GitHub or **Claude** to ask Claude Code: that opens Claude Code with a prompt to answer the issue following [`.agents/skills/issue-replies`](../../.agents/skills/issue-replies/SKILL.md). Claude shows the draft reply first and posts it only after your OK. With more than three issues, the third button opens the list of all open issues on GitHub.
 
