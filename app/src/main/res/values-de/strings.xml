@@ -1313,4 +1313,26 @@
     <string name="keep_android_open_message"><![CDATA[Damit bin ich nicht einverstanden. Mighty Calendar Alarms ist frei und quelloffen und bleibt es.<br/><br/>Wird die Installation von Apps außerhalb des Play Store schwieriger, zeigt \"Lösung\" Wege, die App weiter zu nutzen.]]></string>
     <string name="keep_android_open_more_info_button">Mehr Infos</string>
     <string name="keep_android_open_solution_button">Lösung</string>
+    <!-- Morgen-Agenda -->
+    <string name="morning_agenda_title">Morgen-Agenda</string>
+    <string name="morning_agenda_summary">Jeden Morgen die Wecker des Tages</string>
+    <string name="morning_agenda_enabled_title">Morgen-Agenda anzeigen</string>
+    <string name="morning_agenda_enabled_summary">Eine stille Benachrichtigung mit den Kalenderweckern von heute</string>
+    <string name="morning_agenda_time_title">Uhrzeit</string>
+    <string name="morning_agenda_info_title">So funktioniert es</string>
+    <string name="morning_agenda_info">Einmal am Tag zu dieser Uhrzeit listet eine Benachrichtigung die Kalenderwecker des Tages auf: Uhrzeit, Termin und Profil. Sie kommt ohne Ton und ohne Vibration.\n\nKlingelt heute kein Wecker, sagt die Benachrichtigung das.\n\nWecker, die nicht klingeln (Profil aus, Aus bis, Global aus), sind markiert, stumme auch.\n\nTippe auf die Benachrichtigung, um den Kalender-Tab zu öffnen.</string>
+    <string name="morning_agenda_channel">Morgen-Agenda</string>
+    <plurals name="morning_agenda_notification_title">
+        <item quantity="one">Heute: %d Wecker</item>
+        <item quantity="other">Heute: %d Wecker</item>
+    </plurals>
+    <string name="morning_agenda_notification_none_title">Heute: keine Wecker</string>
+    <string name="morning_agenda_notification_none_text">Heute klingelt kein Kalenderwecker.</string>
+    <string name="morning_agenda_first">Erster um %1$s · %2$s</string>
+    <string name="morning_agenda_off">aus</string>
+    <string name="morning_agenda_silent">stumm</string>
+    <string name="morning_agenda_rang">hat geklingelt</string>
+    <string name="today_widget">Wecker von heute</string>
+    <string name="today_widget_header">Heute · %s</string>
+    <string name="today_widget_empty">Heute keine Kalenderwecker</string>
 </resources>

@@ -106,6 +106,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
         Preference mWidgetsSettings;
         Preference mWifiSettingsPref;
         Preference mQuietTimePref;
+        Preference mMorningAgendaPref;
         Preference mPermissionsManagement;
         Preference mPermissionMessage;
         Preference mBackupRestorePref;
@@ -135,6 +136,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mWidgetsSettings = findPreference(KEY_WIDGETS_SETTINGS);
             mWifiSettingsPref = findPreference(KEY_WIFI_SETTINGS);
             mQuietTimePref = findPreference(KEY_QUIET_TIME_SETTINGS);
+            mMorningAgendaPref = findPreference(KEY_MORNING_AGENDA_SETTINGS);
             mPermissionsManagement = findPreference(KEY_PERMISSIONS_MANAGEMENT);
             mPermissionMessage = findPreference(KEY_PERMISSION_MESSAGE);
             mBackupRestorePref = findPreference(KEY_BACKUP_RESTORE_PREFERENCES);
@@ -193,7 +195,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
         public void onDestroy() {
             nullifyPreferenceListeners(mInterfaceCustomizationPref, mClockSettingsPref, mAlarmSettingsPref, mCalendarsPref, mAlarmLogPref, mDeletedProfilesPref,
                 mTimerSettingsPref,
-                mStopwatchSettingsPref, mWidgetsSettings, mWifiSettingsPref, mQuietTimePref, mPermissionsManagement, mPermissionMessage,
+                mStopwatchSettingsPref, mWidgetsSettings, mWifiSettingsPref, mQuietTimePref, mMorningAgendaPref, mPermissionsManagement, mPermissionMessage,
                 mBackupRestorePref);
 
             nullifyAllPrefs();
@@ -225,6 +227,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                 case KEY_WIFI_SETTINGS -> animateAndShowFragment(new WifiSettingsFragment());
 
                 case KEY_QUIET_TIME_SETTINGS -> animateAndShowFragment(new QuietTimeSettingsFragment());
+
+                case KEY_MORNING_AGENDA_SETTINGS -> animateAndShowFragment(new MorningAgendaSettingsFragment());
 
                 case KEY_PERMISSION_MESSAGE, KEY_PERMISSIONS_MANAGEMENT ->
                     animateAndShowFragment(new PermissionsManagementActivity.PermissionsManagementFragment());
@@ -259,6 +263,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mWifiSettingsPref.setOnPreferenceClickListener(this);
 
             mQuietTimePref.setOnPreferenceClickListener(this);
+            mMorningAgendaPref.setOnPreferenceClickListener(this);
 
             mPermissionsManagement.setOnPreferenceClickListener(this);
 
@@ -321,6 +326,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mWidgetsSettings = null;
             mWifiSettingsPref = null;
             mQuietTimePref = null;
+            mMorningAgendaPref = null;
             mPermissionsManagement = null;
             mPermissionMessage = null;
             mBackupRestorePref = null;

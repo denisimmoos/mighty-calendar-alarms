@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+
+<!-- One alarm of the Today widget: ring time, event, then place and profile. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/todayRow"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingVertical="5dp"
+    android:baselineAligned="false">
+
+    <TextView
+        android:id="@+id/todayRowTime"
+        android:layout_width="64dp"
+        android:layout_height="wrap_content"
+        android:textColor="@color/widget_text_color"
+        android:textSize="15sp"
+        android:textStyle="bold" />
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/todayRowTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="@color/widget_text_color"
+            android:textSize="15sp" />
+
+        <TextView
+            android:id="@+id/todayRowDetails"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="@color/next_alarm_widget_title_color"
+            android:textSize="12sp" />
+
+    </LinearLayout>
+
+</LinearLayout>
