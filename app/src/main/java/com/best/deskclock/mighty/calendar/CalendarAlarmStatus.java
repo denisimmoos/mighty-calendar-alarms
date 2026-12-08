@@ -105,6 +105,8 @@ public final class CalendarAlarmStatus {
             // Whether Android was already asked for calendar access on this phone.
             .remove(KEY_CALENDAR_PERMISSION_ASKED)
             // When this phone plans its next hourly calendar check.
-            .remove(CalendarAlarmWakeReceiver.KEY_NEXT_CHECK);
+            .remove(CalendarAlarmWakeReceiver.KEY_NEXT_CHECK)
+            // Which day's morning agenda this phone shows.
+            .remove(MorningAgenda.KEY_SHOWN_DAY);
     }
 }

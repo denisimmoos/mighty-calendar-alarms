@@ -28,6 +28,14 @@
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
+        <com.best.deskclock.settings.GlobalSwitchPreference
+            android:key="key_morning_agenda_popup"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/morning_agenda_popup_title"
+            android:persistent="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
     </PreferenceCategory>
 
     <PreferenceCategory

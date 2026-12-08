@@ -154,6 +154,14 @@
             android:windowSoftInputMode="adjustResize" />
 
         <activity
+            android:name="com.best.deskclock.mighty.calendar.MorningAgendaActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.DeskClock.Translucent" />
+
+        <activity
             android:name="com.best.deskclock.mighty.calendar.NextAlarmMenuActivity"
             android:excludeFromRecents="true"
             android:exported="false"

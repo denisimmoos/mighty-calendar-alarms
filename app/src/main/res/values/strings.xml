@@ -2127,7 +2127,7 @@
     <string name="morning_agenda_enabled_summary">A quiet notification with today\'s calendar alarms</string>
     <string name="morning_agenda_time_title">Time</string>
     <string name="morning_agenda_info_title">How it works</string>
-    <string name="morning_agenda_info">Once a day at this time, a notification lists the calendar alarms of the day: time, event and profile. It comes without sound or vibration.\n\nIf no alarm rings today, the notification says so.\n\nAlarms that won\'t ring (profile off, Off until, Global off) are marked, silent ones too.\n\nLong press the switch to turn the agenda off until a set time, for example during holidays.\n\nTap the notification or the Today widget to open the list of profiles.</string>
+    <string name="morning_agenda_info">Once a day at this time, a notification lists the calendar alarms of the day: time, event and profile. It comes without sound or vibration and stays until the next agenda replaces it. It updates when an alarm rings or is switched off.\n\nWith "Show as a pop-up", the alarms also open in a window over the screen at that time. Close it with Close.\n\nIf no alarm rings today, the notification says so.\n\nAlarms that won\'t ring (profile off, Off until, Global off) are marked, silent ones too.\n\nLong press a switch to turn the agenda or the pop-up off until a set time, for example during holidays.\n\nTap the notification or the Today widget to open the list of profiles.</string>
     <string name="morning_agenda_channel">Morning agenda</string>
     <plurals name="morning_agenda_notification_title">
         <item quantity="one">Today: %d alarm</item>
@@ -2145,6 +2145,16 @@
     <string name="morning_agenda_sheet_title">Turn the morning agenda off until…</string>
     <string name="morning_agenda_sheet_hint">No agenda notification until then. Turns back on by itself.</string>
     <string name="morning_agenda_off_done">Morning agenda off until %s</string>
+    <string name="morning_agenda_close">Close</string>
+    <string name="morning_agenda_profiles">Profiles</string>
+    <string name="morning_agenda_popup_subtitle">Morning agenda · %s</string>
+    <string name="morning_agenda_popup_title">Show as a pop-up</string>
+    <string name="morning_agenda_popup_summary">Today\'s alarms also open in a window that you close</string>
+    <string name="morning_agenda_popup_sheet_title">Turn the agenda pop-up off until…</string>
+    <string name="morning_agenda_popup_sheet_hint">The agenda comes as a notification only until then. The pop-up turns back on by itself.</string>
+    <string name="morning_agenda_popup_off_done">Agenda pop-up off until %s</string>
+    <string name="morning_agenda_popup_channel">Morning agenda pop-up</string>
+    <string name="morning_agenda_popup_tap">Tap to see today\'s alarms</string>
     <string name="today_widget">Today\'s alarms</string>
     <string name="today_widget_description">All calendar alarms of today</string>
     <string name="today_widget_header">Today · %s</string>

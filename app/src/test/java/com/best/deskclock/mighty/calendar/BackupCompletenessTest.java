@@ -48,7 +48,7 @@ public class BackupCompletenessTest {
         CalendarAlarmSync.KEY_LAST_CHECK,
         "key_calendar_alarm_permission_notified",
         CalendarAlarmStatus.KEY_CALENDAR_PERMISSION_ASKED,
-        CalendarAlarmWakeReceiver.KEY_NEXT_CHECK));
+        CalendarAlarmWakeReceiver.KEY_NEXT_CHECK, MorningAgenda.KEY_SHOWN_DAY));
 
     private static final int[] SCREENS = {
         R.xml.settings, R.xml.settings_about, R.xml.settings_alarm, R.xml.settings_alarm_display,
@@ -97,6 +97,8 @@ public class BackupCompletenessTest {
             .putBoolean(MorningAgenda.KEY_ENABLED, false)
             .putInt(MorningAgenda.KEY_MINUTES, 6 * 60 + 15)
             .putLong(MorningAgenda.KEY_OFF_UNTIL, 4_102_444_800_000L)
+            .putBoolean(MorningAgenda.KEY_POPUP, false)
+            .putLong(MorningAgenda.KEY_POPUP_OFF_UNTIL, 4_102_444_800_000L)
             // Two named stopwatches, the first one running.
             .putStringSet("stopwatches_list", new HashSet<>(Arrays.asList("1", "2")))
             .putString("sw_label_1", "Tea")

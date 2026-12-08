@@ -41,11 +41,22 @@ public final class MorningAgenda extends BroadcastReceiver {
     public static final String KEY_MINUTES = "key_morning_agenda_minutes";
     /** "Off until": no agenda before this time, 0 when not paused. */
     public static final String KEY_OFF_UNTIL = "key_morning_agenda_off_until";
+    /** The agenda also pops up in a window (MorningAgendaActivity). */
+    public static final String KEY_POPUP = "key_morning_agenda_popup";
+    /** "Off until" of the pop-up, 0 when not paused. */
+    public static final String KEY_POPUP_OFF_UNTIL = "key_morning_agenda_popup_off_until";
     public static final boolean DEFAULT_ENABLED = true;
+    public static final boolean DEFAULT_POPUP = true;
+    /** The day (its midnight) of the agenda that is shown. Kept on this phone only. */
+    static final String KEY_SHOWN_DAY = "key_morning_agenda_shown_day";
     public static final int DEFAULT_MINUTES = 7 * 60;
 
     static final String CHANNEL_ID = "morning_agenda";
     static final int NOTIFICATION_ID = 0x4d41;
+    static final String POPUP_CHANNEL_ID = "morning_agenda_popup";
+    static final int POPUP_NOTIFICATION_ID = 0x4d42;
+    /** The pop-up's helper notification goes away by itself; the agenda notification stays. */
+    static final long POPUP_TIMEOUT_MS = 10 * 60 * 1000L;
     /** At most this many rows; the rest is "+N more". */
     static final int MAX_ROWS = 8;
 
@@ -59,9 +70,12 @@ public final class MorningAgenda extends BroadcastReceiver {
         final PendingResult result = goAsync();
         CalendarAlarmSync.EXECUTOR.execute(() -> {
             try {
-                if (ACTION_AGENDA.equals(action) && isEnabled(appContext)
-                    && !isPaused(appContext, System.currentTimeMillis())) {
+                final long now = System.currentTimeMillis();
+                if (ACTION_AGENDA.equals(action) && isEnabled(appContext) && !isPaused(appContext, now)) {
                     show(appContext);
+                    if (showsPopup(appContext, now)) {
+                        popUp(appContext);
+                    }
                 }
                 TodayAppWidgetProvider.refresh(appContext);
             } catch (Throwable e) {
@@ -80,6 +94,32 @@ public final class MorningAgenda extends BroadcastReceiver {
     /** @return the end of "Off until", 0 if the agenda is not paused. */
     public static long getOffUntil(Context context) {
         return DeskClockApplication.getDefaultSharedPreferences(context).getLong(KEY_OFF_UNTIL, 0);
+    }
+
+    public static boolean isPopupEnabled(Context context) {
+        return DeskClockApplication.getDefaultSharedPreferences(context).getBoolean(KEY_POPUP, DEFAULT_POPUP);
+    }
+
+    /** @return the end of the pop-up's "Off until", 0 if it is not paused. */
+    public static long getPopupOffUntil(Context context) {
+        return DeskClockApplication.getDefaultSharedPreferences(context).getLong(KEY_POPUP_OFF_UNTIL, 0);
+    }
+
+    /** @return {@code true} if the agenda pops up in a window at {@code now}. */
+    public static boolean showsPopup(Context context, long now) {
+        return isPopupEnabled(context) && getPopupOffUntil(context) <= now;
+    }
+
+    /** The pop-up switch: on or off for good, ending its "Off until". */
+    public static void setPopupEnabled(Context context, boolean enabled) {
+        DeskClockApplication.getDefaultSharedPreferences(context).edit()
+            .putBoolean(KEY_POPUP, enabled).remove(KEY_POPUP_OFF_UNTIL).apply();
+    }
+
+    /** "Off until" for the pop-up: the agenda comes as a notification only before {@code end}. */
+    public static void popupOffUntil(Context context, long end) {
+        DeskClockApplication.getDefaultSharedPreferences(context).edit()
+            .putBoolean(KEY_POPUP, true).putLong(KEY_POPUP_OFF_UNTIL, end).apply();
     }
 
     /** @return {@code true} while "Off until" lasts. */
@@ -178,7 +218,74 @@ public final class MorningAgenda extends BroadcastReceiver {
             context.getString(R.string.morning_agenda_channel), NotificationManager.IMPORTANCE_LOW));
         final PendingIntent open = PendingIntent.getActivity(context, NOTIFICATION_ID, profilesIntent(context),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, build(context, items, open));
+        final android.app.Notification notification = build(context, items, open);
+        NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification);
+        DeskClockApplication.getDefaultSharedPreferences(context).edit()
+            .putLong(KEY_SHOWN_DAY, TodayAlarms.startOfDay(now)).apply();
+    }
+
+    /**
+     * Opens today's alarms in a window. Android lets an app open a window from the background only
+     * in a few cases: a full-screen notification on a silent channel of its own does it when the
+     * screen is off or locked; when the phone is in use, Android shows it as a pop-up notification
+     * that opens the window when tapped.
+     */
+    static void popUp(Context context) {
+        try {
+            final NotificationManager nm = context.getSystemService(NotificationManager.class);
+            final NotificationChannel channel = new NotificationChannel(POPUP_CHANNEL_ID,
+                context.getString(R.string.morning_agenda_popup_channel), NotificationManager.IMPORTANCE_HIGH);
+            channel.setSound(null, null);
+            channel.enableVibration(false);
+            nm.createNotificationChannel(channel);
+            final PendingIntent window = PendingIntent.getActivity(context, POPUP_NOTIFICATION_ID,
+                MorningAgendaActivity.createIntent(context),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            final NotificationCompat.Builder b = new NotificationCompat.Builder(context, POPUP_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_morning_agenda)
+                .setContentTitle(context.getString(R.string.morning_agenda_title))
+                .setContentText(context.getString(R.string.morning_agenda_popup_tap))
+                .setSilent(true)
+                .setAutoCancel(true)
+                .setTimeoutAfter(POPUP_TIMEOUT_MS)
+                .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setContentIntent(window)
+                .setFullScreenIntent(window, true);
+            NotificationManagerCompat.from(context).notify(POPUP_NOTIFICATION_ID, b.build());
+        } catch (SecurityException e) {
+            LogUtils.e("MorningAgenda: no permission for the pop-up", e);
+        }
+    }
+
+    /**
+     * Updates today's agenda while it is shown, for example when an alarm rang or was switched
+     * off. Yesterday's agenda stays as it was until the next one replaces it.
+     */
+    public static void refreshIfShown(Context context) {
+        final Context appContext = context.getApplicationContext();
+        CalendarAlarmSync.EXECUTOR.execute(() -> {
+            try {
+                final long now = System.currentTimeMillis();
+                if (DeskClockApplication.getDefaultSharedPreferences(appContext).getLong(KEY_SHOWN_DAY, 0)
+                        != TodayAlarms.startOfDay(now) || !isShowing(appContext)) {
+                    return;
+                }
+                show(appContext);
+            } catch (Throwable e) {
+                LogUtils.e("MorningAgenda: could not update the agenda", e);
+            }
+        });
+    }
+
+    private static boolean isShowing(Context context) {
+        for (android.service.notification.StatusBarNotification n
+                : context.getSystemService(NotificationManager.class).getActiveNotifications()) {
+            if (n.getId() == NOTIFICATION_ID) {
+                return true;
+            }
+        }
+        return false;
     }
 
     @VisibleForTesting
@@ -188,7 +295,10 @@ public final class MorningAgenda extends BroadcastReceiver {
             .setSubText(context.getString(R.string.morning_agenda_title))
             .setSilent(true)
             .setShowWhen(false)
-            .setAutoCancel(true)
+            // Stays until the next agenda replaces it, also after a tap.
+            .setOngoing(true)
+            .setAutoCancel(false)
+            .setOnlyAlertOnce(true)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(open);
         if (items.isEmpty()) {

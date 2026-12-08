@@ -465,6 +465,8 @@ public class WidgetUtils {
     public static void updateAllDigitalWidgets(Context context) {
         // The Today widget lists the calendar alarms of the day.
         com.best.deskclock.widgets.TodayAppWidgetProvider.refresh(context);
+        // And the morning agenda, while today's is shown.
+        com.best.deskclock.mighty.calendar.MorningAgenda.refreshIfShown(context);
 
         Class<?>[] widgetProviders = {
             DigitalAppWidgetProvider.class,

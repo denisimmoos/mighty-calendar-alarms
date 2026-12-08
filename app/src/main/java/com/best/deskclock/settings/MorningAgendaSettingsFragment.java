@@ -26,6 +26,7 @@ import java.util.Calendar;
 public class MorningAgendaSettingsFragment extends ScreenFragment {
 
     private GlobalSwitchPreference mSwitchPref;
+    private GlobalSwitchPreference mPopupPref;
     private Preference mTimePref;
     private CalendarPauseSheet mSheet;
     /** Switches the row back on on screen when "Off until" ends while the screen is open. */
@@ -43,13 +44,21 @@ public class MorningAgendaSettingsFragment extends ScreenFragment {
         addPreferencesFromResource(R.xml.settings_morning_agenda);
         mSwitchPref = findPreference(MorningAgenda.KEY_ENABLED);
         mTimePref = findPreference("key_morning_agenda_time");
+        mPopupPref = findPreference(MorningAgenda.KEY_POPUP);
+        mPopupPref.setOnPreferenceChangeListener((pref, value) -> {
+            MorningAgenda.setPopupEnabled(requireContext(), (Boolean) value);
+            refresh();
+            return false;
+        });
+        mPopupPref.setOnLongPress(() -> mSheet = CalendarPauseSheet.showAgenda(requireContext(),
+            getParentFragmentManager(), true, this::refresh));
         mSwitchPref.setOnPreferenceChangeListener((pref, value) -> {
             MorningAgenda.setEnabled(requireContext(), (Boolean) value);
             refresh();
             return false;
         });
         mSwitchPref.setOnLongPress(() -> mSheet = CalendarPauseSheet.showAgenda(requireContext(),
-            getParentFragmentManager(), this::refresh));
+            getParentFragmentManager(), false, this::refresh));
         mTimePref.setOnPreferenceClickListener(pref -> {
             pickTime();
             return true;
@@ -98,6 +107,21 @@ public class MorningAgendaSettingsFragment extends ScreenFragment {
                 : R.string.morning_agenda_off_summary);
         }
         mTimePref.setEnabled(enabled);
+        mPopupPref.setEnabled(enabled);
+        final boolean popup = MorningAgenda.isPopupEnabled(context);
+        final long popupEnd = MorningAgenda.getPopupOffUntil(context);
+        final boolean popupPaused = popup && popupEnd > now;
+        mPopupPref.setChecked(popup && !popupPaused);
+        if (popupPaused) {
+            mPopupPref.setSummary(context.getString(R.string.morning_agenda_paused_summary,
+                CalendarProfilePause.formatEnd(context, popupEnd)));
+            if (popupEnd - now < android.text.format.DateUtils.DAY_IN_MILLIS) {
+                mHandler.postDelayed(mRefresh, Math.max(0, popupEnd - now) + 500);
+            }
+        } else {
+            mPopupPref.setSummary(popup ? R.string.morning_agenda_popup_summary
+                : R.string.morning_agenda_off_summary);
+        }
         final int minutes = MorningAgenda.getMinutes(context);
         final Calendar c = Calendar.getInstance();
         c.set(Calendar.HOUR_OF_DAY, minutes / 60);

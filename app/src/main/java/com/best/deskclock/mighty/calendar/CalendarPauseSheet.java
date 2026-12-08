@@ -89,6 +89,8 @@ public final class CalendarPauseSheet {
     private Runnable mOnSaved;
     /** Settings > Morning agenda: "Off until" for the agenda instead of alarms. */
     private boolean mAgenda;
+    /** With {@link #mAgenda}: for the agenda's pop-up window, not the agenda. */
+    private boolean mAgendaPopup;
 
     private CalendarPauseSheet(Context context, FragmentManager fragmentManager, CalendarProfile profile,
             boolean silence) {
@@ -139,9 +141,11 @@ public final class CalendarPauseSheet {
      * Shows the picker for the morning agenda (Settings > Morning agenda): no agenda until the
      * chosen end, then it comes back by itself. {@code onSaved} runs after saving.
      */
-    public static CalendarPauseSheet showAgenda(Context context, FragmentManager fragmentManager, Runnable onSaved) {
+    public static CalendarPauseSheet showAgenda(Context context, FragmentManager fragmentManager, boolean popup,
+            Runnable onSaved) {
         final CalendarPauseSheet sheet = new CalendarPauseSheet(context, fragmentManager, null, false);
         sheet.mAgenda = true;
+        sheet.mAgendaPopup = popup;
         sheet.mOnSaved = onSaved;
         sheet.bind();
         sheet.mDialog.show();
@@ -160,7 +164,8 @@ public final class CalendarPauseSheet {
 
     private void bind() {
         if (mAgenda) {
-            mBinding.pauseTitle.setText(R.string.morning_agenda_sheet_title);
+            mBinding.pauseTitle.setText(mAgendaPopup ? R.string.morning_agenda_popup_sheet_title
+                : R.string.morning_agenda_sheet_title);
         } else if (mGlobal) {
             mBinding.pauseTitle.setText(mSilence ? R.string.global_mute_sheet_title : R.string.global_off_sheet_title);
         } else {
@@ -169,7 +174,8 @@ public final class CalendarPauseSheet {
                 CalendarAlarmLog.displayName(mProfile)));
         }
         if (mAgenda) {
-            mBinding.pauseHint.setText(R.string.morning_agenda_sheet_hint);
+            mBinding.pauseHint.setText(mAgendaPopup ? R.string.morning_agenda_popup_sheet_hint
+                : R.string.morning_agenda_sheet_hint);
             mBinding.pauseSkipped.setVisibility(View.GONE);
         } else if (mGlobal) {
             mBinding.pauseHint.setText(mSilence ? R.string.global_mute_sheet_hint : R.string.global_off_sheet_hint);
@@ -230,7 +236,7 @@ public final class CalendarPauseSheet {
                 .setChecked(true);
         }
 
-        final long currentEnd = !mGlobal ? 0 : mAgenda ? MorningAgenda.getOffUntil(mContext) : mSilence
+        final long currentEnd = !mGlobal ? 0 : mAgenda ? (mAgendaPopup ? MorningAgenda.getPopupOffUntil(mContext) : MorningAgenda.getOffUntil(mContext)) : mSilence
             ? GlobalMuteController.getEndTime(mContext)
             : GlobalMuteController.getOffEndTime(mContext);
         if (mGlobal && currentEnd > System.currentTimeMillis()
@@ -480,8 +486,13 @@ public final class CalendarPauseSheet {
         // The same end as is saved (at least a minute ahead), so the message tells the truth.
         final long end = CalendarProfilePause.clampEnd(getEnd(), System.currentTimeMillis());
         if (mAgenda) {
-            MorningAgenda.offUntil(mContext, end);
-            CustomToast.show(mContext, mContext.getString(R.string.morning_agenda_off_done,
+            if (mAgendaPopup) {
+                MorningAgenda.popupOffUntil(mContext, end);
+            } else {
+                MorningAgenda.offUntil(mContext, end);
+            }
+            CustomToast.show(mContext, mContext.getString(
+                mAgendaPopup ? R.string.morning_agenda_popup_off_done : R.string.morning_agenda_off_done,
                 CalendarProfilePause.formatEnd(mContext, end)));
             if (mOnSaved != null) {
                 mOnSaved.run();

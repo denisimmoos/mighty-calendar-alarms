@@ -138,21 +138,7 @@ public class MorningAgendaScreenshotTest {
 
     private void notification(String name, boolean empty) throws Exception {
         final Application context = ApplicationProvider.getApplicationContext();
-        final java.util.List<TodayAlarms.Item> items = new java.util.ArrayList<>();
-        if (!empty) {
-            final boolean de = de(context);
-            for (final Object[] r : ROWS) {
-                final Calendar cal = Calendar.getInstance();
-                cal.set(Calendar.HOUR_OF_DAY, (int) r[0]);
-                cal.set(Calendar.MINUTE, (int) r[1]);
-                final String[] parts = ((String) (de ? r[4] : r[3])).split(" · ");
-                final String location = parts.length > 1 && !parts[1].equals("silent") && !parts[1].equals("stumm")
-                    && !parts[1].equals("off") && !parts[1].equals("aus") ? parts[0] : "";
-                final String profile = location.isEmpty() ? parts[0] : parts[1];
-                final int state = (int) r[5] == 3 ? TodayAlarms.STATE_RINGS : (int) r[5];
-                items.add(new TodayAlarms.Item(cal.getTimeInMillis(), (String) r[2], location, profile, state, 1));
-            }
-        }
+        final java.util.List<TodayAlarms.Item> items = items(context, empty, false);
         final Notification n = MorningAgenda.build(context, items, null);
 
         final Notification.Builder rb = Notification.Builder.recoverBuilder(context, n);
@@ -169,6 +155,60 @@ public class MorningAgendaScreenshotTest {
         card.addView(rv.apply(context, card));
         frame.addView(card);
         save(draw(frame, (int) (411 * d), (int) ((empty ? 120 : 230) * d)), name);
+    }
+
+    private static java.util.List<TodayAlarms.Item> items(Context context, boolean empty, boolean withRang) {
+        final java.util.List<TodayAlarms.Item> items = new java.util.ArrayList<>();
+        if (!empty) {
+            final boolean de = de(context);
+            for (final Object[] r : ROWS) {
+                final Calendar cal = Calendar.getInstance();
+                cal.set(Calendar.HOUR_OF_DAY, (int) r[0]);
+                cal.set(Calendar.MINUTE, (int) r[1]);
+                final String[] parts = ((String) (de ? r[4] : r[3])).split(" · ");
+                final String location = parts.length > 1 && !parts[1].equals("silent") && !parts[1].equals("stumm")
+                    && !parts[1].equals("off") && !parts[1].equals("aus") ? parts[0] : "";
+                final String profile = location.isEmpty() ? parts[0] : parts[1];
+                final int state = (int) r[5] == 3 && !withRang ? TodayAlarms.STATE_RINGS : (int) r[5];
+                items.add(new TodayAlarms.Item(cal.getTimeInMillis(), (String) r[2], location, profile, state, 1));
+            }
+        }
+        return items;
+    }
+
+    /** The pop-up window over the home screen. */
+    private void popup(String name, boolean empty) throws Exception {
+        try (ActivityController<androidx.appcompat.app.AppCompatActivity> controller =
+                 Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class)) {
+            final androidx.appcompat.app.AppCompatActivity activity = controller.get();
+            activity.setTheme(R.style.Theme_DeskClock);
+            controller.setup();
+            final java.util.List<TodayAlarms.Item> list = items(activity, empty, false);
+            final androidx.appcompat.app.AlertDialog dialog =
+                new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity)
+                    .setView(MorningAgendaActivity.createView(activity, list))
+                    .setPositiveButton(R.string.morning_agenda_close, null)
+                    .setNeutralButton(R.string.morning_agenda_profiles, null)
+                    .create();
+            dialog.show();
+            drain();
+            final View root = activity.getWindow().getDecorView();
+            final int w = root.getWidth(), h = root.getHeight();
+            final Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+            final Canvas canvas = new Canvas(bmp);
+            canvas.drawColor(Color.parseColor("#3A4A5C"));
+            canvas.drawColor(0x99000000);
+            final View d = dialog.getWindow().getDecorView();
+            d.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.AT_MOST));
+            d.layout(0, 0, w, d.getMeasuredHeight());
+            canvas.save();
+            canvas.translate(0, (h - d.getMeasuredHeight()) / 2f);
+            d.draw(canvas);
+            canvas.restore();
+            save(bmp, name);
+            dialog.dismiss();
+        }
     }
 
     /** Settings > Morning agenda with the "Off until" sheet open (long press on the switch). */
@@ -234,6 +274,10 @@ public class MorningAgendaScreenshotTest {
     @Test @Config(qualifiers = DE) public void sheetDe() throws Exception { sheet("7-off-until-sheet-de.png"); }
     @Test public void pausedEn() throws Exception { paused("8-morning-agenda-off-until.png"); }
     @Test @Config(qualifiers = DE) public void pausedDe() throws Exception { paused("8-morning-agenda-off-until-de.png"); }
+    @Test public void popupEn() throws Exception { popup("9-popup.png", false); }
+    @Test @Config(qualifiers = DE) public void popupDe() throws Exception { popup("9-popup-de.png", false); }
+    @Test public void popupNoneEn() throws Exception { popup("10-popup-none.png", true); }
+    @Test @Config(qualifiers = DE) public void popupNoneDe() throws Exception { popup("10-popup-none-de.png", true); }
     @Test public void notifEn() throws Exception { notification("3-notification.png", false); }
     @Test @Config(qualifiers = DE) public void notifDe() throws Exception { notification("3-notification-de.png", false); }
     @Test public void notifNoneEn() throws Exception { notification("4-notification-none.png", true); }
