@@ -96,11 +96,14 @@ public class MorningAgendaActivity extends AppCompatActivity {
         for (TodayAlarms.Item item : items) {
             final View row = LayoutInflater.from(context).inflate(R.layout.morning_agenda_popup_row, rows, false);
             final TextView time = row.findViewById(R.id.agendaPopupTime);
+            final TextView span = row.findViewById(R.id.agendaPopupSpan);
             final TextView color = row.findViewById(R.id.agendaPopupColor);
             final TextView event = row.findViewById(R.id.agendaPopupEvent);
             final TextView details = row.findViewById(R.id.agendaPopupDetails);
             final boolean off = item.state() == TodayAlarms.STATE_OFF;
             time.setText(TodayAlarms.time(context, item.time()));
+            span.setText(TodayAlarms.span(context, item));
+            span.setVisibility(span.length() == 0 ? View.GONE : View.VISIBLE);
             if (item.color() != 0) {
                 color.setTextColor(off ? gray : item.color());
                 color.setVisibility(View.VISIBLE);
@@ -112,6 +115,7 @@ public class MorningAgendaActivity extends AppCompatActivity {
             if (off) {
                 // A disabled alarm: grayed out and struck through, as in the Today widget.
                 time.setTextColor(gray);
+                span.setTextColor(gray);
                 event.setTextColor(gray);
                 details.setTextColor(gray);
                 event.setPaintFlags(event.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);

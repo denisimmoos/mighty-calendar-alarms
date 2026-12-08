@@ -47,14 +47,15 @@ public class MorningAgendaScreenshotTest {
     private static final int HOME = Color.parseColor("#3A4A5C");
 
     /** A demo alarm of the day. */
-    private record Demo(int hour, int minute, String title, String location, String profile, int state, int color) {
+    private record Demo(int hour, int minute, String title, String location, String profile, int state, int color,
+                        int minutesBefore, int length) {
     }
 
     private static final Demo[] DEMO = {
-        new Demo(7, 30, "Alarm: Wake up", "", "Morning", TodayAlarms.STATE_RANG, 0xFF039BE5),
-        new Demo(9, 20, "Alarm: Team weekly", "Room 2.14", "Work", TodayAlarms.STATE_RINGS, 0xFF33B679),
-        new Demo(12, 15, "Pill", "", "Medication", TodayAlarms.STATE_SILENT, 0xFFE67C73),
-        new Demo(17, 45, "Alarm: Pick up kids", "", "Family", TodayAlarms.STATE_OFF, 0xFFF6BF26),
+        new Demo(7, 30, "Alarm: Wake up", "", "Morning", TodayAlarms.STATE_RANG, 0xFF039BE5, 0, 0),
+        new Demo(9, 20, "Alarm: Team weekly", "Room 2.14", "Work", TodayAlarms.STATE_RINGS, 0xFF33B679, 5, 90),
+        new Demo(12, 15, "Pill", "", "Medication", TodayAlarms.STATE_SILENT, 0xFFE67C73, 0, 15),
+        new Demo(17, 45, "Alarm: Pick up kids", "", "Family", TodayAlarms.STATE_OFF, 0xFFF6BF26, 15, 30),
     };
 
     private static String dir() {
@@ -73,9 +74,10 @@ public class MorningAgendaScreenshotTest {
             final Calendar c = Calendar.getInstance();
             c.set(Calendar.HOUR_OF_DAY, demo.hour());
             c.set(Calendar.MINUTE, demo.minute());
+            final long begin = c.getTimeInMillis() + demo.minutesBefore() * 60_000L;
             final int state = morning && demo.state() == TodayAlarms.STATE_RANG ? TodayAlarms.STATE_RINGS : demo.state();
             items.add(new TodayAlarms.Item(c.getTimeInMillis(), demo.title(), demo.location(), demo.profile(),
-                state, items.size(), demo.color(), 1, c.getTimeInMillis(), 0));
+                state, items.size(), demo.color(), 1, begin, demo.length() == 0 ? 0 : begin + demo.length() * 60_000L));
         }
         return items;
     }

@@ -4,6 +4,7 @@ package com.best.deskclock.mighty.calendar;
 
 import android.content.Context;
 import android.text.format.DateFormat;
+import android.text.format.DateUtils;
 
 import androidx.annotation.VisibleForTesting;
 
@@ -187,6 +188,19 @@ public final class TodayAlarms {
     /** @return for example "07:30" in the phone's time format. */
     public static String time(Context context, long time) {
         return DateFormat.getTimeFormat(context).format(new Date(time));
+    }
+
+    /**
+     * @return when the event runs, such as "10:00–11:30", or "" for an all-day event or one
+     *     without an end
+     */
+    public static String span(Context context, Item item) {
+        final long day = DateUtils.DAY_IN_MILLIS;
+        final boolean allDay = item.begin() % day == 0 && (item.end() - item.begin()) % day == 0;
+        if (item.end() <= item.begin() || allDay) {
+            return "";
+        }
+        return time(context, item.begin()) + "–" + time(context, item.end());
     }
 
     /** @return "Room · Profile · silent", leaving out what is empty. */

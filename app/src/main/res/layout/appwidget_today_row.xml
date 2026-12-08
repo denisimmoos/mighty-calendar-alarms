@@ -3,8 +3,8 @@
     SPDX-License-Identifier: GPL-3.0-only
 -->
 
-<!-- One alarm of the Today widget: ring time and color (tap: the profile's alarms), then
-     event, place and profile (tap: edit the event). -->
+<!-- One alarm of the Today widget: ring time, when the event runs and color (tap: the
+     profile's alarms), then event, place and profile (tap: edit the event). -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
@@ -17,13 +17,29 @@
         android:layout_height="match_parent"
         android:paddingVertical="5dp">
 
-        <TextView
-            android:id="@+id/todayRowTime"
-            android:layout_width="58dp"
+        <LinearLayout
+            android:layout_width="70dp"
             android:layout_height="wrap_content"
-            android:textColor="@color/widget_text_color"
-            android:textSize="15sp"
-            android:textStyle="bold" />
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/todayRowTime"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/widget_text_color"
+                android:textSize="15sp"
+                android:textStyle="bold" />
+
+            <!-- When the event runs: 10:00–11:30. -->
+            <TextView
+                android:id="@+id/todayRowSpan"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="@color/next_alarm_widget_title_color"
+                android:textSize="11sp"
+                android:visibility="gone" />
+
+        </LinearLayout>
 
         <!-- The event's color in the calendar. -->
         <TextView

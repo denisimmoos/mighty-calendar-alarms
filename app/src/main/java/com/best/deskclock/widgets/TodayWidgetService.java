@@ -77,6 +77,9 @@ public class TodayWidgetService extends RemoteViewsService {
             }
             final TodayAlarms.Item item = mItems.get(position);
             row.setTextViewText(R.id.todayRowTime, TodayAlarms.time(mContext, item.time()));
+            final String span = TodayAlarms.span(mContext, item);
+            row.setTextViewText(R.id.todayRowSpan, span);
+            row.setViewVisibility(R.id.todayRowSpan, span.isEmpty() ? View.GONE : View.VISIBLE);
             if (item.color() != 0) {
                 // The event's color in the calendar, gray for an alarm that is off.
                 row.setTextColor(R.id.todayRowColor, item.state() == TodayAlarms.STATE_OFF
@@ -94,6 +97,7 @@ public class TodayWidgetService extends RemoteViewsService {
                 title.setSpan(new StrikethroughSpan(), 0, title.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 row.setTextViewText(R.id.todayRowTitle, title);
                 row.setTextColor(R.id.todayRowTime, gray);
+                row.setTextColor(R.id.todayRowSpan, gray);
                 row.setTextColor(R.id.todayRowTitle, gray);
                 row.setTextColor(R.id.todayRowDetails, gray);
             } else {

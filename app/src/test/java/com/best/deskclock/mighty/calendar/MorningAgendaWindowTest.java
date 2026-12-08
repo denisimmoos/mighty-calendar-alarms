@@ -6,12 +6,14 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
 import android.content.ContentUris;
+import android.content.Context;
 import android.content.Intent;
 import android.provider.CalendarContract;
 import android.view.LayoutInflater;
 import android.view.View;
 
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.test.core.app.ApplicationProvider;
 
 import com.best.deskclock.DeskClock;
 import com.best.deskclock.R;
@@ -26,6 +28,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowActivity;
 
 import java.util.List;
+import java.util.TimeZone;
 
 /** Taps in the Today's alarms window: time → the profile's alarms, event → edit in the calendar. */
 @RunWith(RobolectricTestRunner.class)
@@ -83,5 +86,25 @@ public class MorningAgendaWindowTest {
             assertEquals(1900, edit.getLongExtra(CalendarContract.EXTRA_EVENT_END_TIME, 0));
             assertTrue(activity.isFinishing());
         }
+    }
+
+    @Test
+    @Config(qualifiers = "en-rGB")
+    public void spanShowsWhenTheEventRunsButNotForAllDayEvents() {
+        final Context context = ApplicationProvider.getApplicationContext();
+        final TimeZone zone = TimeZone.getDefault();
+        TimeZone.setDefault(TimeZone.getTimeZone("UTC"));
+        try {
+            final long ten = 10 * 3_600_000L;
+            assertEquals("10:00–11:30", TodayAlarms.span(context, item(ten, ten + 90 * 60_000L)));
+            assertEquals("", TodayAlarms.span(context, item(ten, 0)));
+            assertEquals("", TodayAlarms.span(context, item(0, 86_400_000L)));
+        } finally {
+            TimeZone.setDefault(zone);
+        }
+    }
+
+    private static TodayAlarms.Item item(long begin, long end) {
+        return new TodayAlarms.Item(begin, "Stand-up", "", "Work", TodayAlarms.STATE_RINGS, 1, 0, 1, begin, end);
     }
 }
