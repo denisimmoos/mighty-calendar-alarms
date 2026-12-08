@@ -3,36 +3,45 @@
     SPDX-License-Identifier: GPL-3.0-only
 -->
 
-<!-- One alarm of the Today widget: ring time, event, then place and profile. -->
+<!-- One alarm of the Today widget: ring time and color (tap: the profile's alarms), then
+     event, place and profile (tap: edit the event). -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
-    android:id="@+id/todayRow"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingVertical="5dp"
     android:baselineAligned="false">
 
-    <TextView
-        android:id="@+id/todayRowTime"
-        android:layout_width="58dp"
-        android:layout_height="wrap_content"
-        android:textColor="@color/widget_text_color"
-        android:textSize="15sp"
-        android:textStyle="bold" />
+    <LinearLayout
+        android:id="@+id/todayRowTimeArea"
+        android:layout_width="wrap_content"
+        android:layout_height="match_parent"
+        android:paddingVertical="5dp">
 
-    <!-- The event's color in the calendar. -->
-    <TextView
-        android:id="@+id/todayRowColor"
-        android:layout_width="18dp"
-        android:layout_height="wrap_content"
-        android:text="●"
-        android:textSize="14sp"
-        android:visibility="invisible" />
+        <TextView
+            android:id="@+id/todayRowTime"
+            android:layout_width="58dp"
+            android:layout_height="wrap_content"
+            android:textColor="@color/widget_text_color"
+            android:textSize="15sp"
+            android:textStyle="bold" />
+
+        <!-- The event's color in the calendar. -->
+        <TextView
+            android:id="@+id/todayRowColor"
+            android:layout_width="18dp"
+            android:layout_height="wrap_content"
+            android:text="●"
+            android:textSize="14sp"
+            android:visibility="invisible" />
+
+    </LinearLayout>
 
     <LinearLayout
+        android:id="@+id/todayRowEventArea"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_weight="1"
+        android:paddingVertical="5dp"
         android:orientation="vertical">
 
         <TextView

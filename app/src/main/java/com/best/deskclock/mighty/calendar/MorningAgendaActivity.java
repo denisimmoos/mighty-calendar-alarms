@@ -61,19 +61,18 @@ public class MorningAgendaActivity extends AppCompatActivity {
         });
     }
 
-    /** Time: the profile's upcoming alarms, with the profile list below it. Event: edit it. */
+    /** The taps of the rows, as in the Today widget: see {@link TodayAlarmTaps}. */
     static void bindTaps(Activity activity, View view, List<TodayAlarms.Item> items) {
         final ViewGroup rows = view.findViewById(R.id.agendaPopupRows);
         for (int i = 0; i < items.size() && i < rows.getChildCount(); i++) {
             final TodayAlarms.Item item = items.get(i);
             final View row = rows.getChildAt(i);
             row.findViewById(R.id.agendaPopupTimeArea).setOnClickListener(v -> {
-                activity.startActivities(new Intent[] {MorningAgenda.profilesIntent(activity),
-                    CalendarProfileEventsActivity.createIntent(activity, item.profileId())});
+                TodayAlarmTaps.openProfile(activity, item.profileId());
                 activity.finish();
             });
             row.findViewById(R.id.agendaPopupEventArea).setOnClickListener(v -> {
-                CalendarEventLinks.edit(activity, item.eventId(), item.begin(), item.end());
+                TodayAlarmTaps.openEvent(activity, item.eventId(), item.begin(), item.end());
                 activity.finish();
             });
         }

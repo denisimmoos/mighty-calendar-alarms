@@ -14,6 +14,7 @@ import android.widget.RemoteViews;
 
 import com.best.deskclock.R;
 import com.best.deskclock.mighty.calendar.MorningAgenda;
+import com.best.deskclock.mighty.calendar.TodayAlarmTaps;
 import com.best.deskclock.mighty.calendar.TodayAlarms;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.LogUtils;
@@ -84,8 +85,8 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         rv.setOnClickPendingIntent(R.id.today_widget, open);
         rv.setOnClickPendingIntent(R.id.todayEmpty, open);
-        // The rows fill this in: mutable, as Android requires for a template.
-        final PendingIntent template = PendingIntent.getActivity(context, 1, MorningAgenda.profilesIntent(context),
+        // The rows fill in which alarm and what was tapped: mutable, as Android requires for a template.
+        final PendingIntent template = PendingIntent.getActivity(context, 1, TodayAlarmTaps.createIntent(context),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_MUTABLE);
         rv.setPendingIntentTemplate(R.id.todayList, template);
         return rv;

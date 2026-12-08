@@ -7,12 +7,15 @@ import android.content.Intent;
 import android.text.SpannableString;
 import android.text.Spanned;
 import android.text.style.StrikethroughSpan;
+import android.view.View;
 import android.widget.RemoteViews;
 import android.widget.RemoteViewsService;
 
+import androidx.annotation.VisibleForTesting;
 import androidx.core.content.ContextCompat;
 
 import com.best.deskclock.R;
+import com.best.deskclock.mighty.calendar.TodayAlarmTaps;
 import com.best.deskclock.mighty.calendar.TodayAlarms;
 import com.best.deskclock.utils.LogUtils;
 
@@ -41,7 +44,7 @@ public class TodayWidgetService extends RemoteViewsService {
         }
 
         /** Shows these alarms instead of reading them, for the screenshots. */
-        @androidx.annotation.VisibleForTesting
+        @VisibleForTesting
         void setItems(List<TodayAlarms.Item> items) {
             mItems = items;
         }
@@ -78,9 +81,9 @@ public class TodayWidgetService extends RemoteViewsService {
                 // The event's color in the calendar, gray for an alarm that is off.
                 row.setTextColor(R.id.todayRowColor, item.state() == TodayAlarms.STATE_OFF
                     ? ContextCompat.getColor(mContext, R.color.today_widget_off_color) : item.color());
-                row.setViewVisibility(R.id.todayRowColor, android.view.View.VISIBLE);
+                row.setViewVisibility(R.id.todayRowColor, View.VISIBLE);
             } else {
-                row.setViewVisibility(R.id.todayRowColor, android.view.View.INVISIBLE);
+                row.setViewVisibility(R.id.todayRowColor, View.INVISIBLE);
             }
             final String details = TodayAlarms.details(mContext, item, true);
             row.setTextViewText(R.id.todayRowDetails, details);
@@ -96,8 +99,9 @@ public class TodayWidgetService extends RemoteViewsService {
             } else {
                 row.setTextViewText(R.id.todayRowTitle, item.title());
             }
-            // Opens the list of profiles, like a tap anywhere on the widget.
-            row.setOnClickFillInIntent(R.id.todayRow, new Intent());
+            // Time: the profile's upcoming alarms. Event: edit it in the calendar app.
+            row.setOnClickFillInIntent(R.id.todayRowTimeArea, TodayAlarmTaps.profileFillIn(item));
+            row.setOnClickFillInIntent(R.id.todayRowEventArea, TodayAlarmTaps.eventFillIn(item));
             return row;
         }
 

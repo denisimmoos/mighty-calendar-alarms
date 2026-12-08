@@ -1,0 +1,1 @@
+• Widget „Wecker von heute“: Uhrzeit antippen zeigt die kommenden Wecker des Profils, Termin antippen öffnet ihn zum Bearbeiten im Kalender.
