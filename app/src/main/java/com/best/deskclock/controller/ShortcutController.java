@@ -31,6 +31,7 @@ import com.best.deskclock.data.StopwatchListener;
 import com.best.deskclock.events.Events;
 import com.best.deskclock.events.ShortcutEventTracker;
 import com.best.deskclock.mighty.calendar.AlarmSeriesActivity;
+import com.best.deskclock.mighty.calendar.MorningAgendaActivity;
 import com.best.deskclock.mighty.calendar.CalendarProfileEditActivity;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.stopwatch.StopwatchService;
@@ -46,6 +47,8 @@ import java.util.List;
 class ShortcutController {
 
     private final ComponentName mComponentName;
+    private static final String SHORTCUT_TODAY = "shortcut_today_alarms";
+
     private final ShortcutManager mShortcutManager;
 
     ShortcutController() {
@@ -72,6 +75,7 @@ class ShortcutController {
 
         // The Calendar tab is always there, so this shortcut is too.
         dynamicShortcuts.add(createNewProfileShortcut());
+        dynamicShortcuts.add(createTodayShortcut());
         dynamicShortcuts.add(createNewSeriesShortcut());
 
         if (SettingsDAO.isTimerTabVisible(prefs)) {
@@ -135,6 +139,21 @@ class ShortcutController {
             .build();
     }
 
+    /** Shows today's calendar alarms in a window (Settings > Morning agenda). */
+    private ShortcutInfo createTodayShortcut() {
+        Context appContext = Utils.getLocalizedContext(DeskClockApplication.getAppContext());
+
+        final Intent today = MorningAgendaActivity.createIntent(appContext).setAction(Intent.ACTION_VIEW);
+        return new ShortcutInfo.Builder(appContext, SHORTCUT_TODAY)
+            .setIcon(Icon.createWithResource(appContext, R.drawable.shortcut_today))
+            .setActivity(mComponentName)
+            .setShortLabel(appContext.getString(R.string.shortcut_today_short))
+            .setLongLabel(appContext.getString(R.string.shortcut_today_long))
+            .setIntent(today)
+            .setRank(1)
+            .build();
+    }
+
     /**
      * Opens the alarm series screen, on top of the app so Back returns to it. The screen itself
      * decides whether Create adds a new profile or uses one that already rings for the title.
@@ -156,7 +175,7 @@ class ShortcutController {
             .setShortLabel(appContext.getString(R.string.shortcut_new_series_short))
             .setLongLabel(appContext.getString(R.string.shortcut_new_series_long))
             .setIntents(new Intent[]{main, series})
-            .setRank(1)
+            .setRank(2)
             .build();
     }
 
@@ -175,7 +194,7 @@ class ShortcutController {
             .setShortLabel(appContext.getString(R.string.shortcut_new_timer_short))
             .setLongLabel(appContext.getString(R.string.shortcut_new_timer_long))
             .setIntent(intent)
-            .setRank(2)
+            .setRank(3)
             .build();
     }
 
@@ -189,7 +208,7 @@ class ShortcutController {
         final ShortcutInfo.Builder shortcut = new ShortcutInfo.Builder(appContext, shortcutId)
             .setIcon(Icon.createWithResource(appContext, R.drawable.shortcut_stopwatch))
             .setActivity(mComponentName)
-            .setRank(3);
+            .setRank(4);
         final Intent intent;
 
         if (DataModel.getDataModel().getStopwatch().isRunning()) {

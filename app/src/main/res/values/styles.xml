@@ -121,11 +121,6 @@
         <item name="materialAlertDialogTitleTextStyle">@style/AppMaterialAlertDialogTitleTextStyle</item>
     </style>
 
-    <!-- Morning agenda pop-up: no square background on every view, so the window's round corners show. -->
-    <style name="MorningAgendaDialogTheme" parent="AppAlertDialogTheme">
-        <item name="android:background">@null</item>
-    </style>
-
     <style name="AppMaterialAlertDialogTitleTextStyle" parent="@style/MaterialAlertDialog.Material3.Title.Text">
         <item name="android:textSize">18sp</item>
     </style>

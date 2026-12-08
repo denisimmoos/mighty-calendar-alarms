@@ -182,40 +182,20 @@ public class MorningAgendaScreenshotTest {
         return items;
     }
 
-    /** The pop-up window over the home screen. */
+    /** The window with today's alarms, over the home screen. */
     private void popup(String name, boolean empty) throws Exception {
         try (ActivityController<androidx.appcompat.app.AppCompatActivity> controller =
                  Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class)) {
             final androidx.appcompat.app.AppCompatActivity activity = controller.get();
             activity.setTheme(R.style.Theme_DeskClock);
             controller.setup();
-            final java.util.List<TodayAlarms.Item> list = items(activity, empty, false);
-            final androidx.appcompat.app.AlertDialog dialog =
-                new com.google.android.material.dialog.MaterialAlertDialogBuilder(activity, R.style.MorningAgendaDialogTheme)
-                    .setView(MorningAgendaActivity.createView(
-                        new android.view.ContextThemeWrapper(activity, R.style.MorningAgendaDialogTheme), list))
-                    .setPositiveButton(R.string.morning_agenda_close, null)
-                    .setNeutralButton(R.string.morning_agenda_profiles, null)
-                    .create();
-            MorningAgendaActivity.roundCorners(activity, dialog);
-            dialog.show();
-            drain();
-            final View root = activity.getWindow().getDecorView();
-            final int w = root.getWidth(), h = root.getHeight();
-            final Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-            final Canvas canvas = new Canvas(bmp);
-            canvas.drawColor(Color.parseColor("#3A4A5C"));
-            canvas.drawColor(0x99000000);
-            final View d = dialog.getWindow().getDecorView();
-            d.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
-                View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.AT_MOST));
-            d.layout(0, 0, w, d.getMeasuredHeight());
-            canvas.save();
-            canvas.translate(0, (h - d.getMeasuredHeight()) / 2f);
-            d.draw(canvas);
-            canvas.restore();
-            save(bmp, name);
-            dialog.dismiss();
+            final float d = activity.getResources().getDisplayMetrics().density;
+            final FrameLayout home = new FrameLayout(activity);
+            home.setBackgroundColor(Color.parseColor("#3A4A5C"));
+            final View window = LayoutInflater.from(activity).inflate(R.layout.morning_agenda_popup, home, false);
+            MorningAgendaActivity.bind(window, items(activity, empty, true));
+            home.addView(window);
+            save(draw(home, (int) (411 * d), (int) (891 * d)), name);
         }
     }
 

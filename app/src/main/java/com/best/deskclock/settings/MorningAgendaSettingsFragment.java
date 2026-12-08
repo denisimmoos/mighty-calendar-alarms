@@ -5,6 +5,7 @@ package com.best.deskclock.settings;
 import android.content.Context;
 import android.os.Bundle;
 import android.text.format.DateFormat;
+import android.text.format.DateUtils;
 
 import androidx.annotation.VisibleForTesting;
 import androidx.preference.Preference;
@@ -26,9 +27,7 @@ import java.util.Calendar;
 public class MorningAgendaSettingsFragment extends ScreenFragment {
 
     private GlobalSwitchPreference mSwitchPref;
-    private GlobalSwitchPreference mPopupPref;
     private Preference mTimePref;
-    private Preference mPopupTimePref;
     private CalendarPauseSheet mSheet;
     /** Switches the row back on on screen when "Off until" ends while the screen is open. */
     private final android.os.Handler mHandler = new android.os.Handler(android.os.Looper.getMainLooper());
@@ -45,28 +44,15 @@ public class MorningAgendaSettingsFragment extends ScreenFragment {
         addPreferencesFromResource(R.xml.settings_morning_agenda);
         mSwitchPref = findPreference(MorningAgenda.KEY_ENABLED);
         mTimePref = findPreference("key_morning_agenda_time");
-        mPopupPref = findPreference(MorningAgenda.KEY_POPUP);
-        mPopupPref.setOnPreferenceChangeListener((pref, value) -> {
-            MorningAgenda.setPopupEnabled(requireContext(), (Boolean) value);
-            refresh();
-            return false;
-        });
-        mPopupPref.setOnLongPress(() -> mSheet = CalendarPauseSheet.showAgenda(requireContext(),
-            getParentFragmentManager(), true, this::refresh));
         mSwitchPref.setOnPreferenceChangeListener((pref, value) -> {
             MorningAgenda.setEnabled(requireContext(), (Boolean) value);
             refresh();
             return false;
         });
         mSwitchPref.setOnLongPress(() -> mSheet = CalendarPauseSheet.showAgenda(requireContext(),
-            getParentFragmentManager(), false, this::refresh));
+            getParentFragmentManager(), this::refresh));
         mTimePref.setOnPreferenceClickListener(pref -> {
-            pickTime(MorningAgenda.KEY_MINUTES, MorningAgenda.getMinutes(requireContext()));
-            return true;
-        });
-        mPopupTimePref = findPreference("key_morning_agenda_popup_time");
-        mPopupTimePref.setOnPreferenceClickListener(pref -> {
-            pickTime(MorningAgenda.KEY_POPUP_MINUTES, MorningAgenda.getPopupMinutes(requireContext()));
+            pickTime();
             return true;
         });
         refresh();
@@ -89,7 +75,7 @@ public class MorningAgendaSettingsFragment extends ScreenFragment {
         return mSheet;
     }
 
-    /** The switch and its summary from what is saved; an "Off until" that has ended shows as on. */
+    /** The switch, its summary and the time from what is saved; an ended "Off until" shows as on. */
     @VisibleForTesting
     public void refresh() {
         final Context context = getContext();
@@ -105,7 +91,7 @@ public class MorningAgendaSettingsFragment extends ScreenFragment {
             final long end = MorningAgenda.getOffUntil(context);
             mSwitchPref.setSummary(context.getString(R.string.morning_agenda_paused_summary,
                 CalendarProfilePause.formatEnd(context, end)));
-            if (end - now < android.text.format.DateUtils.DAY_IN_MILLIS) {
+            if (end - now < DateUtils.DAY_IN_MILLIS) {
                 mHandler.postDelayed(mRefresh, Math.max(0, end - now) + 500);
             }
         } else {
@@ -113,46 +99,25 @@ public class MorningAgendaSettingsFragment extends ScreenFragment {
                 : R.string.morning_agenda_off_summary);
         }
         mTimePref.setEnabled(enabled);
-        mPopupPref.setEnabled(enabled);
-        final boolean popup = MorningAgenda.isPopupEnabled(context);
-        final long popupEnd = MorningAgenda.getPopupOffUntil(context);
-        final boolean popupPaused = popup && popupEnd > now;
-        mPopupPref.setChecked(popup && !popupPaused);
-        if (popupPaused) {
-            mPopupPref.setSummary(context.getString(R.string.morning_agenda_paused_summary,
-                CalendarProfilePause.formatEnd(context, popupEnd)));
-            if (popupEnd - now < android.text.format.DateUtils.DAY_IN_MILLIS) {
-                mHandler.postDelayed(mRefresh, Math.max(0, popupEnd - now) + 500);
-            }
-        } else {
-            mPopupPref.setSummary(popup ? R.string.morning_agenda_popup_summary
-                : R.string.morning_agenda_off_summary);
-        }
-        mTimePref.setSummary(format(context, MorningAgenda.getMinutes(context)));
-        mPopupTimePref.setEnabled(enabled && popup);
-        mPopupTimePref.setSummary(format(context, MorningAgenda.getPopupMinutes(context)));
-    }
-
-    private static String format(Context context, int minutes) {
+        final int minutes = MorningAgenda.getMinutes(context);
         final Calendar c = Calendar.getInstance();
         c.set(Calendar.HOUR_OF_DAY, minutes / 60);
         c.set(Calendar.MINUTE, minutes % 60);
-        return DateFormat.getTimeFormat(context).format(c.getTime());
+        mTimePref.setSummary(DateFormat.getTimeFormat(context).format(c.getTime()));
     }
 
-    private void pickTime(String key, int minutes) {
+    private void pickTime() {
         final Context context = requireContext();
+        final int minutes = MorningAgenda.getMinutes(context);
         final MaterialTimePicker picker = new MaterialTimePicker.Builder()
             .setTimeFormat(DateFormat.is24HourFormat(context) ? TimeFormat.CLOCK_24H : TimeFormat.CLOCK_12H)
             .setHour(minutes / 60)
             .setMinute(minutes % 60)
             .build();
         picker.addOnPositiveButtonClickListener(v -> {
-            com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(context).edit()
-                .putInt(key, picker.getHour() * 60 + picker.getMinute()).apply();
-            MorningAgenda.schedule(context.getApplicationContext());
+            MorningAgenda.setMinutes(context, picker.getHour() * 60 + picker.getMinute());
             refresh();
         });
-        picker.show(getParentFragmentManager(), key);
+        picker.show(getParentFragmentManager(), "morning_agenda_time");
     }
 }
