@@ -52,7 +52,7 @@ public class BackupCompletenessTest {
 
     private static final int[] SCREENS = {
         R.xml.settings, R.xml.settings_about, R.xml.settings_alarm, R.xml.settings_alarm_display,
-        R.xml.settings_alarm_log, R.xml.settings_backup_restore, R.xml.settings_calendars, R.xml.settings_wifi, R.xml.settings_quiet_time,
+        R.xml.settings_alarm_log, R.xml.settings_backup_restore, R.xml.settings_calendars, R.xml.settings_wifi, R.xml.settings_quiet_time, R.xml.settings_morning_agenda,
         R.xml.settings_clock, R.xml.settings_deleted_profiles,
         R.xml.settings_customize_analog_widget, R.xml.settings_customize_digital_widget,
         R.xml.settings_customize_next_alarm_widget, R.xml.settings_customize_vertical_widget,
@@ -93,6 +93,10 @@ public class BackupCompletenessTest {
             .putInt(CalendarAlarmLog.KEY_KEEP_DAYS, 90)
             .putBoolean(CalendarAlarmLog.KEY_LOG_ALL_CHECKS, true)
             .putInt(DeletedProfiles.KEY_KEEP, 20)
+            // Settings > Morning agenda: off, at 06:15.
+            .putBoolean(MorningAgenda.KEY_ENABLED, false)
+            .putInt(MorningAgenda.KEY_MINUTES, 6 * 60 + 15)
+            .putLong(MorningAgenda.KEY_OFF_UNTIL, 4_102_444_800_000L)
             // Two named stopwatches, the first one running.
             .putStringSet("stopwatches_list", new HashSet<>(Arrays.asList("1", "2")))
             .putString("sw_label_1", "Tea")

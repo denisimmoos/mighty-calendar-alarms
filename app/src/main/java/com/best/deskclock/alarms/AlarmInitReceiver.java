@@ -176,6 +176,8 @@ public class AlarmInitReceiver extends BroadcastReceiver {
                         ? CalendarAlarmLog.TRIGGER_TIME_CHANGE
                         : CalendarAlarmLog.TRIGGER_BOOT);
                     CalendarAlarmWorker.ensureScheduled(context);
+                    // The agenda's time of day is local time: plan it again.
+                    com.best.deskclock.mighty.calendar.MorningAgenda.schedule(context);
                 }
             } finally {
                 result.finish();

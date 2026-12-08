@@ -23,6 +23,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - Every new `DATABASE_VERSION` comes with a test of its upgrade step (`CalendarProfileUpgradeTest`). Never add columns to a version that a debug APK already took to the user's phone: raise it again, or the next install crashes.
 - Settings, profiles and alarms survive every update: no destructive database migration, no renamed preference keys without a migration.
 - Functionality before battery: never lengthen sync or check intervals, never remove features.
+- Everything that can be switched off can also be switched off until a set time: a long press on its switch opens the same "Off until" sheet (`CalendarPauseSheet`, same presets), and it turns back on by itself. Its end time is a setting too (backup).
 - README and its images: show them to the user before pushing. Email addresses and the user's surname are always pixelated in images.
 - No phone is connected. Verify as in `.agents/skills/emulator-testing`: unit tests, emulator, then the user tests the downloaded debug build.
 - Every debug APK for the user comes with a test plan of at most 6 steps, committed in `docs/test-plans/` (see `.agents/skills/test-plans`).

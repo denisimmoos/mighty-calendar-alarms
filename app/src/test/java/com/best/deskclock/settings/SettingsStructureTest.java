@@ -97,7 +97,7 @@ public class SettingsStructureTest {
             titles.add(screen.getPreference(i).getTitle().toString());
         }
         assertEquals(List.of("Alarm log", "Alarms", "Backup & Restore", "Calendars", "Clock",
-            "Deleted profiles", "Interface", "Permissions management", "Quiet time", "Stopwatch", "Timers", "Wi-Fi", "Widgets"), titles);
+            "Deleted profiles", "Interface", "Morning agenda", "Permissions management", "Quiet time", "Stopwatch", "Timers", "Wi-Fi", "Widgets"), titles);
         assertNull(screen.findPreference("key_mighty_features"));
         assertNull(screen.findPreference("key_calendar_sync_settings"));
     }
@@ -137,6 +137,16 @@ public class SettingsStructureTest {
             keys(fragment.getPreferenceScreen()));
         assertEquals("Off. Long press for an end time",
             fragment.findPreference("key_mighty_global_mute").getSummary().toString());
+    }
+
+    /** Settings > Morning agenda: on by default at 07:00. */
+    @Test
+    public void morningAgendaIsOnAt7ByDefault() throws Exception {
+        final MorningAgendaSettingsFragment fragment = open(new MorningAgendaSettingsFragment());
+        assertEquals(List.of("key_morning_agenda_enabled", "key_morning_agenda_time", "key_morning_agenda_info"),
+            keys(fragment.getPreferenceScreen()));
+        assertTrue(((androidx.preference.SwitchPreferenceCompat) fragment.findPreference("key_morning_agenda_enabled")).isChecked());
+        assertEquals("07:00", fragment.findPreference("key_morning_agenda_time").getSummary().toString());
     }
 
     @Test

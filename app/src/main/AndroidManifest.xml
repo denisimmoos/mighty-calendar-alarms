@@ -473,6 +473,23 @@
                 android:resource="@xml/appwidget_next_alarm" />
         </receiver>
 
+        <receiver
+            android:name="com.best.deskclock.widgets.TodayAppWidgetProvider"
+            android:exported="true"
+            android:label="@string/today_widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/appwidget_today" />
+        </receiver>
+
+        <service
+            android:name="com.best.deskclock.widgets.TodayWidgetService"
+            android:exported="false"
+            android:permission="android.permission.BIND_REMOTEVIEWS" />
+
         <!-- ============================================================== -->
         <!-- Tiles.                                                         -->
         <!-- ============================================================== -->
@@ -511,6 +528,10 @@
 
         <receiver
             android:name="com.best.deskclock.mighty.calendar.CalendarAlarmWakeReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name="com.best.deskclock.mighty.calendar.MorningAgenda"
             android:exported="false" />
 
         <receiver

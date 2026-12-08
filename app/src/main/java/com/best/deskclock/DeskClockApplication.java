@@ -91,6 +91,8 @@ public class DeskClockApplication extends Application implements Application.Act
                 BackupWorker.schedulePeriodic(this, JsonBackupManager.getIntervalHours(this));
             }
             CalendarAlarmWorker.ensureScheduled(this);
+            // Settings > Morning agenda and the Today widget's refresh at midnight.
+            com.best.deskclock.mighty.calendar.MorningAgenda.schedule(this);
             rescheduleAlarmsAfterForceStop();
             // The next alarm shown in the widgets follows the Wi-Fi of profiles with a Wi-Fi condition.
             NextAlarmWifiRefresher.start(this);

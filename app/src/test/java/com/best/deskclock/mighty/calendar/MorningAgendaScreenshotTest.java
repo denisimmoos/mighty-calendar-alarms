@@ -16,7 +16,6 @@ import android.widget.FrameLayout;
 import android.widget.ListView;
 import android.widget.TextView;
 
-import androidx.core.app.NotificationCompat;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.best.deskclock.R;
@@ -54,7 +53,7 @@ public class MorningAgendaScreenshotTest {
     /** time, title, details (EN), details (DE), state 0 normal / 1 silent / 2 off / 3 already rang */
     private static final Object[][] ROWS = {
         {7, 30, "Alarm: Wake up", "Morning", "Morning", 3},
-        {9, 20, "Alarm: Team weekly", "Konferenzraum Säntis · Work", "Konferenzraum Säntis · Work", 0},
+        {9, 20, "Alarm: Team weekly", "Room 2.14 · Work", "Room 2.14 · Work", 0},
         {12, 15, "Pill", "Medication · silent", "Medication · stumm", 1},
         {17, 45, "Alarm: Pick up kids", "Family · off", "Family · aus", 2},
     };
@@ -139,39 +138,23 @@ public class MorningAgendaScreenshotTest {
 
     private void notification(String name, boolean empty) throws Exception {
         final Application context = ApplicationProvider.getApplicationContext();
-        final NotificationCompat.Builder b = new NotificationCompat.Builder(context, "agenda")
-            .setSmallIcon(R.drawable.ic_morning_agenda)
-            .setContentTitle(empty ? context.getString(R.string.morning_agenda_notification_none_title)
-                : context.getResources().getQuantityString(R.plurals.morning_agenda_notification_title, ROWS.length, ROWS.length))
-            .setSubText(context.getString(R.string.morning_agenda_title))
-            .setColor(Color.parseColor("#3F5F91"))
-            .setSilent(true)
-            .setShowWhen(false);
-        if (empty) {
-            b.setContentText(context.getString(R.string.morning_agenda_notification_none_text));
-        } else {
-            b.setContentText(context.getString(R.string.morning_agenda_first, time(context, 7, 30), "Alarm: Wake up"));
+        final java.util.List<TodayAlarms.Item> items = new java.util.ArrayList<>();
+        if (!empty) {
             final boolean de = de(context);
-            final android.widget.RemoteViews big = new android.widget.RemoteViews(context.getPackageName(),
-                R.layout.notification_agenda);
-            big.setTextViewText(R.id.agendaTitle, context.getResources().getQuantityString(
-                R.plurals.morning_agenda_notification_title, ROWS.length, ROWS.length));
             for (final Object[] r : ROWS) {
-                final android.widget.RemoteViews row = new android.widget.RemoteViews(context.getPackageName(),
-                    R.layout.notification_agenda_row);
-                row.setTextViewText(R.id.agendaRowTime, time(context, (int) r[0], (int) r[1]));
-                row.setTextViewText(R.id.agendaRowText, r[2] + " · " + (de ? r[4] : r[3]));
-                if ((int) r[5] == 2) {
-                    // A disabled alarm: grayed out.
-                    row.setTextColor(R.id.agendaRowTime, Color.parseColor("#A0A3AD"));
-                    row.setTextColor(R.id.agendaRowText, Color.parseColor("#A0A3AD"));
-                }
-                big.addView(R.id.agendaRows, row);
+                final Calendar cal = Calendar.getInstance();
+                cal.set(Calendar.HOUR_OF_DAY, (int) r[0]);
+                cal.set(Calendar.MINUTE, (int) r[1]);
+                final String[] parts = ((String) (de ? r[4] : r[3])).split(" · ");
+                final String location = parts.length > 1 && !parts[1].equals("silent") && !parts[1].equals("stumm")
+                    && !parts[1].equals("off") && !parts[1].equals("aus") ? parts[0] : "";
+                final String profile = location.isEmpty() ? parts[0] : parts[1];
+                final int state = (int) r[5] == 3 ? TodayAlarms.STATE_RINGS : (int) r[5];
+                items.add(new TodayAlarms.Item(cal.getTimeInMillis(), (String) r[2], location, profile, state, 1));
             }
-            b.setCustomBigContentView(big);
-            b.setStyle(new NotificationCompat.DecoratedCustomViewStyle());
         }
-        final Notification n = b.build();
+        final Notification n = MorningAgenda.build(context, items, null);
+
         final Notification.Builder rb = Notification.Builder.recoverBuilder(context, n);
         final android.widget.RemoteViews rv = empty ? rb.createContentView() : rb.createBigContentView();
         final FrameLayout frame = new FrameLayout(context);
@@ -186,6 +169,42 @@ public class MorningAgendaScreenshotTest {
         card.addView(rv.apply(context, card));
         frame.addView(card);
         save(draw(frame, (int) (411 * d), (int) ((empty ? 120 : 230) * d)), name);
+    }
+
+    /** Settings > Morning agenda with the "Off until" sheet open (long press on the switch). */
+    private void sheet(String name) throws Exception {
+        try (ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            final MorningAgendaSettingsFragment fragment = new MorningAgendaSettingsFragment();
+            c.get().getSupportFragmentManager().beginTransaction()
+                .replace(R.id.content_frame, fragment).commitNow();
+            drain();
+            final View root = c.get().getWindow().getDecorView();
+            draw(root, root.getWidth(), root.getHeight());
+            final androidx.recyclerview.widget.RecyclerView list =
+                root.findViewById(androidx.preference.R.id.recycler_view);
+            list.getChildAt(1).performLongClick();
+            drain();
+            final View sheet = fragment.getSheet().getDialog().getWindow().getDecorView();
+            final Bitmap bmp = draw(root, root.getWidth(), root.getHeight());
+            final Canvas canvas = new Canvas(bmp);
+            canvas.drawColor(0x99000000);
+            final Bitmap top = draw(sheet, root.getWidth(), root.getHeight());
+            canvas.drawBitmap(top, 0, 0, null);
+            save(bmp, name);
+            fragment.getSheet().getDialog().dismiss();
+        }
+    }
+
+    /** Settings > Morning agenda while it is off until Sunday. */
+    private void paused(String name) throws Exception {
+        final Calendar c = Calendar.getInstance();
+        c.set(Calendar.HOUR_OF_DAY, 0);
+        c.set(Calendar.MINUTE, 0);
+        do {
+            c.add(Calendar.DAY_OF_YEAR, 1);
+        } while (c.get(Calendar.DAY_OF_WEEK) != Calendar.MONDAY);
+        MorningAgenda.offUntil(ApplicationProvider.getApplicationContext(), c.getTimeInMillis());
+        settings(name, true);
     }
 
     private static Bitmap draw(View root, int w, int h) {
@@ -211,6 +230,10 @@ public class MorningAgendaScreenshotTest {
     @Test @Config(qualifiers = DE) public void mainDe() throws Exception { settings("1-settings-main-de.png", false); }
     @Test public void subEn() throws Exception { settings("2-morning-agenda.png", true); }
     @Test @Config(qualifiers = DE) public void subDe() throws Exception { settings("2-morning-agenda-de.png", true); }
+    @Test public void sheetEn() throws Exception { sheet("7-off-until-sheet.png"); }
+    @Test @Config(qualifiers = DE) public void sheetDe() throws Exception { sheet("7-off-until-sheet-de.png"); }
+    @Test public void pausedEn() throws Exception { paused("8-morning-agenda-off-until.png"); }
+    @Test @Config(qualifiers = DE) public void pausedDe() throws Exception { paused("8-morning-agenda-off-until-de.png"); }
     @Test public void notifEn() throws Exception { notification("3-notification.png", false); }
     @Test @Config(qualifiers = DE) public void notifDe() throws Exception { notification("3-notification-de.png", false); }
     @Test public void notifNoneEn() throws Exception { notification("4-notification-none.png", true); }

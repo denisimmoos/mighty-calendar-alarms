@@ -2127,7 +2127,7 @@
     <string name="morning_agenda_enabled_summary">A quiet notification with today\'s calendar alarms</string>
     <string name="morning_agenda_time_title">Time</string>
     <string name="morning_agenda_info_title">How it works</string>
-    <string name="morning_agenda_info">Once a day at this time, a notification lists the calendar alarms of the day: time, event and profile. It comes without sound or vibration.\n\nIf no alarm rings today, the notification says so.\n\nAlarms that won\'t ring (profile off, Off until, Global off) are marked, silent ones too.\n\nTap the notification to open the Calendar tab.</string>
+    <string name="morning_agenda_info">Once a day at this time, a notification lists the calendar alarms of the day: time, event and profile. It comes without sound or vibration.\n\nIf no alarm rings today, the notification says so.\n\nAlarms that won\'t ring (profile off, Off until, Global off) are marked, silent ones too.\n\nLong press the switch to turn the agenda off until a set time, for example during holidays.\n\nTap the notification or the Today widget to open the list of profiles.</string>
     <string name="morning_agenda_channel">Morning agenda</string>
     <plurals name="morning_agenda_notification_title">
         <item quantity="one">Today: %d alarm</item>
@@ -2139,7 +2139,14 @@
     <string name="morning_agenda_off">off</string>
     <string name="morning_agenda_silent">silent</string>
     <string name="morning_agenda_rang">rang</string>
+    <string name="morning_agenda_more">+%d more</string>
+    <string name="morning_agenda_off_summary">Off. Long press to turn it off until a set time</string>
+    <string name="morning_agenda_paused_summary">Off until %s, then back on by itself</string>
+    <string name="morning_agenda_sheet_title">Turn the morning agenda off until…</string>
+    <string name="morning_agenda_sheet_hint">No agenda notification until then. Turns back on by itself.</string>
+    <string name="morning_agenda_off_done">Morning agenda off until %s</string>
     <string name="today_widget">Today\'s alarms</string>
+    <string name="today_widget_description">All calendar alarms of today</string>
     <string name="today_widget_header">Today · %s</string>
     <string name="today_widget_empty">No calendar alarms today</string>
 </resources>

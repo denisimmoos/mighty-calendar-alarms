@@ -450,7 +450,8 @@ public class WidgetUtils {
             AnalogAppWidgetProvider.class,
             DigitalAppWidgetProvider.class,
             NextAlarmAppWidgetProvider.class,
-            VerticalAppWidgetProvider.class
+            VerticalAppWidgetProvider.class,
+            com.best.deskclock.widgets.TodayAppWidgetProvider.class
         };
 
         for (Class<?> provider : widgetProviders) {
@@ -462,6 +463,9 @@ public class WidgetUtils {
      * Helper method to update all digital widgets.
      */
     public static void updateAllDigitalWidgets(Context context) {
+        // The Today widget lists the calendar alarms of the day.
+        com.best.deskclock.widgets.TodayAppWidgetProvider.refresh(context);
+
         Class<?>[] widgetProviders = {
             DigitalAppWidgetProvider.class,
             NextAlarmAppWidgetProvider.class,

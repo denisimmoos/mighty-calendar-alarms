@@ -329,4 +329,6 @@
     <!-- https://m2.material.io/design/color/the-color-system.html#tools-for-picking-colors : Green 50 n°400 -->
     <!-- Calendar alarm: Wi-Fi is off, the alarms ring anyway. -->
     <color name="calendar_alarm_wifi_warning">#FFD54F</color>
+    <!-- Morning agenda and Today widget: an alarm that is off. -->
+    <color name="today_widget_off_color">#7D808C</color>
 </resources>

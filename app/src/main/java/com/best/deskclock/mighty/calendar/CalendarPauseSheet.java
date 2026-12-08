@@ -87,6 +87,8 @@ public final class CalendarPauseSheet {
     private Chip mVibrateChip;
     /** Called after a global choice is saved, to update the settings row. */
     private Runnable mOnSaved;
+    /** Settings > Morning agenda: "Off until" for the agenda instead of alarms. */
+    private boolean mAgenda;
 
     private CalendarPauseSheet(Context context, FragmentManager fragmentManager, CalendarProfile profile,
             boolean silence) {
@@ -133,6 +135,19 @@ public final class CalendarPauseSheet {
         return sheet;
     }
 
+    /**
+     * Shows the picker for the morning agenda (Settings > Morning agenda): no agenda until the
+     * chosen end, then it comes back by itself. {@code onSaved} runs after saving.
+     */
+    public static CalendarPauseSheet showAgenda(Context context, FragmentManager fragmentManager, Runnable onSaved) {
+        final CalendarPauseSheet sheet = new CalendarPauseSheet(context, fragmentManager, null, false);
+        sheet.mAgenda = true;
+        sheet.mOnSaved = onSaved;
+        sheet.bind();
+        sheet.mDialog.show();
+        return sheet;
+    }
+
     @VisibleForTesting
     CalendarPauseSheetBinding getBinding() {
         return mBinding;
@@ -144,14 +159,19 @@ public final class CalendarPauseSheet {
     }
 
     private void bind() {
-        if (mGlobal) {
+        if (mAgenda) {
+            mBinding.pauseTitle.setText(R.string.morning_agenda_sheet_title);
+        } else if (mGlobal) {
             mBinding.pauseTitle.setText(mSilence ? R.string.global_mute_sheet_title : R.string.global_off_sheet_title);
         } else {
             mBinding.pauseTitle.setText(mContext.getString(
                 mSilence ? R.string.calendar_silence_title : R.string.calendar_pause_title,
                 CalendarAlarmLog.displayName(mProfile)));
         }
-        if (mGlobal) {
+        if (mAgenda) {
+            mBinding.pauseHint.setText(R.string.morning_agenda_sheet_hint);
+            mBinding.pauseSkipped.setVisibility(View.GONE);
+        } else if (mGlobal) {
             mBinding.pauseHint.setText(mSilence ? R.string.global_mute_sheet_hint : R.string.global_off_sheet_hint);
             mBinding.pauseBackOn.setText(mSilence ? R.string.calendar_silence_back_on : R.string.calendar_pause_back_on);
             mBinding.pauseConfirm.setText(mSilence ? R.string.calendar_silence_confirm : R.string.calendar_pause_confirm);
@@ -210,7 +230,7 @@ public final class CalendarPauseSheet {
                 .setChecked(true);
         }
 
-        final long currentEnd = !mGlobal ? 0 : mSilence
+        final long currentEnd = !mGlobal ? 0 : mAgenda ? MorningAgenda.getOffUntil(mContext) : mSilence
             ? GlobalMuteController.getEndTime(mContext)
             : GlobalMuteController.getOffEndTime(mContext);
         if (mGlobal && currentEnd > System.currentTimeMillis()
@@ -244,6 +264,9 @@ public final class CalendarPauseSheet {
     }
 
     private void loadAlarmTimes() {
+        if (mAgenda) {
+            return;
+        }
         final Context appContext = mContext.getApplicationContext();
         final long profileId = mGlobal ? -1 : mProfile.id;
         AppExecutors.getDiskIO().execute(() -> {
@@ -456,6 +479,16 @@ public final class CalendarPauseSheet {
     private void confirm() {
         // The same end as is saved (at least a minute ahead), so the message tells the truth.
         final long end = CalendarProfilePause.clampEnd(getEnd(), System.currentTimeMillis());
+        if (mAgenda) {
+            MorningAgenda.offUntil(mContext, end);
+            CustomToast.show(mContext, mContext.getString(R.string.morning_agenda_off_done,
+                CalendarProfilePause.formatEnd(mContext, end)));
+            if (mOnSaved != null) {
+                mOnSaved.run();
+            }
+            mDialog.dismiss();
+            return;
+        }
         if (mGlobal) {
             if (mSilence) {
                 GlobalMuteController.enableUntil(mContext, end,
@@ -502,6 +535,9 @@ public final class CalendarPauseSheet {
             mSilence ? R.string.calendar_silence_duration : R.string.calendar_pause_duration,
             formatDuration(mContext, end - now)));
 
+        if (mAgenda) {
+            return;
+        }
         // Only for information: saving works the same with no alarm in the pause.
         int skipped = 0;
         for (long time : mAlarmTimes) {

@@ -12,12 +12,11 @@
         app:allowDividerAbove="false"
         app:iconSpaceReserved="false">
 
-        <SwitchPreferenceCompat
+        <com.best.deskclock.settings.GlobalSwitchPreference
             android:key="key_morning_agenda_enabled"
             android:layout="@layout/settings_preference_layout"
             android:title="@string/morning_agenda_enabled_title"
-            android:summary="@string/morning_agenda_enabled_summary"
-            android:defaultValue="true"
+            android:persistent="false"
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
@@ -25,7 +24,6 @@
             android:key="key_morning_agenda_time"
             android:layout="@layout/settings_preference_layout"
             android:title="@string/morning_agenda_time_title"
-            android:dependency="key_morning_agenda_enabled"
             android:persistent="false"
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />

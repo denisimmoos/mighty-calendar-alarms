@@ -334,4 +334,6 @@
     <color name="nightYellowColorBackground">#1C1B15</color>
     <!-- Calendar alarm: Wi-Fi is off, the alarms ring anyway. -->
     <color name="calendar_alarm_wifi_warning">#F9A825</color>
+    <!-- Morning agenda and Today widget: an alarm that is off. -->
+    <color name="today_widget_off_color">#9A9DA8</color>
 </resources>

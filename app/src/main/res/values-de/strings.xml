@@ -1320,7 +1320,7 @@
     <string name="morning_agenda_enabled_summary">Eine stille Benachrichtigung mit den Kalenderweckern von heute</string>
     <string name="morning_agenda_time_title">Uhrzeit</string>
     <string name="morning_agenda_info_title">So funktioniert es</string>
-    <string name="morning_agenda_info">Einmal am Tag zu dieser Uhrzeit listet eine Benachrichtigung die Kalenderwecker des Tages auf: Uhrzeit, Termin und Profil. Sie kommt ohne Ton und ohne Vibration.\n\nKlingelt heute kein Wecker, sagt die Benachrichtigung das.\n\nWecker, die nicht klingeln (Profil aus, Aus bis, Global aus), sind markiert, stumme auch.\n\nTippe auf die Benachrichtigung, um den Kalender-Tab zu öffnen.</string>
+    <string name="morning_agenda_info">Einmal am Tag zu dieser Uhrzeit listet eine Benachrichtigung die Kalenderwecker des Tages auf: Uhrzeit, Termin und Profil. Sie kommt ohne Ton und ohne Vibration.\n\nKlingelt heute kein Wecker, sagt die Benachrichtigung das.\n\nWecker, die nicht klingeln (Profil aus, Aus bis, Global aus), sind markiert, stumme auch.\n\nHalte den Schalter lange gedrückt, um die Agenda bis zu einer Zeit auszuschalten, zum Beispiel in den Ferien.\n\nTippe auf die Benachrichtigung oder das Widget „Wecker von heute“, um die Liste der Profile zu öffnen.</string>
     <string name="morning_agenda_channel">Morgen-Agenda</string>
     <plurals name="morning_agenda_notification_title">
         <item quantity="one">Heute: %d Wecker</item>
@@ -1332,7 +1332,14 @@
     <string name="morning_agenda_off">aus</string>
     <string name="morning_agenda_silent">stumm</string>
     <string name="morning_agenda_rang">hat geklingelt</string>
+    <string name="morning_agenda_more">+%d weitere</string>
+    <string name="morning_agenda_off_summary">Aus. Lange drücken, um sie bis zu einer Zeit auszuschalten</string>
+    <string name="morning_agenda_paused_summary">Aus bis %s, danach wieder an</string>
+    <string name="morning_agenda_sheet_title">Morgen-Agenda ausschalten bis…</string>
+    <string name="morning_agenda_sheet_hint">Bis dahin keine Agenda-Benachrichtigung. Schaltet sich von selbst wieder ein.</string>
+    <string name="morning_agenda_off_done">Morgen-Agenda aus bis %s</string>
     <string name="today_widget">Wecker von heute</string>
+    <string name="today_widget_description">Alle Kalenderwecker von heute</string>
     <string name="today_widget_header">Heute · %s</string>
     <string name="today_widget_empty">Heute keine Kalenderwecker</string>
 </resources>

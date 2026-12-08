@@ -177,6 +177,8 @@ public final class CalendarProfileRestore {
             CalendarAlarmSync.syncAll(context);
         });
         CalendarAlarmWorker.ensureScheduled(context);
+        // The restored Settings > Morning agenda (on/off, time).
+        MorningAgenda.schedule(context);
     }
 
     /**
