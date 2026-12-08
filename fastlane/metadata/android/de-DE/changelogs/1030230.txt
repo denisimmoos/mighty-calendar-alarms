@@ -1,0 +1,3 @@
+• Morgen-Agenda: eine leise Benachrichtigung um 07:00 (einstellbar, abschaltbar oder aus bis) mit den heutigen Kalenderweckern; deaktivierte grau.
+• Fenster „Wecker von heute“: Benachrichtigung antippen oder App-Symbol lange drücken.
+• Neues Widget „Wecker von heute“.

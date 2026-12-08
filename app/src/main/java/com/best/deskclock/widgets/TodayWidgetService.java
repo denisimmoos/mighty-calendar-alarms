@@ -40,6 +40,12 @@ public class TodayWidgetService extends RemoteViewsService {
         public void onCreate() {
         }
 
+        /** Shows these alarms instead of reading them, for the screenshots. */
+        @androidx.annotation.VisibleForTesting
+        void setItems(List<TodayAlarms.Item> items) {
+            mItems = items;
+        }
+
         @Override
         public void onDataSetChanged() {
             try {

@@ -37,8 +37,9 @@ public final class TodayAlarms {
      */
     public record Item(long time, String title, String location, String profile, int state, long eventId, int color) {
 
-        public Item(long time, String title, String location, String profile, int state, long eventId) {
-            this(time, title, location, profile, state, eventId, 0);
+        /** @return this alarm with what the calendar app shows about its event. */
+        Item withEvent(String location, int color) {
+            return new Item(time, title, location == null ? "" : location, profile, state, eventId, color);
         }
     }
 
@@ -66,13 +67,13 @@ public final class TodayAlarms {
 
     /** @return how many alarms the day of {@code now} has. Reads the database only. */
     public static int count(Context context, long now) {
-        return withoutLocations(context, now).size();
+        return planned(context, now).size();
     }
 
     /** Reads the database and the calendar: call it off the main thread. */
     public static List<Item> forToday(Context context, long now) {
-        final List<Item> items = withoutLocations(context, now);
-        // Where each event takes place, for example the meeting room.
+        final List<Item> items = planned(context, now);
+        // Where each event takes place, for example the meeting room, and its color.
         final List<Long> ids = new ArrayList<>();
         for (Item item : items) {
             ids.add(item.eventId());
@@ -81,14 +82,13 @@ public final class TodayAlarms {
         final Map<Long, Integer> colors = ids.isEmpty() ? Map.of() : DeviceCalendars.getEventColors(context, ids);
         final List<Item> result = new ArrayList<>(items.size());
         for (Item item : items) {
-            final String location = locations.get(item.eventId());
-            result.add(new Item(item.time(), item.title(), location == null ? "" : location, item.profile(),
-                item.state(), item.eventId(), colors.getOrDefault(item.eventId(), 0)));
+            result.add(item.withEvent(locations.get(item.eventId()), colors.getOrDefault(item.eventId(), 0)));
         }
         return result;
     }
 
-    private static List<Item> withoutLocations(Context context, long now) {
+    /** @return the alarms of the day from the app's own database, without place and color. */
+    private static List<Item> planned(Context context, long now) {
         final List<CalendarProfile> profiles = new ArrayList<>();
         for (CalendarProfile profile : CalendarProfile.getProfiles(context.getContentResolver())) {
             if (!profile.isDeleted()) {
@@ -130,7 +130,7 @@ public final class TodayAlarms {
                 }
                 final String name = profile.name == null || profile.name.isEmpty() ? profile.calendarName : profile.name;
                 items.add(new Item(time, event.title == null ? "" : event.title, "", name,
-                    state(profile, event, time, now, offEnd, muteEnd), event.eventId));
+                    state(profile, event, time, now, offEnd, muteEnd), event.eventId, 0));
             }
         }
         items.sort((x, y) -> Long.compare(x.time(), y.time()));

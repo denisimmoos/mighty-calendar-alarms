@@ -1,0 +1,3 @@
+• Morning agenda: a quiet notification at 07:00 (adjustable, can be switched off or off until) with today's calendar alarms; disabled ones grayed.
+• Today's alarms window: tap the notification or long press the app icon.
+• New Today's alarms widget.
