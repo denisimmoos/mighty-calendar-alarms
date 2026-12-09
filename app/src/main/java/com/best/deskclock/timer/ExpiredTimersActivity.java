@@ -109,6 +109,8 @@ public class ExpiredTimersActivity extends BaseActivity {
      */
     private ViewGroup mExpiredTimersScrollView;
 
+    private boolean mPowerBtnReceiverRegistered;
+
     private final BroadcastReceiver PowerBtnReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -158,15 +160,6 @@ public class ExpiredTimersActivity extends BaseActivity {
         // To manually manage insets
         WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
 
-        // Register Power button (screen off) intent receiver
-        IntentFilter filter = new IntentFilter();
-        filter.addAction(Intent.ACTION_SCREEN_OFF);
-        if (SdkUtils.isAtLeastAndroid13()) {
-            registerReceiver(PowerBtnReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(PowerBtnReceiver, filter);
-        }
-
         final List<Timer> expiredTimers = getExpiredTimers();
 
         // If no expired timers, finish
@@ -175,6 +168,17 @@ public class ExpiredTimersActivity extends BaseActivity {
             finish();
             return;
         }
+
+        // Register Power button (screen off) intent receiver, only once the screen is shown; it is
+        // unregistered in onDestroy (issue #63).
+        IntentFilter filter = new IntentFilter();
+        filter.addAction(Intent.ACTION_SCREEN_OFF);
+        if (SdkUtils.isAtLeastAndroid13()) {
+            registerReceiver(PowerBtnReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            registerReceiver(PowerBtnReceiver, filter);
+        }
+        mPowerBtnReceiverRegistered = true;
 
         if (SdkUtils.isAtLeastAndroid81()) {
             setTurnScreenOn(true);
@@ -274,6 +278,10 @@ public class ExpiredTimersActivity extends BaseActivity {
     @Override
     public void onDestroy() {
         DataModel.getDataModel().removeTimerListener(mTimerChangeWatcher);
+        if (mPowerBtnReceiverRegistered) {
+            unregisterReceiver(PowerBtnReceiver);
+            mPowerBtnReceiverRegistered = false;
+        }
 
         mRegularTypeface = null;
         mBoldTypeface = null;
