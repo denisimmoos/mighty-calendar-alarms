@@ -387,7 +387,8 @@ public class VerticalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         final TextClock minutes = sizer.findViewById(getClockMinutesViewId());
         final TextClock minutesForCustomColor = sizer.findViewById(getClockMinutesCustomViewId());
 
-        if (WidgetDAO.isDigitalWidgetDefaultClockColor(prefs)) {
+        // The same preference as configureClockForMeasurement and finalizeMeasurement (issue #67).
+        if (WidgetDAO.isVerticalWidgetDefaultHoursColor(prefs)) {
             hours.setVisibility(VISIBLE);
             hoursForCustomColor.setVisibility(GONE);
         } else {
