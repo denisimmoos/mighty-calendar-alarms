@@ -104,6 +104,7 @@ public final class TimerSignals implements TimerListener {
             return;
         }
         TimerSignalService.start(mContext);
+        TimerSignalService.renew();
         mHandler.postDelayed(mCheck, wait);
     }
 

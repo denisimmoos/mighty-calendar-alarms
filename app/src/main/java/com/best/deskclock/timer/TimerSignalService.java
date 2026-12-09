@@ -32,12 +32,13 @@ public final class TimerSignalService extends Service {
 
     private static final String CHANNEL_ID = "timer_signals";
     private static final int NOTIFICATION_ID = 0x7153;
-    /** Renewed at every start command; a safety net so the phone is never kept awake for good. */
-    private static final long WAKE_LOCK_TIMEOUT_MS = 70 * 60 * 1000L;
+    /** Renewed at every check of {@link TimerSignals} (issue #52); a safety net so the phone is never kept awake for good. */
+    static final long WAKE_LOCK_TIMEOUT_MS = 70 * 60 * 1000L;
 
     private static boolean sRunning;
 
-    private PowerManager.WakeLock mWakeLock;
+    /** Static, so {@link #renew()} reaches it from {@link TimerSignals}. */
+    private static PowerManager.WakeLock sWakeLock;
 
     static void start(Context context) {
         if (sRunning) {
@@ -53,6 +54,17 @@ public final class TimerSignalService extends Service {
         }
     }
 
+    /**
+     * Keeps the processor awake for another {@link #WAKE_LOCK_TIMEOUT_MS} while the service runs.
+     * Without it the lock ran out after 70 minutes, also when signals were still due: a timer
+     * longer than the 60-minute face, or timers one after the other (issue #52).
+     */
+    static void renew() {
+        if (sRunning && sWakeLock != null) {
+            sWakeLock.acquire(WAKE_LOCK_TIMEOUT_MS);
+        }
+    }
+
     static void stop(Context context) {
         if (!sRunning) {
             return;
@@ -65,12 +77,12 @@ public final class TimerSignalService extends Service {
     public int onStartCommand(Intent intent, int flags, int startId) {
         ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(),
             SdkUtils.isAtLeastAndroid14() ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
-        if (mWakeLock == null) {
+        if (sWakeLock == null) {
             final PowerManager pm = getSystemService(PowerManager.class);
-            mWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MCA:TimerSignals");
-            mWakeLock.setReferenceCounted(false);
+            sWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MCA:TimerSignals");
+            sWakeLock.setReferenceCounted(false);
         }
-        mWakeLock.acquire(WAKE_LOCK_TIMEOUT_MS);
+        sWakeLock.acquire(WAKE_LOCK_TIMEOUT_MS);
         // Started again with the next timer if Android stops it.
         return START_NOT_STICKY;
     }
@@ -78,9 +90,10 @@ public final class TimerSignalService extends Service {
     @Override
     public void onDestroy() {
         sRunning = false;
-        if (mWakeLock != null && mWakeLock.isHeld()) {
-            mWakeLock.release();
+        if (sWakeLock != null && sWakeLock.isHeld()) {
+            sWakeLock.release();
         }
+        sWakeLock = null;
         super.onDestroy();
     }
 
