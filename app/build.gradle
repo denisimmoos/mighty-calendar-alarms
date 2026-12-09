@@ -216,6 +216,8 @@ dependencies {
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
     implementation 'androidx.work:work-runtime:2.12.0'
     implementation 'com.google.android.material:material:1.14.0'
+    // RemoteCollectionItems for the Today widget's rows, also on Android 8 to 11 (#54).
+    implementation 'androidx.core:core-remoteviews:1.1.0'
     implementation 'com.github.martin-stone:hsv-alpha-color-picker-android:3.1.0'
 
     testImplementation 'junit:junit:4.13.2'

@@ -22,7 +22,6 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
-import java.util.List;
 
 /**
  * A row of the Today widget after its alarm is switched on again. The launcher reuses row views,
@@ -37,9 +36,7 @@ public class TodayWidgetRowTest {
     }
 
     private static RemoteViews row(Context context, int state) {
-        final TodayWidgetService.Factory factory = new TodayWidgetService.Factory(context);
-        factory.setItems(List.of(item(state)));
-        return factory.getViewAt(0);
+        return TodayWidgetRows.row(context, item(state));
     }
 
     @Test
@@ -50,7 +47,7 @@ public class TodayWidgetRowTest {
         final RemoteViews on = row(context, TodayAlarms.STATE_RINGS);
         // Different layouts: the launcher never shows an alarm that is on in a gray row view.
         assertNotEquals(off.getLayoutId(), on.getLayoutId());
-        assertEquals(2, new TodayWidgetService.Factory(context).getViewTypeCount());
+        assertEquals(2, TodayWidgetRows.VIEW_TYPE_COUNT);
 
         final int gray = ContextCompat.getColor(context, R.color.today_widget_off_color);
         final View offView = off.apply(context, parent);

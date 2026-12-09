@@ -7,34 +7,50 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
 import android.text.format.DateFormat;
 import android.widget.RemoteViews;
 
+import androidx.annotation.VisibleForTesting;
+import androidx.annotation.WorkerThread;
+import androidx.core.widget.RemoteViewsCompat;
+
 import com.best.deskclock.R;
+import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.mighty.calendar.MorningAgenda;
 import com.best.deskclock.mighty.calendar.TodayAlarmTaps;
 import com.best.deskclock.mighty.calendar.TodayAlarms;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.LogUtils;
 
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.List;
 
 /**
  * Today widget: all calendar alarms of the day, not just the next one. A tap on the widget or
  * on one of its alarms opens the list of profiles.
+ * <p>
+ * Every update hands over all rows at once (#54), so each change (a new alarm, one switched
+ * off, midnight) must call {@link #refresh} or {@link #updateAppWidget}. The alarms are read
+ * from the database off the main thread.
  */
 public class TodayAppWidgetProvider extends AppWidgetProvider {
 
     /** Name used by {@link com.best.deskclock.utils.WidgetUtils#updateWidget}. */
     public static void updateAppWidget(Context context, AppWidgetManager wm, int widgetId) {
-        wm.updateAppWidget(widgetId, build(context, widgetId));
-        wm.notifyAppWidgetViewDataChanged(widgetId, R.id.todayList);
+        final Context appContext = context.getApplicationContext();
+        AppExecutors.getDiskIO().execute(() -> update(appContext, wm, widgetId));
     }
 
     /** Shows the alarms as they are now, for example after a change or at midnight. */
     public static void refresh(Context context) {
+        final Context appContext = context.getApplicationContext();
+        AppExecutors.getDiskIO().execute(() -> refreshNow(appContext));
+    }
+
+    @WorkerThread
+    @VisibleForTesting
+    static void refreshNow(Context context) {
         try {
             if (!DeviceUtils.isUserUnlocked(context)) {
                 return;
@@ -44,7 +60,7 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
                 return;
             }
             for (int id : wm.getAppWidgetIds(new ComponentName(context, TodayAppWidgetProvider.class))) {
-                updateAppWidget(context, wm, id);
+                update(context, wm, id);
             }
         } catch (Exception e) {
             LogUtils.e("TodayAppWidgetProvider: refresh failed", e);
@@ -53,32 +69,62 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
 
     @Override
     public void onUpdate(Context context, AppWidgetManager wm, int[] widgetIds) {
-        for (int id : widgetIds) {
-            updateAppWidget(context, wm, id);
-        }
+        final Context appContext = context.getApplicationContext();
+        final PendingResult result = goAsync();
+        AppExecutors.getDiskIO().execute(() -> {
+            try {
+                for (int id : widgetIds) {
+                    update(appContext, wm, id);
+                }
+            } finally {
+                result.finish();
+            }
+        });
         // Plans the refresh at midnight, also when the morning agenda is off.
-        MorningAgenda.schedule(context.getApplicationContext());
+        MorningAgenda.schedule(appContext);
     }
 
+    @WorkerThread
+    private static void update(Context context, AppWidgetManager wm, int widgetId) {
+        try {
+            wm.updateAppWidget(widgetId, build(context, widgetId));
+        } catch (Exception e) {
+            LogUtils.e("TodayAppWidgetProvider: could not update widget " + widgetId, e);
+        }
+    }
+
+    /** Reads today's alarms and builds the widget. Reads the database: not on the main thread. */
+    @WorkerThread
     static RemoteViews build(Context context, int widgetId) {
+        final long now = System.currentTimeMillis();
+        List<TodayAlarms.Item> items;
+        try {
+            items = TodayAlarms.forToday(context, now);
+        } catch (Exception e) {
+            LogUtils.e("TodayAppWidgetProvider: could not read today's alarms", e);
+            items = new ArrayList<>();
+        }
+        int count = 0;
+        try {
+            count = TodayAlarms.count(context, now);
+        } catch (Exception e) {
+            LogUtils.e("TodayAppWidgetProvider: could not count today's alarms", e);
+        }
+        return build(context, widgetId, items, count);
+    }
+
+    /** Builds the widget with these alarms, without reading the database. */
+    @VisibleForTesting
+    static RemoteViews build(Context context, int widgetId, List<TodayAlarms.Item> items, int count) {
         final RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.appwidget_today);
         final String pattern = DateFormat.getBestDateTimePattern(
             context.getResources().getConfiguration().getLocales().get(0), "EEEdMMM");
         rv.setTextViewText(R.id.todayHeader, context.getString(R.string.today_widget_header,
             DateFormat.format(pattern, new Date())));
-        int count = 0;
-        try {
-            count = TodayAlarms.count(context, System.currentTimeMillis());
-        } catch (Exception e) {
-            LogUtils.e("TodayAppWidgetProvider: could not count today's alarms", e);
-        }
         rv.setTextViewText(R.id.todayCount, count > 0 ? String.valueOf(count) : "");
 
-        final Intent service = new Intent(context, TodayWidgetService.class)
-            .putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
-        // One adapter per widget: the extras alone don't tell the intents apart.
-        service.setData(Uri.parse(service.toUri(Intent.URI_INTENT_SCHEME)));
-        rv.setRemoteAdapter(R.id.todayList, service);
+        RemoteViewsCompat.setRemoteAdapter(context, rv, widgetId, R.id.todayList,
+            TodayWidgetRows.collection(context, items));
         rv.setEmptyView(R.id.todayList, R.id.todayEmpty);
 
         final PendingIntent open = PendingIntent.getActivity(context, 0, MorningAgenda.profilesIntent(context),

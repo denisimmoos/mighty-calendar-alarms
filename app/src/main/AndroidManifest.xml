@@ -500,10 +500,6 @@
                 android:resource="@xml/appwidget_today" />
         </receiver>
 
-        <service
-            android:name="com.best.deskclock.widgets.TodayWidgetService"
-            android:exported="false"
-            android:permission="android.permission.BIND_REMOTEVIEWS" />
 
         <!-- ============================================================== -->
         <!-- Tiles.                                                         -->

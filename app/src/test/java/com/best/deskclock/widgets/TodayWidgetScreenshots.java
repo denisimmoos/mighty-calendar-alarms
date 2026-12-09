@@ -24,9 +24,7 @@ public final class TodayWidgetScreenshots {
     }
 
     public static View widget(Context context, List<TodayAlarms.Item> items) {
-        final View widget = TodayAppWidgetProvider.build(context, 1).apply(context, null);
-        final TodayWidgetService.Factory factory = new TodayWidgetService.Factory(context);
-        factory.setItems(items);
+        final View widget = TodayAppWidgetProvider.build(context, 1, items, items.size()).apply(context, null);
         final ListView list = widget.findViewById(R.id.todayList);
         ((android.widget.TextView) widget.findViewById(R.id.todayCount))
             .setText(items.isEmpty() ? "" : String.valueOf(items.size()));
@@ -36,11 +34,11 @@ public final class TodayWidgetScreenshots {
             return widget;
         }
         list.setAdapter(new BaseAdapter() {
-            @Override public int getCount() { return factory.getCount(); }
+            @Override public int getCount() { return items.size(); }
             @Override public Object getItem(int i) { return items.get(i); }
             @Override public long getItemId(int i) { return i; }
             @Override public View getView(int i, View convertView, ViewGroup parent) {
-                final RemoteViews row = factory.getViewAt(i);
+                final RemoteViews row = TodayWidgetRows.row(context, items.get(i));
                 return row.apply(context, parent);
             }
         });
