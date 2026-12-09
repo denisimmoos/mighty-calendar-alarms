@@ -1383,6 +1383,11 @@
     <string name="mighty_backup_now_title">Back up now</string>
     <string name="mighty_backup_now_success">Backup completed</string>
     <string name="mighty_backup_now_failure">Backup failed; check that a folder is selected</string>
+    <string name="mighty_backup_last_ok">Last backup: %s</string>
+    <string name="mighty_backup_last_failed">Last backup failed: %s. Check the backup folder.</string>
+    <string name="mighty_backup_failed_channel">Backup</string>
+    <string name="mighty_backup_failed_title">Automatic backups are failing</string>
+    <string name="mighty_backup_failed_text">The last backups could not be saved. Check the backup folder in Settings &gt; Backup &amp; Restore.</string>
 
     <!-- Summary showing the number of configured exchange folders. %1$d = count -->
     <!-- List row: %1$s = folder name, %2$s = import policy label -->

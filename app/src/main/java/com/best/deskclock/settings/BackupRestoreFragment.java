@@ -254,6 +254,17 @@ public class BackupRestoreFragment extends ScreenFragment
         mBackupScheduleEnabledPref.setChecked(JsonBackupManager.isScheduleEnabled(context));
         mBackupIntervalPref.setValue(String.valueOf(JsonBackupManager.getIntervalHours(context)));
         mBackupIntervalPref.setSummary(mBackupIntervalPref.getEntry());
+        // When the last backup ran and whether it worked, so a failing one is noticed (issue #56).
+        final long last = JsonBackupManager.getLastBackupTime(context);
+        if (last <= 0) {
+            mBackupNowPref.setSummary(R.string.mighty_backup_now_summary);
+        } else {
+            final String when = android.text.format.DateUtils.formatDateTime(context, last,
+                android.text.format.DateUtils.FORMAT_SHOW_DATE | android.text.format.DateUtils.FORMAT_SHOW_TIME);
+            mBackupNowPref.setSummary(JsonBackupManager.wasLastBackupOk(context)
+                ? getString(R.string.mighty_backup_last_ok, when)
+                : getString(R.string.mighty_backup_last_failed, when));
+        }
     }
 
     @Override
@@ -287,8 +298,11 @@ public class BackupRestoreFragment extends ScreenFragment
                 final Context appContext = context.getApplicationContext();
                 AppExecutors.getDiskIO().execute(() -> {
                     final boolean success = JsonBackupManager.exportNow(appContext);
-                    AppExecutors.getMainThread().post(() ->
-                        CustomToast.show(appContext, success ? R.string.mighty_backup_now_success : R.string.mighty_backup_now_failure));
+                    com.best.deskclock.mighty.backup.BackupFailureNotice.update(appContext, success);
+                    AppExecutors.getMainThread().post(() -> {
+                        CustomToast.show(appContext, success ? R.string.mighty_backup_now_success : R.string.mighty_backup_now_failure);
+                        refreshSummaries();
+                    });
                 });
             }
         }

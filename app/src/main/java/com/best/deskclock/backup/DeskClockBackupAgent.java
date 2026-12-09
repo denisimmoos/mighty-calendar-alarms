@@ -43,6 +43,13 @@ public class DeskClockBackupAgent extends BackupAgent {
         final PowerManager.WakeLock wl = AlarmAlertWakeLock.createPartialWakeLock(this);
         wl.acquire(60_000L);
         try {
+            // Like the app's own restore (issue #56): the old phone's backup folder only counts
+            // if this phone can write to it, and the old phone's calendar check state is cleared.
+            JsonBackupManager.dropFolderWithoutAccess(this);
+            final android.content.SharedPreferences.Editor editor =
+                com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(this).edit();
+            com.best.deskclock.mighty.calendar.CalendarAlarmStatus.clearDeviceState(editor);
+            editor.apply();
             AlarmStateManager.fixAlarmInstances(this);
             rescheduleMightyBackgroundWork();
             LogUtils.i("DeskClockBackupAgent: post-restore setup complete");

@@ -32,6 +32,8 @@ public final class BackupWorker extends Worker {
     public Result doWork() {
         LogUtils.i("BackupWorker: running scheduled JSON backup export");
         final boolean success = JsonBackupManager.exportNow(getApplicationContext());
+        // Failures used to be only a log line, so backups could stop unnoticed (issue #56).
+        BackupFailureNotice.update(getApplicationContext(), success);
         return success ? Result.success() : Result.failure();
     }
 

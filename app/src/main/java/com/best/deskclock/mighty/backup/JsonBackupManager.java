@@ -145,6 +145,56 @@ public final class JsonBackupManager {
      * @return {@code true} if the export succeeded.
      */
     public static boolean exportNow(Context context) {
+        final boolean ok = export(context);
+        recordResult(context, ok, System.currentTimeMillis());
+        return ok;
+    }
+
+    // When the last automatic or manual backup ran and whether it worked (issue #56). State of
+    // this phone, not a setting: not in the backup (exportSettings names its keys).
+    private static final String KEY_LAST_TIME = "backup_last_time";
+    private static final String KEY_LAST_OK = "backup_last_ok";
+    private static final String KEY_FAILURES = "backup_failures";
+    /** After this many failed backups in a row, a notice tells the user. */
+    public static final int NOTIFY_AFTER_FAILURES = 3;
+
+    static void recordResult(Context context, boolean ok, long now) {
+        final SharedPreferences prefs = prefs(context);
+        prefs.edit()
+            .putLong(KEY_LAST_TIME, now)
+            .putBoolean(KEY_LAST_OK, ok)
+            .putInt(KEY_FAILURES, ok ? 0 : prefs.getInt(KEY_FAILURES, 0) + 1)
+            .apply();
+    }
+
+    /** @return when the last backup ran, 0 if none ran on this phone yet */
+    public static long getLastBackupTime(Context context) {
+        return prefs(context).getLong(KEY_LAST_TIME, 0);
+    }
+
+    /** @return {@code true} if the last backup worked */
+    public static boolean wasLastBackupOk(Context context) {
+        return prefs(context).getBoolean(KEY_LAST_OK, true);
+    }
+
+    /** @return how many backups failed in a row */
+    public static int getFailures(Context context) {
+        return prefs(context).getInt(KEY_FAILURES, 0);
+    }
+
+    /**
+     * Forgets a backup folder this phone can't write to, for example one that came from the old
+     * phone with Android's own restore (issue #56). The user picks it again in the settings.
+     */
+    public static void dropFolderWithoutAccess(Context context) {
+        final Uri treeUri = getTreeUri(context);
+        if (treeUri != null && !hasFolderAccess(context, treeUri)) {
+            LogUtils.i("JsonBackupManager: no access to the backup folder, it is no longer used");
+            setTreeUri(context, null);
+        }
+    }
+
+    private static boolean export(Context context) {
         final Uri treeUri = getTreeUri(context);
         if (treeUri == null) {
             LogUtils.i("JsonBackupManager: no backup folder configured, skipping export");

@@ -70,6 +70,12 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                     .replace(R.id.content_frame, new QuietTimeSettingsFragment())
                     .addToBackStack(null)
                     .commit();
+            } else if (getIntent().getBooleanExtra(EXTRA_OPEN_BACKUP, false)) {
+                // From the notice that automatic backups fail; Back leads to the main settings.
+                getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.content_frame, new BackupRestoreFragment())
+                    .addToBackStack(null)
+                    .commit();
             }
         }
     }
@@ -92,6 +98,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
 
     /** Opens Settings > Quiet time right away. */
     public static final String EXTRA_OPEN_QUIET_TIME = "open_quiet_time";
+    public static final String EXTRA_OPEN_BACKUP = "open_backup";
 
     public static class SettingsFragment extends ScreenFragment implements Preference.OnPreferenceClickListener {
 
