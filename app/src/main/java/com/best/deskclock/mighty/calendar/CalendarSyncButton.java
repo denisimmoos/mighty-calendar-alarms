@@ -99,6 +99,8 @@ public final class CalendarSyncButton {
     }
 
     /** Puts the button into the given toolbar item. */
+    // A toolbar action view has no parent to inflate into; the menu item sets its size.
+    @android.annotation.SuppressLint("InflateParams")
     public void attach(@NonNull MenuItem item, @NonNull LayoutInflater inflater) {
         final ImageView view = (ImageView) inflater.inflate(R.layout.calendar_sync_action, null, false);
         view.setOnClickListener(v -> onTap());

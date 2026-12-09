@@ -3,7 +3,7 @@
     Copyright (C) 2016 The Android Open Source Project
     modified
     SPDX-License-Identifier: Apache-2.0 AND GPL-3.0-only
---><resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2">
+--><resources xmlns:xliff="urn:oasis:names:tc:xliff:document:1.2" xmlns:tools="http://schemas.android.com/tools">
     <string name="app_label" msgid="6674495003718166674">Mighty Calendar Alarms</string>
     <string name="default_label" msgid="5590025289805630372">Wecker</string>
     <string name="delete" msgid="5732434972457000541">"Löschen"</string>
@@ -622,8 +622,14 @@
     <string name="calendar_alarm_next">Nächster: %s</string>
     <string name="calendar_alarm_no_next">Kein anstehender Wecker</string>
     <string name="calendar_alarm_calendar_missing">Kalender nicht verfügbar</string>
-    <string name="calendar_alarm_no_events">Keine passenden Termine in den nächsten %d Tagen.</string>
-    <string name="calendar_alarm_lookahead">Vorausschau: %d Tage</string>
+    <plurals name="calendar_alarm_no_events">
+        <item quantity="one">Keine passenden Termine am nächsten %d Tag.</item>
+        <item quantity="other">Keine passenden Termine in den nächsten %d Tagen.</item>
+    </plurals>
+    <plurals name="calendar_alarm_lookahead">
+        <item quantity="one">Vorausschau: %d Tag</item>
+        <item quantity="other">Vorausschau: %d Tage</item>
+    </plurals>
     <string name="calendar_alarm_lookahead_help">Die App prüft deinen Kalender alle 15 Minuten und nach jeder Änderung. Spätere Termine werden aufgenommen, sobald sie in dieses Zeitfenster rücken. Sie schaut immer 12 Stunden weiter, damit am Rand nichts verpasst wird.</string>
     <string name="calendar_alarm_events_subtitle">Termine aus %1$s, deren Titel zu %2$s passt</string>
     <string name="calendar_alarm_event_dismissed">Bereits beendet</string>
@@ -713,7 +719,10 @@
     <string name="calendar_alarm_rings_at">Klingelt um %s</string>
     <string name="calendar_alarm_offset_hours">Stunden</string>
     <string name="calendar_alarm_offset_days">Tage vorher</string>
-    <string name="calendar_alarm_lookahead_follows_offset">Vorausschau auf %1$d Tage gesetzt, damit der Wecker %1$d Tage vorher klingeln kann</string>
+    <plurals name="calendar_alarm_lookahead_follows_offset">
+        <item quantity="one">Vorausschau auf %1$d Tag gesetzt, damit der Wecker %1$d Tag vorher klingeln kann</item>
+        <item quantity="other">Vorausschau auf %1$d Tage gesetzt, damit der Wecker %1$d Tage vorher klingeln kann</item>
+    </plurals>
     <string name="calendar_alarm_ring_at_start">Bei Terminbeginn klingeln</string>
     <string name="calendar_alarm_error_no_ring_time">Wähle mindestens einen Zeitpunkt zum Klingeln</string>
     <string name="calendar_alarm_ring_at_end">Bei Terminende klingeln</string>
@@ -952,7 +961,7 @@
     <string name="timer_disk_count_elapsed">Seit Start</string>
     <string name="timer_disk_vibrate_count_title">Minuten zählen</string>
     <string name="timer_disk_vibrate_count_left">Volle Minuten Restzeit (25:00, 24:00 …)</string>
-    <string name="timer_disk_vibrate_count_elapsed">Minuten seit dem Start (4:23 gestellt: bei 3:23, 2:23 …)</string>
+    <string name="timer_disk_vibrate_count_elapsed" tools:ignore="Typos">Minuten seit dem Start (4:23 gestellt: bei 3:23, 2:23 …)</string>
     <string name="timer_disk_vibration_defaults_note">Das sind die Standardwerte für neue Timer. In der Scheibenansicht hat jeder Timer eigene Minuten-Schalter unter der Scheibe; das Signal (Piepton oder Vibration) gilt für alle Timer.</string>
     <string name="timer_disk_description">Zieh den Griff, um die Zeit zu ändern. Lange auf die Scheibe drücken setzt den Timer zurück.</string>
     <!-- Turn off until a set time (long press on a profile switch) -->

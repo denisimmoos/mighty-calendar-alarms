@@ -116,7 +116,7 @@ public final class City {
      */
     public String getNameUpperCase() {
         if (mNameUpperCase == null) {
-            mNameUpperCase = mName.toUpperCase();
+            mNameUpperCase = mName.toUpperCase(java.util.Locale.getDefault());
         }
         return mNameUpperCase;
     }

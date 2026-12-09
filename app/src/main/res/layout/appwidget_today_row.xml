@@ -47,7 +47,7 @@
             android:id="@+id/todayRowColor"
             android:layout_width="18dp"
             android:layout_height="wrap_content"
-            android:text="●"
+            android:text="@string/color_dot"
             android:textSize="14sp"
             android:visibility="invisible" />
 

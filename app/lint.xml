@@ -8,4 +8,11 @@
     <issue id="ObsoleteSdkInt">
         <ignore path="src/main/res/mipmap-anydpi-v26" />
     </issue>
+    <!-- Inherited English variants of the timer text, shown only for 2 or more timers. -->
+    <issue id="PluralsCandidate">
+        <ignore path="src/main/res/values-en-rAU" />
+        <ignore path="src/main/res/values-en-rCA" />
+        <ignore path="src/main/res/values-en-rGB" />
+        <ignore path="src/main/res/values-en-rIN" />
+    </issue>
 </lint>

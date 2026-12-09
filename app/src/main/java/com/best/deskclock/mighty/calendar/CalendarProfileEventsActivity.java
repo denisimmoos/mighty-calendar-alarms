@@ -314,8 +314,9 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                 setHistoryButtonEnabled(!history.isEmpty());
                 mAdapter.setLocations(locations);
                 mAdapter.setItems(events, profile);
-                mBinding.eventsEmpty.setText(getString(R.string.calendar_alarm_no_events,
-                    CalendarProfile.clampLookaheadDays(profile.lookaheadDays)));
+                final int days = CalendarProfile.clampLookaheadDays(profile.lookaheadDays);
+                mBinding.eventsEmpty.setText(getResources().getQuantityString(
+                    R.plurals.calendar_alarm_no_events, days, days));
                 mBinding.eventsEmpty.setVisibility(events.isEmpty() ? VISIBLE : GONE);
             });
         });

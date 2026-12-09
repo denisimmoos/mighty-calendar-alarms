@@ -153,7 +153,6 @@ public final class CalendarPauseSheet {
         return mBinding;
     }
 
-    @VisibleForTesting
     BottomSheetDialog getDialog() {
         return mDialog;
     }

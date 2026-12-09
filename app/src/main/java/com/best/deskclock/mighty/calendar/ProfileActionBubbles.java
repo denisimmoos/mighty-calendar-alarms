@@ -134,20 +134,27 @@ public final class ProfileActionBubbles {
                 card[0] - own[0] + mAnchor.getWidth(), card[1] - own[1] + mAnchor.getHeight());
         }
 
+        private final android.graphics.Path mHole = new android.graphics.Path();
+        private final android.graphics.RectF mRect = new android.graphics.RectF();
+        private final float[] mRadii = new float[8];
+
         @Override
         protected void onDraw(android.graphics.Canvas canvas) {
-            final android.graphics.Path hole = new android.graphics.Path();
-            final android.graphics.RectF rect = new android.graphics.RectF(mCard);
+            // Reused on every frame: no allocations while drawing.
+            final android.graphics.Path hole = mHole;
+            hole.reset();
+            final android.graphics.RectF rect = mRect;
+            rect.set(mCard);
             float[] radii = null;
             if (mAnchor instanceof androidx.cardview.widget.CardView card) {
-                final float r = card.getRadius();
-                radii = new float[]{r, r, r, r, r, r, r, r};
+                java.util.Arrays.fill(mRadii, card.getRadius());
+                radii = mRadii;
             } else if (mAnchor.getBackground() instanceof android.graphics.drawable.GradientDrawable shape) {
                 // A settings row, drawn as a card with rounded corners (rounder at a group's ends).
                 radii = shape.getCornerRadii();
                 if (radii == null) {
-                    final float r = shape.getCornerRadius();
-                    radii = new float[]{r, r, r, r, r, r, r, r};
+                    java.util.Arrays.fill(mRadii, shape.getCornerRadius());
+                    radii = mRadii;
                 }
             }
             if (isRoundButton(mAnchor)) {

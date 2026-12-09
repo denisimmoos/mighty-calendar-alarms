@@ -677,7 +677,8 @@
         Notification content shown when multiple timers have completed and have no more time
         remaining. Arg is the number of timers. [CHAR LIMIT=25]
     -->
-    <string name="timer_multi_times_up"><xliff:g example="2" id="NUM_TIMERS">%d</xliff:g> timers expired</string>
+    <!-- Shown only for 2 or more timers, so no plural form is needed. -->
+    <string name="timer_multi_times_up" tools:ignore="PluralsCandidate"><xliff:g example="2" id="NUM_TIMERS">%d</xliff:g> timers expired</string>
     <!-- Label associated with a notification for a Timer -->
     <string name="timer_notification_label">Timer</string>
     <!-- Label associated with a notification for a missed Timer. [CHAR LIMIT=30] -->
@@ -1432,8 +1433,14 @@
     <string name="calendar_alarm_next">Next: %s</string>
     <string name="calendar_alarm_no_next">No upcoming alarm</string>
     <string name="calendar_alarm_calendar_missing">Calendar not available</string>
-    <string name="calendar_alarm_no_events">No matching events in the next %d days.</string>
-    <string name="calendar_alarm_lookahead">Look ahead: %d days</string>
+    <plurals name="calendar_alarm_no_events">
+        <item quantity="one">No matching events in the next %d day.</item>
+        <item quantity="other">No matching events in the next %d days.</item>
+    </plurals>
+    <plurals name="calendar_alarm_lookahead">
+        <item quantity="one">Look ahead: %d day</item>
+        <item quantity="other">Look ahead: %d days</item>
+    </plurals>
     <string name="calendar_alarm_lookahead_help">The app checks your calendar every 15 minutes and after every change. Events further ahead are picked up once they come within this window. It always looks 12 hours further, so nothing right at the edge is missed.</string>
     <string name="calendar_alarm_events_subtitle">Events from %1$s whose title matches %2$s</string>
     <string name="calendar_alarm_event_dismissed">Already dismissed</string>
@@ -1525,7 +1532,10 @@
     <!-- Offset field: days before the event -->
     <string name="calendar_alarm_offset_days">Days before</string>
     <!-- Shown when the look-ahead moves up so an alarm that many days before the event can ring -->
-    <string name="calendar_alarm_lookahead_follows_offset">Look-ahead set to %1$d days so the alarm %1$d days before can ring</string>
+    <plurals name="calendar_alarm_lookahead_follows_offset">
+        <item quantity="one">Look-ahead set to %1$d day so the alarm %1$d day before can ring</item>
+        <item quantity="other">Look-ahead set to %1$d days so the alarm %1$d days before can ring</item>
+    </plurals>
     <string name="calendar_alarm_ring_at_start">Ring when the event starts</string>
     <string name="calendar_alarm_error_no_ring_time">Choose at least one time to ring</string>
     <string name="calendar_alarm_ring_at_end">Ring when the event ends</string>
@@ -1557,6 +1567,13 @@
     <string name="calendar_alarm_all_day">Ring for all-day events</string>
     <string name="calendar_alarm_all_day_time">All-day events ring at %s</string>
     <!-- Note under the all-day time: all-day events ring once, without offset or end alarms (#71) -->
+    <!-- Symbols and joins that are the same in every language -->
+    <string name="color_dot" translatable="false">●</string>
+    <string name="two_lines" translatable="false">%1$s\n%2$s</string>
+    <string name="dot_join" translatable="false">%1$s · %2$s</string>
+    <string name="label_with_list" translatable="false">%1$s: %2$s</string>
+    <string name="stopwatch_chip_running" translatable="false">%1$s ▶</string>
+    <string name="stopwatch_chip_paused" translatable="false">%1$s ❚❚</string>
     <string name="calendar_alarm_all_day_once">They ring once, at this time. The start and end choices apply only to events with a time.</string>
     <string name="calendar_alarm_vibration_strength">Vibration strength: %d%%</string>
     <string name="calendar_alarm_vibration_strength_unsupported">This phone can\'t change how strongly it vibrates, so it always uses its own strength.</string>
@@ -2132,7 +2149,8 @@
     <string name="morning_agenda_off">off</string>
     <string name="morning_agenda_silent">silent</string>
     <string name="morning_agenda_rang">rang</string>
-    <string name="morning_agenda_more">+%d more</string>
+    <!-- "+1 more" reads right in English and German, so no plural form is needed. -->
+    <string name="morning_agenda_more" tools:ignore="PluralsCandidate">+%d more</string>
     <string name="morning_agenda_off_summary">Off. Long press to turn it off until a set time</string>
     <string name="morning_agenda_paused_summary">Off until %s, then back on by itself</string>
     <string name="morning_agenda_sheet_title">Turn the morning agenda off until…</string>

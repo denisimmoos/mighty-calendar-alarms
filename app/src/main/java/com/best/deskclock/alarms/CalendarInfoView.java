@@ -248,7 +248,8 @@ public final class CalendarInfoView extends LinearLayout {
             mCountdown.setText(mRing);
             return;
         }
-        mCountdown.setText(mRing + " · " + getContext().getString(R.string.calendar_info_starts_in, timeLeft));
+        mCountdown.setText(getContext().getString(R.string.dot_join, mRing,
+            getContext().getString(R.string.calendar_info_starts_in, timeLeft)));
         mCountdown.postDelayed(mCountdownUpdater, 15_000);
     }
 

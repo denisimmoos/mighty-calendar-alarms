@@ -396,7 +396,9 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
                         if (SdkUtils.isAtLeastAndroid11()) {
                             // Android 11 and newer only offer "Allow all the time" in the app's settings.
                             startActivity(getAppDetailsIntent());
-                        } else {
+                        } else if (SdkUtils.isAtLeastAndroid10()) {
+                            // Android 10 has "all the time" as its own permission; before it,
+                            // location while open already includes the background.
                             requireActivity().requestPermissions(new String[]{
                                 android.Manifest.permission.ACCESS_BACKGROUND_LOCATION}, 0);
                         }
@@ -468,6 +470,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             }
         }
 
+        // Only reached on Android 12 and 12L, where "Alarms & reminders" can be switched off.
+        @android.annotation.SuppressLint("InlinedApi")
         private Intent getExactAlarmIntent() {
             return new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
                 .setData(Uri.fromParts("package", requireContext().getPackageName(), null))

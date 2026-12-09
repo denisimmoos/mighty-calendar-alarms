@@ -698,14 +698,15 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         if (mBinding.lookaheadSlider.getValue() < needed) {
             mBinding.lookaheadSlider.setValue(needed);
             if (tell) {
-                CustomToast.show(this, getString(R.string.calendar_alarm_lookahead_follows_offset, needed));
+                CustomToast.show(this, getResources().getQuantityString(
+                    R.plurals.calendar_alarm_lookahead_follows_offset, needed, needed));
             }
         }
     }
 
     private void updateLookaheadLabel() {
-        mBinding.lookaheadLabel.setText(getString(R.string.calendar_alarm_lookahead,
-            (int) mBinding.lookaheadSlider.getValue()));
+        final int days = (int) mBinding.lookaheadSlider.getValue();
+        mBinding.lookaheadLabel.setText(getResources().getQuantityString(R.plurals.calendar_alarm_lookahead, days, days));
     }
 
     private void updateVolumeLabel() {
@@ -734,7 +735,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         } else if (TextUtils.isEmpty(mProfile.accountName) || mProfile.accountName.equals(mProfile.calendarName)) {
             mBinding.calendarButton.setText(mProfile.calendarName);
         } else {
-            mBinding.calendarButton.setText(mProfile.calendarName + "\n" + mProfile.accountName);
+            mBinding.calendarButton.setText(getString(R.string.two_lines, mProfile.calendarName, mProfile.accountName));
         }
     }
 

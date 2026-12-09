@@ -22,7 +22,7 @@
         android:id="@+id/agendaRowColor"
         android:layout_width="18dp"
         android:layout_height="wrap_content"
-        android:text="●"
+        android:text="@string/color_dot"
         android:textSize="12sp"
         android:visibility="invisible"
         android:gravity="center_vertical" />

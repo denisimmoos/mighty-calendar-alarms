@@ -95,9 +95,9 @@ final class StopwatchSelectorAdapter extends RecyclerView.Adapter<StopwatchSelec
 
             // Indicate running stopwatches with a trailing marker in the chip text.
             if (stopwatch.isRunning()) {
-                mChip.setText(mChip.getText() + " ▶");
+                mChip.setText(mChip.getContext().getString(R.string.stopwatch_chip_running, mChip.getText()));
             } else if (stopwatch.isPaused()) {
-                mChip.setText(mChip.getText() + " ❚❚");
+                mChip.setText(mChip.getContext().getString(R.string.stopwatch_chip_paused, mChip.getText()));
             }
 
             mChip.setChecked(selected);

@@ -527,8 +527,9 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             for (long begin : skipped) {
                 days.add(DateFormat.getMediumDateFormat(this).format(begin));
             }
-            mBinding.seriesSkipped.setText(getResources().getQuantityString(R.plurals.series_skipped_count,
-                skipped.size(), skipped.size()) + ": " + String.join(", ", days));
+            mBinding.seriesSkipped.setText(getString(R.string.label_with_list,
+                getResources().getQuantityString(R.plurals.series_skipped_count, skipped.size(), skipped.size()),
+                String.join(", ", days)));
         }
     }
 
@@ -688,7 +689,7 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         } else {
             final String source = CalendarPicker.source(this, mCalendar.accountType);
             final String account = mCalendar.accountName.isEmpty() ? source : source + " · " + mCalendar.accountName;
-            mBinding.seriesCalendar.setText(mCalendar.displayName + "\n" + account);
+            mBinding.seriesCalendar.setText(getString(R.string.two_lines, mCalendar.displayName, account));
             mBinding.seriesCalendar.setIconTint(android.content.res.ColorStateList.valueOf(
                 mCalendar.color == 0 ? 0xFF9E9E9E : (mCalendar.color | 0xFF000000)));
         }

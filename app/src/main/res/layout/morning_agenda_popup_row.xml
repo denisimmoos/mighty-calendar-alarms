@@ -43,7 +43,7 @@
             android:id="@+id/agendaPopupColor"
             android:layout_width="18dp"
             android:layout_height="wrap_content"
-            android:text="●"
+            android:text="@string/color_dot"
             android:textSize="16sp"
             android:visibility="invisible" />
 

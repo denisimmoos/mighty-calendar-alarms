@@ -543,6 +543,8 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
         resetPreferences(appContext);
     }
 
+    // commit, not apply: the services are stopped right after and must see the reset values.
+    @SuppressLint("ApplySharedPref")
     private void resetPreferences(Context appContext) {
 
         BackupAndRestoreUtils.isRestoringBackupOrIsResettingApp = true;
@@ -580,6 +582,7 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
             }
 
 
+            // commit, not apply: the services are stopped right after and must read the new values.
             editor.commit();
 
             AppExecutors.getMainThread().post(() -> {
