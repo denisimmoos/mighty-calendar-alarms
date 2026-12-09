@@ -142,12 +142,6 @@ public final class TodayAlarms {
         return items;
     }
 
-    /** @return the event's first planned ring time in [dayStart, dayEnd), or -1 if none. */
-    @VisibleForTesting
-    static long firstRingOfDay(CalendarProfile profile, CalendarAlarmEvent event, long dayStart, long dayEnd) {
-        final List<Long> times = ringTimesOfDay(profile, event, dayStart, dayEnd);
-        return times.isEmpty() ? -1 : times.get(0);
-    }
 
     /**
      * @return the ring time to show: the next one still to come, or the last one once all have

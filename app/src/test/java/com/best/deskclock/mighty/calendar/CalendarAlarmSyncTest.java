@@ -773,7 +773,6 @@ public class CalendarAlarmSyncTest {
         assertNotNull(Alarm.getAlarm(mCr, alarmId));
 
         final String runaway = "a".repeat(80);
-        assertNull(CalendarProfile.matchTitle(mProfile.compileTitlePattern(), runaway));
         EVENTS.clear();
         EVENTS.add(new FakeEvent(1, CALENDAR_ID, begin, runaway));
         CalendarAlarmSync.syncAll(mContext);

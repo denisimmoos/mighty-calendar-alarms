@@ -22,26 +22,6 @@ public final class CalendarAlarmSlots {
     private CalendarAlarmSlots() {
     }
 
-    /**
-     * @return {@code true} if the instance is an early or start alarm (usually a snoozed one)
-     * whose event has already ended. It still rings, and the alarm screen says the event ended.
-     */
-    public static boolean isOverAfterSnooze(Context context, AlarmInstance instance, long now) {
-        if (instance.mAlarmId == null) {
-            return false;
-        }
-        try {
-            final CalendarAlarmEvent event = CalendarAlarmEvent.getEventForAlarm(
-                context.getContentResolver(), instance.mAlarmId);
-            if (event == null || event.endAlarmId == instance.mAlarmId) {
-                return false;
-            }
-            return event.end > event.begin && now >= event.end;
-        } catch (Exception e) {
-            LogUtils.e("CalendarAlarmSlots: could not read the event of alarm " + instance.mAlarmId, e);
-            return false;
-        }
-    }
 
     /**
      * @return the snoozed instances of the event's earlier alarms, which the alarm of the given

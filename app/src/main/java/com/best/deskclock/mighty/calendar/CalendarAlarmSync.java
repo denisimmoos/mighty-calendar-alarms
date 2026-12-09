@@ -356,14 +356,6 @@ public final class CalendarAlarmSync {
         }
     }
 
-    /** Deletes all profiles in Settings > Deleted profiles for good. Must not run on the main thread. */
-    public static void deleteAllPermanently(Context context) {
-        synchronized (LOCK) {
-            for (CalendarProfile profile : CalendarProfile.getDeletedProfiles(context.getContentResolver())) {
-                deletePermanently(context, profile.id);
-            }
-        }
-    }
 
     /** Removes the profile's events and their alarms, also one ringing or snoozed right now. */
     private static void removeEventsAndAlarms(Context appContext, long profileId) {

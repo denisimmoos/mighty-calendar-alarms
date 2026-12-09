@@ -283,8 +283,6 @@ public class CalendarSnoozeTest {
         event.begin = now - TimeUnit.MINUTES.toMillis(30);
         event.end = now - TimeUnit.MINUTES.toMillis(1);
         event.save(mCr);
-        assertTrue(CalendarAlarmSlots.isOverAfterSnooze(mContext,
-            AlarmInstance.getInstance(mCr, instance.mId), now));
         AlarmStateManager.setFiredState(mContext, AlarmInstance.getInstance(mCr, instance.mId));
         assertEquals(AlarmInstance.FIRED_STATE, AlarmInstance.getInstance(mCr, instance.mId).mAlarmState);
     }

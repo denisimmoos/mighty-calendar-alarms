@@ -49,6 +49,7 @@ public final class DeviceStats {
         return prefs(context).getInt(KEY_TOTAL_SNOOZE_COUNT, 0);
     }
 
+    @androidx.annotation.VisibleForTesting
     public static long getStatsSince(Context context) {
         final SharedPreferences prefs = prefs(context);
         ensureStatsSince(prefs);

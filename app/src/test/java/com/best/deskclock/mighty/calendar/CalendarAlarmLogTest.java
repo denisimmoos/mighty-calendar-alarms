@@ -568,14 +568,6 @@ public class CalendarAlarmLogTest {
     }
 
     @Test(timeout = 120000)
-    public void cleanUpDeletesAllDeletedProfiles() {
-        CalendarAlarmSync.moveToDeleted(mContext, mProfile.id);
-        CalendarAlarmSync.moveToDeleted(mContext, mOther.id);
-        CalendarAlarmSync.deleteAllPermanently(mContext);
-        assertTrue(CalendarProfile.getProfilesAndDeleted(mCr).isEmpty());
-    }
-
-    @Test(timeout = 120000)
     public void onlyTheSetNumberOfDeletedProfilesIsKept() {
         final long now = System.currentTimeMillis();
         for (int i = 0; i < 4; i++) {

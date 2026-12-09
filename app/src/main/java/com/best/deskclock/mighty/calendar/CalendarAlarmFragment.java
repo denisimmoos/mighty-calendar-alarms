@@ -64,6 +64,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         return mPauseSheet != null && mPauseSheet.getDialog().isShowing() ? mPauseSheet : null;
     }
 
+    @androidx.annotation.VisibleForTesting
     boolean isShowingProfileActions() {
         return mActionBubbles != null && mActionBubbles.isShowing();
     }

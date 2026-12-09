@@ -62,7 +62,7 @@ public class TodayAlarmsTest {
         work.offsetMinutes = 10;
         work.ringAtStart = false;
         final CalendarAlarmEvent e = event(1, 10, at(8, 9, 0), "Team");
-        assertEquals(at(8, 8, 50), TodayAlarms.firstRingOfDay(work, e, at(8, 0, 0), at(9, 0, 0)));
+        assertEquals(at(8, 8, 50), (long) TodayAlarms.ringTimesOfDay(work, e, at(8, 0, 0), at(9, 0, 0)).get(0));
     }
 
     @Test
@@ -71,7 +71,7 @@ public class TodayAlarmsTest {
         work.ringAtStart = false;
         work.ringAtEnd = true;
         final CalendarAlarmEvent e = event(1, 10, at(8, 9, 0), "Team");
-        assertEquals(at(8, 10, 0), TodayAlarms.firstRingOfDay(work, e, at(8, 0, 0), at(9, 0, 0)));
+        assertEquals(at(8, 10, 0), (long) TodayAlarms.ringTimesOfDay(work, e, at(8, 0, 0), at(9, 0, 0)).get(0));
     }
 
     @Test

@@ -596,17 +596,6 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         }
     }
 
-    /**
-     * @return whether the event title matches this profile's regex, or {@code null} if the regex
-     * gave up on this title (catastrophic backtracking), so the answer is unknown.
-     */
-    @Nullable
-    public static Boolean matchTitle(@Nullable Pattern pattern, @Nullable String title) {
-        if (pattern == null || title == null) {
-            return false;
-        }
-        return matchText(pattern, title, MAX_MATCHED_TITLE_LENGTH);
-    }
 
     @Nullable
     private static Boolean matchText(@NonNull Pattern pattern, @Nullable String text, int maxLength) {

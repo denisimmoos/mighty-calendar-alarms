@@ -298,12 +298,6 @@ public class AlarmUtils {
         return FormattedTextUtils.capitalizeFirstLetter(result, locale);
     }
 
-    /**
-     * Shifts a timestamp to the very end of the day (11:59:59 PM).
-     */
-    public static long getEndOfDayMillis(long timeMillis) {
-        return timeMillis + TimeUnit.DAYS.toMillis(1) - 1;
-    }
 
     /**
      * Checks if two Calendar instances represent the same calendar day, taking into account their
