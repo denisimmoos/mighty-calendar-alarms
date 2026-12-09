@@ -75,6 +75,30 @@ public class TodayAlarmsTest {
     }
 
     @Test
+    public void betweenTheStartAndTheEndAlarmTheEntryShowsTheEndAlarmAndStillRings() {
+        // Issue #53: an event that rings at 09:00 and 10:00 is not "rang" at 09:30.
+        final CalendarProfile work = profile(1, "Work");
+        work.ringAtStart = true;
+        work.ringAtEnd = true;
+        final List<TodayAlarms.Item> items = TodayAlarms.collect(List.of(work), Map.of(1L, List.of(
+            event(1, 10, at(8, 9, 0), "Team"))), at(8, 9, 30), 0, 0);
+        assertEquals(1, items.size());
+        assertEquals(at(8, 10, 0), items.get(0).time());
+        assertEquals(TodayAlarms.STATE_RINGS, items.get(0).state());
+    }
+
+    @Test
+    public void onceAllAlarmsOfTheDayRangTheEntryShowsTheLastOneAsRang() {
+        final CalendarProfile work = profile(1, "Work");
+        work.ringAtStart = true;
+        work.ringAtEnd = true;
+        final List<TodayAlarms.Item> items = TodayAlarms.collect(List.of(work), Map.of(1L, List.of(
+            event(1, 10, at(8, 9, 0), "Team"))), at(8, 10, 30), 0, 0);
+        assertEquals(at(8, 10, 0), items.get(0).time());
+        assertEquals(TodayAlarms.STATE_RANG, items.get(0).state());
+    }
+
+    @Test
     public void states() {
         final long now = at(8, 7, 0);
         final CalendarProfile work = profile(1, "Work");

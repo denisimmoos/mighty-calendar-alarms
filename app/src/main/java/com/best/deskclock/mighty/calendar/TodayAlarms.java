@@ -128,7 +128,7 @@ public final class TodayAlarms {
                 if (event.isTest()) {
                     continue;
                 }
-                final long time = firstRingOfDay(profile, event, dayStart, dayEnd);
+                final long time = shownRingOfDay(ringTimesOfDay(profile, event, dayStart, dayEnd), now);
                 if (time < 0) {
                     continue;
                 }
@@ -145,6 +145,28 @@ public final class TodayAlarms {
     /** @return the event's first planned ring time in [dayStart, dayEnd), or -1 if none. */
     @VisibleForTesting
     static long firstRingOfDay(CalendarProfile profile, CalendarAlarmEvent event, long dayStart, long dayEnd) {
+        final List<Long> times = ringTimesOfDay(profile, event, dayStart, dayEnd);
+        return times.isEmpty() ? -1 : times.get(0);
+    }
+
+    /**
+     * @return the ring time to show: the next one still to come, or the last one once all have
+     *     passed. Showing the first one made an event "rang" while a later alarm of it (before
+     *     or at its end) still came that day (issue #53). -1 if there is none.
+     */
+    @VisibleForTesting
+    static long shownRingOfDay(List<Long> times, long now) {
+        for (long time : times) {
+            if (time > now) {
+                return time;
+            }
+        }
+        return times.isEmpty() ? -1 : times.get(times.size() - 1);
+    }
+
+    /** @return all planned ring times of the event in [dayStart, dayEnd), earliest first. */
+    @VisibleForTesting
+    static List<Long> ringTimesOfDay(CalendarProfile profile, CalendarAlarmEvent event, long dayStart, long dayEnd) {
         final List<Long> times = new ArrayList<>(4);
         if (CalendarAlarmSync.ringsAtOrBeforeStart(profile, event)) {
             // Long.MIN_VALUE: the planned time, not moved to the next minute when it has passed.
@@ -159,13 +181,14 @@ public final class TodayAlarms {
         if (CalendarAlarmSync.ringsAtEnd(profile, event, Long.MIN_VALUE)) {
             times.add(CalendarAlarmSync.alarmTimeFor(event.end, Long.MIN_VALUE));
         }
-        long first = -1;
+        final List<Long> ofDay = new ArrayList<>(times.size());
         for (long time : times) {
-            if (time >= dayStart && time < dayEnd && (first < 0 || time < first)) {
-                first = time;
+            if (time >= dayStart && time < dayEnd && !ofDay.contains(time)) {
+                ofDay.add(time);
             }
         }
-        return first;
+        java.util.Collections.sort(ofDay);
+        return ofDay;
     }
 
     @VisibleForTesting
