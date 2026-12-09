@@ -381,7 +381,7 @@ public class WidgetUtils {
         PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        getAlarmManager(context).setExact(AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pendingIntent);
+        setExactIfAllowed(context, getAlarmManager(context), AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pendingIntent);
 
         LogUtils.i("Alarm scheduled for widget receiver: " + receiverClass.getSimpleName());
     }
@@ -411,6 +411,24 @@ public class WidgetUtils {
      */
     public static AlarmManager getAlarmManager(Context context) {
         return context.getApplicationContext().getSystemService(AlarmManager.class);
+    }
+
+    /**
+     * Sets an exact alarm for a widget update when the app may, otherwise an inexact one. On
+     * Android 12/12L "Alarms &amp; reminders" can be turned off, and setExact then throws
+     * (issue #50). A widget update a little late is fine; a crash is not.
+     */
+    public static void setExactIfAllowed(Context context, AlarmManager am, int type, long time,
+                                         android.app.PendingIntent operation) {
+        if (PermissionUtils.canScheduleExactAlarms(context)) {
+            try {
+                am.setExact(type, time, operation);
+                return;
+            } catch (SecurityException e) {
+                LogUtils.w("WidgetUtils: no exact alarm access, the widget update is set inexactly");
+            }
+        }
+        am.set(type, time, operation);
     }
 
     /**

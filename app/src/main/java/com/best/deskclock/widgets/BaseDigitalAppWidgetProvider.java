@@ -931,7 +931,8 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
         // Schedule the next day-change callback; at least one city is displayed.
         final PendingIntent pi = PendingIntent.getBroadcast(
             context, 0, DAY_CHANGE_INTENT, FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-        WidgetUtils.getAlarmManager(context).setExact(AlarmManager.RTC, Objects.requireNonNull(nextDay).getTime(), pi);
+        WidgetUtils.setExactIfAllowed(context, WidgetUtils.getAlarmManager(context), AlarmManager.RTC,
+            Objects.requireNonNull(nextDay).getTime(), pi);
     }
 
     /**
