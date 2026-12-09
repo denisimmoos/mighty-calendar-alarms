@@ -90,7 +90,7 @@ public class AlarmService extends Service {
     /**
      * Private action used to stop an alarm with this service.
      */
-    private static final String STOP_ALARM_ACTION = "com.best.deskclock.STOP_ALARM";
+    static final String STOP_ALARM_ACTION = "com.best.deskclock.STOP_ALARM";
 
     /**
      * Private action used to stop an alarm with a double vibrations when the alarm is snoozed with this service.
@@ -149,6 +149,19 @@ public class AlarmService extends Service {
     private Runnable mFlashRunnable;
 
     private AlarmInstance mCurrentAlarm = null;
+
+    /**
+     * Decisions before an alarm rings (calendar rules, Wi-Fi), off the main thread and in order.
+     * Shared by all service instances: the service can be stopped and created again meanwhile.
+     */
+    static final java.util.concurrent.ExecutorService FIRE_DECISIONS =
+        java.util.concurrent.Executors.newSingleThreadExecutor();
+    /** Longer than the longest wait for a Wi-Fi scan; a safety net, released when decided. */
+    private static final long FIRE_DECISION_WAKE_LOCK_MS = 30_000L;
+    private final Handler mMainHandler = new Handler(Looper.getMainLooper());
+    /** Alarms whose decision before ringing is still running. */
+    private int mPendingFires = 0;
+    private boolean mDestroyed = false;
 
     private final BroadcastReceiver mActionsReceiver = new BroadcastReceiver() {
         @Override
@@ -401,34 +414,39 @@ public class AlarmService extends Service {
         final long instanceId = AlarmInstance.getId(intent.getData());
         switch (Objects.requireNonNull(intent.getAction())) {
             case AlarmStateManager.CHANGE_STATE_ACTION -> {
-                AlarmStateManager.handleIntent(this, intent);
-
-                // If state is changed to firing, actually fire the alarm!
                 final int alarmState = intent.getIntExtra(AlarmStateManager.ALARM_STATE_EXTRA, -1);
-                if (alarmState == AlarmInstance.FIRED_STATE) {
-                    final ContentResolver cr = this.getContentResolver();
-                    final AlarmInstance instance = AlarmInstance.getInstance(cr, instanceId);
-                    if (instance == null || instance.mAlarmState != AlarmInstance.FIRED_STATE) {
-                        // Gone, or it waits: a calendar alarm whose clock time came before its
-                        // real moment (the repeated hour in autumn) is scheduled again for it.
-                        LogUtils.e("No instance found to start alarm: %d", instanceId);
-                        if (mCurrentAlarm != null) {
-                            // Only release lock if we are not firing alarm
-                            AlarmAlertWakeLock.releaseCpuLock();
-                        } else {
-                            // Nothing rings, for example a calendar alarm kept quiet away from
-                            // its Wi-Fi. Don't keep the service running.
-                            stopSelf();
-                        }
-                        break;
-                    }
-
-                    if (mCurrentAlarm != null && mCurrentAlarm.mId == instanceId) {
-                        LogUtils.e("Alarm already started for instance: %d", instanceId);
-                        break;
-                    }
-                    startAlarm(instance);
+                if (alarmState != AlarmInstance.FIRED_STATE) {
+                    AlarmStateManager.handleIntent(this, intent);
+                    break;
                 }
+                // The calendar decision before ringing can wait a few seconds for a fresh Wi-Fi
+                // scan (CalendarWifi.checkAfterScan), which it only does off the main thread
+                // (issue #49). One thread for all of them keeps their order; a wake lock keeps
+                // the phone awake until the alarm rings or stays quiet.
+                final android.os.PowerManager.WakeLock wl = AlarmAlertWakeLock.createPartialWakeLock(this);
+                wl.acquire(FIRE_DECISION_WAKE_LOCK_MS);
+                mPendingFires++;
+                final Intent fire = new Intent(intent);
+                FIRE_DECISIONS.execute(() -> {
+                    AlarmInstance instance = null;
+                    try {
+                        AlarmStateManager.handleIntent(this, fire);
+                        instance = AlarmInstance.getInstance(getContentResolver(), instanceId);
+                    } catch (RuntimeException e) {
+                        LogUtils.e("Could not decide whether alarm " + instanceId + " rings", e);
+                    }
+                    final AlarmInstance decided = instance;
+                    mMainHandler.post(() -> {
+                        try {
+                            mPendingFires--;
+                            onFireDecided(instanceId, decided);
+                        } finally {
+                            if (wl.isHeld()) {
+                                wl.release();
+                            }
+                        }
+                    });
+                });
             }
             case STOP_ALARM_ACTION -> {
                 if (mCurrentAlarm != null && mCurrentAlarm.mId != instanceId) {
@@ -437,7 +455,7 @@ public class AlarmService extends Service {
                 }
                 stopCurrentAlarm();
                 if (!startNextQueuedAlarmIfAny()) {
-                    stopSelf();
+                    stopSelfIfIdle();
                 }
             }
             case STOP_ALARM_WITH_DOUBLE_VIBRATION_ACTION -> {
@@ -448,7 +466,7 @@ public class AlarmService extends Service {
                 }
                 performDoubleVibration();
                 if (!startNextQueuedAlarmIfAny()) {
-                    stopSelf();
+                    stopSelfIfIdle();
                 }
             }
             case STOP_ALARM_WITH_SINGLE_VIBRATION_ACTION -> {
@@ -459,7 +477,7 @@ public class AlarmService extends Service {
                 }
                 performSingleVibration();
                 if (!startNextQueuedAlarmIfAny()) {
-                    stopSelf();
+                    stopSelfIfIdle();
                 }
             }
         }
@@ -470,6 +488,7 @@ public class AlarmService extends Service {
     @Override
     public void onDestroy() {
         LogUtils.v("AlarmService.onDestroy() called");
+        mDestroyed = true;
         super.onDestroy();
         if (mCurrentAlarm != null) {
             stopCurrentAlarm();
@@ -484,6 +503,55 @@ public class AlarmService extends Service {
         if (mIsRegistered) {
             unregisterReceiver(mActionsReceiver);
             mIsRegistered = false;
+        }
+    }
+
+    /**
+     * Rings the alarm once the decision before ringing has been made (on {@link #FIRE_DECISIONS}).
+     * Runs on the main thread.
+     *
+     * @param instance the instance as it is now, or {@code null} if it is gone
+     */
+    private void onFireDecided(long instanceId, AlarmInstance instance) {
+        if (mDestroyed) {
+            // The service was stopped meanwhile. A FIRED instance still has to ring: start the
+            // service again for it (it is already FIRED, so it isn't decided again).
+            if (instance != null && instance.mAlarmState == AlarmInstance.FIRED_STATE) {
+                try {
+                    startService(AlarmStateManager.createStateChangeIntent(this, "ALARM_SERVICE_RESTART",
+                        instance, AlarmInstance.FIRED_STATE));
+                } catch (RuntimeException e) {
+                    LogUtils.e("Could not start the alarm again: " + instanceId, e);
+                }
+            }
+            return;
+        }
+        if (instance == null || instance.mAlarmState != AlarmInstance.FIRED_STATE) {
+            // Gone, or it waits: a calendar alarm whose clock time came before its
+            // real moment (the repeated hour in autumn) is scheduled again for it.
+            LogUtils.e("No instance found to start alarm: %d", instanceId);
+            if (mCurrentAlarm != null) {
+                // Only release lock if we are not firing alarm
+                AlarmAlertWakeLock.releaseCpuLock();
+            } else {
+                // Nothing rings, for example a calendar alarm kept quiet away from
+                // its Wi-Fi. Don't keep the service running.
+                stopSelfIfIdle();
+            }
+            return;
+        }
+
+        if (mCurrentAlarm != null && mCurrentAlarm.mId == instanceId) {
+            LogUtils.e("Alarm already started for instance: %d", instanceId);
+            return;
+        }
+        startAlarm(instance);
+    }
+
+    /** Stops the service unless an alarm still waits for its decision before ringing. */
+    private void stopSelfIfIdle() {
+        if (mPendingFires <= 0) {
+            stopSelf();
         }
     }
 
