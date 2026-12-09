@@ -181,7 +181,10 @@ public class AlarmActivity extends BaseActivity {
 
         setVolumeControlStream(AudioManager.STREAM_ALARM);
 
-        initAlarmAndInstance();
+        if (!initAlarmAndInstance()) {
+            // Finished: the alarm or its instance is gone or no longer rings (issue #61).
+            return;
+        }
 
         initDefaultSnoozeValue();
 
@@ -368,24 +371,29 @@ public class AlarmActivity extends BaseActivity {
         return super.dispatchKeyEvent(keyEvent);
     }
 
-    private void initAlarmAndInstance() {
+    /** @return {@code false} if the activity finishes because there is nothing to show */
+    private boolean initAlarmAndInstance() {
         final long instanceId = AlarmInstance.getId(getIntent().getData());
         mAlarmInstance = AlarmInstance.getInstance(getContentResolver(), instanceId);
         if (mAlarmInstance == null) {
             // The alarm was deleted before the activity got created, so just finish()
             LOGGER.e("Error displaying alarm for intent: %s", getIntent());
             finish();
-            return;
+            return false;
         } else if (mAlarmInstance.mAlarmState != AlarmInstance.FIRED_STATE) {
             LOGGER.i("Skip displaying alarm for instance: %s", mAlarmInstance);
             finish();
-            return;
+            return false;
         }
 
         mAlarm = Alarm.getAlarm(getContentResolver(), mAlarmInstance.mAlarmId);
         if (mAlarm == null) {
+            // The parent alarm was deleted after the instance fired: nothing to show.
             LogUtils.wtf("Failed to retrieve alarm with ID: %d", mAlarmInstance.mAlarmId);
+            finish();
+            return false;
         }
+        return true;
     }
 
     /** The snooze lengths of the calendar profile, shown as buttons; empty if none. */
