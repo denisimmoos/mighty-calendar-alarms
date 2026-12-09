@@ -38,7 +38,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - README and its images: show them to the user before pushing. Email addresses and the user's surname are always pixelated in images.
 - No phone is connected. Verify as in `.agents/skills/emulator-testing`: unit tests, emulator, then the user tests the downloaded debug build.
 - Every debug APK for the user comes with a test plan of at most 6 steps, committed in `docs/test-plans/` (see `.agents/skills/test-plans`).
-- Push only after the user's ok, to the current branch. Never force. A push that raises `versionName` makes a release: betas from `feature/development`, full versions from `main` (see `.agents/skills/branches`). Never delete `feature/development`.
+- Push only after the user's ok, to the current branch. Never force. A push that raises `versionName` makes a release: betas from `feature/development`, full versions from `main` (see `.agents/skills/branches`). Never delete `feature/development`, `main` or a `release/*` branch. Before deleting any branch, list what would go and ask the user whether they are really sure (see `.agents/skills/branches`).
 - Never put personal information into the repo (code, skills, commits, issues, comments, docs, images): see `.agents/skills/privacy`.
 - Close issues only when the user says so, always with a comment. Exception: the STALE step of `.agents/skills/issue-replies` (no answer for 4 weeks), shown to the user like every reply draft.
 - Issue order: safety net, silent failures, cleanup, other bugs, features, umbrella issues last (see `.agents/skills/github-issues`).
@@ -53,7 +53,7 @@ Read the matching `SKILL.md` **before each of these steps**, not once per sessio
 - `.agents/skills/github-issues`: "GitHub issues", "open issues", check or analyse issues, write or edit an issue.
 - `.agents/skills/issue-replies`: answer an issue or the open issues ("Ask Claude" from the MCA Issues Tasker task): summary to confirm with OK, guardrails.
 - `.agents/skills/release`: debug build, release, version bump.
-- `.agents/skills/branches`: which branch gets work, betas and full releases; merging, pushing `main`.
+- `.agents/skills/branches`: which branch gets work, betas and full releases; merging, pushing `main`; before deleting any branch.
 - `.agents/skills/test-coverage`: whenever you work on code: add easy tests for nearby untested logic.
 - `.agents/skills/emulator-testing`: testing a fix, the "Done when" of an issue.
 - `.agents/skills/test-plans`: a debug APK for the user, "test plan", what to test.

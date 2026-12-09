@@ -3,7 +3,8 @@ name: branches
 description: >
   Which branch work, betas and full releases go to in Mighty Calendar
   Alarms (feature/development and main), and how a full release reaches
-  main without force. Read it before any merge, push or release.
+  main without force, and which branches must never be deleted. Read it before any merge,
+  push, release or branch deletion.
 ---
 
 # Branches and the release flow
@@ -12,7 +13,15 @@ description: >
 
 - `feature/development`: default branch, all work lands here. Pre-releases only (`1.1.0-beta`, `1.1.1-beta`). **Always kept: never delete, rename or rewrite it.**
 - `main`: full releases only (`1.0.0`, `1.2.0`, `2.0.0`). Nothing is committed on `main` directly; it only moves forward to a commit of `feature/development`.
+- Release branches (`release/v<version>`, for example `release/v1.0.0`, `release/v1.2.1`): the state of a full release, kept for a fix of the stable line. **Always kept: never delete, rename or rewrite them, also not in a branch cleanup.**
 - Work branches (`fix/...`, `feature/...`) start from `feature/development` and are merged back into it. The user deletes them on GitHub; cloud sessions can't.
+
+## Deleting branches
+
+- Never delete `main`, `feature/development` or a `release/*` branch, and never put them into a delete command, also when the user asks to "keep only main and development".
+- Before any delete (a command for the user, `git push --delete`, `git branch -D`, the GitHub API): list every branch that would go, mark those with commits that are in no kept branch, and ask the user whether they are really sure. Delete only after a clear yes to that list.
+- Prefer `git branch -d` (refuses unmerged branches) over `-D`. For unmerged work, offer an archive tag (`archive/<name>`, no `v`, so no release) first.
+- A branch deleted by mistake: recreate it from its tag or last commit (`gh api -X POST repos/{owner}/{repo}/git/refs`, or `git push origin <sha>:refs/heads/<name>`); with workflow changes only the user's push works.
 
 `release.yml` enforces this: on `main` a version with a dash is skipped, on `feature/development` a version without a dash is skipped (both with a notice). The release itself follows `.agents/skills/release`.
 
