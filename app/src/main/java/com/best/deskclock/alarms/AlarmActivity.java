@@ -78,8 +78,11 @@ public class AlarmActivity extends BaseActivity {
     private static final LogUtils.Logger LOGGER = new LogUtils.Logger("AlarmActivity");
 
     private static final long POWER_BUTTON_ACTIVATION_DELAY = 1500;
-    private static final int ALERT_REVEAL_DURATION_MILLIS = 500;
-    private static final int ALERT_DISMISS_DELAY_MILLIS = 2500;
+    // The "Alarm off" / "Snoozed" message: a short fade, then about a second to read it (#51).
+    @androidx.annotation.VisibleForTesting
+    static final int ALERT_REVEAL_DURATION_MILLIS = 200;
+    @androidx.annotation.VisibleForTesting
+    static final int ALERT_DISMISS_DELAY_MILLIS = 800;
 
     private final ServiceConnection mConnection = new ServiceConnection() {
         @Override
@@ -814,7 +817,8 @@ public class AlarmActivity extends BaseActivity {
     /**
      * Display a message after snoozing or dismissing the alarm.
      */
-    private void displayAlarmActionMessage(final int titleResId, final String descriptionText, final String accessibilityText) {
+    @androidx.annotation.VisibleForTesting
+    void displayAlarmActionMessage(final int titleResId, final String descriptionText, final String accessibilityText) {
         if (SettingsDAO.isAlarmActionMessageHidden(mPrefs)) {
             finish();
             return;
@@ -837,6 +841,8 @@ public class AlarmActivity extends BaseActivity {
             mBinding.actionDescription.setTextColor(mAlarmTitleColor);
         }
 
+        // A tap closes the message at once, without waiting for it to go (#51).
+        mBinding.actionMessageView.setOnClickListener(v -> finish());
         mBinding.actionMessageView.setAlpha(0f);
         mBinding.actionMessageView.animate()
             .alpha(1f)
