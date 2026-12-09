@@ -1,4 +1,4 @@
-# Test plan: all-day events ring once, short events keep their end alarm (#70, #71)
+# Test plan: all-day events ring once, short events keep their end alarm (#70, #71, #72)
 
 APK: `MightyCalendarAlarms-v1.3.9-beta.apk` (release). Installs over 1.3.8-beta and keeps profiles and settings.
 
@@ -7,4 +7,4 @@ APK: `MightyCalendarAlarms-v1.3.9-beta.apk` (release). Installs over 1.3.8-beta 
 3. **#71**: a timed event of the same profile (for example 14:00–15:00) still rings 30 minutes before and at the start.
 4. **#70**: with "Ring when the event ends" on, add an event from now + 3 min to now + 4 min. During its first minute, open the app (that runs a calendar check). The end alarm still rings at the end.
 
-Not covered on the phone: the exact timing of the check in step 4; unit tests cover it (`RingTimeRulesTest`).
+Not covered on the phone: the exact timing of the check in step 4; unit tests cover it (`RingTimeRulesTest`). #72 needs the autumn clock change; `CalendarAlarmSyncTest` covers it with a made-up time zone.

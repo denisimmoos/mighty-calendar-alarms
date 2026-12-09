@@ -1,2 +1,3 @@
 • All-day events ring once, at the time chosen for all-day events, also with "Ring before the event starts" and "Ring when the event starts".
 • Very short events keep their end alarm when the calendar is checked during their first minute.
+• Autumn clock change: an alarm moved within the repeated hour no longer rings an hour early.
