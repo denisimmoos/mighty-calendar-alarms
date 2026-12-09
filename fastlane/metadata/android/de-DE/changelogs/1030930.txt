@@ -1,3 +1,4 @@
 • Ganztägige Termine klingeln einmal, zur gewählten Zeit für ganztägige Termine, auch mit „Vor Terminbeginn klingeln“ und „Bei Terminbeginn klingeln“.
 • Sehr kurze Termine behalten ihren Alarm am Ende, wenn der Kalender in ihrer ersten Minute geprüft wird.
 • Zeitumstellung im Herbst: ein Alarm, der innerhalb der doppelten Stunde verschoben wurde, klingelt nicht mehr eine Stunde zu früh.
+• Richtige Einzahl und Mehrzahl bei der Vorausschau; kleine Text- und Aufräumarbeiten.
