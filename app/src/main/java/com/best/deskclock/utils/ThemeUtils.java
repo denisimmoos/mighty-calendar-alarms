@@ -60,7 +60,6 @@ import java.util.Map;
 public class ThemeUtils {
 
     private static final Map<String, Typeface> fontCache = new HashMap<>();
-    private static final Map<View, List<TextView>> textViewCache = new HashMap<>();
 
     /**
      * Configure the activity to allow display in the cutout area (notch/front camera).
@@ -247,13 +246,17 @@ public class ThemeUtils {
      * @return a cached or newly discovered list of TextViews
      */
     private static List<TextView> getCachedTextViews(View itemView) {
-        List<TextView> cached = textViewCache.get(itemView);
-        if (cached != null) {
-            return cached;
+        // Kept on the view itself: a static map held every view, and with it its activity,
+        // for the whole process (issue #66).
+        final Object tag = itemView.getTag(com.best.deskclock.R.id.theme_text_views);
+        if (tag instanceof List<?> cached) {
+            @SuppressWarnings("unchecked")
+            final List<TextView> views = (List<TextView>) cached;
+            return views;
         }
 
         List<TextView> found = findAllTextViews(itemView);
-        textViewCache.put(itemView, found);
+        itemView.setTag(com.best.deskclock.R.id.theme_text_views, found);
         return found;
     }
 
