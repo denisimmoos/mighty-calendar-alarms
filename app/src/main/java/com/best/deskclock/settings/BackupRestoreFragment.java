@@ -125,6 +125,14 @@ public class BackupRestoreFragment extends ScreenFragment
 
             AppExecutors.getDiskIO().execute(() -> {
                 try {
+                    // Check the whole file first: a ZIP that isn't a backup of this app, or a
+                    // broken one, must change nothing and show the error (issue #55).
+                    try (InputStream check = appContext.getContentResolver().openInputStream(uri)) {
+                        if (!isReadableBackup(check)) {
+                            throw new IOException("Not a readable backup of this app");
+                        }
+                    }
+
                     wipeCustomMediaBeforeRestore(appContext);
 
                     restorePreferences(appContext, uri);
@@ -360,6 +368,44 @@ public class BackupRestoreFragment extends ScreenFragment
         editor.commit();
 
         wipeAllCustomFiles(context);
+    }
+
+    /**
+     * @return {@code true} if the stream is a complete ZIP that contains a {@code settings.json}
+     *     with the settings sections of this app's backups. Reads every entry to the end, so a
+     *     cut-off file is found before anything is changed.
+     */
+    @androidx.annotation.VisibleForTesting
+    static boolean isReadableBackup(@androidx.annotation.Nullable InputStream in) {
+        if (in == null) {
+            return false;
+        }
+        boolean settingsOk = false;
+        try (ZipInputStream zip = new ZipInputStream(in)) {
+            final byte[] buffer = new byte[8192];
+            ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                final java.io.ByteArrayOutputStream json = BACKUP_JSON_FILE_NAME.equals(entry.getName())
+                    ? new java.io.ByteArrayOutputStream() : null;
+                int read;
+                while ((read = zip.read(buffer)) > 0) {
+                    if (json != null) {
+                        json.write(buffer, 0, read);
+                    }
+                }
+                if (json != null) {
+                    final org.json.JSONObject settings = new org.json.JSONObject(
+                        json.toString(java.nio.charset.StandardCharsets.UTF_8.name()));
+                    settingsOk = settings.has("Boolean settings") && settings.has("String settings")
+                        && settings.has("Integer settings") && settings.has("Long settings");
+                }
+                zip.closeEntry();
+            }
+        } catch (IOException | JSONException | RuntimeException e) {
+            LogUtils.w("Restore: the file is not a readable backup: " + e);
+            return false;
+        }
+        return settingsOk;
     }
 
     private void restorePreferences(Context context, Uri uri) throws IOException, JSONException {
