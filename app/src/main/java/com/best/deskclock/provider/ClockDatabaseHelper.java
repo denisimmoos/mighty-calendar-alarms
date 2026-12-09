@@ -96,6 +96,37 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
         LogUtils.i("Alarms Table created");
     }
 
+    /**
+     * Builds an alarm from a row of the alarms table of database version 15 to 20, by column
+     * name. Columns that version did not have keep the defaults of {@link Alarm#Alarm()}.
+     */
+    @androidx.annotation.VisibleForTesting
+    static Alarm alarmFromOldRow(Cursor c) {
+        final Alarm alarm = new Alarm();
+        alarm.id = c.getLong(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns._ID));
+        alarm.year = c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.YEAR));
+        alarm.month = c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.MONTH));
+        alarm.day = c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.DAY));
+        alarm.hour = c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.HOUR));
+        alarm.minutes = c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.MINUTES));
+        alarm.daysOfWeek = com.best.deskclock.data.Weekdays.fromBits(
+            c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.DAYS_OF_WEEK)));
+        alarm.enabled = c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.ENABLED)) == 1;
+        alarm.vibrate = c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.VIBRATE)) == 1;
+        alarm.flash = c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.FLASH)) == 1;
+        alarm.label = c.getString(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.LABEL));
+        final int ringtone = c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.RINGTONE);
+        if (!c.isNull(ringtone)) {
+            alarm.alert = android.net.Uri.parse(c.getString(ringtone));
+        }
+        alarm.deleteAfterUse = c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.DELETE_AFTER_USE)) == 1;
+        alarm.autoSilenceDuration = c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.AUTO_SILENCE_DURATION));
+        alarm.snoozeDuration = c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.SNOOZE_DURATION));
+        alarm.crescendoDuration = c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.CRESCENDO_DURATION));
+        alarm.alarmVolume = c.getInt(c.getColumnIndexOrThrow(ClockContract.AlarmsColumns.ALARM_VOLUME));
+        return alarm;
+    }
+
     private static void createInstanceTable(SQLiteDatabase db, String instanceTableName) {
         db.execSQL("CREATE TABLE " + instanceTableName + " (" +
             ClockContract.InstancesColumns._ID + " INTEGER PRIMARY KEY," +
@@ -313,7 +344,9 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
                 null, null, null, null, null)) {
                 final Calendar currentTime = Calendar.getInstance();
                 while (cursor.moveToNext()) {
-                    final Alarm alarm = new Alarm(cursor);
+                    // Alarm(Cursor) reads fixed column positions of the current table, not this
+                    // 17-column projection (issue #65): read the old columns by name instead.
+                    final Alarm alarm = alarmFromOldRow(cursor);
                     // Save new version of alarm and create alarm instance for it
                     db.insert(TEMP_ALARMS_TABLE_NAME, null, alarm.createContentValues());
                     if (alarm.enabled) {
