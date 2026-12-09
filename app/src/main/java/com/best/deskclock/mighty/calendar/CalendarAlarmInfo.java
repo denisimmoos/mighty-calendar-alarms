@@ -186,12 +186,12 @@ public final class CalendarAlarmInfo {
         }
         final boolean beforeEndLeft = event.beforeEndAlarmId != CalendarAlarmEvent.ALARM_CONSUMED
             && (event.beforeEndAlarmId >= 0 || !started);
-        if (beforeEndLeft && CalendarAlarmSync.ringsBeforeEnd(profile, event, now)) {
+        if (beforeEndLeft && CalendarAlarmSync.ringsBeforeEnd(profile, event)) {
             parts.add(beforeEnd(context, profile));
         }
         final boolean endLeft = event.endAlarmId != CalendarAlarmEvent.ALARM_CONSUMED
             && (event.endAlarmId >= 0 || !started);
-        if (endLeft && CalendarAlarmSync.ringsAtEnd(profile, event, now)) {
+        if (endLeft && CalendarAlarmSync.ringsAtEnd(profile, event)) {
             parts.add(context.getString(R.string.calendar_info_at_end));
         }
         if (parts.isEmpty()) {

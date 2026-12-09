@@ -175,10 +175,10 @@ public final class TodayAlarms {
                 times.add(CalendarAlarmSync.alarmTimeFor(event.begin, Long.MIN_VALUE));
             }
         }
-        if (CalendarAlarmSync.ringsBeforeEnd(profile, event, Long.MIN_VALUE)) {
+        if (CalendarAlarmSync.ringsBeforeEnd(profile, event)) {
             times.add(CalendarAlarmSync.alarmTimeFor(CalendarAlarmSync.beforeEndTime(profile, event), Long.MIN_VALUE));
         }
-        if (CalendarAlarmSync.ringsAtEnd(profile, event, Long.MIN_VALUE)) {
+        if (CalendarAlarmSync.ringsAtEnd(profile, event)) {
             times.add(CalendarAlarmSync.alarmTimeFor(event.end, Long.MIN_VALUE));
         }
         final List<Long> ofDay = new ArrayList<>(times.size());

@@ -816,12 +816,12 @@ public final class CalendarAlarmSync {
                 true, rearmConsumed, stopRinging);
             event.startAlarmId = reconcileAlarm(context, profile, event, event.startAlarmId, startTime, event.begin,
                 false, rearmConsumed, stopRinging);
-            final boolean ringsAtEnd = ringsAtEnd(profile, event, now);
+            final boolean ringsAtEnd = ringsAtEnd(profile, event);
             event.endAlarmId = reconcileAlarm(context, profile, event, event.endAlarmId,
                 alarmTimeFor(event.end, now), event.end, ringsAtEnd, rearmConsumed, stopRinging);
             final long beforeEnd = beforeEndTime(profile, event);
             event.beforeEndAlarmId = reconcileAlarm(context, profile, event, event.beforeEndAlarmId,
-                alarmTimeFor(beforeEnd, now), beforeEnd, ringsBeforeEnd(profile, event, now), rearmConsumed,
+                alarmTimeFor(beforeEnd, now), beforeEnd, ringsBeforeEnd(profile, event), rearmConsumed,
                 stopRinging);
             return;
         }
@@ -835,12 +835,12 @@ public final class CalendarAlarmSync {
         // when the setting is switched on again.
         event.startAlarmId = !profile.ringsEarlyAndAtStart() && startAlarmId == CalendarAlarmEvent.ALARM_CONSUMED
             ? Alarm.INVALID_ID : startAlarmId;
-        final boolean ringsAtEnd = ringsAtEnd(profile, event, now);
+        final boolean ringsAtEnd = ringsAtEnd(profile, event);
         final long endAlarmId = reconcileAlarm(context, profile, event, event.endAlarmId,
             alarmTimeFor(event.end, now), event.end, shouldBeArmed && ringsAtEnd, rearmConsumed, stopRinging);
         event.endAlarmId = !ringsAtEnd && endAlarmId == CalendarAlarmEvent.ALARM_CONSUMED
             ? Alarm.INVALID_ID : endAlarmId;
-        final boolean ringsBeforeEnd = ringsBeforeEnd(profile, event, now);
+        final boolean ringsBeforeEnd = ringsBeforeEnd(profile, event);
         final long beforeEnd = beforeEndTime(profile, event);
         final long beforeEndAlarmId = reconcileAlarm(context, profile, event, event.beforeEndAlarmId,
             alarmTimeFor(beforeEnd, now), beforeEnd, shouldBeArmed && ringsBeforeEnd, rearmConsumed, stopRinging);
@@ -862,25 +862,32 @@ public final class CalendarAlarmSync {
      * than that time it rings at the start, which the alarm at the start already does when the
      * profile rings at the start.
      */
-    static boolean ringsBeforeEnd(CalendarProfile profile, CalendarAlarmEvent event, long now) {
+    static boolean ringsBeforeEnd(CalendarProfile profile, CalendarAlarmEvent event) {
         if (profile.getEndOffsetMillis() <= 0 || event.end <= event.begin) {
             return false;
         }
-        final long ringTime = alarmTimeFor(beforeEndTime(profile, event), now);
-        if (ringTime >= alarmTimeFor(event.end, now)) {
+        // Whole minutes, not alarmTimeFor(…, now): that moves a minute that has begun to the next
+        // one, so a check during the first minute of the event would drop this alarm (#70).
+        final long ringTime = minuteOf(beforeEndTime(profile, event));
+        if (ringTime >= minuteOf(event.end)) {
             return false;
         }
         final boolean ringsAtStart = profile.ringAtStart;
-        return !(ringsAtStart && ringTime <= alarmTimeFor(event.begin, now));
+        return !(ringsAtStart && ringTime <= minuteOf(event.begin));
     }
 
     /**
      * @return {@code true} if the event gets an alarm when it ends: the profile asks for it, and
-     * the event has an end time in a later minute than its start. All-day events have none.
+     * the event has an end time in a later minute than its start. All-day events have none. The
+     * answer does not depend on when the check runs (#70).
      */
-    static boolean ringsAtEnd(CalendarProfile profile, CalendarAlarmEvent event, long now) {
-        return profile.ringAtEnd && event.end > event.begin
-            && alarmTimeFor(event.end, now) > alarmTimeFor(event.begin, now);
+    static boolean ringsAtEnd(CalendarProfile profile, CalendarAlarmEvent event) {
+        return profile.ringAtEnd && event.end > event.begin && minuteOf(event.end) > minuteOf(event.begin);
+    }
+
+    /** @return the start of the minute {@code time} falls in */
+    static long minuteOf(long time) {
+        return time - Math.floorMod(time, TimeUnit.MINUTES.toMillis(1));
     }
 
     /**
@@ -1137,6 +1144,7 @@ public final class CalendarAlarmSync {
     public static long ringTimeFor(CalendarProfile profile, long begin, long now) {
         return alarmTimeFor(Math.max(begin - profile.getOffsetMillis(), now), now);
     }
+
 
     /**
      * @return the volume ramp in seconds for an escalating alarm, 0 without escalation. The ramp
