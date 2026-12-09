@@ -61,7 +61,8 @@ public class RingtoneLoader extends AsyncTaskLoader<List<RingtoneAdapter.Rington
         ringtoneManager.setType(STREAM_ALARM);
 
         try (Cursor systemRingtoneCursor = ringtoneManager.getCursor()) {
-            final int systemRingtoneCount = systemRingtoneCursor.getCount();
+            // Some phones return no cursor: then only the own sounds are listed, not nothing (issue #64).
+            final int systemRingtoneCount = systemRingtoneCursor == null ? 0 : systemRingtoneCursor.getCount();
             // item count = # system ringtones + # custom ringtones + 2 headers + button tip
             final int itemCount = systemRingtoneCount + mCustomRingtones.size() + 3;
 
@@ -113,7 +114,7 @@ public class RingtoneLoader extends AsyncTaskLoader<List<RingtoneAdapter.Rington
 
             return itemHolders;
         } catch (Exception e) {
-            LogUtils.e("Could not get system ringtone cursor");
+            LogUtils.e("Could not get system ringtone cursor", e);
             return new ArrayList<>();
         }
     }
