@@ -2348,6 +2348,60 @@ public class CalendarAlarmSyncTest {
         assertEquals(1, Alarm.getAlarms(mCr, null).size());
     }
 
+    /**
+     * #72: tomorrow the clock goes back at 03:00 (a made-up zone, so the test does not depend on
+     * the date it runs). An event's end moves from the first 02:30 to the second 02:30: same clock
+     * time, one hour later. The alarm at the end must follow it to the later 02:30.
+     */
+    @Test
+    public void endMovedByOneHourInTheRepeatedHourIsRescheduled() {
+        final java.util.TimeZone before = java.util.TimeZone.getDefault();
+        try {
+            final java.util.TimeZone utc = java.util.TimeZone.getTimeZone("UTC");
+            final Calendar tomorrow = Calendar.getInstance(utc);
+            tomorrow.add(Calendar.DAY_OF_YEAR, 1);
+            final Calendar dstStart = (Calendar) tomorrow.clone();
+            dstStart.add(Calendar.DAY_OF_YEAR, 60);
+            // Summer time (+2 h) from 60 days after tomorrow until tomorrow 03:00, then +1 h.
+            final java.util.TimeZone zone = new java.util.SimpleTimeZone(3_600_000, "Test/Autumn",
+                dstStart.get(Calendar.MONTH), dstStart.get(Calendar.DAY_OF_MONTH), 0, 2 * 3_600_000,
+                tomorrow.get(Calendar.MONTH), tomorrow.get(Calendar.DAY_OF_MONTH), 0, 3 * 3_600_000);
+            java.util.TimeZone.setDefault(zone);
+
+            final Calendar local = Calendar.getInstance(zone);
+            local.add(Calendar.DAY_OF_YEAR, 1);
+            local.set(Calendar.HOUR_OF_DAY, 1);
+            local.set(Calendar.MINUTE, 30);
+            local.set(Calendar.SECOND, 0);
+            local.set(Calendar.MILLISECOND, 0);
+            final long begin = local.getTimeInMillis();
+            final long firstHalfPastTwo = begin + TimeUnit.HOURS.toMillis(1);
+            final long secondHalfPastTwo = begin + TimeUnit.HOURS.toMillis(2);
+            // The made-up zone really repeats 02:30 tomorrow.
+            assertTrue(zone.inDaylightTime(new java.util.Date(firstHalfPastTwo)));
+            assertFalse(zone.inDaylightTime(new java.util.Date(secondHalfPastTwo)));
+
+            mProfile.ringAtEnd = true;
+            mProfile.updateProfile(mCr);
+            EVENTS.add(new FakeEvent(1, CALENDAR_ID, begin, "Alarm: Night shift"));
+            ENDS.put(1L, firstHalfPastTwo);
+            CalendarAlarmSync.syncAll(mContext);
+            final long endAlarmId = events().get(0).endAlarmId;
+            assertTrue(endAlarmId >= 0);
+            assertEquals(firstHalfPastTwo, CalendarAlarmTimes.alarmTimeOf(mContext,
+                AlarmInstance.getInstancesByAlarmId(mCr, endAlarmId).get(0)).getTimeInMillis());
+
+            ENDS.put(1L, secondHalfPastTwo);
+            CalendarAlarmSync.syncAll(mContext);
+            final long movedId = events().get(0).endAlarmId;
+            assertTrue(movedId >= 0);
+            assertEquals(secondHalfPastTwo, CalendarAlarmTimes.alarmTimeOf(mContext,
+                AlarmInstance.getInstancesByAlarmId(mCr, movedId).get(0)).getTimeInMillis());
+        } finally {
+            java.util.TimeZone.setDefault(before);
+        }
+    }
+
     /** #71: an all-day event rings once, at the all-day time, whatever the start and end choices. */
     @Test
     public void allDayEventRingsOnceAtTheAllDayTimeWithOffsetStartAndEnd() {

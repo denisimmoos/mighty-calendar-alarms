@@ -991,8 +991,10 @@ public final class CalendarAlarmSync {
         alarm.minutes = start.get(Calendar.MINUTE);
         applyProfile(context, profile, event, alarm);
 
-        final boolean hasInstance = !AlarmInstance.getInstancesByAlarmId(cr, alarm.id).isEmpty();
-        if (!alarm.enabled || !hasInstance || hasChanged(before, alarm)) {
+        final List<AlarmInstance> instances = AlarmInstance.getInstancesByAlarmId(cr, alarm.id);
+        final boolean hasInstance = !instances.isEmpty();
+        if (!alarm.enabled || !hasInstance || hasChanged(before, alarm)
+            || !ringsAtRealTime(context, instances.get(0), ringTime)) {
             alarm.enabled = true;
             touch(alarm.id);
             alarm.updateAlarm(cr);
@@ -1017,7 +1019,9 @@ public final class CalendarAlarmSync {
             return false;
         }
         final Alarm stored = snapshot.getAlarm(alarmId);
-        if (stored == null || !stored.enabled || !snapshot.hasInstance(alarmId)) {
+        final AlarmInstance instance = snapshot.getInstance(alarmId);
+        if (stored == null || !stored.enabled || instance == null
+            || !ringsAtRealTime(context, instance, ringTime)) {
             return false;
         }
         final Calendar start = Calendar.getInstance();
@@ -1033,12 +1037,21 @@ public final class CalendarAlarmSync {
     }
 
     /**
+     * @return {@code true} if the instance rings at the real moment {@code ringTime}. The clock
+     * time alone can't tell: when the clock goes back, 02:30 comes twice, and an alarm moved from
+     * the first to the second must be set again (#72).
+     */
+    private static boolean ringsAtRealTime(Context context, AlarmInstance instance, long ringTime) {
+        return CalendarAlarmTimes.alarmTimeOf(context, instance).getTimeInMillis() == minuteOf(ringTime);
+    }
+
+    /**
      * The app's alarms and their instances, read once at the start of a calendar check. Alarms
      * this check creates, changes or deletes are marked, so they are looked up fresh again.
      */
     private static final class Snapshot {
         private final Map<Long, Alarm> mAlarms = new HashMap<>();
-        private final Set<Long> mWithInstance = new HashSet<>();
+        private final Map<Long, AlarmInstance> mInstances = new HashMap<>();
         private final Set<Long> mTouched = new HashSet<>();
 
         static Snapshot load(ContentResolver cr) {
@@ -1049,7 +1062,7 @@ public final class CalendarAlarmSync {
                 }
                 for (AlarmInstance instance : AlarmInstance.getInstances(cr, null)) {
                     if (instance.mAlarmId != null) {
-                        snapshot.mWithInstance.add(instance.mAlarmId);
+                        snapshot.mInstances.putIfAbsent(instance.mAlarmId, instance);
                     }
                 }
             } catch (Throwable e) {
@@ -1065,8 +1078,10 @@ public final class CalendarAlarmSync {
             return mTouched.contains(alarmId) ? null : mAlarms.get(alarmId);
         }
 
-        boolean hasInstance(long alarmId) {
-            return !mTouched.contains(alarmId) && mWithInstance.contains(alarmId);
+        /** @return the alarm's instance, or {@code null} if it has none or was changed in this check */
+        @Nullable
+        AlarmInstance getInstance(long alarmId) {
+            return mTouched.contains(alarmId) ? null : mInstances.get(alarmId);
         }
 
         void touch(long alarmId) {
