@@ -593,6 +593,8 @@
     <string name="mighty_backup_now_title">Jetzt sichern</string>
     <string name="mighty_backup_now_success">Backup abgeschlossen</string>
     <string name="mighty_backup_now_failure">Backup fehlgeschlagen; prüfen Sie, ob ein Ordner gewählt ist</string>
+    <string name="alarm_check_channel">Weckerprüfung</string>
+    <string name="alarm_check_notification">Prüft, ob der Wecker klingelt …</string>
     <string name="mighty_backup_last_ok">Letztes Backup: %s</string>
     <string name="mighty_backup_last_failed">Letztes Backup fehlgeschlagen: %s. Prüfen Sie den Backup-Ordner.</string>
     <string name="mighty_backup_failed_channel">Backup</string>

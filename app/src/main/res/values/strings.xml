@@ -1383,6 +1383,8 @@
     <string name="mighty_backup_now_title">Back up now</string>
     <string name="mighty_backup_now_success">Backup completed</string>
     <string name="mighty_backup_now_failure">Backup failed; check that a folder is selected</string>
+    <string name="alarm_check_channel">Alarm check</string>
+    <string name="alarm_check_notification">Checking whether the alarm rings…</string>
     <string name="mighty_backup_last_ok">Last backup: %s</string>
     <string name="mighty_backup_last_failed">Last backup failed: %s. Check the backup folder.</string>
     <string name="mighty_backup_failed_channel">Backup</string>

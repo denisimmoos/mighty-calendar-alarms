@@ -426,6 +426,10 @@ public class AlarmService extends Service {
                 final android.os.PowerManager.WakeLock wl = AlarmAlertWakeLock.createPartialWakeLock(this);
                 wl.acquire(FIRE_DECISION_WAKE_LOCK_MS);
                 mPendingFires++;
+                // Into the foreground first, while Android still allows it right after the alarm
+                // fired: the decision can take a few seconds, and later startForeground could be
+                // refused on Android 12+ and the alarm would not ring.
+                enterForegroundWhileDeciding();
                 final Intent fire = new Intent(intent);
                 FIRE_DECISIONS.execute(() -> {
                     AlarmInstance instance = null;
@@ -536,6 +540,7 @@ public class AlarmService extends Service {
             } else {
                 // Nothing rings, for example a calendar alarm kept quiet away from
                 // its Wi-Fi. Don't keep the service running.
+                leaveForegroundIfDecided();
                 stopSelfIfIdle();
             }
             return;
@@ -546,6 +551,48 @@ public class AlarmService extends Service {
             return;
         }
         startAlarm(instance);
+    }
+
+    private static final String DECIDING_CHANNEL_ID = "alarm_check";
+    /** The service is in the foreground only with the quiet "checking" notice. */
+    private boolean mForegroundWhileDeciding = false;
+
+    /**
+     * Puts the service into the foreground with a quiet notice while it decides whether an alarm
+     * rings. It uses the firing notification's id, so a ringing alarm simply replaces it. Not when
+     * an alarm already rings: the service is in the foreground then, with that alarm's notice.
+     */
+    private void enterForegroundWhileDeciding() {
+        if (mCurrentAlarm != null || mForegroundWhileDeciding) {
+            return;
+        }
+        try {
+            final android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
+            nm.createNotificationChannel(new android.app.NotificationChannel(DECIDING_CHANNEL_ID,
+                getString(R.string.alarm_check_channel), android.app.NotificationManager.IMPORTANCE_MIN));
+            final android.app.Notification notice = new androidx.core.app.NotificationCompat.Builder(this, DECIDING_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_tab_calendar_alarm)
+                .setContentTitle(getString(R.string.alarm_check_notification))
+                .setSilent(true)
+                .setOngoing(true)
+                .setPriority(androidx.core.app.NotificationCompat.PRIORITY_MIN)
+                .setCategory(androidx.core.app.NotificationCompat.CATEGORY_SERVICE)
+                .build();
+            androidx.core.app.ServiceCompat.startForeground(this, AlarmNotifications.ALARM_FIRING_NOTIFICATION_ID,
+                notice, SdkUtils.isAtLeastAndroid14() ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
+            mForegroundWhileDeciding = true;
+        } catch (RuntimeException e) {
+            // Refused: decide anyway; ringing then tries startForeground as before.
+            LogUtils.w("AlarmService: could not enter the foreground while deciding", e);
+        }
+    }
+
+    /** Removes the "checking" notice once no decision is left and nothing rings. */
+    private void leaveForegroundIfDecided() {
+        if (mForegroundWhileDeciding && mPendingFires <= 0 && mCurrentAlarm == null) {
+            androidx.core.app.ServiceCompat.stopForeground(this, androidx.core.app.ServiceCompat.STOP_FOREGROUND_REMOVE);
+            mForegroundWhileDeciding = false;
+        }
     }
 
     /** Stops the service unless an alarm still waits for its decision before ringing. */
@@ -568,6 +615,8 @@ public class AlarmService extends Service {
             AlarmStateManager.onQueuedBehindAnotherAlarm(this, instance);
             return;
         }
+        // The ringing alarm's notification replaces the "checking" notice (same id).
+        mForegroundWhileDeciding = false;
 
         AlarmAlertWakeLock.acquireCpuWakeLock(this);
 

@@ -5,6 +5,7 @@ package com.best.deskclock.alarms;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertTrue;
 
 import android.content.ContentResolver;
@@ -77,11 +78,31 @@ public class AlarmServiceFireTest {
         // onStartCommand returned without deciding on the main thread.
         assertNotEquals(AlarmInstance.FIRED_STATE,
             AlarmInstance.getInstance(mCr, instance.mId).mAlarmState);
+        // But it is already in the foreground, while Android still allows it.
+        assertNotNull(Shadows.shadowOf(controller.get()).getLastForegroundNotification());
 
         blocked.set(false);
         awaitDecisions();
 
         assertEquals(AlarmInstance.FIRED_STATE, AlarmInstance.getInstance(mCr, instance.mId).mAlarmState);
+        controller.destroy();
+    }
+
+    @Test
+    public void whenNothingRingsTheCheckingNoticeGoesAway() throws Exception {
+        final ServiceController<AlarmService> controller = Robolectric.buildService(AlarmService.class).create();
+        final AlarmService service = controller.get();
+        // An instance that no longer exists: the decision ends with nothing to ring.
+        final AlarmInstance gone = dueInstance();
+        AlarmInstance.deleteInstance(mCr, gone.mId);
+        service.onStartCommand(AlarmStateManager.createStateChangeIntent(mContext, "TEST", gone,
+            AlarmInstance.FIRED_STATE), 0, 1);
+        assertNotNull(Shadows.shadowOf(service).getLastForegroundNotification());
+
+        awaitDecisions();
+
+        assertTrue(Shadows.shadowOf(service).isForegroundStopped());
+        assertTrue(Shadows.shadowOf(service).isStoppedBySelf());
         controller.destroy();
     }
 

@@ -85,7 +85,7 @@ public final class AlarmNotifications {
      * This value is coordinated with notification ids from
      * {link com.best.deskclock.data.NotificationModel}
      */
-    private static final int ALARM_FIRING_NOTIFICATION_ID = Integer.MAX_VALUE - 7;
+    static final int ALARM_FIRING_NOTIFICATION_ID = Integer.MAX_VALUE - 7;
     /** The instance whose firing notification was posted with notify(), -1 for none (issue #62). */
     private static long sFiringNotificationInstanceId = -1;
 
