@@ -13,7 +13,8 @@ description: >
 
 - `feature/development`: default branch, all work lands here. Pre-releases only (`1.1.0-beta`, `1.1.1-beta`). **Always kept: never delete, rename or rewrite it.**
 - `main`: full releases only (`1.0.0`, `1.2.0`, `2.0.0`). Nothing is committed on `main` directly; it only moves forward to a commit of `feature/development`.
-- Release branches (`release/v<version>`, for example `release/v1.0.0`, `release/v1.2.1`): the state of a full release, kept for a fix of the stable line. **Always kept: never delete, rename or rewrite them, also not in a branch cleanup.**
+- Release branches (`release/v<version>`, for example `release/v1.0.0`, `release/v1.2.1`): one for **every full release** (no dash, released from `main`), at the commit of its tag, kept for a fix of the stable line. **Always kept: never delete, rename or rewrite them, also not in a branch cleanup.**
+- Pre-releases (`-beta`, `-rc`) get **no** branch: their tag is the record. A branch for one is made from its tag only when the user asks.
 - Work branches (`fix/...`, `feature/...`) start from `feature/development` and are merged back into it. The user deletes them on GitHub; cloud sessions can't.
 
 ## Deleting branches
@@ -58,6 +59,7 @@ The minor number says what a version is (since 2026-12-05):
 4. After the user's ok: push that commit to `main` as a fast-forward (`git push origin <sha>:main`). Never force: if `main` is not an ancestor, stop and ask.
 5. After the green Tests run on `main`, `release.yml` creates the tag and the full release (not a pre-release).
 6. Fast-forward `feature/development` to the same commit (the tag exists, so nothing is released twice). Next betas start the next odd minor, for example `1.3.0-beta` (code 1030030) after `1.2.0`.
+7. Create the release branch at the tag, after the release is out: `git push origin v<version>^{commit}:refs/heads/release/v<version>` (the user's push; the API route fails when workflow files differ). It starts no workflow.
 
 ## Links must point to main
 
