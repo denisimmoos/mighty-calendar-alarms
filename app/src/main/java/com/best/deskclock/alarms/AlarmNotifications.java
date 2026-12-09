@@ -86,6 +86,8 @@ public final class AlarmNotifications {
      * {link com.best.deskclock.data.NotificationModel}
      */
     private static final int ALARM_FIRING_NOTIFICATION_ID = Integer.MAX_VALUE - 7;
+    /** The instance whose firing notification was posted with notify(), -1 for none (issue #62). */
+    private static long sFiringNotificationInstanceId = -1;
 
     private static boolean isGroupSummary(Notification n) {
         return (n.flags & Notification.FLAG_GROUP_SUMMARY) == Notification.FLAG_GROUP_SUMMARY;
@@ -564,6 +566,7 @@ public final class AlarmNotifications {
             }
 
             nm.notify(ALARM_FIRING_NOTIFICATION_ID, builtNotification);
+            sFiringNotificationInstanceId = instance.mId;
         }
     }
 
@@ -572,6 +575,12 @@ public final class AlarmNotifications {
         NotificationManagerCompat nm = NotificationManagerCompat.from(context);
         final int id = instance.hashCode();
         nm.cancel(id);
+        // The firing notification has its own id; posted without a foreground service, it was
+        // never removed here (issue #62).
+        if (sFiringNotificationInstanceId == instance.mId) {
+            nm.cancel(ALARM_FIRING_NOTIFICATION_ID);
+            sFiringNotificationInstanceId = -1;
+        }
         updateUpcomingAlarmGroupNotification(context, id, null);
         updateMissedAlarmGroupNotification(context, id, null);
     }
