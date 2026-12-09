@@ -387,7 +387,9 @@ public final class CalendarAlarmLog {
             }
             final Entry entry = new Entry();
             final long minute = TimeUnit.MINUTES.toMillis(1);
-            final long ringTime = event.begin - profile.getOffsetMillis();
+            // An all-day event rings at its all-day time, without the offset (#71).
+            final long ringTime = CalendarAlarmInfo.isAllDay(event) ? event.begin
+                : event.begin - profile.getOffsetMillis();
             // When it would have rung, so the entry is in its place in the list.
             entry.time = ringTime - Math.floorMod(ringTime, minute);
             entry.type = SKIPPED;

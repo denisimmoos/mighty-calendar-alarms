@@ -170,7 +170,7 @@ public final class TodayAlarms {
         final List<Long> times = new ArrayList<>(4);
         if (CalendarAlarmSync.ringsAtOrBeforeStart(profile, event)) {
             // Long.MIN_VALUE: the planned time, not moved to the next minute when it has passed.
-            times.add(CalendarAlarmSync.ringTimeFor(profile, event.begin, Long.MIN_VALUE));
+            times.add(CalendarAlarmSync.ringTimeFor(profile, event, Long.MIN_VALUE));
             if (profile.offsetEnabled && profile.ringAtStart && !CalendarAlarmInfo.isAllDay(event)) {
                 times.add(CalendarAlarmSync.alarmTimeFor(event.begin, Long.MIN_VALUE));
             }

@@ -2,6 +2,8 @@
 
 package com.best.deskclock.mighty.calendar;
 
+import static org.junit.Assert.assertArrayEquals;
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -13,9 +15,11 @@ import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
 
+import java.util.List;
+
 /**
  * The ring-time rules shared by the calendar check and the screens: end alarms of very short
- * events (#70).
+ * events (#70) and all-day events that ring once (#71).
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 35)
@@ -58,4 +62,28 @@ public class RingTimeRulesTest {
         assertFalse(CalendarAlarmSync.ringsBeforeEnd(profile, event(TEN, TEN + 5 * MINUTE)));
     }
 
+    /** #71: an all-day event rings once, at the all-day time, without the offset. */
+    @Test
+    public void allDayEventRingsOnceAtItsTimeWithoutTheOffset() {
+        final CalendarProfile profile = new CalendarProfile();
+        profile.offsetEnabled = true;
+        profile.offsetMinutes = 30;
+        profile.ringAtStart = true;
+        profile.ringAtEnd = true;
+        // All-day events have no end; begin is the all-day time of the day (here 10:00).
+        final CalendarAlarmEvent allDay = event(TEN, 0);
+        final long now = TEN - 300 * MINUTE;
+        assertArrayEquals(new boolean[]{true, false}, CalendarAlarmSync.planAlarms(profile, allDay, now, false));
+        assertEquals(TEN, CalendarAlarmSync.ringTimeFor(profile, allDay, now));
+        assertFalse(CalendarAlarmSync.ringsAtEnd(profile, allDay));
+
+        // The agenda and the Today widget show the same single time.
+        final List<Long> times = TodayAlarms.ringTimesOfDay(profile, allDay, TEN - 600 * MINUTE, TEN + 600 * MINUTE);
+        assertEquals(List.of(TEN), times);
+
+        // A timed event of the same profile keeps the early alarm and the one at the start.
+        final CalendarAlarmEvent timed = event(TEN, TEN + 60 * MINUTE);
+        assertArrayEquals(new boolean[]{true, true}, CalendarAlarmSync.planAlarms(profile, timed, now, false));
+        assertEquals(TEN - 30 * MINUTE, CalendarAlarmSync.ringTimeFor(profile, timed, now));
+    }
 }

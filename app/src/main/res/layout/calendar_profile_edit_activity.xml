@@ -229,6 +229,14 @@
             android:layout_height="wrap_content"
             android:gravity="start|center_vertical" />
 
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/all_day_help"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/calendar_alarm_all_day_once"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp" />
+
         <!-- Timing -->
         <com.google.android.material.textview.MaterialTextView
             style="@style/CalendarAlarmSectionTitle"

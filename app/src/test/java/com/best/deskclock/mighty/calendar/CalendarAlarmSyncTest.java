@@ -2348,6 +2348,51 @@ public class CalendarAlarmSyncTest {
         assertEquals(1, Alarm.getAlarms(mCr, null).size());
     }
 
+    /** #71: an all-day event rings once, at the all-day time, whatever the start and end choices. */
+    @Test
+    public void allDayEventRingsOnceAtTheAllDayTimeWithOffsetStartAndEnd() {
+        final Calendar day = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        day.add(Calendar.DAY_OF_MONTH, 2);
+        day.set(Calendar.HOUR_OF_DAY, 0);
+        day.set(Calendar.MINUTE, 0);
+        day.set(Calendar.SECOND, 0);
+        day.set(Calendar.MILLISECOND, 0);
+        addAllDayEvent(1, CALENDAR_ID, day.getTimeInMillis(), "Alarm: holiday");
+        mProfile.allDayMinutes = 10 * 60;
+        mProfile.offsetEnabled = true;
+        mProfile.offsetMinutes = 30;
+        mProfile.ringAtStart = true;
+        mProfile.ringAtEnd = true;
+        mProfile.ringBeforeEnd = true;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+
+        assertEquals(1, events().size());
+        final CalendarAlarmEvent row = events().get(0);
+        assertEquals(1, Alarm.getAlarms(mCr, null).size());
+        assertEquals(Alarm.INVALID_ID, row.startAlarmId);
+        assertEquals(Alarm.INVALID_ID, row.endAlarmId);
+        final Calendar expected = Calendar.getInstance();
+        expected.clear();
+        expected.set(day.get(Calendar.YEAR), day.get(Calendar.MONTH), day.get(Calendar.DAY_OF_MONTH), 10, 0, 0);
+        final AlarmInstance instance = AlarmInstance.getInstancesByAlarmId(mCr, row.alarmId).get(0);
+        assertEquals(expected.getTimeInMillis(), instance.getAlarmTime().getTimeInMillis());
+
+        // A timed event of the same profile keeps its early, start and end alarms.
+        EVENTS.add(new FakeEvent(2, CALENDAR_ID, inHours(3), "Alarm: Dentist"));
+        CalendarAlarmSync.syncAll(mContext);
+        CalendarAlarmEvent timed = null;
+        for (CalendarAlarmEvent e : events()) {
+            if (e.end > 0) {
+                timed = e;
+            }
+        }
+        assertNotNull(timed);
+        assertTrue(timed.alarmId >= 0);
+        assertTrue(timed.startAlarmId >= 0);
+        assertTrue(timed.endAlarmId >= 0);
+    }
+
     @Test
     public void theAlarmBeforeTheEndFollowsAMovedEvent() {
         mProfile.ringBeforeEnd = true;

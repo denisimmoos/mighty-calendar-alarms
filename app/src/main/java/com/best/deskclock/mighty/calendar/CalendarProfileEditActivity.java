@@ -1020,6 +1020,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
     private void updateAllDay() {
         mBinding.allDayTimeButton.setVisibility(mBinding.allDaySwitch.isChecked() ? VISIBLE : GONE);
+        mBinding.allDayHelp.setVisibility(mBinding.allDaySwitch.isChecked() ? VISIBLE : GONE);
         final java.util.Calendar time = java.util.Calendar.getInstance();
         time.set(java.util.Calendar.HOUR_OF_DAY, mAllDayMinutes / 60);
         time.set(java.util.Calendar.MINUTE, mAllDayMinutes % 60);

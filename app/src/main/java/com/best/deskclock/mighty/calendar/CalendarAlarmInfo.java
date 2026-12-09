@@ -168,7 +168,7 @@ public final class CalendarAlarmInfo {
                 return context.getString(R.string.calendar_alarm_event_dismissed);
             }
             return context.getString(R.string.calendar_alarm_rings_at, DateFormat.getTimeFormat(context)
-                .format(new Date(CalendarAlarmSync.ringTimeFor(profile, event.begin, now))));
+                .format(new Date(CalendarAlarmSync.ringTimeFor(profile, event, now))));
         }
         final List<String> parts = new ArrayList<>(4);
         final boolean started = event.begin <= now;

@@ -825,15 +825,15 @@ public final class CalendarAlarmSync {
                 stopRinging);
             return;
         }
-        final long ringTime = ringTimeFor(profile, event.begin, now);
-        final boolean[] armed = planAlarms(profile, event.begin, now, rearmConsumed);
+        final long ringTime = ringTimeFor(profile, event, now);
+        final boolean[] armed = planAlarms(profile, event, now, rearmConsumed);
         event.alarmId = reconcileAlarm(context, profile, event, event.alarmId, ringTime, event.begin,
             shouldBeArmed && armed[0] && ringsAtOrBeforeStart(profile, event), rearmConsumed, stopRinging);
         final long startAlarmId = reconcileAlarm(context, profile, event, event.startAlarmId, startTime, event.begin,
             shouldBeArmed && armed[1], rearmConsumed, stopRinging);
         // Without a second alarm wanted, forget that one was dismissed, so it can come back
         // when the setting is switched on again.
-        event.startAlarmId = !profile.ringsEarlyAndAtStart() && startAlarmId == CalendarAlarmEvent.ALARM_CONSUMED
+        event.startAlarmId = !armed[1] && startAlarmId == CalendarAlarmEvent.ALARM_CONSUMED
             ? Alarm.INVALID_ID : startAlarmId;
         final boolean ringsAtEnd = ringsAtEnd(profile, event);
         final long endAlarmId = reconcileAlarm(context, profile, event, event.endAlarmId,
@@ -910,6 +910,12 @@ public final class CalendarAlarmSync {
      *     alarm at the start instead of ringing early right away.</li>
      * </ul>
      */
+    static boolean[] planAlarms(CalendarProfile profile, CalendarAlarmEvent event, long now, boolean rearm) {
+        // An all-day event rings once, at the profile's all-day time (#71).
+        return CalendarAlarmInfo.isAllDay(event) ? new boolean[]{true, false}
+            : planAlarms(profile, event.begin, now, rearm);
+    }
+
     static boolean[] planAlarms(CalendarProfile profile, long begin, long now, boolean rearm) {
         if (!profile.ringsEarlyAndAtStart()) {
             return new boolean[]{true, false};
@@ -1145,6 +1151,15 @@ public final class CalendarAlarmSync {
         return alarmTimeFor(Math.max(begin - profile.getOffsetMillis(), now), now);
     }
 
+    /**
+     * @return when the event's first alarm rings, as {@link #ringTimeFor(CalendarProfile, long, long)}.
+     * An all-day event rings at the profile's all-day time (its {@code begin}), without the
+     * offset (#71).
+     */
+    public static long ringTimeFor(CalendarProfile profile, CalendarAlarmEvent event, long now) {
+        return CalendarAlarmInfo.isAllDay(event) ? alarmTimeFor(Math.max(event.begin, now), now)
+            : ringTimeFor(profile, event.begin, now);
+    }
 
     /**
      * @return the volume ramp in seconds for an escalating alarm, 0 without escalation. The ramp
