@@ -11,6 +11,17 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - Android SDK: set by `local.properties` (not committed) or `ANDROID_HOME`.
 - Tests: `./gradlew :app:testDebugUnitTest --tests '<pattern>'` for the tests you touch; the full suite runs on GitHub (`tests.yml`, push the branch). Debug APK: `./gradlew :app:assembleDebug`.
 
+## Project layout
+
+- `app/src/main/java/com/best/deskclock/`: the app's code. Calendar alarm features live under `mighty/` (`mighty/calendar`, `mighty/backup`, `mighty/mute`, …); the rest is the inherited clock app (`alarms/`, `timer/`, `widgets/`, `settings/`, `provider/`, …).
+- `app/src/main/res/`: layouts, drawables and texts (`values/` English, `values-de/` German).
+- `app/src/test/java/…`: unit tests (Robolectric, run on the computer); never part of the APK. Same package names as the app on purpose, so tests reach package-private code. Test files end in `Test`; test helpers (fakes) live here too.
+- `app/src/androidTest/java/…`: tests for a device; not run in CI.
+- `docs/`: `release-notes/` (one file per version), `test-plans/` (one per debug build), `screenshots/` (README images), `fdroid/`.
+- `fastlane/metadata/android/{en-US,de-DE}/`: store texts and changelogs per `versionCode`.
+- `.github/`: `workflows/` (`tests.yml`, `release.yml`), `scripts/`, issue templates, `dependabot.yml`.
+- `.agents/skills/`: the skills listed below. `tools/tasker/`: the Tasker task for issues.
+
 ## Rules
 
 - Work token-efficiently, always: follow `.agents/skills/token-budget`.
