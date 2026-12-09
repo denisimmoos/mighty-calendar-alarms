@@ -378,17 +378,11 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
                 "WHERE " + ClockContract.InstancesColumns.AUTO_SILENCE_DURATION + " > 0");
 
             // Add columns related to the “Repeat missed alarms” feature
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.MISSED_ALARM_REPEAT_LIMIT
-                + " INTEGER NOT NULL DEFAULT -1;");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.MISSED_ALARM_REPEAT_LIMIT, "INTEGER NOT NULL DEFAULT -1");
 
-            db.execSQL("ALTER TABLE " + INSTANCES_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.InstancesColumns.MISSED_ALARM_REPEAT_COUNT
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, INSTANCES_TABLE_NAME, ClockContract.InstancesColumns.MISSED_ALARM_REPEAT_COUNT, "INTEGER NOT NULL DEFAULT 0");
 
-            db.execSQL("ALTER TABLE " + INSTANCES_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.InstancesColumns.MISSED_ALARM_REPEAT_LIMIT
-                + " INTEGER NOT NULL DEFAULT -1;");
+            addColumnIfMissing(db, INSTANCES_TABLE_NAME, ClockContract.InstancesColumns.MISSED_ALARM_REPEAT_LIMIT, "INTEGER NOT NULL DEFAULT -1");
 
             LogUtils.i("Migrating autoSilenceDuration values from minutes to seconds and " +
                 "added missed_alarm_repeat_count + missed_alarm_repeat_limit columns for version 22 upgrade.");
@@ -396,96 +390,60 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
 
         if (oldVersion < 23) {
             // Add columns related to the "Vibration pattern" feature
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.VIBRATION_PATTERN
-                + " TEXT NOT NULL DEFAULT 'default';");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.VIBRATION_PATTERN, "TEXT NOT NULL DEFAULT 'default'");
 
-            db.execSQL("ALTER TABLE " + INSTANCES_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.InstancesColumns.VIBRATION_PATTERN
-                + " TEXT NOT NULL DEFAULT 'default';");
+            addColumnIfMissing(db, INSTANCES_TABLE_NAME, ClockContract.InstancesColumns.VIBRATION_PATTERN, "TEXT NOT NULL DEFAULT 'default'");
 
             LogUtils.i("vibrationPattern column added for version 23 upgrade.");
         }
 
         if (oldVersion < 24) {
             // Add columns related to the "synchronization of alarms by label" feature
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.SYNC_BY_LABEL
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.SYNC_BY_LABEL, "INTEGER NOT NULL DEFAULT 0");
 
-            db.execSQL("ALTER TABLE " + INSTANCES_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.InstancesColumns.SYNC_BY_LABEL
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, INSTANCES_TABLE_NAME, ClockContract.InstancesColumns.SYNC_BY_LABEL, "INTEGER NOT NULL DEFAULT 0");
 
             LogUtils.i("syncByLabel column added for version 24 upgrade.");
         }
 
         if (oldVersion < 25) {
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.MANUAL_SORT_ORDER
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.MANUAL_SORT_ORDER, "INTEGER NOT NULL DEFAULT 0");
 
             LogUtils.i("manualSortOrder column added for version 25 upgrade.");
         }
 
         if (oldVersion < 26) {
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME + " ADD COLUMN " + ClockContract.AlarmsColumns.PAUSE_START_DATE
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.PAUSE_START_DATE, "INTEGER NOT NULL DEFAULT 0");
 
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME + " ADD COLUMN " + ClockContract.AlarmsColumns.PAUSE_END_DATE
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.PAUSE_END_DATE, "INTEGER NOT NULL DEFAULT 0");
 
             LogUtils.i("pauseStartDate and pauseEndDate columns added for version 26 upgrade.");
         }
 
         if (oldVersion < 27) {
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.CREATED_AT
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.CREATED_AT, "INTEGER NOT NULL DEFAULT 0");
 
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.UPDATED_AT
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.UPDATED_AT, "INTEGER NOT NULL DEFAULT 0");
 
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.STABLE_UUID
-                + " TEXT NOT NULL DEFAULT '';");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.STABLE_UUID, "TEXT NOT NULL DEFAULT ''");
 
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.RING_COUNT
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.RING_COUNT, "INTEGER NOT NULL DEFAULT 0");
 
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.SNOOZE_EXTEND_ENABLED
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.SNOOZE_EXTEND_ENABLED, "INTEGER NOT NULL DEFAULT 0");
 
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.SNOOZE_EXTEND_MINUTES
-                + " INTEGER NOT NULL DEFAULT 5;");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.SNOOZE_EXTEND_MINUTES, "INTEGER NOT NULL DEFAULT 5");
 
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.SNOOZE_EXTEND_MAX_MINUTES
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.SNOOZE_EXTEND_MAX_MINUTES, "INTEGER NOT NULL DEFAULT 0");
 
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.WIFI_RULE_ENABLED
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.WIFI_RULE_ENABLED, "INTEGER NOT NULL DEFAULT 0");
 
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.WIFI_SSID
-                + " TEXT NOT NULL DEFAULT '';");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.WIFI_SSID, "TEXT NOT NULL DEFAULT ''");
 
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.WIFI_CONDITION
-                + " TEXT NOT NULL DEFAULT '" + ClockContract.AlarmsColumns.WIFI_CONDITION_PRESENT + "';");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.WIFI_CONDITION, "TEXT NOT NULL DEFAULT '" + ClockContract.AlarmsColumns.WIFI_CONDITION_PRESENT + "'");
 
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.WIFI_ACTION
-                + " TEXT NOT NULL DEFAULT '" + ClockContract.AlarmsColumns.WIFI_ACTION_ENABLE + "';");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.WIFI_ACTION, "TEXT NOT NULL DEFAULT '" + ClockContract.AlarmsColumns.WIFI_ACTION_ENABLE + "'");
 
-            db.execSQL("ALTER TABLE " + INSTANCES_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.InstancesColumns.SNOOZE_COUNT
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, INSTANCES_TABLE_NAME, ClockContract.InstancesColumns.SNOOZE_COUNT, "INTEGER NOT NULL DEFAULT 0");
 
             createEventLogTable(db, EVENT_LOG_TABLE_NAME);
 
@@ -512,15 +470,9 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
         }
 
         if (oldVersion < 28) {
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.REPEAT_INTERVAL_MINUTES
-                + " INTEGER NOT NULL DEFAULT 0;");
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.REPEAT_MAX_COUNT
-                + " INTEGER NOT NULL DEFAULT 0;");
-            db.execSQL("ALTER TABLE " + ALARMS_TABLE_NAME
-                + " ADD COLUMN " + ClockContract.AlarmsColumns.INTERVAL_FIRE_COUNT
-                + " INTEGER NOT NULL DEFAULT 0;");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.REPEAT_INTERVAL_MINUTES, "INTEGER NOT NULL DEFAULT 0");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.REPEAT_MAX_COUNT, "INTEGER NOT NULL DEFAULT 0");
+            addColumnIfMissing(db, ALARMS_TABLE_NAME, ClockContract.AlarmsColumns.INTERVAL_FIRE_COUNT, "INTEGER NOT NULL DEFAULT 0");
             LogUtils.i("Added interval repeat columns for version 28 upgrade.");
         }
 
@@ -557,6 +509,22 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
         // Version 45: the event log also holds the calendar alarm log. Version 46: how long an
         // alarm rang and how often it was snoozed. Safe to run again.
         addEventLogColumnsIfMissing(db);
+    }
+
+    /**
+     * Adds a column unless the table has it. Step 21 rebuilds the alarm and instance tables with
+     * today's columns, so the later steps must not add them a second time.
+     */
+    private static void addColumnIfMissing(SQLiteDatabase db, String table, String column,
+                                           String definition) {
+        try (Cursor c = db.rawQuery("PRAGMA table_info(" + table + ")", null)) {
+            while (c.moveToNext()) {
+                if (column.equals(c.getString(c.getColumnIndexOrThrow("name")))) {
+                    return;
+                }
+            }
+        }
+        db.execSQL("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition + ";");
     }
 
     /**

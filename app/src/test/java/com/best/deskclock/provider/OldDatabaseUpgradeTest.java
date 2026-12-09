@@ -10,7 +10,6 @@ import android.database.sqlite.SQLiteDatabase;
 
 import androidx.test.core.app.ApplicationProvider;
 
-import org.junit.Ignore;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
@@ -21,8 +20,8 @@ import java.util.TreeSet;
 
 /**
  * An update from the oldest supported database (version 15) should run every upgrade step and
- * end with the same tables and columns as a new installation (ignored: it fails today); an older
- * database is refused, and going back to an older build keeps the tables.
+ * end with the same tables and columns as a new installation; an older database is refused, and going back to an
+ * older build keeps the tables.
  */
 @RunWith(RobolectricTestRunner.class)
 @Config(sdk = 34)
@@ -76,9 +75,8 @@ public class OldDatabaseUpgradeTest {
         return tables;
     }
 
-    // Fails today: step 21 rebuilds the tables with the current columns, and step 22 then adds
-    // missed_alarm_repeat_limit a second time ("duplicate column name"). Turn on once fixed.
-    @Ignore("Upgrade from database version 15-20 fails at step 22 (duplicate column)")
+    // Step 21 rebuilds the tables with the current columns; the later steps must not add them
+    // again ("duplicate column name").
     @Test
     public void upgradeFromTheOldestVersionMatchesANewInstallation() {
         final SQLiteDatabase fresh = SQLiteDatabase.create(null);
