@@ -1,0 +1,1 @@
+• Widget „Wecker von heute“: nutzt die aktuelle Android-Widget-Schnittstelle und liest die Wecker des Tages im Hintergrund.
