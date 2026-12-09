@@ -1,0 +1,5 @@
+• Wi-Fi rule: waits for a fresh scan before deciding, so alarms no longer stay quiet by mistake.
+• Today's alarms and agenda: no "rang" while a later alarm of the event still comes.
+• Backup: shows the last backup or why it failed; notice after 3 failed automatic backups.
+• Restore: a ZIP that isn't a backup is refused; fonts and images stay.
+• Fixes for long timers, widgets on Android 12, the alarm screen, the ringtone picker, old database upgrades and two memory leaks.

@@ -1,0 +1,5 @@
+• WLAN-Regel: wartet auf einen frischen Scan, Alarme bleiben nicht mehr fälschlich stumm.
+• Heutige Alarme und Morgen-Agenda: kein „geklingelt“, solange noch ein späterer Alarm des Termins kommt.
+• Backup: zeigt das letzte Backup oder den Fehler; Hinweis nach 3 fehlgeschlagenen Backups.
+• Wiederherstellen: ein ZIP, das kein Backup ist, wird abgelehnt.
+• Korrekturen für lange Timer, Widgets auf Android 12, Alarmbildschirm, Klingeltöne, alte Datenbanken und zwei Speicherlecks.
