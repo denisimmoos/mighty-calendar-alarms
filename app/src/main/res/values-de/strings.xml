@@ -43,18 +43,6 @@
     <string name="timer_accessibility_custom_time_added" msgid="6096646178998456004">"Dem Timer wurde %1$s Minute hinzugefügt, <xliff:g id="TIME">%2$s</xliff:g>"</string>
     <string name="timer_remaining_single" msgid="6782851171906765864">"Noch"</string>
     <string name="timer_remaining_multiple" msgid="6052775962092160851">"Noch"</string>
-    <string name="alarm_confirmation_toast_1">Wecker klingelt in weniger als einer Minute.</string>
-    <string name="alarm_confirmation_toast_2">Wecker klingelt in <xliff:g id="DAYS">%1$s</xliff:g>.</string>
-    <string name="alarm_confirmation_toast_3">Wecker klingelt in <xliff:g id="HOURS">%2$s</xliff:g>.</string>
-    <string name="alarm_confirmation_toast_4">Wecker klingelt in <xliff:g id="DAYS">%1$s</xliff:g> und <xliff:g id="HOURS">%2$s</xliff:g>.</string>
-    <string name="alarm_confirmation_toast_5">Wecker klingelt in <xliff:g id="MINUTES">%3$s</xliff:g>.</string>
-    <string name="alarm_confirmation_toast_6">Wecker klingelt in <xliff:g id="DAYS">%1$s</xliff:g> und <xliff:g id="MINUTES">%3$s</xliff:g>.</string>
-    <string name="alarm_confirmation_toast_7">Wecker klingelt in <xliff:g id="HOURS">%2$s</xliff:g> und <xliff:g id="MINUTES">%3$s</xliff:g>.</string>
-    <string name="alarm_confirmation_toast_8">Wecker klingelt in <xliff:g id="DAYS">%1$s</xliff:g>, <xliff:g id="HOURS">%2$s</xliff:g> und <xliff:g id="MINUTES">%3$s</xliff:g>.</string>
-    <plurals name="days" formatted="false" msgid="3706846447285206235">
-        <item quantity="other"><xliff:g id="NUMBER">%s</xliff:g> Tagen</item>
-        <item quantity="one">1 Tag</item>
-    </plurals>
     <plurals name="hours" formatted="false" msgid="3871283109767171655">
         <item quantity="other"><xliff:g id="NUMBER">%s</xliff:g> Stunden</item>
         <item quantity="one">1 Stunde</item>
@@ -359,7 +347,6 @@
     <string name="sw_settings_summary">Fontanpassungen und Aktionen für Lautstärketasten</string>
     <string name="sw_start_pause_action">Start / Pause</string>
     <string name="sw_long_press_volume_down_action_title">Leiser-Taste (lange drücken)</string>
-    <string name="alarm_alert_dismiss_and_delete_text">Verwerfen &amp; Löschen</string>
     <string name="hour_default_color_title">Standardfarbe für Stunden verwenden</string>
     <string name="widget_max_font_size_title">Schriftgröße des Widgets</string>
     <string name="restart_app_dialog_title_for_restore">Wiederherstellung abgeschlossen</string>
@@ -748,7 +735,6 @@
     <string name="calendar_alarm_extend_failed">Der Kalender hat die Verlängerung nicht übernommen</string>
     <string name="calendar_alarm_extend_reverted">Der Kalender hat das Terminende auf %s zurückgesetzt</string>
     <string name="calendar_alarm_snooze_extends">Schlummern verlängert den Termin um die Schlummerzeit</string>
-    <string name="calendar_alarm_event_in">Termin in %s</string>
     <string name="calendar_alarm_duration_minutes">%d Min.</string>
     <string name="calendar_alarm_duration_hours">%d Std.</string>
     <string name="calendar_alarm_duration_hours_minutes">%1$d Std. %2$d Min.</string>

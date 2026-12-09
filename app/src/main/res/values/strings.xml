@@ -88,7 +88,6 @@
     <!-- Notification action to permanently disable a repeating alarm. -->
     <string name="alarm_alert_disable_text">Turn off permanently</string>
     <!-- Button label on the alarm notification panel: Dismiss & Delete -->
-    <string name="alarm_alert_dismiss_and_delete_text">Dismiss &amp; Delete</string>
     <!-- Button label on the alarm editing panel: Dismiss & Delete -->
     <!-- Notification title when an alarm is missed -->
     <string name="alarm_missed_title">Missed alarm</string>
@@ -153,28 +152,14 @@
     -->
     <string name="timer_remaining_multiple">remaining</string>
     <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 1 -->
-    <string name="alarm_confirmation_toast_1">Alarm set for less than 1 minute from now.</string>
     <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 2 -->
-    <string name="alarm_confirmation_toast_2">Alarm set for <xliff:g example="2 days" id="DAYS">%1$s</xliff:g> from now.</string>
     <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 3 -->
-    <string name="alarm_confirmation_toast_3">Alarm set for <xliff:g example="2 hours" id="HOURS">%2$s</xliff:g> from now.</string>
     <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 4 -->
-    <string name="alarm_confirmation_toast_4">Alarm set for <xliff:g example="2 days" id="DAYS">%1$s</xliff:g> and <xliff:g example="2 hours" id="HOURS">%2$s</xliff:g> from now.</string>
     <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 5 -->
-    <string name="alarm_confirmation_toast_5">Alarm set for <xliff:g example="2 minutes" id="MINUTES">%3$s</xliff:g> from now.</string>
     <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 6 -->
-    <string name="alarm_confirmation_toast_6">Alarm set for <xliff:g example="2 days" id="DAYS">%1$s</xliff:g> and <xliff:g example="2 minutes" id="MINUTES">%3$s</xliff:g> from now.</string>
     <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 7 -->
-    <string name="alarm_confirmation_toast_7">Alarm set for <xliff:g example="2 hours" id="HOURS">%2$s</xliff:g> and <xliff:g example="2 minutes" id="MINUTES">%3$s</xliff:g> from now.</string>
     <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 8 -->
-    <string name="alarm_confirmation_toast_8">Alarm set for <xliff:g example="2 days" id="DAYS">%1$s</xliff:g>, <xliff:g example="2 hours" id="HOURS">%2$s</xliff:g>, and <xliff:g example="2 minutes" id="MINUTES">%3$s</xliff:g> from now.</string>
     <!-- Alarm confirmation toast: days -->
-    <plurals name="days">
-        <!-- Duration for one day -->
-        <item quantity="one">1 day</item>
-        <!-- Duration for more than one day -->
-        <item quantity="other"><xliff:g example="7" id="number">%s</xliff:g> days</item>
-    </plurals>
     <!-- Alarm confirmation toast, timer notification and world clock ahead/behind: hours -->
     <plurals name="hours">
         <!-- Duration for one hour -->
@@ -1562,7 +1547,6 @@
     <string name="calendar_alarm_extend_failed">The calendar did not accept the longer event</string>
     <string name="calendar_alarm_extend_reverted">The calendar set the event end back to %s</string>
     <string name="calendar_alarm_snooze_extends">Snoozing extends the event by the snooze time</string>
-    <string name="calendar_alarm_event_in">Event in %s</string>
     <string name="calendar_alarm_duration_minutes">%d min</string>
     <string name="calendar_alarm_duration_hours">%d h</string>
     <string name="calendar_alarm_duration_hours_minutes">%1$d h %2$d min</string>

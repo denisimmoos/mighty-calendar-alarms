@@ -1293,8 +1293,7 @@ public class CalendarAlarmSyncTest {
     @Test
     public void timeUntilTheEventIsShownInHoursAndMinutes() {
         final long now = 1_000_000_000L;
-        assertEquals("Event in 10 min", mContext.getString(com.best.deskclock.R.string.calendar_alarm_event_in,
-            CalendarEventText.formatTimeUntil(mContext, now + 10 * 60_000L, now)));
+        assertEquals("10 min", CalendarEventText.formatTimeUntil(mContext, now + 10 * 60_000L, now));
         assertEquals("2 h 15 min", CalendarEventText.formatTimeUntil(mContext, now + 135 * 60_000L, now));
         assertEquals("12 h", CalendarEventText.formatTimeUntil(mContext, now + 12 * 3_600_000L, now));
         // A few seconds after ringing it still says 10 minutes.

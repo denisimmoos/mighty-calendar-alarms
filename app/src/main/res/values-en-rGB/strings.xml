@@ -42,18 +42,6 @@
     <string name="timer_accessibility_custom_time_added" msgid="6096646178998456004">"%1$s minute added to timer, <xliff:g id="TIME">%2$s</xliff:g>"</string>
     <string name="timer_remaining_single" msgid="6782851171906765864">"remaining"</string>
     <string name="timer_remaining_multiple" msgid="6052775962092160851">"remaining"</string>
-    <string name="alarm_confirmation_toast_1">Alarm set for less than 1 minute from now.</string>
-    <string name="alarm_confirmation_toast_2">Alarm set for <xliff:g example="2 days" id="DAYS">%1$s</xliff:g> from now.</string>
-    <string name="alarm_confirmation_toast_3">Alarm set for <xliff:g example="2 hours" id="HOURS">%2$s</xliff:g> from now.</string>
-    <string name="alarm_confirmation_toast_4">Alarm set for <xliff:g example="2 days" id="DAYS">%1$s</xliff:g> and <xliff:g example="2 hours" id="HOURS">%2$s</xliff:g> from now.</string>
-    <string name="alarm_confirmation_toast_5">Alarm set for <xliff:g example="2 minutes" id="MINUTES">%3$s</xliff:g> from now.</string>
-    <string name="alarm_confirmation_toast_6">Alarm set for <xliff:g example="2 days" id="DAYS">%1$s</xliff:g> and <xliff:g example="2 minutes" id="MINUTES">%3$s</xliff:g> from now.</string>
-    <string name="alarm_confirmation_toast_7">Alarm set for <xliff:g example="2 hours" id="HOURS">%2$s</xliff:g> and <xliff:g example="2 minutes" id="MINUTES">%3$s</xliff:g> from now.</string>
-    <string name="alarm_confirmation_toast_8">Alarm set for <xliff:g example="2 days" id="DAYS">%1$s</xliff:g>, <xliff:g example="2 hours" id="HOURS">%2$s</xliff:g>, and <xliff:g example="2 minutes" id="MINUTES">%3$s</xliff:g> from now.</string>
-    <plurals name="days" formatted="false" msgid="3706846447285206235">
-        <item quantity="other"><xliff:g id="NUMBER">%s</xliff:g> days</item>
-        <item quantity="one">1 day</item>
-    </plurals>
     <plurals name="hours" formatted="false" msgid="3871283109767171655">
         <item quantity="other"><xliff:g id="NUMBER">%s</xliff:g> hours</item>
         <item quantity="one">1 hour</item>
@@ -205,7 +193,6 @@
     <string name="selected">Selected</string>
     <string name="more_options">More options</string>
     <string name="progress_ringtones">Adding ringtones… (%1$d/%2$d)</string>
-    <string name="alarm_alert_dismiss_and_delete_text">Dismiss &amp; Delete</string>
     <string name="colors_category_title">Colours</string>
     <string name="interface_customization_summary">Customise the application\'s style, font, language, and colour</string>
     <string name="title_accent_color">Accent colour</string>

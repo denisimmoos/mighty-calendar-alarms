@@ -475,7 +475,6 @@ public class CalendarAlarmReproTest {
         for (android.app.Notification n : all) {
             if (n.actions == null) continue;
             for (android.app.Notification.Action a : n.actions) {
-                org.junit.Assert.assertNotEquals(mContext.getString(com.best.deskclock.R.string.alarm_alert_dismiss_and_delete_text), a.title.toString());
                 if (a.title.toString().equals(mContext.getString(com.best.deskclock.R.string.alarm_alert_dismiss_text))) found = true;
             }
         }

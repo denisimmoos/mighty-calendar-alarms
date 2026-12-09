@@ -176,16 +176,6 @@
     </string-array>
 
     <!-- Alarm confirmation toast: Describes how long from now until alarm fires -->
-    <string-array name="alarm_set">
-        <item>@string/alarm_confirmation_toast_1</item>
-        <item>@string/alarm_confirmation_toast_2</item>
-        <item>@string/alarm_confirmation_toast_3</item>
-        <item>@string/alarm_confirmation_toast_4</item>
-        <item>@string/alarm_confirmation_toast_5</item>
-        <item>@string/alarm_confirmation_toast_6</item>
-        <item>@string/alarm_confirmation_toast_7</item>
-        <item>@string/alarm_confirmation_toast_8</item>
-    </string-array>
 
     <!-- Entries listed in the ListPreference when invoking the "Repeat missed alarms" preference. -->
     <!-- Values that are retrieved from the ListPreference. These must match the missed_alarm_repeat_limit_entries above. -->
