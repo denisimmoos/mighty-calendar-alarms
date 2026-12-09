@@ -1,0 +1,1 @@
+• The "Alarm off" / "Snoozed" message after an alarm goes after about a second, and a tap closes it at once.

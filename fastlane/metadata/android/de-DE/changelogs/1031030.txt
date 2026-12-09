@@ -1,0 +1,1 @@
+• Die Meldung „Wecker ausgeschaltet“ / „Stumm“ nach einem Alarm verschwindet nach etwa einer Sekunde, ein Tippen schliesst sie sofort.
