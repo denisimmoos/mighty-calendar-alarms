@@ -2168,5 +2168,17 @@
     <string name="today_widget_show_whole_day">Show the whole day</string>
     <string name="today_widget_empty">No calendar alarms today</string>
     <string name="today_widget_empty_upcoming">No more calendar alarms today</string>
+    <string name="quiet_widget">Quiet time</string>
+    <string name="quiet_widget_description">Global mute and Global off at a tap</string>
+    <string name="quiet_widget_mute">Mute</string>
+    <string name="quiet_widget_muted">Muted</string>
+    <string name="quiet_widget_alarms">Alarms</string>
+    <string name="quiet_widget_alarms_off">Alarms off</string>
+    <string name="quiet_widget_until">until %s ›</string>
+    <string name="quiet_widget_pick">Until… ›</string>
+    <string name="quiet_widget_mute_turn_on">Turn Global mute on</string>
+    <string name="quiet_widget_mute_turn_off">Turn Global mute off</string>
+    <string name="quiet_widget_off_turn_on">Turn all alarms off</string>
+    <string name="quiet_widget_off_turn_off">Turn the alarms on again</string>
     <string name="today_widget_ringing">Ringing</string>
 </resources>

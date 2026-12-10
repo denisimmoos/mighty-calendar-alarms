@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<!-- Quiet time widget: Global mute and Global off side by side. Each button: icon and label
+     (tap: on/off), then its time line (tap: "Off until" sheet). Backgrounds, icons and texts are
+     set by QuietTimeAppWidgetProvider. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/quiet_widget"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/appwidget_today_background"
+    android:padding="6dp"
+    android:baselineAligned="false">
+
+    <FrameLayout
+        android:id="@+id/quietMuteButton"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginEnd="3dp"
+        android:background="@drawable/appwidget_quiet_button">
+        <!-- Icon and label (tap: on / off); the time line lies over its bottom 32dp. -->
+        <TextView
+            android:id="@+id/quietMuteToggle"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingTop="4dp"
+            android:paddingBottom="30dp"
+            android:gravity="center"
+            android:drawablePadding="2dp"
+            android:maxLines="1"
+            android:text="@string/quiet_widget_mute"
+            android:textColor="@android:color/white"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/quietMuteTime"
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:layout_gravity="bottom"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:paddingHorizontal="4dp"
+            android:text="@string/quiet_widget_pick"
+            android:textColor="@android:color/white"
+            android:textSize="12sp" />
+    </FrameLayout>
+
+    <FrameLayout
+        android:id="@+id/quietOffButton"
+        android:layout_width="0dp"
+        android:layout_height="match_parent"
+        android:layout_weight="1"
+        android:layout_marginStart="3dp"
+        android:background="@drawable/appwidget_quiet_button">
+        <!-- Icon and label (tap: on / off); the time line lies over its bottom 32dp. -->
+        <TextView
+            android:id="@+id/quietOffToggle"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:paddingTop="4dp"
+            android:paddingBottom="30dp"
+            android:gravity="center"
+            android:drawablePadding="2dp"
+            android:maxLines="1"
+            android:text="@string/quiet_widget_alarms"
+            android:textColor="@android:color/white"
+            android:textSize="14sp"
+            android:textStyle="bold" />
+        <TextView
+            android:id="@+id/quietOffTime"
+            android:layout_width="match_parent"
+            android:layout_height="32dp"
+            android:layout_gravity="bottom"
+            android:gravity="center"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:paddingHorizontal="4dp"
+            android:text="@string/quiet_widget_pick"
+            android:textColor="@android:color/white"
+            android:textSize="12sp" />
+    </FrameLayout>
+</LinearLayout>

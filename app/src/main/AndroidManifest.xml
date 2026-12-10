@@ -168,6 +168,19 @@
             android:taskAffinity=""
             android:theme="@style/Theme.DeskClock.Translucent" />
 
+        <!-- "Off until" sheet of the Quiet time widget. Exported: the launcher opens it as the
+             widget's settings (APPWIDGET_CONFIGURE); it only shows the sheet for the user. -->
+        <activity
+            android:name="com.best.deskclock.mighty.calendar.QuietTimeWidgetActivity"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.DeskClock.Translucent">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name="com.best.deskclock.mighty.calendar.NextAlarmMenuActivity"
             android:excludeFromRecents="true"
@@ -487,6 +500,24 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/appwidget_next_alarm" />
         </receiver>
+
+        <!-- Quiet time widget: Global mute and Global off. -->
+        <receiver
+            android:name="com.best.deskclock.widgets.QuietTimeAppWidgetProvider"
+            android:exported="true"
+            android:label="@string/quiet_widget">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/appwidget_quiet_time" />
+        </receiver>
+
+        <!-- Its buttons; not exported, so no other app can switch Quiet time. -->
+        <receiver
+            android:name="com.best.deskclock.widgets.QuietTimeWidgetReceiver"
+            android:exported="false" />
 
         <!-- The bell of the Today widget; not exported, so no other app can switch it. -->
         <receiver

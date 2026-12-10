@@ -271,6 +271,8 @@ public final class CalendarProfilePause {
             try {
                 schedule(appContext, CalendarProfile.getProfiles(appContext.getContentResolver()));
                 com.best.deskclock.alarms.AlarmStateManager.updateNextAlarm(appContext);
+                // The Quiet time widget shows the same state as Settings > Quiet time.
+                com.best.deskclock.widgets.QuietTimeAppWidgetProvider.refresh(appContext);
             } catch (Throwable e) {
                 LogUtils.e("CalendarProfilePause: could not apply Quiet time", e);
             }

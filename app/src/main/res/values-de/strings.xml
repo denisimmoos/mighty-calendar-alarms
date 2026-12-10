@@ -1353,5 +1353,17 @@
     <string name="today_widget_show_whole_day">Den ganzen Tag zeigen</string>
     <string name="today_widget_empty">Heute keine Kalenderwecker</string>
     <string name="today_widget_empty_upcoming">Heute keine weiteren Kalenderwecker</string>
+    <string name="quiet_widget">Ruhezeit</string>
+    <string name="quiet_widget_description">Globaler Stummmodus und Global aus mit einem Tippen</string>
+    <string name="quiet_widget_mute">Stumm</string>
+    <string name="quiet_widget_muted">Stumm an</string>
+    <string name="quiet_widget_alarms">Wecker</string>
+    <string name="quiet_widget_alarms_off">Wecker aus</string>
+    <string name="quiet_widget_until">bis %s ›</string>
+    <string name="quiet_widget_pick">Bis… ›</string>
+    <string name="quiet_widget_mute_turn_on">Globalen Stummmodus einschalten</string>
+    <string name="quiet_widget_mute_turn_off">Globalen Stummmodus ausschalten</string>
+    <string name="quiet_widget_off_turn_on">Alle Wecker ausschalten</string>
+    <string name="quiet_widget_off_turn_off">Wecker wieder einschalten</string>
     <string name="today_widget_ringing">Klingelt</string>
 </resources>

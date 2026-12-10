@@ -469,7 +469,8 @@ public class WidgetUtils {
             DigitalAppWidgetProvider.class,
             NextAlarmAppWidgetProvider.class,
             VerticalAppWidgetProvider.class,
-            com.best.deskclock.widgets.TodayAppWidgetProvider.class
+            com.best.deskclock.widgets.TodayAppWidgetProvider.class,
+            com.best.deskclock.widgets.QuietTimeAppWidgetProvider.class
         };
 
         for (Class<?> provider : widgetProviders) {

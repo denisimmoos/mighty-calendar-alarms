@@ -336,4 +336,8 @@
     <color name="calendar_alarm_wifi_warning">#F9A825</color>
     <!-- Morning agenda and Today widget: an alarm that is off. -->
     <color name="today_widget_off_color">#9A9DA8</color>
+    <!-- Quiet time widget: white symbols on these. -->
+    <color name="quiet_widget_button">#6B7385</color>
+    <color name="quiet_widget_mute_on">#3D5AFE</color>
+    <color name="quiet_widget_off_on">#D84315</color>
 </resources>
