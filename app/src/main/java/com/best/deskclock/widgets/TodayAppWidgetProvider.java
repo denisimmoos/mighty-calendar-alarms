@@ -7,6 +7,8 @@ import android.appwidget.AppWidgetManager;
 import android.appwidget.AppWidgetProvider;
 import android.content.ComponentName;
 import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
 import android.text.format.DateFormat;
 import android.widget.RemoteViews;
 
@@ -14,6 +16,7 @@ import androidx.annotation.VisibleForTesting;
 import androidx.annotation.WorkerThread;
 import androidx.core.widget.RemoteViewsCompat;
 
+import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.mighty.calendar.MorningAgenda;
@@ -35,6 +38,52 @@ import java.util.List;
  * from the database off the main thread.
  */
 public class TodayAppWidgetProvider extends AppWidgetProvider {
+
+    /**
+     * Whether the widget shows only the alarms still to come instead of the whole day (the
+     * default). Toggled by a tap on the bell; a setting, so it is in the backup.
+     */
+    public static final String KEY_UPCOMING_ONLY = "key_today_widget_upcoming_only";
+
+    /** The bell was tapped: switch between the whole day and the alarms still to come. */
+    private static final String ACTION_TOGGLE_MODE = "com.best.deskclock.widgets.TODAY_TOGGLE_MODE";
+
+    private static SharedPreferences prefs(Context context) {
+        return DeskClockApplication.getDefaultSharedPreferences(context);
+    }
+
+    static boolean isUpcomingOnly(Context context) {
+        return prefs(context).getBoolean(KEY_UPCOMING_ONLY, false);
+    }
+
+    @Override
+    public void onReceive(Context context, Intent intent) {
+        if (ACTION_TOGGLE_MODE.equals(intent.getAction())) {
+            prefs(context).edit().putBoolean(KEY_UPCOMING_ONLY, !isUpcomingOnly(context)).apply();
+            refresh(context);
+            return;
+        }
+        super.onReceive(context, intent);
+    }
+
+    /**
+     * @return the rows to show: all of them, or only the alarms still to come, ringing or
+     *     snoozed
+     */
+    @VisibleForTesting
+    static List<TodayAlarms.Item> shown(List<TodayAlarms.Item> items, long now, boolean upcomingOnly) {
+        if (!upcomingOnly) {
+            return items;
+        }
+        final List<TodayAlarms.Item> upcoming = new ArrayList<>();
+        for (TodayAlarms.Item item : items) {
+            if (item.state() == TodayAlarms.STATE_ACTIVE
+                || (item.time() > now && item.state() != TodayAlarms.STATE_RANG)) {
+                upcoming.add(item);
+            }
+        }
+        return upcoming;
+    }
 
     /** Name used by {@link com.best.deskclock.utils.WidgetUtils#updateWidget}. */
     public static void updateAppWidget(Context context, AppWidgetManager wm, int widgetId) {
@@ -104,18 +153,35 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
             LogUtils.e("TodayAppWidgetProvider: could not read today's alarms", e);
             items = new ArrayList<>();
         }
-        // The rows include the alarms that already rang (#73); the count matches them.
-        return build(context, widgetId, items, items.size());
+        final boolean upcomingOnly = isUpcomingOnly(context);
+        items = shown(items, now, upcomingOnly);
+        // The count matches the rows shown.
+        return build(context, widgetId, items, items.size(), upcomingOnly);
     }
 
     /** Builds the widget with these alarms, without reading the database. */
     @VisibleForTesting
     static RemoteViews build(Context context, int widgetId, List<TodayAlarms.Item> items, int count) {
+        return build(context, widgetId, items, count, false);
+    }
+
+    /** @param upcomingOnly whether only the alarms still to come are shown, see the bell */
+    @VisibleForTesting
+    static RemoteViews build(Context context, int widgetId, List<TodayAlarms.Item> items, int count,
+                             boolean upcomingOnly) {
         final RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.appwidget_today);
         final String pattern = DateFormat.getBestDateTimePattern(
             context.getResources().getConfiguration().getLocales().get(0), "EEEdMMM");
-        rv.setTextViewText(R.id.todayHeader, context.getString(R.string.today_widget_header,
+        rv.setTextViewText(R.id.todayHeader, context.getString(upcomingOnly
+            ? R.string.today_widget_header_upcoming : R.string.today_widget_header,
             DateFormat.format(pattern, new Date())));
+        rv.setTextViewText(R.id.todayEmpty, context.getString(upcomingOnly
+            ? R.string.today_widget_empty_upcoming : R.string.today_widget_empty));
+        rv.setContentDescription(R.id.todayModeToggle, context.getString(upcomingOnly
+            ? R.string.today_widget_show_whole_day : R.string.today_widget_show_upcoming));
+        rv.setOnClickPendingIntent(R.id.todayModeToggle, PendingIntent.getBroadcast(context, 2,
+            new Intent(context, TodayAppWidgetProvider.class).setAction(ACTION_TOGGLE_MODE),
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         rv.setTextViewText(R.id.todayCount, count > 0 ? String.valueOf(count) : "");
 
         RemoteViewsCompat.setRemoteAdapter(context, rv, widgetId, R.id.todayList,

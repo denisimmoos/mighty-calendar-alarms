@@ -2163,6 +2163,10 @@
     <string name="today_widget">Today\'s alarms</string>
     <string name="today_widget_description">All calendar alarms of today</string>
     <string name="today_widget_header">Today · %s</string>
+    <string name="today_widget_header_upcoming">Upcoming · %s</string>
+    <string name="today_widget_show_upcoming">Show only the alarms still to come</string>
+    <string name="today_widget_show_whole_day">Show the whole day</string>
     <string name="today_widget_empty">No calendar alarms today</string>
+    <string name="today_widget_empty_upcoming">No more calendar alarms today</string>
     <string name="today_widget_ringing">Ringing</string>
 </resources>

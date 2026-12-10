@@ -1348,6 +1348,10 @@
     <string name="today_widget">Wecker von heute</string>
     <string name="today_widget_description">Alle Kalenderwecker von heute</string>
     <string name="today_widget_header">Heute · %s</string>
+    <string name="today_widget_header_upcoming">Anstehend · %s</string>
+    <string name="today_widget_show_upcoming">Nur die kommenden Wecker zeigen</string>
+    <string name="today_widget_show_whole_day">Den ganzen Tag zeigen</string>
     <string name="today_widget_empty">Heute keine Kalenderwecker</string>
+    <string name="today_widget_empty_upcoming">Heute keine weiteren Kalenderwecker</string>
     <string name="today_widget_ringing">Klingelt</string>
 </resources>

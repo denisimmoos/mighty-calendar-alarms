@@ -21,10 +21,12 @@
         android:gravity="center_vertical"
         android:paddingBottom="6dp">
 
+        <!-- Tap: the whole day or only the alarms still to come. -->
         <ImageView
+            android:id="@+id/todayModeToggle"
+            android:contentDescription="@string/today_widget_show_upcoming"
             android:layout_width="20dp"
             android:layout_height="20dp"
-            android:contentDescription="@null"
             android:src="@drawable/ic_morning_agenda"
             android:tint="@color/next_alarm_widget_title_color"
             tools:ignore="UseAppTint"
