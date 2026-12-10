@@ -9,7 +9,8 @@ import android.os.Bundle;
 
 /**
  * What a tap on one of today's alarms does, in the Today's alarms window and the Today widget:
- * the time opens the upcoming alarms of the alarm's profile (Back leads to the list of profiles),
+ * the time opens the upcoming alarms of the alarm's profile, or its History for an alarm that has
+ * passed (#73) (Back leads to the list of profiles),
  * the event opens it for editing in the calendar app.
  *
  * <p>The widget can only start one activity per tap: it starts this one, which shows nothing and
@@ -22,6 +23,7 @@ public class TodayAlarmTaps extends Activity {
     private static final String EXTRA_EVENT_ID = "event_id";
     private static final String EXTRA_BEGIN = "begin";
     private static final String EXTRA_END = "end";
+    private static final String EXTRA_HISTORY = "history";
     private static final int TARGET_PROFILE = 1;
     private static final int TARGET_EVENT = 2;
 
@@ -32,7 +34,13 @@ public class TodayAlarmTaps extends Activity {
 
     /** @return the fill-in of a tap on the alarm's time */
     public static Intent profileFillIn(TodayAlarms.Item item) {
-        return new Intent().putExtra(EXTRA_TARGET, TARGET_PROFILE).putExtra(EXTRA_PROFILE_ID, item.profileId());
+        return new Intent().putExtra(EXTRA_TARGET, TARGET_PROFILE).putExtra(EXTRA_PROFILE_ID, item.profileId())
+            .putExtra(EXTRA_HISTORY, isPast(item));
+    }
+
+    /** @return whether the alarm has passed: its time tap opens the profile's History */
+    static boolean isPast(TodayAlarms.Item item) {
+        return item.state() == TodayAlarms.STATE_RANG;
     }
 
     /** @return the fill-in of a tap on the alarm's event */
@@ -41,10 +49,11 @@ public class TodayAlarmTaps extends Activity {
             .putExtra(EXTRA_BEGIN, item.begin()).putExtra(EXTRA_END, item.end());
     }
 
-    /** Opens the upcoming alarms of the profile, above the list of profiles. */
-    static void openProfile(Activity activity, long profileId) {
-        activity.startActivities(new Intent[] {MorningAgenda.profilesIntent(activity),
-            CalendarProfileEventsActivity.createIntent(activity, profileId)});
+    /** Opens the upcoming alarms or the History of the profile, above the list of profiles. */
+    static void openProfile(Activity activity, long profileId, boolean history) {
+        activity.startActivities(new Intent[] {MorningAgenda.profilesIntent(activity), history
+            ? CalendarProfileEventsActivity.createHistoryIntent(activity, profileId)
+            : CalendarProfileEventsActivity.createIntent(activity, profileId)});
     }
 
     /** Opens the alarm's event for editing in the calendar app. */
@@ -57,7 +66,8 @@ public class TodayAlarmTaps extends Activity {
         super.onCreate(savedInstanceState);
         final Intent intent = getIntent();
         switch (intent.getIntExtra(EXTRA_TARGET, 0)) {
-            case TARGET_PROFILE -> openProfile(this, intent.getLongExtra(EXTRA_PROFILE_ID, -1));
+            case TARGET_PROFILE -> openProfile(this, intent.getLongExtra(EXTRA_PROFILE_ID, -1),
+                intent.getBooleanExtra(EXTRA_HISTORY, false));
             case TARGET_EVENT -> openEvent(this, intent.getLongExtra(EXTRA_EVENT_ID, -1),
                 intent.getLongExtra(EXTRA_BEGIN, 0), intent.getLongExtra(EXTRA_END, 0));
             default -> startActivity(MorningAgenda.profilesIntent(this));

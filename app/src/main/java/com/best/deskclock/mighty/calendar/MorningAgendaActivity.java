@@ -68,7 +68,7 @@ public class MorningAgendaActivity extends AppCompatActivity {
             final TodayAlarms.Item item = items.get(i);
             final View row = rows.getChildAt(i);
             row.findViewById(R.id.agendaPopupTimeArea).setOnClickListener(v -> {
-                TodayAlarmTaps.openProfile(activity, item.profileId());
+                TodayAlarmTaps.openProfile(activity, item.profileId(), TodayAlarmTaps.isPast(item));
                 activity.finish();
             });
             row.findViewById(R.id.agendaPopupEventArea).setOnClickListener(v -> {

@@ -55,6 +55,21 @@ public class TodayAlarmTapsTest {
         assertEquals(DeskClock.ACTION_SHOW_CALENDAR_ALARMS, profiles.getAction());
     }
 
+    /** #73: the time of an alarm that has passed opens the profile's History. */
+    @Test
+    public void timeOfAPastAlarmOpensTheHistoryOfTheProfile() {
+        final ShadowActivity shadow = tap(TodayAlarmTaps.profileFillIn(
+            ITEM.withStatus(TodayAlarms.STATE_RANG, "Rang · 05:55")));
+        Intent events = shadow.getNextStartedActivity();
+        if (DeskClock.class.getName().equals(events.getComponent().getClassName())) {
+            events = shadow.getNextStartedActivity();
+        }
+        assertEquals(CalendarProfileEventsActivity.class.getName(), events.getComponent().getClassName());
+        assertEquals(7, events.getLongExtra("extra_profile_id", -1));
+        assertTrue(events.getBooleanExtra("extra_history", false));
+    }
+
+
     @Test
     public void eventOpensItForEditing() {
         final Intent edit = tap(TodayAlarmTaps.eventFillIn(ITEM)).getNextStartedActivity();
