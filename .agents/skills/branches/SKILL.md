@@ -62,4 +62,4 @@ The minor number says what a version is (since 2026-12-05):
 7. Create the release branch at the tag, after the release is out: `git push origin v<version>^{commit}:refs/heads/release/v<version>` (the user's push; the API route fails when workflow files differ). It starts no workflow.
 
 ## Links must point to main
-Every link in the app, the README and the store texts points to `main` or to a page without a branch. The rules, the test that checks them and the check before each push to `main`: `.agents/skills/release-urls`.
+A full release links to `main`, a pre-release to `feature/development`: the app's links follow the version by themselves, written links stay on `main` or a page without a branch. The rules, the test and the check before each push to `main`: `.agents/skills/release-urls`.

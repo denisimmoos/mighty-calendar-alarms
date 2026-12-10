@@ -35,10 +35,12 @@ public class ProjectUrlsTest {
             }
         }
         assertTrue("README has no heading for #" + ProjectUrls.FEATURES_ANCHOR, found);
-        assertEquals(ProjectUrls.GITHUB_REPO + "/blob/main/README.md#" + ProjectUrls.FEATURES_ANCHOR,
+        // main for a full release, feature/development for a pre-release.
+        final String branch = ProjectUrls.branchFor(BuildConfig.VERSION_NAME);
+        assertEquals(ProjectUrls.GITHUB_REPO + "/blob/" + branch + "/README.md#" + ProjectUrls.FEATURES_ANCHOR,
             ProjectUrls.GITHUB_FEATURES);
-        assertEquals(ProjectUrls.GITHUB_REPO + "/tree/main", ProjectUrls.GITHUB_HOME);
-        assertTrue(ProjectUrls.GITHUB_LICENSE.contains("/blob/main/"));
+        assertEquals(ProjectUrls.GITHUB_REPO + "/tree/" + branch, ProjectUrls.GITHUB_HOME);
+        assertTrue(ProjectUrls.GITHUB_LICENSE.contains("/blob/" + branch + "/"));
     }
 
     @Test
