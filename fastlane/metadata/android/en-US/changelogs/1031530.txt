@@ -1,0 +1,1 @@
+• Quiet time widget: Mute and Alarms off turn gray again right at their end time, also when the phone is asleep.
