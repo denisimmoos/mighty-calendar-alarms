@@ -50,7 +50,7 @@ public class MorningAgendaActivity extends AppCompatActivity {
         root.setVisibility(View.INVISIBLE);
         final Context appContext = getApplicationContext();
         CalendarAlarmSync.EXECUTOR.execute(() -> {
-            final List<TodayAlarms.Item> items = TodayAlarms.forToday(appContext, System.currentTimeMillis());
+            final List<TodayAlarms.Item> items = TodayAlarms.forWidget(appContext, System.currentTimeMillis());
             AppExecutors.getMainThread().post(() -> {
                 if (!isFinishing() && !isDestroyed()) {
                     bind(root, items);
@@ -100,24 +100,31 @@ public class MorningAgendaActivity extends AppCompatActivity {
             final TextView color = row.findViewById(R.id.agendaPopupColor);
             final TextView event = row.findViewById(R.id.agendaPopupEvent);
             final TextView details = row.findViewById(R.id.agendaPopupDetails);
+            final TextView status = row.findViewById(R.id.agendaPopupStatus);
             final boolean off = item.state() == TodayAlarms.STATE_OFF;
+            // Off and past alarms are gray, as in the Today widget; only off ones are struck through.
+            final boolean grayRow = off || item.state() == TodayAlarms.STATE_RANG;
             time.setText(TodayAlarms.time(context, item.time()));
             span.setText(TodayAlarms.span(context, item));
             span.setVisibility(span.length() == 0 ? View.GONE : View.VISIBLE);
             if (item.color() != 0) {
-                color.setTextColor(off ? gray : item.color());
+                color.setTextColor(grayRow ? gray : item.color());
                 color.setVisibility(View.VISIBLE);
             }
             event.setText(item.title());
-            final String text = TodayAlarms.details(context, item, true);
+            final String text = TodayAlarms.details(context, item, false);
             details.setText(text);
             details.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
-            if (off) {
-                // A disabled alarm: grayed out and struck through, as in the Today widget.
+            status.setText(item.status());
+            status.setVisibility(item.status().isEmpty() ? View.GONE : View.VISIBLE);
+            if (grayRow) {
                 time.setTextColor(gray);
                 span.setTextColor(gray);
                 event.setTextColor(gray);
                 details.setTextColor(gray);
+                status.setTextColor(gray);
+            }
+            if (off) {
                 event.setPaintFlags(event.getPaintFlags() | Paint.STRIKE_THRU_TEXT_FLAG);
             }
             rows.addView(row);

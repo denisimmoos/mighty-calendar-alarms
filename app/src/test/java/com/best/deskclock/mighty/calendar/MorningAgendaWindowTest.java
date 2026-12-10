@@ -50,6 +50,28 @@ public class MorningAgendaWindowTest {
         return ((android.view.ViewGroup) view.findViewById(R.id.agendaPopupRows)).getChildAt(index);
     }
 
+    /** #73: a past alarm from the history shows what became of it on its own line, gray. */
+    @Test
+    public void pastAlarmShowsItsStatusLine() {
+        try (ActivityController<AppCompatActivity> c = Robolectric.buildActivity(AppCompatActivity.class)) {
+            final AppCompatActivity activity = c.get();
+            activity.setTheme(R.style.Theme_DeskClock);
+            c.setup();
+            final List<TodayAlarms.Item> items = List.of(
+                new TodayAlarms.Item(1000, "Stand-up", "", "Work", TodayAlarms.STATE_RANG, 11, 0, 7, 900, 1900)
+                    .withStatus(TodayAlarms.STATE_RANG, "Rang · 05:55"),
+                ITEMS.get(0));
+            final View view = LayoutInflater.from(activity).inflate(R.layout.morning_agenda_popup, null);
+            MorningAgendaActivity.bind(view, items);
+            final android.widget.TextView status = row(view, 0).findViewById(R.id.agendaPopupStatus);
+            assertEquals(View.VISIBLE, status.getVisibility());
+            assertEquals("Rang · 05:55", status.getText().toString());
+            assertEquals(androidx.core.content.ContextCompat.getColor(activity, R.color.today_widget_off_color),
+                status.getCurrentTextColor());
+            assertEquals(View.GONE, row(view, 1).findViewById(R.id.agendaPopupStatus).getVisibility());
+        }
+    }
+
     @Test
     public void timeOpensTheAlarmsOfTheProfileAboveTheProfileList() {
         try (ActivityController<AppCompatActivity> c = Robolectric.buildActivity(AppCompatActivity.class)) {

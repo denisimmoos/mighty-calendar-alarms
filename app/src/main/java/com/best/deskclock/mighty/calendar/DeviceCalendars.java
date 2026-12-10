@@ -441,6 +441,29 @@ public final class DeviceCalendars {
     }
 
     /**
+     * @return the end of the event's occurrence that starts at {@code begin}, recurring events
+     *     included, or 0 if the calendar no longer has it. Does a provider query, so call it off
+     *     the main thread.
+     */
+    public static long getInstanceEnd(Context context, long eventId, long begin) {
+        if (eventId <= 0 || !hasPermission(context)) {
+            return 0;
+        }
+        final android.net.Uri.Builder uri = CalendarContract.Instances.CONTENT_URI.buildUpon();
+        ContentUris.appendId(uri, begin);
+        ContentUris.appendId(uri, begin + 1);
+        try (Cursor c = context.getContentResolver().query(uri.build(),
+            new String[]{CalendarContract.Instances.END},
+            CalendarContract.Instances.EVENT_ID + "=? AND " + CalendarContract.Instances.BEGIN + "=?",
+            new String[]{String.valueOf(eventId), String.valueOf(begin)}, null)) {
+            return c != null && c.moveToFirst() ? c.getLong(0) : 0;
+        } catch (Exception e) {
+            LogUtils.e("DeviceCalendars: could not read the end of an event", e);
+            return 0;
+        }
+    }
+
+    /**
      * @return the event's description and location (empty strings when not set), or {@code null}
      * if the event can't be read. Does a provider query, so call it off the main thread.
      */

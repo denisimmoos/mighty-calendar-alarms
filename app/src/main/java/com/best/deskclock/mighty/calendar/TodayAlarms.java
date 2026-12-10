@@ -67,6 +67,10 @@ public final class TodayAlarms {
                 profileId, begin, end, status);
         }
 
+        Item withEnd(long end) {
+            return new Item(time, title, location, profile, state, eventId, color, profileId, begin, end, status);
+        }
+
         public Item withStatus(int state, String status) {
             return new Item(time, title, location, profile, state, eventId, color, profileId, begin, end, status);
         }
@@ -110,7 +114,7 @@ public final class TodayAlarms {
     }
 
     /**
-     * The Today widget: {@link #forToday} plus the alarms of today that are no longer planned,
+     * The Today widget and the "Today's alarms" window: {@link #forToday} plus the alarms of today that are no longer planned,
      * from the alarm log, each with its status (#73). Call it off the main thread.
      */
     public static List<Item> forWidget(Context context, long now) {
@@ -240,8 +244,16 @@ public final class TodayAlarms {
         final Map<Long, String> locations = ids.isEmpty() ? Map.of() : DeviceCalendars.getEventLocations(context, ids);
         final Map<Long, Integer> colors = ids.isEmpty() ? Map.of() : DeviceCalendars.getEventColors(context, ids);
         final List<Item> result = new ArrayList<>(items.size());
+        final Map<String, Long> ends = new HashMap<>();
         for (Item item : items) {
-            result.add(item.withEvent(locations.get(item.eventId()), colors.getOrDefault(item.eventId(), 0)));
+            Item full = item.withEvent(locations.get(item.eventId()), colors.getOrDefault(item.eventId(), 0));
+            if (full.end() == 0 && full.eventId() > 0) {
+                // A row from the history: its "10:00–11:30" comes from the calendar.
+                final long end = ends.computeIfAbsent(full.key(),
+                    k -> DeviceCalendars.getInstanceEnd(context, item.eventId(), item.begin()));
+                full = full.withEnd(end);
+            }
+            result.add(full);
         }
         return result;
     }
