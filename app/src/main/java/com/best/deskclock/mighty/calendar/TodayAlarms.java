@@ -212,12 +212,38 @@ public final class TodayAlarms {
                 STATE_RANG, event[0], 0, entry.profileId, event[1], known != null ? known.end() : 0);
             items.add(withStatus(context, item, newest.get(e.getKey()), live.get(e.getKey())));
         }
+        for (Map.Entry<String, AlarmInstance> e : live.entrySet()) {
+            if (first.containsKey(e.getKey())) {
+                continue;
+            }
+            // Ringing or snoozed, but nothing in today's history: it first rang yesterday and
+            // was snoozed past midnight.
+            final String key = e.getKey();
+            final String event = key.substring(0, key.lastIndexOf('#'));
+            final Item known = plannedByEvent.get(event);
+            final AlarmInstance instance = e.getValue();
+            final long profileId = parseLong(event.substring(0, event.indexOf('|')));
+            final long[] ids = parseKey(event.substring(event.indexOf('|') + 1));
+            final Item item = new Item(instance.getAlarmTime().getTimeInMillis(),
+                known != null ? known.title() : instance.mLabel == null ? "" : instance.mLabel, "",
+                known != null ? known.profile() : names.getOrDefault(profileId, ""), STATE_ACTIVE,
+                ids[0], 0, profileId, ids[1], known != null ? known.end() : 0);
+            items.add(withStatus(context, item, null, instance));
+        }
         items.sort((x, y) -> Long.compare(x.time(), y.time()));
         return items;
     }
 
+    private static long parseLong(String text) {
+        try {
+            return Long.parseLong(text);
+        } catch (NumberFormatException e) {
+            return 0;
+        }
+    }
+
     /** @return the alarm from the log with its status: ringing, snoozed, or its newest entry */
-    private static Item withStatus(Context context, Item item, CalendarAlarmLog.Entry newest,
+    private static Item withStatus(Context context, Item item, @Nullable CalendarAlarmLog.Entry newest,
                                    @Nullable AlarmInstance live) {
         if (live != null && live.mAlarmState == AlarmInstance.FIRED_STATE) {
             return item.withStatus(STATE_ACTIVE, context.getString(R.string.today_widget_ringing));

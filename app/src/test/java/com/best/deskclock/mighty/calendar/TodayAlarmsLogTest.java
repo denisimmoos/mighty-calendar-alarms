@@ -164,6 +164,26 @@ public class TodayAlarmsLogTest {
         assertEquals("", items.get(1).status());
     }
 
+    /** First rang yesterday, snoozed past midnight: no history entry today, still a row. */
+    @Test
+    public void alarmSnoozedPastMidnightKeepsItsRow() {
+        final long yesterday = day - HOUR;
+        final Calendar until = Calendar.getInstance();
+        until.setTimeInMillis(day + 5 * 60_000);
+        final AlarmInstance snoozed = new AlarmInstance(until, 6L);
+        snoozed.mAlarmState = AlarmInstance.SNOOZE_STATE;
+        snoozed.mLabel = "Alarm: Dentist";
+        final List<TodayAlarms.Item> items = merge(List.of(),
+            List.of(entry(1, yesterday, CalendarAlarmLog.RANG, 42, yesterday)),
+            Map.of(PROFILE + "|" + CalendarAlarmEvent.buildKey(42, yesterday) + "#0", snoozed));
+        assertEquals(items.toString(), 1, items.size());
+        assertEquals("Alarm: Dentist", items.get(0).title());
+        assertEquals("Work", items.get(0).profile());
+        assertEquals(TodayAlarms.STATE_ACTIVE, items.get(0).state());
+        assertEquals(context.getString(com.best.deskclock.R.string.calendar_info_snoozed_until,
+            TodayAlarms.time(context, day + 5 * 60_000)), items.get(0).status());
+    }
+
     @Test
     public void parsesEventKeys() {
         assertArrayEquals(new long[]{42, 1_700_000_000_000L}, TodayAlarms.parseKey("42@1700000000000"));
