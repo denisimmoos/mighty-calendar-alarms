@@ -1,0 +1,1 @@
+• Widget „Wecker von heute“: ein Tippen auf die Glocke wechselt zwischen dem ganzen Tag (Standard) und nur den kommenden Weckern.

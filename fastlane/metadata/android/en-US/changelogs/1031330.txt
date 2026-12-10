@@ -1,0 +1,1 @@
+• Today widget: a tap on the bell switches between the whole day (default) and only the alarms still to come.
