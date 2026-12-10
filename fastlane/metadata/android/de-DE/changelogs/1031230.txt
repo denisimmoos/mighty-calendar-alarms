@@ -1,0 +1,3 @@
+• Widget „Wecker von heute“: zeigt alle Kalenderwecker des Tages, auch vergangene aus dem Verlauf, grau, mit ihrem Status auf einer eigenen Zeile (Klingelt, Schlummert bis …, Beendet, Verpasst …).
+• Fenster „Wecker von heute“ (langes Tippen auf das App-Symbol): dieselbe Liste.
+• Ein Tippen auf die Zeit eines vergangenen Weckers öffnet den Verlauf seines Profils.

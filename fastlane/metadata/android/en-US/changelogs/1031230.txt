@@ -1,0 +1,3 @@
+• Today widget: shows every calendar alarm of the day, also past ones from the History, gray, with their status on their own line (Ringing, Snoozed until …, Dismissed, Missed …).
+• Today's alarms window (long press on the app icon): the same list.
+• A tap on the time of a past alarm opens its profile's History.
