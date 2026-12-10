@@ -2148,7 +2148,6 @@
     <string name="morning_agenda_first">First at %1$s · %2$s</string>
     <string name="morning_agenda_off">off</string>
     <string name="morning_agenda_silent">silent</string>
-    <string name="morning_agenda_rang">rang</string>
     <!-- "+1 more" reads right in English and German, so no plural form is needed. -->
     <string name="morning_agenda_more" tools:ignore="PluralsCandidate">+%d more</string>
     <string name="morning_agenda_off_summary">Off. Long press to turn it off until a set time</string>

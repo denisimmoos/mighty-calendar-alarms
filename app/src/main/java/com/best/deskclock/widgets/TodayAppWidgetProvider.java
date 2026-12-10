@@ -105,15 +105,7 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
             items = new ArrayList<>();
         }
         // The rows include the alarms that already rang (#73); the count matches them.
-        int count = items.size();
-        try {
-            if (count == 0) {
-                count = TodayAlarms.count(context, now);
-            }
-        } catch (Exception e) {
-            LogUtils.e("TodayAppWidgetProvider: could not count today's alarms", e);
-        }
-        return build(context, widgetId, items, count);
+        return build(context, widgetId, items, items.size());
     }
 
     /** Builds the widget with these alarms, without reading the database. */

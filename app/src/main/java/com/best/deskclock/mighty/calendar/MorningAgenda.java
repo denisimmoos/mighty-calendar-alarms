@@ -275,7 +275,7 @@ public final class MorningAgenda extends BroadcastReceiver {
                 row.setTextColor(R.id.agendaRowColor, item.state() == TodayAlarms.STATE_OFF ? gray : item.color());
                 row.setViewVisibility(R.id.agendaRowColor, android.view.View.VISIBLE);
             }
-            final String details = TodayAlarms.details(context, item, false);
+            final String details = TodayAlarms.details(context, item);
             row.setTextViewText(R.id.agendaRowText, details.isEmpty() ? item.title() : item.title() + " · " + details);
             if (item.state() == TodayAlarms.STATE_OFF) {
                 // A disabled alarm: grayed out.

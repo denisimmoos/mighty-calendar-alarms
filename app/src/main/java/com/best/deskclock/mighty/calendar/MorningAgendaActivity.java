@@ -112,7 +112,7 @@ public class MorningAgendaActivity extends AppCompatActivity {
                 color.setVisibility(View.VISIBLE);
             }
             event.setText(item.title());
-            final String text = TodayAlarms.details(context, item, false);
+            final String text = TodayAlarms.details(context, item);
             details.setText(text);
             details.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
             status.setText(item.status());

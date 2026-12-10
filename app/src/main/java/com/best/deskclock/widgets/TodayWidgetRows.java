@@ -73,8 +73,7 @@ final class TodayWidgetRows {
         } else {
             row.setTextViewText(R.id.todayRowTitle, item.title());
         }
-        // "Rang" moved from the details to the status line below (#73).
-        row.setTextViewText(R.id.todayRowDetails, TodayAlarms.details(context, item, false));
+        row.setTextViewText(R.id.todayRowDetails, TodayAlarms.details(context, item));
         row.setTextViewText(R.id.todayRowStatus, item.status());
         row.setViewVisibility(R.id.todayRowStatus, item.status().isEmpty() ? View.GONE : View.VISIBLE);
         // Time: the profile's upcoming alarms. Event: edit it in the calendar app.

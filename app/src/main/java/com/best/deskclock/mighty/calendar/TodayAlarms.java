@@ -27,9 +27,9 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * The calendar alarms of one day, for the morning agenda and the Today widget: one entry per
- * event, at its first ring time of that day, with whether it rings, rings silently, is off or
- * has already rung.
+ * The calendar alarms of one day. The morning agenda gets one entry per event, at its next ring
+ * time of that day ({@link #forToday}); the Today widget and the Today's alarms window get every
+ * alarm of the day, the past ones from the history with their status ({@link #forWidget}, #73).
  */
 public final class TodayAlarms {
 
@@ -37,7 +37,7 @@ public final class TodayAlarms {
     public static final int STATE_SILENT = 1;
     public static final int STATE_OFF = 2;
     public static final int STATE_RANG = 3;
-    /** Ringing or snoozed right now (Today widget only). */
+    /** Ringing or snoozed right now ({@link #forWidget} only). */
     public static final int STATE_ACTIVE = 4;
 
     /**
@@ -75,10 +75,20 @@ public final class TodayAlarms {
             return new Item(time, title, location, profile, state, eventId, color, profileId, begin, end, status);
         }
 
-        /** Same key as the alarm log uses for the event. */
+        /** @return the event's key, see {@link #eventKey} */
         String key() {
-            return profileId + "|" + CalendarAlarmEvent.buildKey(eventId, begin);
+            return eventKey(profileId, CalendarAlarmEvent.buildKey(eventId, begin));
         }
+    }
+
+    /** @return the key of an event of a profile, as the alarm log stores it */
+    private static String eventKey(long profileId, String eventKey) {
+        return profileId + "|" + eventKey;
+    }
+
+    /** @return the key of one alarm of an event: {@link #eventKey} and its slot */
+    private static String alarmKey(String eventKey, int slot) {
+        return eventKey + "#" + slot;
     }
 
     private TodayAlarms() {
@@ -103,19 +113,15 @@ public final class TodayAlarms {
         return c.getTimeInMillis();
     }
 
-    /** @return how many alarms the day of {@code now} has. Reads the database only. */
-    public static int count(Context context, long now) {
-        return planned(context, now, false).size();
-    }
-
     /** Reads the database and the calendar: call it off the main thread. */
     public static List<Item> forToday(Context context, long now) {
         return withEvents(context, planned(context, now, false));
     }
 
     /**
-     * The Today widget and the "Today's alarms" window: {@link #forToday} plus the alarms of today that are no longer planned,
-     * from the alarm log, each with its status (#73). Call it off the main thread.
+     * The Today widget and the Today's alarms window: every alarm of today, the past ones from the
+     * history with their status (#73). Reads the database and the calendar: call it off the main
+     * thread.
      */
     public static List<Item> forWidget(Context context, long now) {
         final ContentResolver cr = context.getContentResolver();
@@ -126,8 +132,8 @@ public final class TodayAlarms {
                     ? null : CalendarAlarmEvent.getEventForAlarm(cr, instance.mAlarmId);
                 if (event != null && !event.isTest()) {
                     // Fired last: it wins over a snooze of the same alarm.
-                    live.put(event.profileId + "|" + event.eventKey + "#"
-                        + CalendarAlarmLog.slotOf(event, instance.mAlarmId), instance);
+                    live.put(alarmKey(eventKey(event.profileId, event.eventKey),
+                        CalendarAlarmLog.slotOf(event, instance.mAlarmId)), instance);
                 }
             }
         }
@@ -142,7 +148,7 @@ public final class TodayAlarms {
      *
      * @param planned every planned ring of the day, see {@link #collect}
      * @param log     alarm log entries, any day and order
-     * @param live    alarms ringing or snoozed now, by {@link Item#key()} + "#" + slot
+     * @param live    alarms ringing or snoozed now, by {@link #alarmKey}
      * @return one row per alarm of the day of {@code now} in the log, with what became of it,
      *     plus the planned rings still to come and past ones the log has nothing about, by time
      */
@@ -161,10 +167,10 @@ public final class TodayAlarms {
                 continue;
             }
             // Without an event key (its event was gone when it was written), by title.
-            final String event = entry.profileId + "|"
-                + (entry.eventKey != null ? entry.eventKey : "title:" + entry.title);
+            final String event = eventKey(entry.profileId,
+                entry.eventKey != null ? entry.eventKey : "title:" + entry.title);
             eventsInLog.add(event);
-            final String key = event + "#" + entry.slot;
+            final String key = alarmKey(event, entry.slot);
             final CalendarAlarmLog.Entry f = first.get(key);
             if (f == null || entry.time < f.time || (entry.time == f.time && entry.id < f.id)) {
                 first.put(key, entry);
@@ -198,7 +204,7 @@ public final class TodayAlarms {
         for (Map.Entry<String, CalendarAlarmLog.Entry> e : first.entrySet()) {
             final CalendarAlarmLog.Entry entry = e.getValue();
             final Item known = entry.eventKey == null ? null
-                : plannedByEvent.get(entry.profileId + "|" + entry.eventKey);
+                : plannedByEvent.get(eventKey(entry.profileId, entry.eventKey));
             final long[] event = entry.eventKey == null ? new long[]{0, 0} : parseKey(entry.eventKey);
             final Item item = new Item(entry.time, CalendarAlarmLog.title(context, entry), "",
                 known != null ? known.profile() : CalendarAlarmLog.profileLabel(context, entry, names),
@@ -401,18 +407,13 @@ public final class TodayAlarms {
     }
 
     /** @return "Room · Profile · silent", leaving out what is empty. */
-    public static String details(Context context, Item item, boolean withRang) {
+    public static String details(Context context, Item item) {
         final StringBuilder text = new StringBuilder();
         append(text, item.location());
         append(text, item.profile());
         switch (item.state()) {
             case STATE_SILENT -> append(text, context.getString(R.string.morning_agenda_silent));
             case STATE_OFF -> append(text, context.getString(R.string.morning_agenda_off));
-            case STATE_RANG -> {
-                if (withRang) {
-                    append(text, "✓ " + context.getString(R.string.morning_agenda_rang));
-                }
-            }
             default -> {
             }
         }

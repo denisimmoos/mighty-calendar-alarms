@@ -1334,7 +1334,6 @@
     <string name="morning_agenda_first">Erster um %1$s · %2$s</string>
     <string name="morning_agenda_off">aus</string>
     <string name="morning_agenda_silent">stumm</string>
-    <string name="morning_agenda_rang">hat geklingelt</string>
     <string name="morning_agenda_more">+%d weitere</string>
     <string name="morning_agenda_off_summary">Aus. Lange drücken, um sie bis zu einer Zeit auszuschalten</string>
     <string name="morning_agenda_paused_summary">Aus bis %s, danach wieder an</string>
