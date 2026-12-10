@@ -124,8 +124,13 @@ public class QuietTimeAppWidgetProvider extends AppWidgetProvider {
         return context.getString(R.string.quiet_widget_until, DateUtils.formatDateTime(context, end, flags));
     }
 
-    /** Plans a refresh for when the first end time is reached, so the widget turns back by itself. */
-    private static void scheduleRefresh(Context context) {
+    /**
+     * Plans a refresh for when the first end time is reached, so the widget turns back by itself.
+     * Exact and allowed while idle, as the end of a profile pause: an inexact alarm that doesn't
+     * wake the phone came hours late, and the button stayed blue or orange after its end.
+     */
+    @VisibleForTesting
+    static void scheduleRefresh(Context context) {
         long next = Long.MAX_VALUE;
         if (GlobalMuteController.isActive(context)) {
             next = Math.min(next, GlobalMuteController.getEndTime(context));
@@ -133,19 +138,31 @@ public class QuietTimeAppWidgetProvider extends AppWidgetProvider {
         if (GlobalMuteController.isOffActive(context)) {
             next = Math.min(next, GlobalMuteController.getOffEndTime(context));
         }
-        final PendingIntent refresh = PendingIntent.getBroadcast(context, 0,
-            new Intent(context, QuietTimeWidgetReceiver.class).setAction(QuietTimeWidgetReceiver.ACTION_REFRESH),
-            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         final AlarmManager am = context.getSystemService(AlarmManager.class);
         if (am == null) {
             return;
         }
-        if (next == Long.MAX_VALUE) {
+        final PendingIntent refresh = refreshIntent(context);
+        if (next == Long.MAX_VALUE || next == GlobalMuteController.FOREVER) {
             am.cancel(refresh);
-        } else {
-            // No need to wake the phone: it shows the change when the screen is on again.
-            am.set(AlarmManager.RTC, next + 1000, refresh);
+            return;
         }
+        try {
+            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next + 1000, refresh);
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next + 1000, refresh);
+            }
+        } catch (SecurityException e) {
+            LogUtils.e("QuietTimeAppWidgetProvider: could not plan the refresh at the end", e);
+        }
+    }
+
+    @VisibleForTesting
+    static PendingIntent refreshIntent(Context context) {
+        return PendingIntent.getBroadcast(context, 0,
+            new Intent(context, QuietTimeWidgetReceiver.class).setAction(QuietTimeWidgetReceiver.ACTION_REFRESH),
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
     /** A change from the widget: the same as one in Settings &gt; Quiet time. */

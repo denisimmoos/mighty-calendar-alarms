@@ -338,6 +338,7 @@ public final class CalendarProfilePause {
                     CalendarAlarmSync.syncAll(appContext, CalendarAlarmLog.TRIGGER_OTHER);
                     // Global off may have ended: the next alarm shows again.
                     com.best.deskclock.alarms.AlarmStateManager.updateNextAlarm(appContext);
+                    com.best.deskclock.widgets.QuietTimeAppWidgetProvider.refresh(appContext);
                 } catch (Throwable e) {
                     LogUtils.e("CalendarProfilePause: check at the end of a pause failed", e);
                 } finally {

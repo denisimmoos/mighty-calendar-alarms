@@ -17,7 +17,7 @@
     android:targetCellWidth="2"
     android:targetCellHeight="1"
     android:resizeMode="horizontal|vertical"
-    android:updatePeriodMillis="0"
+    android:updatePeriodMillis="1800000"
     android:widgetCategory="home_screen"
     android:configure="com.best.deskclock.mighty.calendar.QuietTimeWidgetActivity"
     android:widgetFeatures="reconfigurable|configuration_optional" />

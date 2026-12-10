@@ -75,6 +75,49 @@ public class QuietTimeWidgetTest {
             widget.findViewById(R.id.quietOffToggle).getContentDescription().toString());
     }
 
+    /** The button stayed blue after the mute ended: the refresh at the end came hours late. */
+    @Test
+    public void endTimeWakesUpTheWidgetExactlyAndTurnsItGray() {
+        final long end = System.currentTimeMillis() + 60_000;
+        GlobalMuteController.enableUntil(context, end, GlobalMuteController.Mode.SILENT);
+        GlobalMuteController.offUntil(context, end + 120_000);
+        QuietTimeAppWidgetProvider.scheduleRefresh(context);
+        final org.robolectric.shadows.ShadowAlarmManager am = org.robolectric.Shadows.shadowOf(
+            context.getSystemService(android.app.AlarmManager.class));
+        final org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm alarm = refreshAlarm(am);
+        org.junit.Assert.assertNotNull(alarm);
+        // The first end (the mute), waking the phone, allowed while idle.
+        assertEquals(end + 1000, alarm.getTriggerAtMs());
+        assertEquals(android.app.AlarmManager.RTC_WAKEUP, alarm.getType());
+        assertTrue(alarm.isAllowWhileIdle());
+
+        // At the end the mute is over: the widget shows it as off.
+        GlobalMuteController.enableUntil(context, System.currentTimeMillis() - 1, GlobalMuteController.Mode.SILENT);
+        final View widget = QuietTimeAppWidgetProvider.build(context, System.currentTimeMillis()).apply(context, null);
+        assertEquals(context.getString(R.string.quiet_widget_mute),
+            ((TextView) widget.findViewById(R.id.quietMuteToggle)).getText().toString());
+    }
+
+    @Test
+    public void nothingWithAnEndPlansNoRefresh() {
+        GlobalMuteController.enableUntil(context, GlobalMuteController.FOREVER, GlobalMuteController.Mode.SILENT);
+        QuietTimeAppWidgetProvider.scheduleRefresh(context);
+        org.junit.Assert.assertNull(refreshAlarm(org.robolectric.Shadows.shadowOf(
+            context.getSystemService(android.app.AlarmManager.class))));
+    }
+
+    /** @return the widget's refresh among the planned alarms, or null */
+    private org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm refreshAlarm(
+            org.robolectric.shadows.ShadowAlarmManager am) {
+        final android.app.PendingIntent refresh = QuietTimeAppWidgetProvider.refreshIntent(context);
+        for (org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm a : am.getScheduledAlarms()) {
+            if (refresh.equals(a.operation)) {
+                return a;
+            }
+        }
+        return null;
+    }
+
     @Test
     public void timeLineSaysUntilWhen() {
         final long now = TodayAlarms.startOfDay(System.currentTimeMillis()) + 8 * 3_600_000L;
