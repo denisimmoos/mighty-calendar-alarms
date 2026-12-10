@@ -138,7 +138,8 @@ public final class TodayAlarms {
             }
         }
         return withEvents(context, mergeLog(context, planned(context, now, true),
-            CalendarAlarmLog.getEntries(context, CalendarProfile.INVALID_ID), live,
+            // Today's entries only: the whole log can be a year long.
+            CalendarAlarmLog.getEntriesSince(context, CalendarProfile.INVALID_ID, startOfDay(now)), live,
             CalendarAlarmLog.currentProfileNames(cr), now));
     }
 

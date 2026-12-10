@@ -739,8 +739,17 @@ public final class CalendarAlarmLog {
      */
     @NonNull
     public static List<Entry> getEntries(Context context, long profileId) {
+        return getEntriesSince(context, profileId,
+            System.currentTimeMillis() - TimeUnit.DAYS.toMillis(getKeepDays(context)));
+    }
+
+    /**
+     * @return the entries from {@code since} on, newest first, of one profile or of all
+     *     ({@link CalendarProfile#INVALID_ID})
+     */
+    public static List<Entry> getEntriesSince(Context context, long profileId, long since) {
         final List<Entry> entries = new ArrayList<>();
-        final long cutoff = System.currentTimeMillis() - TimeUnit.DAYS.toMillis(getKeepDays(context));
+        final long cutoff = since;
         String selection = EventLogStore.EVENT_TYPE + " LIKE '" + TYPE_PREFIX + "%' AND "
             + EventLogStore.TIMESTAMP + ">=?";
         final List<String> args = new ArrayList<>();
