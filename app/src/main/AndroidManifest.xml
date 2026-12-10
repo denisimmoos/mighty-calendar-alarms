@@ -488,6 +488,11 @@
                 android:resource="@xml/appwidget_next_alarm" />
         </receiver>
 
+        <!-- The bell of the Today widget; not exported, so no other app can switch it. -->
+        <receiver
+            android:name="com.best.deskclock.widgets.TodayWidgetModeReceiver"
+            android:exported="false" />
+
         <receiver
             android:name="com.best.deskclock.widgets.TodayAppWidgetProvider"
             android:exported="true"

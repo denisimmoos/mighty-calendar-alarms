@@ -45,9 +45,6 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
      */
     public static final String KEY_UPCOMING_ONLY = "key_today_widget_upcoming_only";
 
-    /** The bell was tapped: switch between the whole day and the alarms still to come. */
-    private static final String ACTION_TOGGLE_MODE = "com.best.deskclock.widgets.TODAY_TOGGLE_MODE";
-
     private static SharedPreferences prefs(Context context) {
         return DeskClockApplication.getDefaultSharedPreferences(context);
     }
@@ -56,14 +53,10 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
         return prefs(context).getBoolean(KEY_UPCOMING_ONLY, false);
     }
 
-    @Override
-    public void onReceive(Context context, Intent intent) {
-        if (ACTION_TOGGLE_MODE.equals(intent.getAction())) {
-            prefs(context).edit().putBoolean(KEY_UPCOMING_ONLY, !isUpcomingOnly(context)).apply();
-            refresh(context);
-            return;
-        }
-        super.onReceive(context, intent);
+    /** The bell was tapped: switch between the whole day and the alarms still to come. */
+    static void toggleMode(Context context) {
+        prefs(context).edit().putBoolean(KEY_UPCOMING_ONLY, !isUpcomingOnly(context)).apply();
+        refresh(context);
     }
 
     /**
@@ -180,7 +173,7 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
         rv.setContentDescription(R.id.todayModeToggle, context.getString(upcomingOnly
             ? R.string.today_widget_show_whole_day : R.string.today_widget_show_upcoming));
         rv.setOnClickPendingIntent(R.id.todayModeToggle, PendingIntent.getBroadcast(context, 2,
-            new Intent(context, TodayAppWidgetProvider.class).setAction(ACTION_TOGGLE_MODE),
+            new Intent(context, TodayWidgetModeReceiver.class),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         rv.setTextViewText(R.id.todayCount, count > 0 ? String.valueOf(count) : "");
 

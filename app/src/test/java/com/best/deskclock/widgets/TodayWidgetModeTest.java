@@ -55,11 +55,10 @@ public class TodayWidgetModeTest {
     @Test
     public void wholeDayIsTheDefaultAndTheBellTogglesIt() {
         assertFalse(TodayAppWidgetProvider.isUpcomingOnly(context));
-        final Intent tap = new Intent(context, TodayAppWidgetProvider.class)
-            .setAction("com.best.deskclock.widgets.TODAY_TOGGLE_MODE");
-        new TodayAppWidgetProvider().onReceive(context, tap);
+        final Intent tap = new Intent(context, TodayWidgetModeReceiver.class);
+        new TodayWidgetModeReceiver().onReceive(context, tap);
         assertTrue(TodayAppWidgetProvider.isUpcomingOnly(context));
-        new TodayAppWidgetProvider().onReceive(context, tap);
+        new TodayWidgetModeReceiver().onReceive(context, tap);
         assertFalse(TodayAppWidgetProvider.isUpcomingOnly(context));
         ShadowLooper.idleMainLooper();
     }
