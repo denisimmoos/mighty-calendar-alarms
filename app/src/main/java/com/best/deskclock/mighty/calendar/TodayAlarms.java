@@ -99,12 +99,12 @@ public final class TodayAlarms {
 
     /** @return how many alarms the day of {@code now} has. Reads the database only. */
     public static int count(Context context, long now) {
-        return planned(context, now).size();
+        return planned(context, now, false).size();
     }
 
     /** Reads the database and the calendar: call it off the main thread. */
     public static List<Item> forToday(Context context, long now) {
-        return withEvents(context, planned(context, now));
+        return withEvents(context, planned(context, now, false));
     }
 
     /**
@@ -119,36 +119,44 @@ public final class TodayAlarms {
                 final CalendarAlarmEvent event = instance.mAlarmId == null
                     ? null : CalendarAlarmEvent.getEventForAlarm(cr, instance.mAlarmId);
                 if (event != null && !event.isTest()) {
-                    // Fired last: it wins over a snooze of the same event.
-                    live.put(event.profileId + "|" + event.eventKey, instance);
+                    // Fired last: it wins over a snooze of the same alarm.
+                    live.put(event.profileId + "|" + event.eventKey + "#"
+                        + CalendarAlarmLog.slotOf(event, instance.mAlarmId), instance);
                 }
             }
         }
-        return withEvents(context, mergeLog(context, planned(context, now),
+        return withEvents(context, mergeLog(context, planned(context, now, true),
             CalendarAlarmLog.getEntries(context, CalendarProfile.INVALID_ID), live,
             CalendarAlarmLog.currentProfileNames(cr), now));
     }
 
     /**
-     * @param log  alarm log entries, any day and order
-     * @param live alarms ringing or snoozed now, by {@link Item#key()}
-     * @return {@code planned} with the status of each alarm, plus one entry per event of the day
-     *     of {@code now} that is only in the log, sorted by time
+     * The past of the day comes from the history (the alarm log, as in History), the rest from
+     * the planned alarms (#73).
+     *
+     * @param planned every planned ring of the day, see {@link #collect}
+     * @param log     alarm log entries, any day and order
+     * @param live    alarms ringing or snoozed now, by {@link Item#key()} + "#" + slot
+     * @return one row per alarm of the day of {@code now} in the log, with what became of it,
+     *     plus the planned rings still to come and past ones the log has nothing about, by time
      */
     @VisibleForTesting
     static List<Item> mergeLog(Context context, List<Item> planned, List<CalendarAlarmLog.Entry> log,
                                Map<String, AlarmInstance> live, Map<Long, String> names, long now) {
         final long dayStart = startOfDay(now);
         final long dayEnd = endOfDay(now);
-        // Per event: its first and its newest entry of the day.
+        // Per alarm (event and slot): its first and its newest entry of the day.
         final Map<String, CalendarAlarmLog.Entry> first = new LinkedHashMap<>();
         final Map<String, CalendarAlarmLog.Entry> newest = new HashMap<>();
+        final Set<String> eventsInLog = new HashSet<>();
         for (CalendarAlarmLog.Entry entry : log) {
             if (entry.eventKey == null || entry.time < dayStart || entry.time >= dayEnd
                 || !OUTCOMES.contains(entry.type)) {
                 continue;
             }
-            final String key = entry.profileId + "|" + entry.eventKey;
+            final String event = entry.profileId + "|" + entry.eventKey;
+            eventsInLog.add(event);
+            final String key = event + "#" + entry.slot;
             final CalendarAlarmLog.Entry f = first.get(key);
             if (f == null || entry.time < f.time || (entry.time == f.time && entry.id < f.id)) {
                 first.put(key, entry);
@@ -158,31 +166,43 @@ public final class TodayAlarms {
                 newest.put(key, entry);
             }
         }
-        final List<Item> items = new ArrayList<>();
-        final Set<String> seen = new HashSet<>();
-        for (Item item : planned) {
-            final String key = item.key();
-            seen.add(key);
-            items.add(withStatus(context, item, newest.get(key), live.get(key), item.time() <= now));
+        final Set<String> eventsLive = new HashSet<>();
+        for (String key : live.keySet()) {
+            eventsLive.add(key.substring(0, key.lastIndexOf('#')));
         }
-        for (Map.Entry<String, CalendarAlarmLog.Entry> e : first.entrySet()) {
-            if (seen.contains(e.getKey())) {
+        final List<Item> items = new ArrayList<>();
+        final Map<String, Item> plannedByEvent = new HashMap<>();
+        for (Item item : planned) {
+            plannedByEvent.putIfAbsent(item.key(), item);
+            if (item.time() <= now && eventsLive.contains(item.key())) {
+                // Ringing or snoozed: its row from the log says so.
                 continue;
             }
+            if (item.time() > now && !(item.state() == STATE_RANG && eventsInLog.contains(item.key()))) {
+                // Still to come, unless already dismissed early (the log row has it).
+                items.add(item);
+            } else if (!eventsInLog.contains(item.key())) {
+                // Past, but nothing in the log (an alarm that was off, or the log was cleared).
+                items.add(item.state() == STATE_RANG
+                    ? item.withStatus(STATE_RANG, "✓ " + context.getString(R.string.alarm_log_rang)) : item);
+            }
+        }
+        for (Map.Entry<String, CalendarAlarmLog.Entry> e : first.entrySet()) {
             final CalendarAlarmLog.Entry entry = e.getValue();
+            final Item known = plannedByEvent.get(entry.profileId + "|" + entry.eventKey);
             final long[] event = parseKey(entry.eventKey);
             final Item item = new Item(entry.time, CalendarAlarmLog.title(context, entry), "",
-                CalendarAlarmLog.profileLabel(context, entry, names), STATE_RANG, event[0], 0,
-                entry.profileId, event[1], 0);
-            items.add(withStatus(context, item, newest.get(e.getKey()), live.get(e.getKey()), true));
+                known != null ? known.profile() : CalendarAlarmLog.profileLabel(context, entry, names),
+                STATE_RANG, event[0], 0, entry.profileId, event[1], known != null ? known.end() : 0);
+            items.add(withStatus(context, item, newest.get(e.getKey()), live.get(e.getKey())));
         }
         items.sort((x, y) -> Long.compare(x.time(), y.time()));
         return items;
     }
 
-    /** @param past whether the alarm's time has come, so that the log tells what became of it */
-    private static Item withStatus(Context context, Item item, @Nullable CalendarAlarmLog.Entry newest,
-                                   @Nullable AlarmInstance live, boolean past) {
+    /** @return the alarm from the log with its status: ringing, snoozed, or its newest entry */
+    private static Item withStatus(Context context, Item item, CalendarAlarmLog.Entry newest,
+                                   @Nullable AlarmInstance live) {
         if (live != null && live.mAlarmState == AlarmInstance.FIRED_STATE) {
             return item.withStatus(STATE_ACTIVE, context.getString(R.string.today_widget_ringing));
         }
@@ -190,14 +210,8 @@ public final class TodayAlarms {
             return item.withStatus(STATE_ACTIVE, context.getString(R.string.calendar_info_snoozed_until,
                 time(context, live.getAlarmTime().getTimeInMillis())));
         }
-        if (newest != null && past) {
-            return item.withStatus(item.state(), CalendarAlarmLog.describeOutcome(context, newest)
-                + " · " + time(context, newest.time));
-        }
-        if (item.state() == STATE_RANG) {
-            return item.withStatus(STATE_RANG, "✓ " + context.getString(R.string.alarm_log_rang));
-        }
-        return item;
+        return item.withStatus(STATE_RANG, CalendarAlarmLog.describeOutcome(context, newest)
+            + " · " + time(context, newest.time));
     }
 
     /** @return event id and begin of an event key such as "42@1700000000000", 0 if unreadable */
@@ -228,7 +242,7 @@ public final class TodayAlarms {
     }
 
     /** @return the alarms of the day from the app's own database, without place and color. */
-    private static List<Item> planned(Context context, long now) {
+    private static List<Item> planned(Context context, long now, boolean everyRing) {
         final List<CalendarProfile> profiles = new ArrayList<>();
         for (CalendarProfile profile : CalendarProfile.getProfiles(context.getContentResolver())) {
             if (!profile.isDeleted()) {
@@ -241,7 +255,7 @@ public final class TodayAlarms {
         }
         final long offEnd = GlobalMuteController.isOffActive(context) ? GlobalMuteController.getOffEndTime(context) : 0;
         final long muteEnd = GlobalMuteController.isActive(context) ? GlobalMuteController.getEndTime(context) : 0;
-        return collect(profiles, events, now, offEnd, muteEnd);
+        return collect(profiles, events, now, offEnd, muteEnd, everyRing);
     }
 
     /**
@@ -252,6 +266,16 @@ public final class TodayAlarms {
     @VisibleForTesting
     static List<Item> collect(List<CalendarProfile> profiles, Map<Long, List<CalendarAlarmEvent>> events,
                                            long now, long offEnd, long muteEnd) {
+        return collect(profiles, events, now, offEnd, muteEnd, false);
+    }
+
+    /**
+     * @param everyRing one entry per ring time of the day (Today widget, #73) instead of one
+     *     per event at {@link #shownRingOfDay}
+     */
+    @VisibleForTesting
+    static List<Item> collect(List<CalendarProfile> profiles, Map<Long, List<CalendarAlarmEvent>> events,
+                              long now, long offEnd, long muteEnd, boolean everyRing) {
         final long dayStart = startOfDay(now);
         final long dayEnd = endOfDay(now);
         final List<Item> items = new ArrayList<>();
@@ -264,14 +288,17 @@ public final class TodayAlarms {
                 if (event.isTest()) {
                     continue;
                 }
-                final long time = shownRingOfDay(ringTimesOfDay(profile, event, dayStart, dayEnd), now);
-                if (time < 0) {
+                final List<Long> rings = ringTimesOfDay(profile, event, dayStart, dayEnd);
+                final long shown = shownRingOfDay(rings, now);
+                if (shown < 0) {
                     continue;
                 }
                 final String name = profile.name == null || profile.name.isEmpty() ? profile.calendarName : profile.name;
-                items.add(new Item(time, event.title == null ? "" : event.title, "", name,
-                    state(profile, event, time, now, offEnd, muteEnd), event.eventId, 0,
-                    profile.id, event.begin, event.end));
+                for (long time : everyRing ? rings : List.of(shown)) {
+                    items.add(new Item(time, event.title == null ? "" : event.title, "", name,
+                        state(profile, event, time, now, offEnd, muteEnd), event.eventId, 0,
+                        profile.id, event.begin, event.end));
+                }
             }
         }
         items.sort((x, y) -> Long.compare(x.time(), y.time()));

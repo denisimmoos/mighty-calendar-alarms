@@ -677,7 +677,7 @@ public final class CalendarAlarmLog {
         return sb.toString();
     }
 
-    private static int slotOf(CalendarAlarmEvent event, long alarmId) {
+    static int slotOf(CalendarAlarmEvent event, long alarmId) {
         if (alarmId == event.endAlarmId) {
             return SLOT_END;
         }

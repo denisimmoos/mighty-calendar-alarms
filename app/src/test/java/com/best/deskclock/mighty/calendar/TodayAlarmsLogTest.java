@@ -122,14 +122,42 @@ public class TodayAlarmsLogTest {
         final List<TodayAlarms.Item> items = merge(List.of(
                 planned(begin, TodayAlarms.STATE_RANG, 1, begin),
                 planned(begin + 60_000, TodayAlarms.STATE_RANG, 2, begin)),
-            List.of(entry(1, begin, CalendarAlarmLog.RANG, 1, begin)),
-            Map.of(PROFILE + "|" + CalendarAlarmEvent.buildKey(1, begin), ringing,
-                PROFILE + "|" + CalendarAlarmEvent.buildKey(2, begin), snoozed));
+            List.of(entry(1, begin, CalendarAlarmLog.RANG, 1, begin),
+                entry(2, begin + 60_000, CalendarAlarmLog.SNOOZED, 2, begin)),
+            Map.of(PROFILE + "|" + CalendarAlarmEvent.buildKey(1, begin) + "#0", ringing,
+                PROFILE + "|" + CalendarAlarmEvent.buildKey(2, begin) + "#0", snoozed));
+        assertEquals(2, items.size());
         assertEquals(TodayAlarms.STATE_ACTIVE, items.get(0).state());
         assertEquals(context.getString(com.best.deskclock.R.string.today_widget_ringing), items.get(0).status());
         assertEquals(TodayAlarms.STATE_ACTIVE, items.get(1).state());
         assertEquals(context.getString(com.best.deskclock.R.string.calendar_info_snoozed_until,
             TodayAlarms.time(context, now + 10 * 60_000)), items.get(1).status());
+    }
+
+    /** The phone test: an alarm at 05:55 vanished because its event rang again later that day. */
+    @Test
+    public void pastRingStaysNextToTheEventsUpcomingRing() {
+        final long begin = day + 6 * HOUR;
+        final long early = begin - 5 * 60_000;
+        final long end = day + 18 * HOUR;
+        final CalendarAlarmLog.Entry rang = entry(1, early, CalendarAlarmLog.RANG, 42, begin);
+        rang.slot = CalendarAlarmLog.SLOT_EARLY;
+        final CalendarAlarmLog.Entry dismissed = entry(2, early + 60_000, CalendarAlarmLog.DISMISSED, 42, begin);
+        dismissed.slot = CalendarAlarmLog.SLOT_EARLY;
+        final List<TodayAlarms.Item> items = merge(List.of(
+                planned(early, TodayAlarms.STATE_RANG, 42, begin),
+                planned(end, TodayAlarms.STATE_RINGS, 42, begin)),
+            List.of(dismissed, rang), Map.of());
+        assertEquals(items.toString(), 2, items.size());
+        // 05:55 from the history, gray, with its status; the planned past ring is not doubled.
+        assertEquals(early, items.get(0).time());
+        assertEquals(TodayAlarms.STATE_RANG, items.get(0).state());
+        assertTrue(items.get(0).status(), items.get(0).status().endsWith(TodayAlarms.time(context, early + 60_000)));
+        assertEquals("Work", items.get(0).profile());
+        assertEquals(begin + HOUR, items.get(0).end());
+        // The ring at the end is still to come.
+        assertEquals(end, items.get(1).time());
+        assertEquals("", items.get(1).status());
     }
 
     @Test
