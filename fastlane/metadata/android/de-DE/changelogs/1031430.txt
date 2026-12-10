@@ -1,0 +1,3 @@
+• Neues Widget „Ruhezeit“: Globaler Stummmodus und Global aus mit einem Tippen, „Bis…“ für ein Ende.
+• Widget „Wecker von heute“: grössere Glocke, gelöschte Termine öffnen den Verlauf, schlummernde Wecker bleiben nach Mitternacht, schneller bei langem Verlauf.
+• In Betas öffnen GitHub-Links den Beta-Zweig.

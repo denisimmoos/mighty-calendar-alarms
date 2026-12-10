@@ -1,0 +1,3 @@
+• New Quiet time widget: Global mute and Global off at a tap, "Until…" for an end time.
+• Today widget: bigger bell, deleted events open the History, snoozed alarms stay after midnight, faster with a long alarm log.
+• In betas, GitHub links open the beta branch.
