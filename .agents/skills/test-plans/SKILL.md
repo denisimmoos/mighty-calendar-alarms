@@ -21,6 +21,7 @@ Every time a debug APK goes to the user. Not for releases: a release only ships 
 - At most 6 numbered steps, in the order the user can do them. Each step: the issue numbers in bold, the exact actions (screen, setting, button names as the app shows them), and what the user should see.
 - Cover each changed issue at least once; group small ones. Name anything that needs a real event or waiting time ("an event that starts in 2 min").
 - Say whether the APK installs over the existing debug app and keeps the data.
+- Name which app to test: the debug app ("MCA Debug" icon, widgets under "MCA debug"), never the normal app. It has its own data and history, so alarms the normal app rang don't show up in it.
 
 ## Delivery
 

@@ -10,6 +10,10 @@ description: >
 
 A release on `main` is what users install. Its links must not lead to the betas on `feature/development`, a work branch or a page that is gone. `LinksPointToMainTest` checks the app and the README on every test run; this check covers the rest and the links it can't judge.
 
+## Checked on every test run
+- `LinksPointToMainTest` (CI and `release.yml`) fails on any other link to this repository, and on `ProjectUrls.GITHUB_REPO` used outside `ProjectUrls`.
+- A new app link goes through `ProjectUrls` (`BRANCH = "main"`; `GITHUB_HOME`, `GITHUB_FEATURES`, `GITHUB_LICENSE`, `githubReleaseTag`).
+- F-Droid ships only full releases: its update check matches only tags without a dash (`^v[0-9]+\.[0-9]+\.[0-9]+$`), and it reads the literal `versionCode`/`versionName` and the fastlane changelogs at the tag. Metadata copy and notes: `docs/fdroid/`.
 ## When
 
 Before every push to `main` (each full release, also a patch like 1.2.1), after the release commit is ready and before the user's ok on the notes.

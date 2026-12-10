@@ -22,6 +22,7 @@ For each point: does the change touch it, and is it handled on Android 8 and on 
 - Large screens (16, targetSdk 36): orientation locks are ignored at a smallest width of 600dp or more.
 - Screen off: anything that only runs while a screen is open doesn't run in the background (#8).
 - minSdk 26: no code paths for Android 6 and 7 (#20).
+- Exported components: a widget provider must be exported, so any app can send it any action. Custom actions (a widget button) go to a receiver with `android:exported="false"`.
 
 ## Project rules
 

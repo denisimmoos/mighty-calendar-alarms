@@ -62,15 +62,4 @@ The minor number says what a version is (since 2026-12-05):
 7. Create the release branch at the tag, after the release is out: `git push origin v<version>^{commit}:refs/heads/release/v<version>` (the user's push; the API route fails when workflow files differ). It starts no workflow.
 
 ## Links must point to main
-
-A release on `main` is what users install, so **every link in the app, the README and the store texts must point to `main`** (`/tree/main`, `/blob/main/...`) or to a page without a branch (`/releases`, `/releases/latest`, `/tags`, `/issues`). Never to `feature/development`, a work branch or the plain repository page (it shows the default branch, `feature/development`). Relative links in the README are fine.
-
-- `LinksPointToMainTest` checks this on every test run (CI and `release.yml`): it fails on any other link to this repository, and on `ProjectUrls.GITHUB_REPO` used outside `ProjectUrls`.
-- A new link goes through `ProjectUrls` (`GITHUB_HOME`, `GITHUB_FEATURES`, `GITHUB_LICENSE`, `githubReleaseTag`).
-- Before pushing `main`, also open the release notes and check their links.
-
-## Links that depend on this
-
-- README: the release badge and the install link point to `releases/latest` (full releases); betas are under Tags.
-- `ProjectUrls`: `BRANCH = "main"`: View on GitHub (`/tree/main`), Main features (`/blob/main/README.md#contents`) and the license point to `main`; What's new opens `releases/tag/v<version>`. Never link the plain repository page: it shows the default branch (`feature/development`).
-- F-Droid ships only full releases: its update check matches only tags without a dash (`^v[0-9]+\.[0-9]+\.[0-9]+$`), so betas never reach it. It reads the literal `versionCode`/`versionName` and the fastlane changelogs at the tag. Metadata copy and notes: `docs/fdroid/`.
+Every link in the app, the README and the store texts points to `main` or to a page without a branch. The rules, the test that checks them and the check before each push to `main`: `.agents/skills/release-urls`.
