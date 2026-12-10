@@ -2,14 +2,17 @@
 
 package com.best.deskclock.mighty.calendar;
 
+import android.content.ContentResolver;
 import android.content.Context;
 import android.text.format.DateFormat;
 import android.text.format.DateUtils;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.R;
 import com.best.deskclock.mighty.mute.GlobalMuteController;
+import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
 
@@ -17,8 +20,11 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The calendar alarms of one day, for the morning agenda and the Today widget: one entry per
@@ -31,19 +37,41 @@ public final class TodayAlarms {
     public static final int STATE_SILENT = 1;
     public static final int STATE_OFF = 2;
     public static final int STATE_RANG = 3;
+    /** Ringing or snoozed right now (Today widget only). */
+    public static final int STATE_ACTIVE = 4;
+
+    /** The alarm log entries that tell what became of an alarm (#73). */
+    private static final Set<String> OUTCOMES = Set.of(CalendarAlarmLog.RANG, CalendarAlarmLog.DISMISSED,
+        CalendarAlarmLog.DISMISSED_EARLY, CalendarAlarmLog.SNOOZED, CalendarAlarmLog.AUTO_SNOOZED,
+        CalendarAlarmLog.NOT_ANSWERED, CalendarAlarmLog.MISSED, CalendarAlarmLog.SKIPPED, CalendarAlarmLog.REPLACED);
 
     /**
      * One alarm of the day. {@code location} and {@code profile} may be empty; {@code color} is
      * the event's color in the calendar, 0 if it has none. {@code begin}/{@code end} are the
      * event's occurrence (end 0 if unknown), {@code profileId} the profile it rings with.
+     * {@code status} is what became of it, from the alarm log, "" if nothing (Today widget, #73).
      */
     public record Item(long time, String title, String location, String profile, int state, long eventId, int color,
-                       long profileId, long begin, long end) {
+                       long profileId, long begin, long end, String status) {
+
+        public Item(long time, String title, String location, String profile, int state, long eventId, int color,
+                    long profileId, long begin, long end) {
+            this(time, title, location, profile, state, eventId, color, profileId, begin, end, "");
+        }
 
         /** @return this alarm with what the calendar app shows about its event. */
         Item withEvent(String location, int color) {
             return new Item(time, title, location == null ? "" : location, profile, state, eventId, color,
-                profileId, begin, end);
+                profileId, begin, end, status);
+        }
+
+        public Item withStatus(int state, String status) {
+            return new Item(time, title, location, profile, state, eventId, color, profileId, begin, end, status);
+        }
+
+        /** Same key as the alarm log uses for the event. */
+        String key() {
+            return profileId + "|" + CalendarAlarmEvent.buildKey(eventId, begin);
         }
     }
 
@@ -76,7 +104,115 @@ public final class TodayAlarms {
 
     /** Reads the database and the calendar: call it off the main thread. */
     public static List<Item> forToday(Context context, long now) {
-        final List<Item> items = planned(context, now);
+        return withEvents(context, planned(context, now));
+    }
+
+    /**
+     * The Today widget: {@link #forToday} plus the alarms of today that are no longer planned,
+     * from the alarm log, each with its status (#73). Call it off the main thread.
+     */
+    public static List<Item> forWidget(Context context, long now) {
+        final ContentResolver cr = context.getContentResolver();
+        final Map<String, AlarmInstance> live = new HashMap<>();
+        for (int state : new int[]{AlarmInstance.SNOOZE_STATE, AlarmInstance.FIRED_STATE}) {
+            for (AlarmInstance instance : AlarmInstance.getInstancesByState(cr, state)) {
+                final CalendarAlarmEvent event = instance.mAlarmId == null
+                    ? null : CalendarAlarmEvent.getEventForAlarm(cr, instance.mAlarmId);
+                if (event != null && !event.isTest()) {
+                    // Fired last: it wins over a snooze of the same event.
+                    live.put(event.profileId + "|" + event.eventKey, instance);
+                }
+            }
+        }
+        return withEvents(context, mergeLog(context, planned(context, now),
+            CalendarAlarmLog.getEntries(context, CalendarProfile.INVALID_ID), live,
+            CalendarAlarmLog.currentProfileNames(cr), now));
+    }
+
+    /**
+     * @param log  alarm log entries, any day and order
+     * @param live alarms ringing or snoozed now, by {@link Item#key()}
+     * @return {@code planned} with the status of each alarm, plus one entry per event of the day
+     *     of {@code now} that is only in the log, sorted by time
+     */
+    @VisibleForTesting
+    static List<Item> mergeLog(Context context, List<Item> planned, List<CalendarAlarmLog.Entry> log,
+                               Map<String, AlarmInstance> live, Map<Long, String> names, long now) {
+        final long dayStart = startOfDay(now);
+        final long dayEnd = endOfDay(now);
+        // Per event: its first and its newest entry of the day.
+        final Map<String, CalendarAlarmLog.Entry> first = new LinkedHashMap<>();
+        final Map<String, CalendarAlarmLog.Entry> newest = new HashMap<>();
+        for (CalendarAlarmLog.Entry entry : log) {
+            if (entry.eventKey == null || entry.time < dayStart || entry.time >= dayEnd
+                || !OUTCOMES.contains(entry.type)) {
+                continue;
+            }
+            final String key = entry.profileId + "|" + entry.eventKey;
+            final CalendarAlarmLog.Entry f = first.get(key);
+            if (f == null || entry.time < f.time || (entry.time == f.time && entry.id < f.id)) {
+                first.put(key, entry);
+            }
+            final CalendarAlarmLog.Entry n = newest.get(key);
+            if (n == null || entry.time > n.time || (entry.time == n.time && entry.id > n.id)) {
+                newest.put(key, entry);
+            }
+        }
+        final List<Item> items = new ArrayList<>();
+        final Set<String> seen = new HashSet<>();
+        for (Item item : planned) {
+            final String key = item.key();
+            seen.add(key);
+            items.add(withStatus(context, item, newest.get(key), live.get(key), item.time() <= now));
+        }
+        for (Map.Entry<String, CalendarAlarmLog.Entry> e : first.entrySet()) {
+            if (seen.contains(e.getKey())) {
+                continue;
+            }
+            final CalendarAlarmLog.Entry entry = e.getValue();
+            final long[] event = parseKey(entry.eventKey);
+            final Item item = new Item(entry.time, CalendarAlarmLog.title(context, entry), "",
+                CalendarAlarmLog.profileLabel(context, entry, names), STATE_RANG, event[0], 0,
+                entry.profileId, event[1], 0);
+            items.add(withStatus(context, item, newest.get(e.getKey()), live.get(e.getKey()), true));
+        }
+        items.sort((x, y) -> Long.compare(x.time(), y.time()));
+        return items;
+    }
+
+    /** @param past whether the alarm's time has come, so that the log tells what became of it */
+    private static Item withStatus(Context context, Item item, @Nullable CalendarAlarmLog.Entry newest,
+                                   @Nullable AlarmInstance live, boolean past) {
+        if (live != null && live.mAlarmState == AlarmInstance.FIRED_STATE) {
+            return item.withStatus(STATE_ACTIVE, context.getString(R.string.today_widget_ringing));
+        }
+        if (live != null) {
+            return item.withStatus(STATE_ACTIVE, context.getString(R.string.calendar_info_snoozed_until,
+                time(context, live.getAlarmTime().getTimeInMillis())));
+        }
+        if (newest != null && past) {
+            return item.withStatus(item.state(), CalendarAlarmLog.describeOutcome(context, newest)
+                + " · " + time(context, newest.time));
+        }
+        if (item.state() == STATE_RANG) {
+            return item.withStatus(STATE_RANG, "✓ " + context.getString(R.string.alarm_log_rang));
+        }
+        return item;
+    }
+
+    /** @return event id and begin of an event key such as "42@1700000000000", 0 if unreadable */
+    @VisibleForTesting
+    static long[] parseKey(String key) {
+        final int at = key.indexOf('@');
+        try {
+            return new long[]{Long.parseLong(key.substring(0, at)), Long.parseLong(key.substring(at + 1))};
+        } catch (RuntimeException e) {
+            return new long[]{0, 0};
+        }
+    }
+
+    /** @return the alarms with where each event takes place and its color. */
+    private static List<Item> withEvents(Context context, List<Item> items) {
         // Where each event takes place, for example the meeting room, and its color.
         final List<Long> ids = new ArrayList<>();
         for (Item item : items) {

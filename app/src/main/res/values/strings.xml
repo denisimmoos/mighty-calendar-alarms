@@ -2165,4 +2165,5 @@
     <string name="today_widget_description">All calendar alarms of today</string>
     <string name="today_widget_header">Today · %s</string>
     <string name="today_widget_empty">No calendar alarms today</string>
+    <string name="today_widget_ringing">Ringing</string>
 </resources>

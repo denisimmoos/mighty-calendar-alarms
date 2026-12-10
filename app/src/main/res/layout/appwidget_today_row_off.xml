@@ -78,6 +78,16 @@
             android:ellipsize="end"
             android:textColor="@color/today_widget_off_color"
             android:textSize="12sp" />
+        <!-- What became of the alarm: Ringing, Rang · 07:00, Missed, … (#73). -->
+        <TextView
+            android:id="@+id/todayRowStatus"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:maxLines="1"
+            android:ellipsize="end"
+            android:textColor="@color/today_widget_off_color"
+            android:textSize="12sp"
+            android:visibility="gone" />
 
     </LinearLayout>
 

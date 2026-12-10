@@ -48,10 +48,12 @@ final class TodayWidgetRows {
     /** @return the row of one alarm */
     static RemoteViews row(Context context, TodayAlarms.Item item) {
         final boolean off = item.state() == TodayAlarms.STATE_OFF;
-        // An alarm that is off has its own gray layout; colors set here would stay on the
-        // row view the launcher reuses for the next alarm.
+        // Off and past alarms are gray (#73), only off ones are struck through.
+        final boolean gray = off || item.state() == TodayAlarms.STATE_RANG;
+        // Gray rows have their own layout; colors set here would stay on the row view the
+        // launcher reuses for the next alarm.
         final RemoteViews row = new RemoteViews(context.getPackageName(),
-            off ? R.layout.appwidget_today_row_off : R.layout.appwidget_today_row);
+            gray ? R.layout.appwidget_today_row_off : R.layout.appwidget_today_row);
         row.setTextViewText(R.id.todayRowTime, TodayAlarms.time(context, item.time()));
         final String span = TodayAlarms.span(context, item);
         row.setTextViewText(R.id.todayRowSpan, span);
@@ -59,7 +61,7 @@ final class TodayWidgetRows {
         if (item.color() != 0) {
             // The event's color in the calendar, gray for an alarm that is off.
             row.setTextColor(R.id.todayRowColor,
-                off ? ContextCompat.getColor(context, R.color.today_widget_off_color) : item.color());
+                gray ? ContextCompat.getColor(context, R.color.today_widget_off_color) : item.color());
             row.setViewVisibility(R.id.todayRowColor, View.VISIBLE);
         } else {
             row.setViewVisibility(R.id.todayRowColor, View.INVISIBLE);
@@ -71,7 +73,10 @@ final class TodayWidgetRows {
         } else {
             row.setTextViewText(R.id.todayRowTitle, item.title());
         }
-        row.setTextViewText(R.id.todayRowDetails, TodayAlarms.details(context, item, true));
+        // "Rang" moved from the details to the status line below (#73).
+        row.setTextViewText(R.id.todayRowDetails, TodayAlarms.details(context, item, false));
+        row.setTextViewText(R.id.todayRowStatus, item.status());
+        row.setViewVisibility(R.id.todayRowStatus, item.status().isEmpty() ? View.GONE : View.VISIBLE);
         // Time: the profile's upcoming alarms. Event: edit it in the calendar app.
         row.setOnClickFillInIntent(R.id.todayRowTimeArea, TodayAlarmTaps.profileFillIn(item));
         row.setOnClickFillInIntent(R.id.todayRowEventArea, TodayAlarmTaps.eventFillIn(item));

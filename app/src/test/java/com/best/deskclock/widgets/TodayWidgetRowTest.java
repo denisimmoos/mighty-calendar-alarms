@@ -61,4 +61,23 @@ public class TodayWidgetRowTest {
         assertEquals(normal, ((TextView) onView.findViewById(R.id.todayRowTitle)).getCurrentTextColor());
         assertEquals(0xFFE67C73, ((TextView) onView.findViewById(R.id.todayRowColor)).getCurrentTextColor());
     }
+
+    @Test
+    public void pastAlarmIsGrayWithItsStatusOnItsOwnLine() {
+        final Context context = ApplicationProvider.getApplicationContext();
+        final FrameLayout parent = new FrameLayout(context);
+        final View past = TodayWidgetRows.row(context, item(TodayAlarms.STATE_RANG).withStatus(
+            TodayAlarms.STATE_RANG, "Rang · 07:00")).apply(context, parent);
+        final int gray = ContextCompat.getColor(context, R.color.today_widget_off_color);
+        assertEquals(gray, ((TextView) past.findViewById(R.id.todayRowTitle)).getCurrentTextColor());
+        final TextView status = past.findViewById(R.id.todayRowStatus);
+        assertEquals(View.VISIBLE, status.getVisibility());
+        assertEquals("Rang · 07:00", status.getText().toString());
+        // Not struck through: only alarms that are off are.
+        final CharSequence title = ((TextView) past.findViewById(R.id.todayRowTitle)).getText();
+        assertEquals(0, title instanceof android.text.Spanned spanned
+            ? spanned.getSpans(0, title.length(), android.text.style.StrikethroughSpan.class).length : 0);
+        final View upcoming = row(context, TodayAlarms.STATE_RINGS).apply(context, parent);
+        assertEquals(View.GONE, upcoming.findViewById(R.id.todayRowStatus).getVisibility());
+    }
 }

@@ -99,14 +99,17 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
         final long now = System.currentTimeMillis();
         List<TodayAlarms.Item> items;
         try {
-            items = TodayAlarms.forToday(context, now);
+            items = TodayAlarms.forWidget(context, now);
         } catch (Exception e) {
             LogUtils.e("TodayAppWidgetProvider: could not read today's alarms", e);
             items = new ArrayList<>();
         }
-        int count = 0;
+        // The rows include the alarms that already rang (#73); the count matches them.
+        int count = items.size();
         try {
-            count = TodayAlarms.count(context, now);
+            if (count == 0) {
+                count = TodayAlarms.count(context, now);
+            }
         } catch (Exception e) {
             LogUtils.e("TodayAppWidgetProvider: could not count today's alarms", e);
         }

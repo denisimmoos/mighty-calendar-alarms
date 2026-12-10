@@ -1350,4 +1350,5 @@
     <string name="today_widget_description">Alle Kalenderwecker von heute</string>
     <string name="today_widget_header">Heute · %s</string>
     <string name="today_widget_empty">Heute keine Kalenderwecker</string>
+    <string name="today_widget_ringing">Klingelt</string>
 </resources>
