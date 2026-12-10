@@ -72,7 +72,11 @@ public class MorningAgendaActivity extends AppCompatActivity {
                 activity.finish();
             });
             row.findViewById(R.id.agendaPopupEventArea).setOnClickListener(v -> {
-                TodayAlarmTaps.openEvent(activity, item.eventId(), item.begin(), item.end());
+                if (TodayAlarmTaps.isEventGone(item)) {
+                    TodayAlarmTaps.openProfile(activity, item.profileId(), true);
+                } else {
+                    TodayAlarmTaps.openEvent(activity, item.eventId(), item.begin(), item.end());
+                }
                 activity.finish();
             });
         }

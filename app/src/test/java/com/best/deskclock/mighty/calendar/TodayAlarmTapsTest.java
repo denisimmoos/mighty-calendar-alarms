@@ -79,6 +79,24 @@ public class TodayAlarmTapsTest {
         assertEquals(1900, edit.getLongExtra(CalendarContract.EXTRA_EVENT_END_TIME, 0));
     }
 
+    /** A past alarm whose event the calendar no longer has: the tap opens the History instead. */
+    @Test
+    public void eventOfAGoneEventOpensTheHistory() {
+        final TodayAlarms.Item gone = new TodayAlarms.Item(1000, "Stand-up", "", "Work", TodayAlarms.STATE_RANG,
+            11, 0, 7, 900, 0);
+        final ShadowActivity shadow = tap(TodayAlarmTaps.eventFillIn(gone));
+        Intent events = shadow.getNextStartedActivity();
+        if (DeskClock.class.getName().equals(events.getComponent().getClassName())) {
+            events = shadow.getNextStartedActivity();
+        }
+        assertEquals(CalendarProfileEventsActivity.class.getName(), events.getComponent().getClassName());
+        assertTrue(events.getBooleanExtra("extra_history", false));
+        // An upcoming alarm with an unknown end still opens its event.
+        org.junit.Assert.assertFalse(TodayAlarmTaps.isEventGone(new TodayAlarms.Item(1000, "Stand-up", "", "Work",
+            TodayAlarms.STATE_RINGS, 11, 0, 7, 900, 0)));
+    }
+
+
     @Test
     public void withoutARowItOpensTheProfileList() {
         final Intent profiles = tap(new Intent()).getNextStartedActivity();

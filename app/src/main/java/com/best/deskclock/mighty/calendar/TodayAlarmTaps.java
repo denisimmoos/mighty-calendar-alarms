@@ -43,8 +43,23 @@ public class TodayAlarmTaps extends Activity {
         return item.state() == TodayAlarms.STATE_RANG;
     }
 
-    /** @return the fill-in of a tap on the alarm's event */
+    /**
+     * @return whether the calendar no longer has the event of this past alarm: a row from the
+     *     History without its event, or one whose occurrence the calendar can't find (end 0)
+     */
+    static boolean isEventGone(TodayAlarms.Item item) {
+        return item.eventId() <= 0 || (isPast(item) && item.end() <= 0);
+    }
+
+    /**
+     * @return the fill-in of a tap on the alarm's event; the profile's History when the event is
+     *     gone, so the calendar app is never asked for an event it doesn't have
+     */
     public static Intent eventFillIn(TodayAlarms.Item item) {
+        if (isEventGone(item)) {
+            return new Intent().putExtra(EXTRA_TARGET, TARGET_PROFILE)
+                .putExtra(EXTRA_PROFILE_ID, item.profileId()).putExtra(EXTRA_HISTORY, true);
+        }
         return new Intent().putExtra(EXTRA_TARGET, TARGET_EVENT).putExtra(EXTRA_EVENT_ID, item.eventId())
             .putExtra(EXTRA_BEGIN, item.begin()).putExtra(EXTRA_END, item.end());
     }
