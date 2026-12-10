@@ -78,13 +78,17 @@ public class TodayAlarmsLogTest {
     }
 
     @Test
-    public void entriesOfOtherDaysAndNonAlarmEntriesAreLeftOut() {
+    public void entriesOfOtherDaysAndChecksAreLeftOut() {
         final long yesterday = day - 4 * HOUR;
         final CalendarAlarmLog.Entry check = entry(3, day + HOUR, CalendarAlarmLog.CHECK, 43, day);
         final CalendarAlarmLog.Entry noKey = entry(4, day + HOUR, CalendarAlarmLog.RANG, 44, day);
         noKey.eventKey = null;
-        assertEquals(0, merge(List.of(), List.of(
-            entry(1, yesterday, CalendarAlarmLog.RANG, 41, yesterday), check, noKey), Map.of()).size());
+        // An entry without an event key is still an alarm of today, as in History.
+        final List<TodayAlarms.Item> items = merge(List.of(), List.of(
+            entry(1, yesterday, CalendarAlarmLog.RANG, 41, yesterday), check, noKey), Map.of());
+        assertEquals(items.toString(), 1, items.size());
+        assertEquals("Alarm: Dentist", items.get(0).title());
+        assertEquals(day + HOUR, items.get(0).time());
     }
 
     @Test

@@ -40,10 +40,12 @@ public final class TodayAlarms {
     /** Ringing or snoozed right now (Today widget only). */
     public static final int STATE_ACTIVE = 4;
 
-    /** The alarm log entries that tell what became of an alarm (#73). */
-    private static final Set<String> OUTCOMES = Set.of(CalendarAlarmLog.RANG, CalendarAlarmLog.DISMISSED,
-        CalendarAlarmLog.DISMISSED_EARLY, CalendarAlarmLog.SNOOZED, CalendarAlarmLog.AUTO_SNOOZED,
-        CalendarAlarmLog.NOT_ANSWERED, CalendarAlarmLog.MISSED, CalendarAlarmLog.SKIPPED, CalendarAlarmLog.REPLACED);
+    /**
+     * History entries about a profile, not an alarm: left out of the Today widget. Everything
+     * else in History is an alarm of the day (#73).
+     */
+    private static final Set<String> NOT_ALARMS = Set.of(CalendarAlarmLog.CHECK, CalendarAlarmLog.PAUSED,
+        CalendarAlarmLog.RESUMED, CalendarAlarmLog.SILENCED, CalendarAlarmLog.SOUND_BACK);
 
     /**
      * One alarm of the day. {@code location} and {@code profile} may be empty; {@code color} is
@@ -150,11 +152,13 @@ public final class TodayAlarms {
         final Map<String, CalendarAlarmLog.Entry> newest = new HashMap<>();
         final Set<String> eventsInLog = new HashSet<>();
         for (CalendarAlarmLog.Entry entry : log) {
-            if (entry.eventKey == null || entry.time < dayStart || entry.time >= dayEnd
-                || !OUTCOMES.contains(entry.type)) {
+            if (entry.time < dayStart || entry.time >= dayEnd || entry.type == null
+                || NOT_ALARMS.contains(entry.type)) {
                 continue;
             }
-            final String event = entry.profileId + "|" + entry.eventKey;
+            // Without an event key (its event was gone when it was written), by title.
+            final String event = entry.profileId + "|"
+                + (entry.eventKey != null ? entry.eventKey : "title:" + entry.title);
             eventsInLog.add(event);
             final String key = event + "#" + entry.slot;
             final CalendarAlarmLog.Entry f = first.get(key);
@@ -189,8 +193,9 @@ public final class TodayAlarms {
         }
         for (Map.Entry<String, CalendarAlarmLog.Entry> e : first.entrySet()) {
             final CalendarAlarmLog.Entry entry = e.getValue();
-            final Item known = plannedByEvent.get(entry.profileId + "|" + entry.eventKey);
-            final long[] event = parseKey(entry.eventKey);
+            final Item known = entry.eventKey == null ? null
+                : plannedByEvent.get(entry.profileId + "|" + entry.eventKey);
+            final long[] event = entry.eventKey == null ? new long[]{0, 0} : parseKey(entry.eventKey);
             final Item item = new Item(entry.time, CalendarAlarmLog.title(context, entry), "",
                 known != null ? known.profile() : CalendarAlarmLog.profileLabel(context, entry, names),
                 STATE_RANG, event[0], 0, entry.profileId, event[1], known != null ? known.end() : 0);
