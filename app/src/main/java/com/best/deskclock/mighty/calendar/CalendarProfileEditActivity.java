@@ -467,7 +467,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mBinding.ringAtEndSwitch.setChecked(mProfile.ringAtEnd);
             mBinding.extendOnSnoozeSwitch.setChecked(mProfile.extendOnSnooze);
             mBinding.moveStartOnSnoozeSwitch.setChecked(mProfile.moveStartOnSnooze);
-            mBinding.ringBeforeEndSwitch.setChecked(mProfile.ringBeforeEnd && !mProfile.extendOnSnooze);
+            mBinding.ringBeforeEndSwitch.setChecked(mProfile.ringBeforeEnd && !mProfile.extendOnSnooze
+                && !mProfile.moveStartOnSnooze);
             mBinding.endOffsetMinutesInput.setText(
                 String.valueOf(CalendarProfile.clampEndOffsetMinutes(mProfile.endOffsetMinutes)));
             mBinding.allDaySwitch.setChecked(mProfile.allDayMinutes >= 0);
@@ -512,11 +513,16 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             updateExtendOnSnoozeVisibility();
         });
         // Moving the start on snooze belongs to the alarms at or before the start.
-        mBinding.ringAtStartSwitch.setOnCheckedChangeListener((button, checked) -> updateMoveStartVisibility());
+        mBinding.ringAtStartSwitch.setOnCheckedChangeListener((button, checked) -> {
+            updateMoveStartVisibility();
+            updateExtendOnSnoozeVisibility();
+        });
         mBinding.moveStartOnSnoozeSwitch.setOnCheckedChangeListener((button, checked) -> {
             if (checked && !CalendarEventExtender.hasPermission(this)) {
                 mWriteCalendarLauncher.launch(Manifest.permission.WRITE_CALENDAR);
             }
+            // Moving the start and ringing before the end exclude each other, as extending does.
+            updateExtendOnSnoozeVisibility();
         });
         updateMoveStartVisibility();
         // Ringing before the end and extending on snooze exclude each other (issue #2).
@@ -1196,7 +1202,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             return;
         }
 
-        final boolean ringBeforeEnd = mBinding.ringBeforeEndSwitch.isChecked() && !extendsOnSnooze();
+        final boolean ringBeforeEnd = mBinding.ringBeforeEndSwitch.isChecked() && !extendsOnSnooze()
+            && !movesStartOnSnooze();
         // A profile without any time to ring would never ring (all-day events ring at their own time).
         if (!mBinding.ringAtStartSwitch.isChecked() && !offsetEnabled && !ringBeforeEnd
             && !mBinding.ringAtEndSwitch.isChecked() && !mBinding.allDaySwitch.isChecked()) {
@@ -1415,14 +1422,22 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mBinding.extendOnSnoozeSwitch.setChecked(false);
         }
         // Extending and ringing before the end exclude each other: the one that is on grays out
-        // the other, which says why (issue #2).
+        // the other, which says why (issue #2). Moving the start on snooze turns ringing before
+        // the end off too: a moved start would leave it at a time that no longer fits.
         final boolean extending = extendsOnSnooze();
-        final boolean beforeEnd = mBinding.ringBeforeEndSwitch.isChecked() && !extending;
+        final boolean moving = movesStartOnSnooze();
+        if ((extending || moving) && mBinding.ringBeforeEndSwitch.isChecked()) {
+            mBinding.ringBeforeEndSwitch.setChecked(false);
+        }
+        final boolean beforeEnd = mBinding.ringBeforeEndSwitch.isChecked() && !extending && !moving;
         mBinding.extendOnSnoozeSwitch.setEnabled(!mCalendarIsOutlook && !beforeEnd);
         mBinding.extendOnSnoozeOutlookNote.setVisibility(shown && mCalendarIsOutlook ? VISIBLE : GONE);
         mBinding.extendOnSnoozeBeforeEndNote.setVisibility(shown && !mCalendarIsOutlook && beforeEnd ? VISIBLE : GONE);
-        mBinding.ringBeforeEndSwitch.setEnabled(!extending);
-        mBinding.ringBeforeEndExtendNote.setVisibility(extending ? VISIBLE : GONE);
+        mBinding.ringBeforeEndSwitch.setEnabled(!extending && !moving);
+        mBinding.ringBeforeEndExtendNote.setText(moving && !extending
+            ? R.string.calendar_alarm_ring_before_end_not_with_move_start
+            : R.string.calendar_alarm_ring_before_end_not_with_extend);
+        mBinding.ringBeforeEndExtendNote.setVisibility(extending || moving ? VISIBLE : GONE);
         mBinding.ringBeforeEndFields.setVisibility(beforeEnd ? VISIBLE : GONE);
     }
 

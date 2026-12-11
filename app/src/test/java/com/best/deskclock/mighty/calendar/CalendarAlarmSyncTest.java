@@ -2596,6 +2596,27 @@ public class CalendarAlarmSyncTest {
         assertEquals(1, read.createContentValues().getAsInteger(CalendarProfile.RING_BEFORE_END).intValue());
     }
 
+    /** Moving the start on snooze turns ringing before the end off, as extending does. */
+    @Test
+    public void moveStartOnSnoozeTurnsRingBeforeTheEndOff() throws Exception {
+        final android.content.ContentValues values = mProfile.createContentValues();
+        values.put(CalendarProfile.MOVE_START_ON_SNOOZE, 1);
+        values.put(CalendarProfile.RING_BEFORE_END, 1);
+        mCr.update(CalendarProfile.getContentUri(mProfile.id), values, null, null);
+        final CalendarProfile read = CalendarProfile.getProfile(mCr, mProfile.id);
+        assertTrue(read.moveStartOnSnooze);
+        assertFalse(read.ringBeforeEnd);
+        assertEquals(0, read.getEndOffsetMillis());
+        read.ringBeforeEnd = true;
+        assertEquals(0, read.createContentValues().getAsInteger(CalendarProfile.RING_BEFORE_END).intValue());
+        // No alarm before the end is planned.
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Meeting"));
+        CalendarAlarmSync.syncAll(mContext);
+        assertTrue(events().get(0).beforeEndAlarmId < 0);
+        read.moveStartOnSnooze = false;
+        assertEquals(1, read.createContentValues().getAsInteger(CalendarProfile.RING_BEFORE_END).intValue());
+    }
+
     /** "Ring when the event starts" is its own option, also without an offset. */
     @Test
     public void withoutRingAtStartOnlyTheEndRings() throws Exception {

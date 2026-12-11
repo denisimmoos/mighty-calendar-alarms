@@ -732,6 +732,7 @@
     <string name="calendar_alarm_end_offset_help">Der Termin muss länger als diese Zeit sein. Bei einem kürzeren Termin klingelt der Wecker zu Beginn.</string>
     <string name="calendar_alarm_error_end_offset">Gib 1 bis 15 Minuten vor dem Ende ein</string>
     <string name="calendar_alarm_ring_before_end_not_with_extend">Nicht verfügbar, solange Schlummern des End-Weckers den Termin verlängert</string>
+    <string name="calendar_alarm_ring_before_end_not_with_move_start">Nicht verfügbar, solange Schlummern des Startweckers den Beginn des Termins verschiebt</string>
     <string name="calendar_alarm_extend_not_with_before_end">Nicht verfügbar mit \"Vor dem Ende des Termins klingeln\"</string>
     <string name="calendar_alarm_extend_outlook">Bei Outlook-Kalendern nicht verfügbar: Die App ändert nie Outlook-Termine.</string>
     <string name="calendar_alarm_extend_permission">Zum Verlängern von Terminen braucht die App Zugriff zum Ändern des Kalenders.</string>

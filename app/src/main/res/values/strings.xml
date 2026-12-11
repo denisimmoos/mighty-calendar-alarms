@@ -1545,6 +1545,7 @@
     <string name="calendar_alarm_end_offset_help">The calendar event must be longer than this time. For a shorter calendar event the alarm rings at its start.</string>
     <string name="calendar_alarm_error_end_offset">Enter 1 to 15 minutes before the end</string>
     <string name="calendar_alarm_ring_before_end_not_with_extend">Not available while snoozing the end alarm extends the event</string>
+    <string name="calendar_alarm_ring_before_end_not_with_move_start">Not available while snoozing the start alarm moves the event\'s start</string>
     <string name="calendar_alarm_extend_not_with_before_end">Not available with \"Ring before the event ends\"</string>
     <string name="calendar_alarm_extend_outlook">Not available for Outlook calendars: the app never changes Outlook events.</string>
     <string name="calendar_alarm_extend_permission">Extending events needs permission to change the calendar.</string>

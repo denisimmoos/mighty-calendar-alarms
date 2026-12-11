@@ -386,14 +386,14 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         locationRegex = c.isNull(LOCATION_REGEX_INDEX) ? "" : c.getString(LOCATION_REGEX_INDEX);
         descriptionRegex = c.isNull(DESCRIPTION_REGEX_INDEX) ? "" : c.getString(DESCRIPTION_REGEX_INDEX);
         matchAll = c.getInt(MATCH_ALL_INDEX) == 1;
-        ringBeforeEnd = c.getInt(RING_BEFORE_END_INDEX) == 1 && !extendOnSnooze;
+        moveStartOnSnooze = c.getInt(MOVE_START_ON_SNOOZE_INDEX) == 1;
+        ringBeforeEnd = c.getInt(RING_BEFORE_END_INDEX) == 1 && !extendOnSnooze && !moveStartOnSnooze;
         endOffsetMinutes = clampEndOffsetMinutes(c.getInt(END_OFFSET_MINUTES_INDEX));
         silentUntil = Math.max(SILENT_FOREVER, c.getLong(SILENT_UNTIL_INDEX));
         vibrateWifi = c.getInt(VIBRATE_WIFI_INDEX) == 1;
         vibrateWifiNetworks = c.isNull(VIBRATE_WIFI_NETWORKS_INDEX) ? "" : c.getString(VIBRATE_WIFI_NETWORKS_INDEX);
         flashWifi = c.getInt(FLASH_WIFI_INDEX) == 1;
         flashWifiNetworks = c.isNull(FLASH_WIFI_NETWORKS_INDEX) ? "" : c.getString(FLASH_WIFI_NETWORKS_INDEX);
-        moveStartOnSnooze = c.getInt(MOVE_START_ON_SNOOZE_INDEX) == 1;
     }
 
     /** @return {@code true} if the profile is in Settings > Deleted profiles. */
@@ -484,7 +484,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(DESCRIPTION_REGEX, descriptionRegex == null ? "" : descriptionRegex);
         values.put(MATCH_ALL, matchAll ? 1 : 0);
         // "Extend on snooze" and "Ring before the end" exclude each other; extending wins.
-        values.put(RING_BEFORE_END, ringBeforeEnd && !extendOnSnooze ? 1 : 0);
+        values.put(RING_BEFORE_END, ringBeforeEnd && !extendOnSnooze && !moveStartOnSnooze ? 1 : 0);
         values.put(END_OFFSET_MINUTES, clampEndOffsetMinutes(endOffsetMinutes));
         values.put(CREATED_AT, createdAt);
         values.put(UPDATED_AT, updatedAt);
@@ -695,7 +695,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
 
     /** @return how many milliseconds before the end of an event it rings, 0 if it doesn't. */
     public long getEndOffsetMillis() {
-        return ringBeforeEnd && !extendOnSnooze ? clampEndOffsetMinutes(endOffsetMinutes) * 60_000L : 0L;
+        return ringBeforeEnd && !extendOnSnooze && !moveStartOnSnooze
+            ? clampEndOffsetMinutes(endOffsetMinutes) * 60_000L : 0L;
     }
 
     public static int clampOffsetMinutes(int minutes) {
