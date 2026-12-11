@@ -151,17 +151,15 @@ public final class MorningAgenda extends BroadcastReceiver {
             final PendingIntent agenda = pendingIntent(context, ACTION_AGENDA);
             if (isEnabled(context)) {
                 final long next = nextTime(now, getMinutes(context));
-                if (!SdkUtils.isAtLeastAndroid12() || PermissionUtils.canScheduleExactAlarms(context)) {
-                    am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, agenda);
-                } else {
-                    am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, agenda);
-                }
+                PermissionUtils.setWakeUp(context, am, next, agenda);
             } else {
                 am.cancel(agenda);
                 NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID);
             }
-            // A new day: the Today widget shows the new day's alarms. No need to wake the phone.
-            am.set(AlarmManager.RTC, TodayAlarms.endOfDay(now) + 1000, pendingIntent(context, ACTION_NEW_DAY));
+            // A new day: the Today widget shows the new day's alarms. On time, as the Quiet time
+            // widget's end: an alarm that doesn't wake the phone can come hours late in Doze.
+            PermissionUtils.setWakeUp(context, am, TodayAlarms.endOfDay(now) + 1000,
+                pendingIntent(context, ACTION_NEW_DAY));
         } catch (Exception e) {
             LogUtils.e("MorningAgenda: could not schedule", e);
         }
