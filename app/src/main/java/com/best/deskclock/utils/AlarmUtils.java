@@ -28,9 +28,7 @@ import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 
-import java.text.SimpleDateFormat;
 import java.util.Calendar;
-import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
 
@@ -88,20 +86,6 @@ public class AlarmUtils {
         } else {
             Toast.makeText(context, text, Toast.LENGTH_LONG).show();
         }
-    }
-
-    /**
-     * Returns a localized string representing the given date.
-     *
-     * @param calendar The {@link Calendar} instance representing the date to format.
-     * @return A formatted date string (e.g., "Tue, Oct 21" in en-US locale).
-     */
-    private static String getDateFormat(Context context, Calendar calendar) {
-        Locale locale = Locale.getDefault();
-        final String skeleton = context.getString(R.string.full_wday_month_day_no_year);
-        SimpleDateFormat simpleDateFormat = new SimpleDateFormat(DateFormat.getBestDateTimePattern(locale, skeleton), locale);
-
-        return simpleDateFormat.format(new Date(calendar.getTimeInMillis()));
     }
 
     /**
