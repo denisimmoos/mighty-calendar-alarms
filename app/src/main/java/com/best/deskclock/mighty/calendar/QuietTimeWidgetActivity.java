@@ -27,6 +27,8 @@ public class QuietTimeWidgetActivity extends AppCompatActivity {
     static final String EXTRA_MUTE = "mute";
 
     private CalendarPauseSheet mSheet;
+    /** "Global mute or Global off?" when the launcher's "Widget settings" opens the activity. */
+    private androidx.appcompat.app.AlertDialog mChooser;
 
     /** @return opens the sheet for Global mute or Global off */
     public static PendingIntent pendingIntent(Context context, boolean mute) {
@@ -54,7 +56,7 @@ public class QuietTimeWidgetActivity extends AppCompatActivity {
         if (intent.hasExtra(EXTRA_MUTE)) {
             showSheet(intent.getBooleanExtra(EXTRA_MUTE, true));
         } else {
-            new MaterialAlertDialogBuilder(this)
+            mChooser = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.quiet_time_title)
                 .setItems(new CharSequence[]{getString(R.string.mighty_global_mute_title),
                     getString(R.string.global_off_title)}, (d, which) -> showSheet(which == 0))
@@ -67,6 +69,21 @@ public class QuietTimeWidgetActivity extends AppCompatActivity {
         mSheet = CalendarPauseSheet.showGlobal(this, getSupportFragmentManager(), mute,
             () -> QuietTimeAppWidgetProvider.refreshAfterChange(this));
         mSheet.getDialog().setOnDismissListener(d -> finish());
+    }
+
+    @Override
+    protected void onDestroy() {
+        // A rotation destroys the activity with its windows: close them, as NextAlarmMenuActivity
+        // does, instead of leaking them.
+        if (mChooser != null) {
+            mChooser.setOnCancelListener(null);
+            mChooser.dismiss();
+        }
+        if (mSheet != null) {
+            mSheet.getDialog().setOnDismissListener(null);
+            mSheet.getDialog().dismiss();
+        }
+        super.onDestroy();
     }
 
     @VisibleForTesting
