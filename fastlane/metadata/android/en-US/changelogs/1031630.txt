@@ -1,0 +1,2 @@
+• New profile option: snoozing the start alarm past the start moves the event's start in the calendar. The end stays unless the new start passes it. Only for events you organize, not for Outlook or all-day events.
+• "Ring before the event ends" is grayed out while it is on.

@@ -1,0 +1,2 @@
+• Neue Profiloption: Schlummern des Startweckers über den Beginn hinaus verschiebt den Beginn des Termins im Kalender. Das Ende bleibt, außer der neue Beginn geht darüber hinaus. Nur für Termine, die du organisierst, nicht für Outlook- oder ganztägige Termine.
+• „Vor dem Ende des Termins klingeln“ ist dann ausgegraut.
