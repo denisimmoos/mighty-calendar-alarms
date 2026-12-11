@@ -1756,6 +1756,75 @@ public class CalendarAlarmSyncTest {
             CalendarEventStartMover.newTimes(1000, 1000 + hour, 1000 + 2 * hour));
     }
 
+    /** A snooze past midnight moves the event into the next day, not to the same day's morning. */
+    @Test
+    public void snoozePastMidnightMovesTheEventIntoTheNextDay() {
+        final java.util.Calendar ring = java.util.Calendar.getInstance();
+        ring.set(2026, java.util.Calendar.DECEMBER, 31, 23, 50, 0);
+        ring.set(java.util.Calendar.MILLISECOND, 0);
+        final long begin = ring.getTimeInMillis();
+        final long end = begin + TimeUnit.MINUTES.toMillis(5);
+        // The snooze as AlarmStateManager does it: minutes added, the date stored with the time.
+        ring.add(java.util.Calendar.MINUTE, 10);
+        final AlarmInstance snoozed = new AlarmInstance(ring);
+        final long newRing = snoozed.getAlarmTime().getTimeInMillis();
+
+        final long[] times = CalendarEventStartMover.newTimes(begin, end, newRing);
+        final java.util.Calendar start = java.util.Calendar.getInstance();
+        start.setTimeInMillis(times[0]);
+        assertEquals(2027, start.get(java.util.Calendar.YEAR));
+        assertEquals(java.util.Calendar.JANUARY, start.get(java.util.Calendar.MONTH));
+        assertEquals(1, start.get(java.util.Calendar.DAY_OF_MONTH));
+        assertEquals(0, start.get(java.util.Calendar.HOUR_OF_DAY));
+        assertEquals(0, start.get(java.util.Calendar.MINUTE));
+        // Past the old end: it keeps its 5 minutes, until 00:05 on the new day.
+        assertEquals(times[0] + TimeUnit.MINUTES.toMillis(5), times[1]);
+    }
+
+    /**
+     * Snoozed twice, the start passes the end, and the calendar still lists the first start: one
+     * row, one snoozed alarm, and the alarm at the end follows the moved end.
+     */
+    @Test
+    public void snoozedTwicePastTheEndKeepsOneRowAndMovesTheEndAlarm() throws Exception {
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);
+        mProfile.moveStartOnSnooze = true;
+        mProfile.ringAtEnd = true;
+        mProfile.updateProfile(mCr);
+        final long now = System.currentTimeMillis();
+        final long begin = now + TimeUnit.MINUTES.toMillis(2);
+        // A short event: 6 minutes.
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, begin, "Alarm: Meeting"));
+        ENDS.put(1L, begin + TimeUnit.MINUTES.toMillis(6));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        for (int i = 0; i < 2; i++) {
+            final AlarmInstance start = AlarmInstance.getInstancesByAlarmId(mCr, row.alarmId).get(0);
+            start.mAlarmState = AlarmInstance.FIRED_STATE;
+            start.updateInstance(mCr);
+            com.best.deskclock.alarms.AlarmStateManager.setSnoozeState(mContext, start, false, 10);
+            CalendarAlarmSync.EXECUTOR.submit(() -> { }).get(10, TimeUnit.SECONDS);
+        }
+        final long newStart = AlarmInstance.getInstancesByAlarmId(mCr, row.alarmId).get(0)
+            .getAlarmTime().getTimeInMillis();
+        // The calendar still lists the first start.
+        CalendarAlarmSync.syncAll(mContext);
+        final List<CalendarAlarmEvent> rows = events();
+        assertEquals(rows.toString(), 1, rows.size());
+        final CalendarAlarmEvent moved = rows.get(0);
+        assertEquals(newStart, moved.begin);
+        // Past the end: the event kept its 6 minutes, and its end alarm moved along.
+        assertEquals(newStart + TimeUnit.MINUTES.toMillis(6), moved.end);
+        assertEquals(row.alarmId, moved.alarmId);
+        assertEquals(AlarmInstance.SNOOZE_STATE,
+            AlarmInstance.getInstancesByAlarmId(mCr, row.alarmId).get(0).mAlarmState);
+        final List<AlarmInstance> endAlarm = AlarmInstance.getInstancesByAlarmId(mCr, moved.endAlarmId);
+        assertEquals(1, endAlarm.size());
+        assertEquals(moved.end, endAlarm.get(0).getAlarmTime().getTimeInMillis());
+        // Two alarms in all: the snoozed start, and the end.
+        assertEquals(2, Alarm.getAlarms(mCr, null).size());
+    }
+
     @Test
     public void refusedChangeIsReportedAndKeepsTheEnd() {
         Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);

@@ -483,7 +483,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(LOCATION_REGEX, locationRegex == null ? "" : locationRegex);
         values.put(DESCRIPTION_REGEX, descriptionRegex == null ? "" : descriptionRegex);
         values.put(MATCH_ALL, matchAll ? 1 : 0);
-        // "Extend on snooze" and "Ring before the end" exclude each other; extending wins.
+        // "Ring before the end" is off while extending or moving the start on snooze.
         values.put(RING_BEFORE_END, ringBeforeEnd && !extendOnSnooze && !moveStartOnSnooze ? 1 : 0);
         values.put(END_OFFSET_MINUTES, clampEndOffsetMinutes(endOffsetMinutes));
         values.put(CREATED_AT, createdAt);

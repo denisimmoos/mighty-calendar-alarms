@@ -124,8 +124,12 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private final ActivityResultLauncher<String> mWriteCalendarLauncher = registerForActivityResult(
         new ActivityResultContracts.RequestPermission(), granted -> {
             if (!granted && mBinding != null) {
+                // Both options change the calendar: neither works without the permission.
+                final boolean moving = mBinding.moveStartOnSnoozeSwitch.isChecked();
                 mBinding.extendOnSnoozeSwitch.setChecked(false);
-                CustomToast.showLong(this, getString(R.string.calendar_alarm_extend_permission));
+                mBinding.moveStartOnSnoozeSwitch.setChecked(false);
+                CustomToast.showLong(this, getString(moving
+                    ? R.string.calendar_alarm_move_start_permission : R.string.calendar_alarm_extend_permission));
             }
         });
 
@@ -1410,7 +1414,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         }
         mBinding.moveStartOnSnoozeSwitch.setEnabled(!mCalendarIsOutlook);
         mBinding.moveStartOnSnoozeHint.setText(mCalendarIsOutlook
-            ? R.string.calendar_alarm_move_start_outlook : R.string.calendar_alarm_move_start_hint);
+            ? R.string.calendar_alarm_extend_outlook : R.string.calendar_alarm_move_start_hint);
         mBinding.moveStartOnSnoozeHint.setVisibility(shown ? VISIBLE : GONE);
     }
 

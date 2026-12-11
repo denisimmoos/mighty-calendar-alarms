@@ -534,8 +534,15 @@ public final class CalendarAlarmSync {
             try {
                 if (CalendarEventStartMover.keepsMovedStart(context, event, now)) {
                     // Its snoozed alarm at the start moved it; the calendar doesn't list the new
-                    // start yet. It stays, with its alarms, until the calendar catches up or the
-                    // alarm is done.
+                    // start yet. It stays until the calendar catches up or the alarm is done, and
+                    // its other alarms follow the times the app gave it (an end moved with a
+                    // start that passed it). The snoozed alarm itself is never touched.
+                    final ContentValues before = event.createContentValues();
+                    reconcileAlarms(context, profile, event, profile.enabled && event.userEnabled, false, false);
+                    if (!before.equals(event.createContentValues())) {
+                        keepConsumedFromDatabase(cr, event, before);
+                        event.save(cr);
+                    }
                     continue;
                 }
                 if (event.begin > now) {

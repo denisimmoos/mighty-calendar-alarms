@@ -747,9 +747,8 @@
     <string name="calendar_alarm_snooze_extends">Schlummern verlängert den Termin um die Schlummerzeit</string>
     <string name="calendar_alarm_move_start_on_snooze">Schlummern des Startweckers verschiebt den Beginn des Termins</string>
     <string name="calendar_alarm_move_start_hint">Nur für Termine, die du organisierst. Das Ende bleibt, außer der neue Beginn geht darüber hinaus.</string>
-    <string name="calendar_alarm_move_start_outlook">Nicht für Outlook-Kalender: die App ändert Outlook-Termine nie.</string>
+    <string name="calendar_alarm_move_start_permission">Zum Verschieben von Terminen braucht die App Zugriff zum Ändern des Kalenders.</string>
     <string name="calendar_alarm_start_moved">Termin verschoben: %1$s–%2$s</string>
-    <string name="calendar_alarm_start_moved_open">Termin beginnt jetzt um %s</string>
     <string name="calendar_alarm_start_not_own">Termin nicht verschoben: du organisierst ihn nicht</string>
     <string name="calendar_alarm_start_no_permission">Termin nicht verschoben: keine Berechtigung, den Kalender zu ändern</string>
     <string name="calendar_alarm_start_failed">Der Kalender hat den neuen Beginn nicht übernommen</string>

@@ -16,6 +16,7 @@ import android.widget.Toast;
 
 import androidx.annotation.VisibleForTesting;
 
+import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarAlarmEvent;
@@ -23,6 +24,7 @@ import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.provider.EventLogStore;
 import com.best.deskclock.utils.LogUtils;
 
+import java.text.DateFormat;
 import java.util.Date;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
@@ -69,36 +71,30 @@ public final class CalendarEventStartMover {
     }
 
     /**
-     * @return the new start and end of an event that starts at {@code begin} and ends at
-     *     {@code end} (0 if unknown), when its alarm at the start rings again at {@code newRing}:
-     *     the start moves there, the end only if the new start reaches it, keeping the length.
-     *     {@code null} if the snooze doesn't pass the start.
+     * @return the new start and end of an event from {@code begin} to {@code end} (after the
+     *     begin), when its alarm at the start rings again at {@code newRing}: the start moves
+     *     there, the end only if the new start reaches it, keeping the length. Times are moments,
+     *     so a snooze past midnight moves the event into the next day. {@code null} if the snooze
+     *     doesn't pass the start.
      */
     @VisibleForTesting
     static long[] newTimes(long begin, long end, long newRing) {
         if (newRing <= begin) {
             return null;
         }
-        long newEnd = end;
-        if (end > 0 && newRing >= end) {
-            newEnd = newRing + (end - begin);
-        }
-        return new long[]{newRing, newEnd};
+        return new long[]{newRing, newRing >= end ? newRing + (end - begin) : end};
     }
 
     /** Called on the calendar thread when an alarm was snoozed until {@code newRing}. */
     static Result onSnoozed(Context context, long alarmId, long newRing) {
         Result result;
-        long[] times = null;
         try {
-            final CalendarAlarmEvent event = CalendarAlarmEvent.getEventForAlarm(context.getContentResolver(), alarmId);
-            times = event == null ? null : newTimes(event.begin, event.end, newRing);
             result = move(context, alarmId, newRing);
         } catch (Throwable e) {
             LogUtils.e("CalendarEventStartMover: could not move the event of alarm " + alarmId, e);
             result = Result.FAILED;
         }
-        report(context, alarmId, result, times);
+        report(context, alarmId, result);
         return result;
     }
 
@@ -107,7 +103,7 @@ public final class CalendarEventStartMover {
         final ContentResolver cr = context.getContentResolver();
         final CalendarAlarmEvent event = CalendarAlarmEvent.getEventForAlarm(cr, alarmId);
         if (event == null || event.isTest() || (event.alarmId != alarmId && event.startAlarmId != alarmId)
-            || CalendarAlarmInfo.isAllDay(event)) {
+            || CalendarAlarmInfo.isAllDay(event) || event.end <= event.begin) {
             return Result.NOT_APPLICABLE;
         }
         final long[] times = newTimes(event.begin, event.end, newRing);
@@ -135,9 +131,7 @@ public final class CalendarEventStartMover {
         // doesn't add a second alarm there. The snoozed alarm stays linked to it.
         final String movingKey = event.eventKey;
         event.begin = times[0];
-        if (times[1] > 0) {
-            event.end = times[1];
-        }
+        event.end = times[1];
         event.eventKey = CalendarAlarmEvent.buildKey(changedId, times[0]);
         if (event.alarmId == alarmId && event.startAlarmId >= 0) {
             // The early alarm was snoozed: the second alarm at the start would ring together with
@@ -148,7 +142,12 @@ public final class CalendarEventStartMover {
         event.save(cr);
         CalendarAlarmLog.renameEventKey(cr, event.profileId, movingKey, event.eventKey);
         CalendarAlarmFallback.renameEventKey(context, movingKey, event.eventKey);
+        // A repeating event's occurrence became an exception first: the calendar may list it under
+        // that key with the old start too, so both point to the moved row.
         remember(context, oldKey, event.eventKey);
+        if (!movingKey.equals(oldKey)) {
+            remember(context, movingKey, event.eventKey);
+        }
         CalendarEventExtender.requestSync(context, profile.calendarId);
         EventLogStore.logEvent(cr, "CALENDAR_EVENT_START_MOVED", null, null, "event " + changedId
             + ": start -> " + times[0] + ", end -> " + times[1]);
@@ -185,7 +184,7 @@ public final class CalendarEventStartMover {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, PREFS);
+        return DeskClockApplication.getDeviceSharedPreferences(context, PREFS);
     }
 
     private static void remember(Context context, String oldKey, String newKey) {
@@ -193,11 +192,21 @@ public final class CalendarEventStartMover {
             final SharedPreferences prefs = prefs(context);
             final SharedPreferences.Editor editor = prefs.edit();
             final long now = System.currentTimeMillis();
-            // Old entries go: a move only matters while its alarm is snoozed.
             for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
-                if (entry.getKey().startsWith(MOVED_PREFIX) && entry.getValue() instanceof Long
+                final String key = entry.getKey();
+                if (key.startsWith(MOVED_PREFIX) && entry.getValue() instanceof Long
                     && (Long) entry.getValue() < now - KEEP_MS) {
-                    editor.remove(entry.getKey());
+                    // Old entries go: a move only matters while its alarm is snoozed.
+                    editor.remove(key);
+                } else if (key.startsWith(FROM_PREFIX) && entry.getValue() instanceof String) {
+                    final String to = (String) entry.getValue();
+                    if (to.equals(oldKey)) {
+                        // Snoozed again: earlier starts the calendar may still list point to the
+                        // newest one, so none of them gets an alarm of its own.
+                        editor.putString(key, newKey);
+                    } else if (prefs.getLong(MOVED_PREFIX + to, -1) < now - KEEP_MS) {
+                        editor.remove(key);
+                    }
                 }
             }
             editor.putString(FROM_PREFIX + oldKey, newKey).putLong(MOVED_PREFIX + newKey, now).apply();
@@ -253,18 +262,21 @@ public final class CalendarEventStartMover {
     }
 
     /** Tells the user what happened, since it happens after the alarm screen is gone. */
-    private static void report(Context context, long alarmId, Result result, long[] times) {
-        final java.text.DateFormat time = android.text.format.DateFormat.getTimeFormat(context);
+    private static void report(Context context, long alarmId, Result result) {
         final String message;
         switch (result) {
             case MOVED -> {
-                message = times != null && times[1] > 0
-                    ? context.getString(R.string.calendar_alarm_start_moved,
-                        time.format(new Date(times[0])), time.format(new Date(times[1])))
-                    : context.getString(R.string.calendar_alarm_start_moved_open,
-                        time.format(new Date(times == null ? 0 : times[0])));
+                // The row has the new times now.
+                final CalendarAlarmEvent event =
+                    CalendarAlarmEvent.getEventForAlarm(context.getContentResolver(), alarmId);
+                if (event == null) {
+                    return;
+                }
+                final DateFormat time = android.text.format.DateFormat.getTimeFormat(context);
+                message = context.getString(R.string.calendar_alarm_start_moved,
+                    time.format(new Date(event.begin)), time.format(new Date(event.end)));
                 CalendarAlarmLog.recordForAlarm(context, alarmId, CalendarAlarmLog.START_MOVED, 0,
-                    times == null ? null : String.valueOf(times[0]));
+                    String.valueOf(event.begin));
             }
             case NOT_OWN -> message = context.getString(R.string.calendar_alarm_start_not_own);
             case NO_PERMISSION -> message = context.getString(R.string.calendar_alarm_start_no_permission);
