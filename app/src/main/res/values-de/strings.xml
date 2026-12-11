@@ -200,9 +200,9 @@
     <string name="first_launch_button_later">Später</string>
     <string name="first_launch_button_now">Jetzt</string>
     <string name="first_launch_important_info_title">WICHTIGE INFORMATION</string>
-    <string name="revoke_permission_dialog_message">Sind Sie sicher, dass Sie diese Berechtigung widerrufen wollen?</string>
+    <string name="revoke_permission_dialog_message">Willst du diese Berechtigung wirklich widerrufen?</string>
     <string name="more_options">Mehr Optionen</string>
-    <string name="first_launch_dialog_message">Sind Sie sicher, dass Sie die App verlassen wollen?</string>
+    <string name="first_launch_dialog_message">Willst du die App wirklich verlassen?</string>
     <string name="display_card_background_summary">Hintergrund für einige Elemente der App anzeigen (Profile, Städte, Timer usw.)</string>
     <string name="power_button_title">Ein/Aus-Taste</string>
     <string name="add_label">Name hinzufügen</string>
@@ -216,7 +216,7 @@
     <string name="display_card_background_title">Kartenhintergründe anzeigen</string>
     <string name="display_background_border_title">Hintergrundrahmen anzeigen</string>
     <string name="alarm_notification_reminder_title">Benachrichtigung über anstehende Wecker</string>
-    <string name="alarm_notification_reminder_summary">Wann die Benachrichtigung \"Anstehender Wecker\" erscheint. Darin kannst du den Wecker schon vor dem Klingeln beenden.</string>
+    <string name="alarm_notification_reminder_summary">Wann die Benachrichtigung „Anstehender Wecker“ erscheint. Darin kannst du den Wecker schon vor dem Klingeln beenden.</string>
     <string name="auto_silence_end_of_ringtone">Ende des Wecktons</string>
     <string name="timer_label_box_title">Timer-Name</string>
     <string name="timer_button_time_box_title">Minuten, die dem Timer hinzugefügt werden</string>
@@ -252,7 +252,7 @@
     <string name="location_permission_title">STANDORT IMMER ERLAUBEN</string>
     <string name="location_permission_requirement">Nur für Profile mit WLAN-Bedingung</string>
     <string name="location_permission_dialog_title">Standort für WLAN</string>
-    <string name="location_permission_dialog_text">Ein Profil kann nur klingeln, wenn dein Handy in der Nähe eines gewählten WLANs ist. Android verrät Apps nur dann, welche WLANs in der Nähe sind, wenn sie den Standort nutzen dürfen, und die Prüfung läuft kurz vor dem Klingeln, wenn die App im Hintergrund ist. Darum braucht sie “Immer zulassen”.\n\nDie App liest nur WLAN-Namen und MAC-Adressen. Sie verfolgt nicht, wo du bist, und nichts verlässt dein Handy.\n\nOhne diese Berechtigung klingeln Profile mit WLAN-Bedingung nicht.</string>
+    <string name="location_permission_dialog_text">Ein Profil kann nur klingeln, wenn dein Handy in der Nähe eines gewählten WLANs ist. Android verrät Apps nur dann, welche WLANs in der Nähe sind, wenn sie den Standort nutzen dürfen, und die Prüfung läuft kurz vor dem Klingeln, wenn die App im Hintergrund ist. Darum braucht sie „Immer zulassen“.\n\nDie App liest nur WLAN-Namen und MAC-Adressen. Sie verfolgt nicht, wo du bist, und nichts verlässt dein Handy.\n\nOhne diese Berechtigung klingeln Profile mit WLAN-Bedingung nicht.</string>
     <string name="notifications_dialog_title">Benachrichtigungen</string>
     <string name="permission_dialog_revoke_title">Berechtigung aufheben</string>
     <string name="ignore_battery_optimizations_dialog_text">Standardmäßig konfiguriert das Android-System alle vom Benutzer installierten Apps so, dass sie optimiert werden, um den Akku zu schonen. \n \nWährend dies für viele Apps akzeptabel ist, ist diese App eine Wecker-App und verursacht oft Probleme, wenn sie für das Schonen des Akkus optimiert ist. Sobald diese Option aktiviert ist, kann das Android-System die App jederzeit beenden und/oder geplante Wecker abbrechen, was sich negativ auf den Betrieb der App auswirken würde. \n \nWir empfehlen, diese App von den Akku-Optimierungen auszuschließen.</string>
@@ -269,8 +269,8 @@
     <string name="max_clock_font_size_title">Schriftgröße der Hauptuhr</string>
     <string name="exact_alarm_permission_title">WECKER UND ERINNERUNGEN ERLAUBEN</string>
     <string name="exact_alarm_dialog_title">Wecker und Erinnerungen</string>
-    <string name="exact_alarm_dialog_text">Unter Android 12 klingeln Kalenderalarme nur pünktlich, wenn \"Wecker und Erinnerungen\" erlaubt ist. Wird es ausgeschaltet, löscht Android die geplanten Alarme; die App plant sie wieder, sobald es erlaubt ist.</string>
-    <string name="FSN_dialog_text">Damit der Wecker bei ausgeschaltetem Bildschirm ausgelöst werden kann, muss seit Android 14 die Berechtigung für \"Vollbild-Benachrichtigungen\" aktiviert sein.</string>
+    <string name="exact_alarm_dialog_text">Unter Android 12 klingeln Kalenderwecker nur pünktlich, wenn „Wecker und Erinnerungen“ erlaubt ist. Wird es ausgeschaltet, löscht Android die geplanten Alarme; die App plant sie wieder, sobald es erlaubt ist.</string>
+    <string name="FSN_dialog_text">Damit der Wecker bei ausgeschaltetem Bildschirm ausgelöst werden kann, muss seit Android 14 die Berechtigung für „Vollbild-Benachrichtigungen“ aktiviert sein.</string>
     <string name="gnu_gpl">GNU-General-Public-Lizenz v3.0</string>
     <string name="app_slogan">Deine Kalendertermine als Wecker</string>
     <string name="version_text">Version <xliff:g id="VERSION_NUMBER" example="1.0">%1$s</xliff:g></string>
@@ -302,7 +302,7 @@
         ► Timer, Stoppuhr, Weltuhr und Widgets; &lt;br&gt; &lt;br&gt;
         ► Alles sichern und wiederherstellen: Profile, Einstellungen, Alarm-Protokoll und eigene Wecktöne, auch automatisch; &lt;br&gt; &lt;br&gt;
         ► %s</string>
-    <string name="first_launch_important_info_message">Um sicherzustellen, dass die Anwendung ordnungsgemäß funktioniert, &lt;b&gt;müssen einige Ihrer Geräteeinstellungen geändert werden:&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;AKKU-OPTIMIERUNG;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;BENACHRICHTIGUNGEN;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;KALENDERZUGRIFF;&lt;/b&gt; &lt;br&gt; &lt;br&gt; %s &lt;i&gt;Abhängig von der Android-Version Ihres Geräts sind einige dieser Einstellungen bereits optimiert (z. B. Benachrichtigungen).&lt;/i&gt; &lt;br&gt; &lt;br&gt; Sie können sie jetzt oder später in den Einstellungen zur Berechtigungsverwaltung ändern:</string>
+    <string name="first_launch_important_info_message">Um sicherzustellen, dass die Anwendung ordnungsgemäß funktioniert, &lt;b&gt;müssen einige Einstellungen deines Geräts geändert werden:&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;AKKU-OPTIMIERUNG;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;BENACHRICHTIGUNGEN;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;KALENDERZUGRIFF;&lt;/b&gt; &lt;br&gt; &lt;br&gt; %s &lt;i&gt;Abhängig von der Android-Version deines Geräts sind einige dieser Einstellungen bereits optimiert (z. B. Benachrichtigungen).&lt;/i&gt; &lt;br&gt; &lt;br&gt; Du kannst sie jetzt oder später in den Einstellungen zur Berechtigungsverwaltung ändern:</string>
     <string name="dismiss_button_color">Farbe des „Verwerfen“-Buttons</string>
     <string name="clock_font_size">Schriftgröße der Uhr</string>
     <string name="alarm_title_font_size">Schriftgröße des Weckernamens</string>
@@ -318,7 +318,7 @@
     <string name="transparent_background_for_expired_timer_title">Transparenter Hintergrund, wenn Timer ablaufen</string>
     <string name="next_alarm_widget">Nächster Wecker</string>
     <string name="next_alarm_widget_title_no_alarm">Kein anstehender Wecker</string>
-    <string name="license_dialog_message">Lesen Sie die Lizenz: \n \n%s</string>
+    <string name="license_dialog_message">Lies die Lizenz: \n \n%s</string>
     <string name="minute_default_color_title">Standardfarbe für Minuten verwenden</string>
     <string name="minute_color_title">Minutenfarbe</string>
     <string name="widgets_settings_summary">Stil, Farben und Schriftgröße der Widgets festlegen</string>
@@ -375,7 +375,7 @@
     <string name="night_accent_color_title">Akzentfarbe für Nacht-Modus</string>
     <string name="display_warning_before_deleting_timer_title">Warnung vor dem Löschen eines Timers anzeigen</string>
     <string name="warning_dialog_title">Timer löschen</string>
-    <string name="warning_dialog_message">Sind Sie sicher, dass Sie den Timer „%s“ löschen wollen?</string>
+    <string name="warning_dialog_message">Willst du den Timer „%s“ wirklich löschen?</string>
     <string name="sort_manually">Manuell (durch Verschieben)</string>
     <string name="display_ringtone_title">Name des Wecktons anzeigen</string>
     <string name="shake_intensity_title">Intensität des Schüttelns</string>
@@ -388,7 +388,7 @@
     <string name="permission_info_title">Nur für Xiaomi-Geräte</string>
     <string name="show_lockscreen_dialog_title">Auf dem Sperrbildschirm anzeigen</string>
     <string name="show_lockscreen_permission_title">AUF DEM SPERRBILDSCHIRM ANZEIGEN</string>
-    <string name="show_lockscreen_dialog_text">Auf Xiaomi-Geräten müssen Sie die Berechtigung „Auf dem Sperrbildschirm anzeigen“ manuell in den Geräteeinstellungen aktivieren, damit die Anwendung ordnungsgemäß funktioniert.</string>
+    <string name="show_lockscreen_dialog_text">Auf Xiaomi-Geräten musst du die Berechtigung „Auf dem Sperrbildschirm anzeigen“ manuell in den Geräteeinstellungen aktivieren, damit die Anwendung ordnungsgemäß funktioniert.</string>
     <string name="clock_style_analog_material">Analog (Material)</string>
     <string name="clock_style_spinner">Scrollen</string>
     <string name="settings_tab_to_display">Tab, der beim Öffnen der App angezeigt wird</string>
@@ -396,8 +396,8 @@
     <string name="last_tab_used_title">Zuletzt verwendeter Tab</string>
     <string name="timer_time_warning_box_title">Falscher Wert eingegeben</string>
     <string name="reset_settings_title">Einstellungen zurücksetzen</string>
-    <string name="reset_settings_message">Alle App-Einstellungen, Profile, eigenen Wecktöne und das Alarm-Protokoll werden zurückgesetzt. Vorher wird eine vollständige Sicherung gespeichert: in Ihrem Ordner für automatische Sicherungen, falls Sie einen gewählt haben, sonst wählen Sie den Speicherort. Kann die Sicherung nicht gespeichert werden, wird nichts zurückgesetzt.</string>
-    <string name="reset_settings_pick_backup">Wählen Sie, wo die Sicherung vor dem Zurücksetzen gespeichert wird</string>
+    <string name="reset_settings_message">Alle App-Einstellungen, Profile, eigenen Wecktöne und das Alarm-Protokoll werden zurückgesetzt. Vorher wird eine vollständige Sicherung gespeichert: in deinem Ordner für automatische Sicherungen, falls du einen gewählt hast, sonst wählst du den Speicherort. Kann die Sicherung nicht gespeichert werden, wird nichts zurückgesetzt.</string>
+    <string name="reset_settings_pick_backup">Wähle, wo die Sicherung vor dem Zurücksetzen gespeichert wird</string>
     <string name="reset_settings_backup_failed">Sicherung fehlgeschlagen, nichts wurde zurückgesetzt</string>
     <string name="reset_settings_backup_saved_in_folder">Sicherung im Sicherungsordner gespeichert: %s</string>
     <string name="blue_accent_color">Blau</string>
@@ -429,8 +429,8 @@
     <string name="advanced_audio_playback_title">Erweiterte Audio-Wiedergabe verwenden</string>
     <string name="advanced_audio_playback_summary">Verbessert die Kompatibilität mit externen Audiogeräten und verhindert Tonunterbrechungen bei Wiederholungen.\n\nHinweis: Einige Signaltöne können kleine Tonaussetzer haben</string>
     <string name="hide_clock_am_pm_pref">Zusatz AM/PM ausblenden</string>
-    <string name="disconnect_external_audio_device_title">Trennen Sie das externe Audiogerät, um auf diese Einstellung zuzugreifen</string>
-    <string name="connect_external_audio_device_title">Schließen Sie ein externes Audiogerät an, um auf diese Einstellung zuzugreifen</string>
+    <string name="disconnect_external_audio_device_title">Trenne das externe Audiogerät, um auf diese Einstellung zuzugreifen</string>
+    <string name="connect_external_audio_device_title">Schließe ein externes Audiogerät an, um auf diese Einstellung zuzugreifen</string>
     <string name="external_audio_device_volume_title">Wecker-Lautstärke für externe Audiogeräte</string>
     <string name="system_media_volume_title">Medienlautstärke des Systems verwenden</string>
     <string name="system_media_volume_summary">Funktioniert nur, wenn ein externes Audiogerät angeschlossen ist</string>
@@ -456,7 +456,7 @@
     <string name="hour_hand_color_title">Stundenzeigerfarbe</string>
     <string name="city_search_hint">Suche nach einer Stadt</string>
     <string name="enable_city_note_title">Städten eine persönliche Notiz hinzufügen</string>
-    <string name="enable_city_note_summary">Tippen Sie auf eine Stadt, um eine persönliche Notiz hinzuzufügen oder zu bearbeiten</string>
+    <string name="enable_city_note_summary">Tippe auf eine Stadt, um eine persönliche Notiz hinzuzufügen oder zu bearbeiten</string>
     <string name="city_note_dialog_title">Notiz zu %s</string>
     <string name="vibration_pattern_heartbeat">Herzschlag</string>
     <string name="vibration_pattern_escalating">Ansteigend</string>
@@ -478,7 +478,7 @@
     <string name="paused_timer_indicator_color_title">Farbe für pausierten Timer</string>
     <string name="expired_timer_indicator_color_title">Farbe für abgelaufenen Timer</string>
     <string name="customize_background_corner_radius_title">Hintergrund-Eckenradius anpassen</string>
-    <string name="customize_background_corner_radius_summary">Ermöglicht es Ihnen, die Ecken von Widgets abzurunden, wenn Ihr Startbildschirm dies nicht unterstützt</string>
+    <string name="customize_background_corner_radius_summary">Rundet die Ecken von Widgets ab, wenn dein Startbildschirm das nicht kann</string>
     <string name="background_corner_radius_title">Hintergrund-Eckenradius</string>
     <string name="display_text_uppercase_title">Text in Großbuchstaben anzeigen</string>
     <string name="label_new_image">Neues Bild</string>
@@ -516,7 +516,7 @@
     <string name="timezone_lord_howe">Lord-Howe-Insel</string>
     <string name="timezone_norfolk">Norfolkinsel</string>
     <string name="timezone_macquarie">Macquarieinsel</string>
-    <string name="foreground_service_dialog_message">Um zu verhindern, dass Ihr Gerät die App zwangsweise schließt und Sie dadurch Wecker verpassen, wird dauerhaft eine Benachrichtigung eingeblendet.\n\nDadurch bleibt die App im Arbeitsspeicher, was jedoch zu einem leicht erhöhten Akkuverbrauch führen kann.\n\nHinweis: Bei den meisten Geräten ist es nicht notwendig, diese Einstellung zu aktivieren. Aktivieren Sie sie nur, wenn Sie Wecker verpassen.</string>
+    <string name="foreground_service_dialog_message">Um zu verhindern, dass dein Gerät die App zwangsweise schließt und du dadurch Wecker verpasst, wird dauerhaft eine Benachrichtigung eingeblendet.\n\nDadurch bleibt die App im Arbeitsspeicher, was jedoch zu einem leicht erhöhten Akkuverbrauch führen kann.\n\nHinweis: Bei den meisten Geräten ist es nicht notwendig, diese Einstellung zu aktivieren. Aktiviere sie nur, wenn du Wecker verpasst.</string>
     <string name="button_tip_title">Taste „+“ gedrückt halten, um Ordner hinzuzufügen</string>
     <string name="snooze_zone_color_title">Farbe der Schlummer-Blasen</string>
     <string name="snooze_selector_text_color_title">Schriftfarbe der Schlummer-Blasen</string>
@@ -579,14 +579,14 @@
     <string name="mighty_backup_interval_title">Backup-Intervall</string>
     <string name="mighty_backup_now_title">Jetzt sichern</string>
     <string name="mighty_backup_now_success">Backup abgeschlossen</string>
-    <string name="mighty_backup_now_failure">Backup fehlgeschlagen; prüfen Sie, ob ein Ordner gewählt ist</string>
+    <string name="mighty_backup_now_failure">Backup fehlgeschlagen; prüfe, ob ein Ordner gewählt ist</string>
     <string name="alarm_check_channel">Weckerprüfung</string>
     <string name="alarm_check_notification">Prüft, ob der Wecker klingelt …</string>
     <string name="mighty_backup_last_ok">Letztes Backup: %s</string>
-    <string name="mighty_backup_last_failed">Letztes Backup fehlgeschlagen: %s. Prüfen Sie den Backup-Ordner.</string>
+    <string name="mighty_backup_last_failed">Letztes Backup fehlgeschlagen: %s. Prüfe den Backup-Ordner.</string>
     <string name="mighty_backup_failed_channel">Backup</string>
     <string name="mighty_backup_failed_title">Automatische Backups schlagen fehl</string>
-    <string name="mighty_backup_failed_text">Die letzten Backups konnten nicht gespeichert werden. Prüfen Sie den Backup-Ordner unter Einstellungen &gt; Sichern &amp; Wiederherstellen.</string>
+    <string name="mighty_backup_failed_text">Die letzten Backups konnten nicht gespeichert werden. Prüfe den Backup-Ordner unter Einstellungen &gt; Sichern &amp; Wiederherstellen.</string>
 
 
     <string name="mighty_display_timezone_globe_title">Zeitzonen-Globus anzeigen</string>
@@ -703,10 +703,10 @@
     <string name="calendar_alarm_wifi_bssid_hint">MAC-Adresse (BSSID), zum Beispiel aa:bb:cc:dd:ee:ff</string>
     <string name="calendar_alarm_wifi_error_entry">Gib einen WLAN-Namen, eine MAC-Adresse oder beides ein. Eine MAC-Adresse sieht so aus: aa:bb:cc:dd:ee:ff.</string>
     <string name="calendar_alarm_wifi_error_no_network">Wähle mindestens ein WLAN oder schalte die WLAN-Prüfung aus.</string>
-    <string name="calendar_alarm_wifi_permission">Damit das WLAN vor dem Klingeln geprüft werden kann, erlaube den Standort “Immer”. Ohne diese Berechtigung bleiben die Wecker dieses Profils still.</string>
+    <string name="calendar_alarm_wifi_permission">Damit das WLAN vor dem Klingeln geprüft werden kann, erlaube den Standort „Immer“. Ohne diese Berechtigung bleiben die Wecker dieses Profils still.</string>
     <string name="calendar_alarm_wifi_permission_button">Standort erlauben</string>
     <string name="calendar_alarm_wifi_background_title">Standort immer erlauben</string>
-    <string name="calendar_alarm_wifi_background_message">Android verrät der App nur im Hintergrund, welches WLAN in der Nähe ist, wenn der Standort auf “Immer zulassen” steht. Wähle diese Option auf dem nächsten Bildschirm. Die App liest nur WLAN-Namen und MAC-Adressen; sie verfolgt nicht, wo du bist.</string>
+    <string name="calendar_alarm_wifi_background_message">Android verrät der App nur im Hintergrund, welches WLAN in der Nähe ist, wenn der Standort auf „Immer zulassen“ steht. Wähle diese Option auf dem nächsten Bildschirm. Die App liest nur WLAN-Namen und MAC-Adressen; sie verfolgt nicht, wo du bist.</string>
     <string name="calendar_alarm_wifi_location_off">Der Standort ist ausgeschaltet. Das WLAN kann nur mit eingeschaltetem Standort geprüft werden.</string>
     <string name="calendar_alarm_wifi_skipped_title">Übersprungen: %s</string>
     <string name="calendar_alarm_wifi_skipped_away">Dein WLAN wurde nicht gefunden.</string>
@@ -732,8 +732,8 @@
     <string name="calendar_alarm_end_offset_help">Der Termin muss länger als diese Zeit sein. Bei einem kürzeren Termin klingelt der Wecker zu Beginn.</string>
     <string name="calendar_alarm_error_end_offset">Gib 1 bis 15 Minuten vor dem Ende ein</string>
     <string name="calendar_alarm_ring_before_end_not_with_extend">Nicht verfügbar, solange Schlummern des End-Weckers den Termin verlängert</string>
-    <string name="calendar_alarm_ring_before_end_not_with_move_start">Nicht verfügbar, solange Schlummern des Startweckers den Beginn des Termins verschiebt</string>
-    <string name="calendar_alarm_extend_not_with_before_end">Nicht verfügbar mit \"Vor dem Ende des Termins klingeln\"</string>
+    <string name="calendar_alarm_ring_before_end_not_with_move_start">Nicht verfügbar, solange Schlummern des Start-Weckers den Beginn des Termins verschiebt</string>
+    <string name="calendar_alarm_extend_not_with_before_end">Nicht verfügbar mit „Vor dem Ende des Termins klingeln“</string>
     <string name="calendar_alarm_extend_outlook">Bei Outlook-Kalendern nicht verfügbar: Die App ändert nie Outlook-Termine.</string>
     <string name="calendar_alarm_extend_permission">Zum Verlängern von Terminen braucht die App Zugriff zum Ändern des Kalenders.</string>
     <string name="calendar_alarm_clone_profile">Profil klonen</string>
@@ -745,7 +745,7 @@
     <string name="calendar_alarm_extend_failed">Der Kalender hat die Verlängerung nicht übernommen</string>
     <string name="calendar_alarm_extend_reverted">Der Kalender hat das Terminende auf %s zurückgesetzt</string>
     <string name="calendar_alarm_snooze_extends">Schlummern verlängert den Termin um die Schlummerzeit</string>
-    <string name="calendar_alarm_move_start_on_snooze">Schlummern des Startweckers verschiebt den Beginn des Termins</string>
+    <string name="calendar_alarm_move_start_on_snooze">Schlummern des Start-Weckers verschiebt den Beginn des Termins</string>
     <string name="calendar_alarm_move_start_hint">Nur für Termine, die du organisierst. Das Ende bleibt, außer der neue Beginn geht darüber hinaus.</string>
     <string name="calendar_alarm_move_start_permission">Zum Verschieben von Terminen braucht die App Zugriff zum Ändern des Kalenders.</string>
     <string name="calendar_alarm_start_moved">Termin verschoben: %1$s–%2$s</string>
@@ -759,7 +759,7 @@
     <string name="calendar_alarm_escalation">Steigern: leise beginnen und stärker werden</string>
     <string name="calendar_alarm_escalation_help">Innerhalb von etwa einer Minute wird der Ton von sehr leise bis zur eingestellten Lautstärke lauter. Nach etwa 20 Sekunden beginnt eine sanfte Vibration, die stärker wird. Ohne Ton wird die Vibration in drei Stufen stärker. Bei kurzer maximaler Weckdauer ist die Steigerung kürzer, und sie beginnt nach jedem Schlummern neu.</string>
     <string name="calendar_alarm_hidden_title">Kalender-Alarm</string>
-    <string name="calendar_alarm_skip_tentative">Mit \"Vielleicht\" beantwortete Termine überspringen</string>
+    <string name="calendar_alarm_skip_tentative">Mit „Vielleicht“ beantwortete Termine überspringen</string>
     <string name="calendar_alarm_all_day">Bei ganztägigen Terminen klingeln</string>
     <string name="calendar_alarm_all_day_time">Ganztägige Termine klingeln um %s</string>
     <string name="calendar_alarm_all_day_once">Sie klingeln einmal, zu dieser Zeit. Die Einstellungen für Beginn und Ende gelten nur für Termine mit Uhrzeit.</string>
@@ -1321,8 +1321,8 @@
     <string name="quiet_time_note_mute_until">Alle Wecker sind lautlos bis %s</string>
     <!-- Keep Android Open (Einstellungen > Info) -->
     <string name="keep_android_open_title">Keep Android Open</string>
-    <string name="keep_android_open_message_italic"><![CDATA[<i>\"Ab September 2026 blockiert ein stilles Update, das Google ohne Zustimmung verteilt, jede Android-App, deren Entwickler sich nicht bei Google registriert, den Vertrag unterschrieben, bezahlt und einen Ausweis vorgelegt hat.\"</i><br/><br/>]]></string>
-    <string name="keep_android_open_message"><![CDATA[Damit bin ich nicht einverstanden. Mighty Calendar Alarms ist frei und quelloffen und bleibt es.<br/><br/>Wird die Installation von Apps außerhalb des Play Store schwieriger, zeigt \"Lösung\" Wege, die App weiter zu nutzen.]]></string>
+    <string name="keep_android_open_message_italic"><![CDATA[<i>„Ab September 2026 blockiert ein stilles Update, das Google ohne Zustimmung verteilt, jede Android-App, deren Entwickler sich nicht bei Google registriert, den Vertrag unterschrieben, bezahlt und einen Ausweis vorgelegt hat.“</i><br/><br/>]]></string>
+    <string name="keep_android_open_message"><![CDATA[Damit bin ich nicht einverstanden. Mighty Calendar Alarms ist frei und quelloffen und bleibt es.<br/><br/>Wird die Installation von Apps außerhalb des Play Store schwieriger, zeigt „Lösung“ Wege, die App weiter zu nutzen.]]></string>
     <string name="keep_android_open_more_info_button">Mehr Infos</string>
     <string name="keep_android_open_solution_button">Lösung</string>
     <!-- Morgen-Agenda -->
