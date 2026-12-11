@@ -1,0 +1,3 @@
+• Bildschirmleser: Schlummer- und Timer-Meldungen nutzen den Weg, den Android 16 erwartet; die Städteliste der Weltuhr liest eine Stadt nicht mehr doppelt vor.
+• Einfachere Layouts für das Pop-up der Morgenagenda, die Auswahl „ausschalten bis…“ und den Profil-Editor.
+• Gradle 9.9.4, unbenutzter Code entfernt, keine Build-Warnungen mehr.

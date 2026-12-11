@@ -1,0 +1,3 @@
+• Screen reader: snooze and timer messages use the method Android 16 expects; the world clock list no longer reads a city twice.
+• Simpler layouts for the morning agenda pop-up, the "Off until" sheet and the profile editor.
+• Gradle 9.9.4, unused code removed, no build warnings.
