@@ -24,6 +24,15 @@ For each point: does the change touch it, and is it handled on Android 8 and on 
 - minSdk 26: no code paths for Android 6 and 7 (#20).
 - Exported components: a widget provider must be exported, so any app can send it any action. Custom actions (a widget button) go to a receiver with `android:exported="false"`.
 
+## Code structure (#57)
+
+- A bug fix comes with a test of the path it broke.
+- A new feature gets its own class when it has its own job (screen, receiver, data or rules) and would otherwise make a large class grow noticeably (`AlarmSeries`, `AlarmStateManager`, `CalendarProfileEditActivity`, `CalendarAlarmSync`, `DeskClock`, `SettingsDAO`, `CalendarAlarmLog`). A small addition that belongs to an existing class stays there.
+- A large class is split only when an issue touches it: a pure move without behaviour change, tests before and after. The split plan is in #57.
+- A broad catch (`Exception`, `Throwable`, `RuntimeException`) on a user-visible action reports the failure: toast, notification or alarm log entry, not only the log file.
+- Methods that read the database or the calendar say in their comment that they run off the main thread; main-thread callers are fixed.
+- Fully qualified class names inside code are replaced by imports when a file is touched.
+
 ## Project rules
 
 The project rules in `AGENTS.md` apply to every change (backup, EN/DE, battery, settings order, database upgrades).
