@@ -1,0 +1,3 @@
+• New: morning agenda, Today's alarms window and widget, Quiet time widget, snoozing the start alarm can move the event's start.
+• Fixed: alarms lost with battery optimization or silent with the phone awake; Wi-Fi check, very short and all-day events, autumn clock change, backup status, timer, widgets.
+• Ready for Android 17. German texts unified.

@@ -7,7 +7,7 @@ It works with any calendar that is synced to your phone: Google Calendar, Outloo
   <li>Several profiles, each with its own calendar, filters for title, place and description (regular expressions), sound and behaviour; one calendar can be used by several profiles;</li>
   <li>Per profile: ringtone, volume (a share of the app's alarm volume), vibration, flashlight, rising volume and maximum ring time;</li>
   <li>Ring before or when the event starts, and optionally before it ends or when it ends;</li>
-  <li>Big Dismiss button and three snooze lengths on the alarm screen and in the notification, optionally extending the event in the calendar;</li>
+  <li>Big Dismiss button and three snooze lengths on the alarm screen and in the notification, optionally extending the event in the calendar or moving its start;</li>
   <li>Wi-Fi options: ring only near chosen networks, or only vibrate or flash near others;</li>
   <li>Bell on each profile: its alarms vibrate without sound, until tapped again or until a set time;</li>
   <li>Quiet time for all alarms: Global mute (no sound) or Global off (no alarm rings), until switched off or until a set time;</li>
@@ -16,7 +16,8 @@ It works with any calendar that is synced to your phone: Google Calendar, Outloo
   <li>Turn a profile off until a set time (1 hour, until tomorrow, until Sunday, 1 or 2 weeks, until the end of the month, 1 to 5 work weeks, or any date and time); it comes back on by itself;</li>
   <li>Test a profile, build an alarm series (for example every 27th of the month) and restore deleted profiles;</li>
   <li>Adjustable calendar sync interval, a sync button, an alarm log and a history per profile;</li>
-  <li>Widget with the next calendar alarm and a menu to edit, skip or delete it;</li>
+  <li>Morning agenda: a quiet notification with today's calendar alarms, and a window with the same list;</li>
+  <li>Widgets: the next calendar alarm with a menu to edit, skip or delete it, today's alarms with their status, and Quiet time;</li>
   <li>Backup and restore of all profiles and settings, optionally scheduled.</li>
 </ul>
 

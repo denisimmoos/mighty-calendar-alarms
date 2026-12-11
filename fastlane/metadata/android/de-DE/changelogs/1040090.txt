@@ -1,0 +1,3 @@
+• Neu: Morgen-Agenda, Fenster und Widget mit den Weckern des Tages, Ruhezeit-Widget, Schlummern des Start-Weckers kann den Terminbeginn verschieben.
+• Behoben: Wecker gingen mit Akku-Optimierung verloren oder blieben bei wachem Handy stumm; WLAN-Prüfung, sehr kurze und ganztägige Termine, Zeitumstellung im Herbst, Sicherungsstatus, Timer, Widgets.
+• Bereit für Android 17. Deutsche Texte vereinheitlicht.

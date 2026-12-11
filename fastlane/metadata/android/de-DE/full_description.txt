@@ -7,7 +7,7 @@ Die App funktioniert mit jedem Kalender, der mit deinem Handy synchronisiert wir
   <li>Mehrere Profile, jedes mit eigenem Kalender, Filtern für Titel, Ort und Beschreibung (reguläre Ausdrücke), Klang und Verhalten; ein Kalender kann von mehreren Profilen genutzt werden;</li>
   <li>Pro Profil: Klingelton, Lautstärke (Anteil der Wecker-Lautstärke der App), Vibration, Taschenlampe, ansteigende Lautstärke und maximale Klingeldauer;</li>
   <li>Klingeln vor oder bei Terminbeginn und optional vor oder bei Terminende;</li>
-  <li>Großer Beenden-Knopf und drei Schlummerlängen auf dem Weckerbildschirm und in der Benachrichtigung, optional mit Verlängern des Termins im Kalender;</li>
+  <li>Großer Beenden-Knopf und drei Schlummerlängen auf dem Weckerbildschirm und in der Benachrichtigung, optional mit Verlängern des Termins im Kalender oder Verschieben seines Beginns;</li>
   <li>WLAN-Optionen: nur in der Nähe gewählter Netze klingeln, oder in der Nähe anderer nur vibrieren oder blinken;</li>
   <li>Glocke an jedem Profil: seine Wecker vibrieren ohne Ton, bis zum erneuten Tippen oder bis zu einem Zeitpunkt;</li>
   <li>Ruhezeit für alle Wecker: Globaler Stummmodus (kein Ton) oder Global aus (kein Wecker klingelt), bis zum Ausschalten oder bis zu einem Zeitpunkt;</li>
@@ -16,7 +16,8 @@ Die App funktioniert mit jedem Kalender, der mit deinem Handy synchronisiert wir
   <li>Ein Profil bis zu einem Zeitpunkt ausschalten (1 Stunde, bis morgen, bis Sonntag, 1 oder 2 Wochen, bis Monatsende, 1 bis 5 Arbeitswochen oder ein beliebiges Datum mit Uhrzeit); es schaltet sich von selbst wieder ein;</li>
   <li>Profil testen, Alarmserien anlegen (zum Beispiel jeden 27. im Monat) und gelöschte Profile wiederherstellen;</li>
   <li>Einstellbares Kalender-Sync-Intervall, ein Sync-Knopf, ein Wecker-Protokoll und ein Verlauf pro Profil;</li>
-  <li>Widget mit dem nächsten Kalender-Wecker und einem Menü zum Bearbeiten, Auslassen oder Löschen;</li>
+  <li>Morgen-Agenda: eine leise Benachrichtigung mit den Kalender-Weckern des Tages und ein Fenster mit derselben Liste;</li>
+  <li>Widgets: der nächste Kalender-Wecker mit einem Menü zum Bearbeiten, Auslassen oder Löschen, die Wecker des Tages mit ihrem Status und die Ruhezeit;</li>
   <li>Sicherung und Wiederherstellung aller Profile und Einstellungen, auch zeitgesteuert.</li>
 </ul>
 
