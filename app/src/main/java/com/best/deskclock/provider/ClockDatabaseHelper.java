@@ -518,12 +518,8 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
      */
     private static void addColumnIfMissing(SQLiteDatabase db, String table, String column,
                                            String definition) {
-        try (Cursor c = db.rawQuery("PRAGMA table_info(" + table + ")", null)) {
-            while (c.moveToNext()) {
-                if (column.equals(c.getString(c.getColumnIndexOrThrow("name")))) {
-                    return;
-                }
-            }
+        if (columnNames(db, table).contains(column)) {
+            return;
         }
         db.execSQL("ALTER TABLE " + table + " ADD COLUMN " + column + " " + definition + ";");
     }
@@ -533,12 +529,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
      * the cleanup of old entries. Adds only what is missing.
      */
     static void addEventLogColumnsIfMissing(SQLiteDatabase db) {
-        final java.util.Set<String> columns = new java.util.HashSet<>();
-        try (Cursor c = db.rawQuery("PRAGMA table_info(" + EVENT_LOG_TABLE_NAME + ")", null)) {
-            while (c.moveToNext()) {
-                columns.add(c.getString(c.getColumnIndexOrThrow("name")));
-            }
-        }
+        final java.util.Set<String> columns = columnNames(db, EVENT_LOG_TABLE_NAME);
         if (columns.isEmpty()) {
             createEventLogTable(db, EVENT_LOG_TABLE_NAME);
         }
@@ -569,7 +560,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
      * volume set in the app, so the app's alarm volume affects every alarm.
      */
     static void volumeStepsToPercent(SQLiteDatabase db, int maxAlarmVolume) {
-        if (!profileColumnExists(db, ClockContract.CalendarProfilesColumns.ALARM_VOLUME)) {
+        if (!columnNames(db, CALENDAR_PROFILES_TABLE_NAME).contains(ClockContract.CalendarProfilesColumns.ALARM_VOLUME)) {
             return;
         }
         try (Cursor c = db.query(CALENDAR_PROFILES_TABLE_NAME,
@@ -586,15 +577,15 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
         LogUtils.i("Calendar profile volumes turned into percent for version 44 upgrade.");
     }
 
-    private static boolean profileColumnExists(SQLiteDatabase db, String column) {
-        try (Cursor c = db.rawQuery("PRAGMA table_info(" + CALENDAR_PROFILES_TABLE_NAME + ")", null)) {
+    /** @return the names of the table's columns, empty if the table doesn't exist. */
+    private static java.util.Set<String> columnNames(SQLiteDatabase db, String table) {
+        final java.util.Set<String> columns = new java.util.HashSet<>();
+        try (Cursor c = db.rawQuery("PRAGMA table_info(" + table + ")", null)) {
             while (c.moveToNext()) {
-                if (column.equals(c.getString(c.getColumnIndexOrThrow("name")))) {
-                    return true;
-                }
+                columns.add(c.getString(c.getColumnIndexOrThrow("name")));
             }
         }
-        return false;
+        return columns;
     }
 
     /**
@@ -640,12 +631,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
     }
 
     private static void addCalendarProfileColumnsIfMissing(SQLiteDatabase db) {
-        final java.util.Set<String> columns = new java.util.HashSet<>();
-        try (android.database.Cursor c = db.rawQuery("PRAGMA table_info(" + CALENDAR_PROFILES_TABLE_NAME + ")", null)) {
-            while (c.moveToNext()) {
-                columns.add(c.getString(c.getColumnIndexOrThrow("name")));
-            }
-        }
+        final java.util.Set<String> columns = columnNames(db, CALENDAR_PROFILES_TABLE_NAME);
         final String[][] added = {
             {ClockContract.CalendarProfilesColumns.LOOKAHEAD_DAYS, "INTEGER NOT NULL DEFAULT 7"},
             {ClockContract.CalendarProfilesColumns.FLASH, "INTEGER NOT NULL DEFAULT 0"},
@@ -693,12 +679,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
     }
 
     private static void addCalendarAlarmEventColumnsIfMissing(SQLiteDatabase db) {
-        final java.util.Set<String> columns = new java.util.HashSet<>();
-        try (android.database.Cursor c = db.rawQuery("PRAGMA table_info(" + CALENDAR_ALARM_EVENTS_TABLE_NAME + ")", null)) {
-            while (c.moveToNext()) {
-                columns.add(c.getString(c.getColumnIndexOrThrow("name")));
-            }
-        }
+        final java.util.Set<String> columns = columnNames(db, CALENDAR_ALARM_EVENTS_TABLE_NAME);
         if (columns.isEmpty()) {
             createCalendarAlarmEventsTable(db);
             return;
