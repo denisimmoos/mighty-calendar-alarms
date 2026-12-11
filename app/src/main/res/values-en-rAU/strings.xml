@@ -142,8 +142,6 @@
     <string name="automatic_home_clock" msgid="6274174710735449252">"Automatic home clock"</string>
     <string name="automatic_home_clock_summary" msgid="6020476321040807273">"While travelling in an area where the time is different, add a clock for home"</string>
     <string name="home_time_zone" msgid="9199730676287974501">"Home time zone"</string>
-    <string name="city_checked" msgid="616847871968019">"<xliff:g id="CITY_NAME">%s</xliff:g> ticked"</string>
-    <string name="city_unchecked" msgid="710212932781145918">"<xliff:g id="CITY_NAME">%s</xliff:g> unticked"</string>
     <string name="shortcut_new_timer_short" msgid="3793414543219297884">"New timer"</string>
     <string name="shortcut_new_timer_long" msgid="5194092459678096067">"Create new timer"</string>
     <string name="shortcut_start_stopwatch_short" msgid="5469715764277476796">"Start"</string>

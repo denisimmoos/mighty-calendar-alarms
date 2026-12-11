@@ -17,6 +17,7 @@ import com.best.deskclock.dialogfragment.LabelDialogFragment;
 import com.best.deskclock.dialogfragment.TimerAddTimeButtonDialogFragment;
 import com.best.deskclock.dialogfragment.TimerSetNewDurationDialogFragment;
 import com.best.deskclock.events.Events;
+import com.best.deskclock.utils.AccessibilityUtils;
 
 /**
  * Click handler for a timer item.
@@ -71,7 +72,7 @@ public record TimerClickHandler(TimerFragment mTimerFragment) {
         final String buttonTime = timer.getButtonTime();
 
         if (currentTime > 0) {
-            v.announceForAccessibility(TimerStringFormatter.formatString(
+            AccessibilityUtils.say(v, TimerStringFormatter.formatString(
                 context, R.string.timer_accessibility_custom_time_added, buttonTime, currentTime, true));
         }
     }

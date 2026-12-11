@@ -774,16 +774,6 @@
     <string name="home_time_zone">Home time zone</string>
     <!-- Title in a list dialog box to pick a time zone for the user's home -->
 
-    <!--
-        Accessibility string read when a city checkbox is checked.
-        Ex. "Ann Arbor checked"
-    -->
-    <string name="city_checked"><xliff:g id="city_name">%s</xliff:g> checked</string>
-    <!--
-        Accessibility string read when a city checkbox is unchecked.
-        Ex. "Ann Arbor unchecked"
-    -->
-    <string name="city_unchecked"><xliff:g id="city_name">%s</xliff:g> unchecked</string>
     <!-- Time zone for Baker and Howland Islands -->
     <string name="timezone_baker_howland">Baker &amp; Howland Islands</string>
     <!-- Time zone for Marquesas Islands -->

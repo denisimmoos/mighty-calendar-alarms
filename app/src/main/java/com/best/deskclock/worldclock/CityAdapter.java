@@ -284,12 +284,12 @@ public class CityAdapter extends BaseAdapter implements View.OnClickListener, Co
     public void onCheckedChanged(CompoundButton b, boolean checked) {
         final City city = (City) b.getTag();
 
+        // No announcement of our own: the checkbox has the city name as its label, so a screen
+        // reader already says "Berlin, checked".
         if (checked) {
             mUserSelectedCities.add(city);
-            b.announceForAccessibility(mContext.getString(R.string.city_checked, city.getName()));
         } else {
             mUserSelectedCities.remove(city);
-            b.announceForAccessibility(mContext.getString(R.string.city_unchecked, city.getName()));
 
             // Delete the associated note
             mPrefs.edit().remove(KEY_CITY_NOTE + city.getId()).apply();

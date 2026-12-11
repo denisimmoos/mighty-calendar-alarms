@@ -62,6 +62,7 @@ import com.best.deskclock.mighty.calendar.CalendarAlarmRules;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.utils.AccessibilityUtils;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.ClockUtils;
 import com.best.deskclock.utils.FormattedTextUtils;
@@ -848,7 +849,7 @@ public class AlarmActivity extends BaseActivity {
             .alpha(1f)
             .setDuration(ALERT_REVEAL_DURATION_MILLIS)
             .withEndAction(() -> {
-                mBinding.actionMessageView.announceForAccessibility(accessibilityText);
+                AccessibilityUtils.say(mBinding.actionMessageView, accessibilityText);
                 mHandler.postDelayed(this::finish, ALERT_DISMISS_DELAY_MILLIS);
             })
             .start();

@@ -63,6 +63,7 @@ import com.best.deskclock.databinding.TimerFragmentBinding;
 import com.best.deskclock.events.Events;
 import com.best.deskclock.uicomponents.CustomDialog;
 import com.best.deskclock.uicomponents.CustomTooltip;
+import com.best.deskclock.utils.AccessibilityUtils;
 import com.best.deskclock.utils.AnimatorUtils;
 import com.best.deskclock.utils.ClockUtils;
 import com.best.deskclock.utils.RingtoneUtils;
@@ -454,7 +455,7 @@ public final class TimerFragment extends DeskClockFragment implements RunnableFr
             left.setOnClickListener(v -> {
                 resetTimerCreationViews();
                 animateToView(mBinding.timerContentView, false);
-                left.announceForAccessibility(getString(R.string.timer_canceled));
+                AccessibilityUtils.say(left, getString(R.string.timer_canceled));
                 Utils.performHapticFeedback(v, HapticFeedbackConstantsCompat.CLOCK_TICK);
             });
         }

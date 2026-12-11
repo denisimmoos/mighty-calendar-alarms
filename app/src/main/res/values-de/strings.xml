@@ -143,8 +143,6 @@
     <string name="automatic_home_clock" msgid="6274174710735449252">"Uhr mit Heimatzeitzone"</string>
     <string name="automatic_home_clock_summary" msgid="6020476321040807273">"Bei Aufenthalt in einer anderen Zeitzone Uhr für Heimatzeitzone hinzufügen"</string>
     <string name="home_time_zone" msgid="9199730676287974501">"Heimatzeitzone"</string>
-    <string name="city_checked" msgid="616847871968019">"<xliff:g id="CITY_NAME">%s</xliff:g> ausgewählt"</string>
-    <string name="city_unchecked" msgid="710212932781145918"><xliff:g id="CITY_NAME">%s</xliff:g> abgewählt</string>
     <!-- Short label of the app shortcut that creates a new calendar profile. -->
     <string name="shortcut_new_profile_short">Neues Profil</string>
     <!-- Long label of the app shortcut that creates a new calendar profile. -->
