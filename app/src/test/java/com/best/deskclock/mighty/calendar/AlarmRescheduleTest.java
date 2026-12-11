@@ -144,6 +144,29 @@ public class AlarmRescheduleTest {
         assertTrue(hasWakeUpAt(notificationTime(waiting.get(1))));
     }
 
+    /**
+     * The moment it rings starts AlarmService as a foreground service: with a plain service
+     * start Android refused it with battery optimization on, and the alarm was lost. (That it is
+     * an alarm clock as well is checked on the emulator: Robolectric's AlarmManager keeps the
+     * alarm clock info only for the app's next-alarm indicator.)
+     */
+    @Test
+    public void ringingMomentStartsAForegroundService() throws Exception {
+        final AlarmInstance instance = instances().get(0);
+        AlarmStateManager.setNotificationState(mContext, instance);
+        final long ring = instance.getAlarmTime().getTimeInMillis();
+        int foreground = 0;
+        int plain = 0;
+        for (ShadowAlarmManager.ScheduledAlarm alarm : mAlarms.getScheduledAlarms()) {
+            if (alarm.getTriggerAtMs() == ring && alarm.operation != null) {
+                foreground += Shadows.shadowOf(alarm.operation).isForegroundServiceIntent() ? 1 : 0;
+                plain += Shadows.shadowOf(alarm.operation).isServiceIntent() ? 1 : 0;
+            }
+        }
+        assertEquals("foreground service starts at the ringing moment", 1, foreground);
+        assertEquals("plain service starts at the ringing moment", 0, plain);
+    }
+
     @Test
     public void ringingAlarmIsLeftAlone() throws Exception {
         final List<AlarmInstance> waiting = instances();
