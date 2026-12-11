@@ -20,6 +20,7 @@ import com.best.deskclock.mighty.calendar.QuietTimeWidgetActivity;
 import com.best.deskclock.mighty.calendar.TodayAlarms;
 import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.utils.LogUtils;
+import com.best.deskclock.utils.PermissionUtils;
 
 /**
  * Quiet time widget: Global mute and Global off side by side. A tap on a button switches it on
@@ -148,12 +149,8 @@ public class QuietTimeAppWidgetProvider extends AppWidgetProvider {
             return;
         }
         try {
-            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next + 1000, refresh);
-            } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next + 1000, refresh);
-            }
-        } catch (SecurityException e) {
+            PermissionUtils.setWakeUp(context, am, next + 1000, refresh);
+        } catch (RuntimeException e) {
             LogUtils.e("QuietTimeAppWidgetProvider: could not plan the refresh at the end", e);
         }
     }

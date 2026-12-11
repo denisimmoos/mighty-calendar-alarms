@@ -312,11 +312,7 @@ public final class CalendarProfilePause {
                 am.cancel(intent);
                 return;
             }
-            if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, intent);
-            } else {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, intent);
-            }
+            com.best.deskclock.utils.PermissionUtils.setWakeUp(context, am, next, intent);
         } catch (Exception e) {
             LogUtils.e("CalendarProfilePause: could not plan the end of a pause", e);
         }

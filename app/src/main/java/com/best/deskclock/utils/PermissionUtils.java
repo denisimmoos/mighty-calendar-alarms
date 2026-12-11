@@ -73,6 +73,22 @@ public class PermissionUtils {
     }
 
     /**
+     * Wakes the phone at {@code time} (RTC), also in Doze: exactly when the app may, otherwise as
+     * close as Android allows. For work that must happen on time but is no alarm itself.
+     */
+    public static void setWakeUp(Context context, AlarmManager am, long time, android.app.PendingIntent operation) {
+        if (canScheduleExactAlarms(context)) {
+            try {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, operation);
+                return;
+            } catch (SecurityException e) {
+                // Revoked right now: inexact below.
+            }
+        }
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, operation);
+    }
+
+    /**
      * @return {@code true} when essential permissions are not granted; {@code false} otherwise.
      */
     public static boolean areEssentialPermissionsNotGranted(Context context) {

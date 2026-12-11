@@ -63,11 +63,7 @@ public final class CalendarWifiPrescan extends BroadcastReceiver {
                 am.cancel(operation);
                 return;
             }
-            try {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, operation);
-            } catch (SecurityException e) {
-                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, next, operation);
-            }
+            com.best.deskclock.utils.PermissionUtils.setWakeUp(context, am, next, operation);
         } catch (Exception e) {
             LogUtils.e("CalendarWifiPrescan: could not plan the Wi-Fi scan", e);
         }
