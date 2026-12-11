@@ -2539,8 +2539,9 @@ public class CalendarAlarmSyncTest {
     public void endMovedByOneHourInTheRepeatedHourIsRescheduled() {
         final java.util.TimeZone before = java.util.TimeZone.getDefault();
         try {
-            final java.util.TimeZone utc = java.util.TimeZone.getTimeZone("UTC");
-            final Calendar tomorrow = Calendar.getInstance(utc);
+            // "Tomorrow" in the zone's summer offset, the offset it has until the change: in
+            // UTC the date differs between 22:00 and 24:00, and the test failed then.
+            final Calendar tomorrow = Calendar.getInstance(java.util.TimeZone.getTimeZone("GMT+02:00"));
             tomorrow.add(Calendar.DAY_OF_YEAR, 1);
             final Calendar dstStart = (Calendar) tomorrow.clone();
             dstStart.add(Calendar.DAY_OF_YEAR, 60);
