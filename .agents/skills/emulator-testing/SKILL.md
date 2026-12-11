@@ -52,7 +52,16 @@ Useful adb commands:
 - Log: `adb logcat -d -s AlarmStateManager CalendarWifiGate CalendarWifiPrescan | tail -50`
 - Planned alarms: `adb shell dumpsys alarm | grep -A3 redpantyhose.claude.mightycalendaralarm.debug`
 
-Test on `mca36` and, for version-dependent code, on `mca26`. Afterwards reset `wm size`, `wm density` and `font_scale`, and stop the emulator (`adb emu kill`).
+Test on `mca36` and, for version-dependent code, on `mca26`; Android 17 is `mca37` (`system-images;android-37.0;default;<abi>`). Afterwards reset `wm size`, `wm density` and `font_scale`, and stop the emulator (`adb emu kill`).
+
+A calendar alarm in the background without the UI, the test that found three silent-alarm bugs:
+
+- Local calendar: `content insert --uri 'content://com.android.calendar/calendars?caller_is_syncadapter=true&account_name=Test&account_type=LOCAL'` with `account_name`, `account_type`, `name`, `calendar_displayName`, `calendar_access_level:i:700`, `ownerAccount`, `visible:i:1`, `sync_events:i:1`.
+- Profile: the database is in device-protected storage, `run-as <pkg> sqlite3 /data/user_de/0/<pkg>/databases/alarms.db "insert into calendar_profiles (name, enabled, calendar_id, calendar_name, title_regex, ring_at_start, snooze_duration, auto_silence_duration) values (...)"`; `auto_silence_duration` is in seconds.
+- Event on a full minute (titles without `:`, `content insert` splits at it), then `am start -n <pkg>/com.best.deskclock.DeskClock` to check at once (`monkey` doesn't start it on 37), then `KEYCODE_HOME`, `KEYCODE_SLEEP`, wait.
+- Ringing: `alarm_instances.alarm_state` 3 (FIRED); `dumpsys audio` lists a `MediaPlayer` of the app's uid (`appId` on 26/36, `userId` on 37) with `state:started usage=USAGE_ALARM`; `logcat` has no `FATAL EXCEPTION`, no `Background start not allowed`.
+- The emulators have battery optimization on for the app: that is the case to test. `dumpsys deviceidle whitelist +<pkg>` turns it off.
+- Bluetooth and headphones can't be tested on the emulator.
 
 Not yet checked on API 26: the "AndroidWifi" network and `KEYCODE_SLEEP`. Check them on the first run and correct this skill if needed.
 
