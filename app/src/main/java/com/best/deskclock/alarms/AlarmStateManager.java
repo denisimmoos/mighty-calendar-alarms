@@ -1525,10 +1525,26 @@ public final class AlarmStateManager extends BroadcastReceiver {
             final Intent stateChangeIntent = createStateChangeIntent(context, ALARM_MANAGER_TAG, instance, newState);
             // Treat alarm state change as high priority, use foreground broadcasts
             stateChangeIntent.addFlags(Intent.FLAG_RECEIVER_FOREGROUND);
-            PendingIntent pendingIntent = PendingIntent.getService(context, instance.hashCode(),
-                stateChangeIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            // The moment it rings starts AlarmService as a foreground service: with battery
+            // optimization on, Android refused a plain service start from an alarm ("Background
+            // start not allowed") and the alarm was lost. AlarmService goes into the foreground
+            // at once for a ringing alarm (enterForegroundWhileDeciding).
+            final int flags = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
+            final PendingIntent pendingIntent = newState == AlarmInstance.FIRED_STATE
+                ? PendingIntent.getForegroundService(context, instance.hashCode(), stateChangeIntent, flags)
+                : PendingIntent.getService(context, instance.hashCode(), stateChangeIntent, flags);
 
             final AlarmManager am = context.getApplicationContext().getSystemService(AlarmManager.class);
+            // One planned state change per instance, as before: the other kind of start goes.
+            final PendingIntent other = newState == AlarmInstance.FIRED_STATE
+                ? PendingIntent.getService(context, instance.hashCode(), stateChangeIntent,
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE)
+                : PendingIntent.getForegroundService(context, instance.hashCode(), stateChangeIntent,
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            if (other != null) {
+                am.cancel(other);
+                other.cancel();
+            }
             // Ensure the alarm fires even if the device is dozing. On Android 12/12L without
             // "Alarms & reminders" an exact alarm would throw: set it inexactly instead of losing it.
             if (PermissionUtils.canScheduleExactAlarms(context)) {
@@ -1568,15 +1584,18 @@ public final class AlarmStateManager extends BroadcastReceiver {
         public void cancelScheduledInstanceStateChange(Context context, AlarmInstance instance) {
             LogUtils.v("Canceling instance " + instance.mId + " timers");
 
-            // Create a PendingIntent that will match any one set for this instance
-            PendingIntent pendingIntent = PendingIntent.getService(context, instance.hashCode(),
-                createStateChangeIntent(context, ALARM_MANAGER_TAG, instance, null),
-                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
-
-            if (pendingIntent != null) {
-                AlarmManager am = context.getApplicationContext().getSystemService(AlarmManager.class);
-                am.cancel(pendingIntent);
-                pendingIntent.cancel();
+            // Create the PendingIntents that match any one set for this instance: a plain service
+            // start, or a foreground service start for the moment it rings.
+            final Intent intent = createStateChangeIntent(context, ALARM_MANAGER_TAG, instance, null);
+            final int flags = PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE;
+            final AlarmManager am = context.getApplicationContext().getSystemService(AlarmManager.class);
+            for (PendingIntent pendingIntent : new PendingIntent[]{
+                PendingIntent.getService(context, instance.hashCode(), intent, flags),
+                PendingIntent.getForegroundService(context, instance.hashCode(), intent, flags)}) {
+                if (pendingIntent != null) {
+                    am.cancel(pendingIntent);
+                    pendingIntent.cancel();
+                }
             }
         }
     }
