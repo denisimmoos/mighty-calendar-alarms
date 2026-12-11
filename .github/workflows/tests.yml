@@ -2,7 +2,7 @@
 # Changes to README, docs, fastlane metadata or agent skills start no run.
 # Pull requests from branches of this repo are already tested by their push; only pull requests
 # from forks run here (see the job's if), so nothing is tested twice.
-# It also runs lint on the release variant; lint errors fail the run.
+# It also runs lint on the release variant; lint errors and warnings fail the run.
 # It builds a debug APK only to check its launcher icon. A green run on main or
 # feature/development starts release.yml, which releases a new version without testing again.
 # A new file outside app/ that the build reads must be added to the paths below.
@@ -70,7 +70,8 @@ jobs:
           cache: gradle
 
       # One Gradle call for unit tests, lint and the debug APK: Gradle starts and configures once.
-      # Lint errors fail the run (abortOnError in app/build.gradle); warnings don't.
+      # Lint errors and warnings fail the run (abortOnError, warningsAsErrors in app/build.gradle);
+      # a wanted warning goes into app/lint.xml with its reason.
       - name: Run unit tests, lint and a debug build
         if: steps.tested.outputs.skip != 'true'
         run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease :app:assembleDebug

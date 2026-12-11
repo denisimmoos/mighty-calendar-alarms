@@ -8,6 +8,46 @@
     <issue id="ObsoleteSdkInt">
         <ignore path="src/main/res/mipmap-anydpi-v26" />
     </issue>
+    <!-- The landscape timer card has no disk, so the disk's vibration chips can never show
+         there; TimerItem checks for the row and skips it. -->
+    <issue id="InconsistentLayout">
+        <ignore path="src/main/res/layout/timer_item.xml" />
+    </issue>
+    <!-- The alarm screen stays portrait on phones: in landscape the buttons covered the title
+         (#9). Android 16+ ignores the lock on large screens anyway. -->
+    <issue id="SourceLockedOrientationActivity">
+        <ignore path="src/main/java/com/best/deskclock/alarms/AlarmActivity.java" />
+    </issue>
+    <!-- The toolbar button's background is the ripple of an action bar item, transparent until
+         pressed: no second paint over the theme's background. -->
+    <issue id="Overdraw">
+        <ignore path="src/main/res/layout/calendar_sync_action.xml" />
+    </issue>
+    <!-- These lists change as a whole: lap colors mark the fastest and slowest lap and all lap
+         columns line up when a time gets a digit wider; another or a deleted stopwatch, new
+         settings and the sorted timer reload change every row. TimerAdapter uses targeted
+         updates where one row changes. The lists are short. -->
+    <issue id="NotifyDataSetChanged">
+        <ignore path="src/main/java/com/best/deskclock/stopwatch/LapsAdapter.java" />
+        <ignore path="src/main/java/com/best/deskclock/stopwatch/StopwatchFragment.java" />
+        <ignore path="src/main/java/com/best/deskclock/stopwatch/StopwatchSelectorAdapter.java" />
+        <ignore path="src/main/java/com/best/deskclock/timer/TimerAdapter.java" />
+        <ignore path="src/main/java/com/best/deskclock/clock/SelectedCitiesAdapter.java" />
+        <ignore path="src/main/java/com/best/deskclock/ringtone/RingtoneAdapter.java" />
+    </issue>
+    <!-- The profile editor is one long form; it gets smaller when it is split into sections
+         (split plan in #57), not before. -->
+    <issue id="TooManyViews">
+        <ignore path="src/main/res/layout/calendar_profile_edit_activity.xml" />
+    </issue>
+    <!-- Old lint checks shipped inside a library (lifecycle-runtime-ktx); they go with its next
+         version. New versions of Gradle, plugins and libraries come through Dependabot, so a
+         new release is no reason for a lint warning (and with warnings as errors, no reason to
+         fail a build). -->
+    <issue id="ObsoleteLintCustomCheck" severity="ignore" />
+    <issue id="AndroidGradlePluginVersion" severity="ignore" />
+    <issue id="GradleDependency" severity="ignore" />
+    <issue id="NewerVersionAvailable" severity="ignore" />
     <!-- Inherited English variants of the timer text, shown only for 2 or more timers. -->
     <issue id="PluralsCandidate">
         <ignore path="src/main/res/values-en-rAU" />

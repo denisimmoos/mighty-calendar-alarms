@@ -164,6 +164,9 @@ android {
 
     lintOptions {
         abortOnError = true
+        // No lint warnings at all: a new one fails the build like an error. One that is
+        // wanted goes into app/lint.xml with its reason.
+        warningsAsErrors = true
     }
 
     compileOptions {
