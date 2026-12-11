@@ -217,6 +217,23 @@ public class CalendarProfileUpgradeTest {
         db.close();
     }
 
+    /** Version 55 adds "snoozing the start alarm moves the start", off; the other settings stay. */
+    @Test
+    public void upgradeFromVersion54AddsMoveStartOnSnoozeOff() {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        db.execSQL("CREATE TABLE calendar_profiles (_id INTEGER PRIMARY KEY, extend_on_snooze INTEGER NOT NULL DEFAULT 0);");
+        db.execSQL("INSERT INTO calendar_profiles (_id, extend_on_snooze) VALUES (1, 1);");
+        db.execSQL("CREATE TABLE calendar_alert_events (_id INTEGER PRIMARY KEY, alarm_id INTEGER NOT NULL DEFAULT -1);");
+        final ClockDatabaseHelper helper = new ClockDatabaseHelper(ApplicationProvider.getApplicationContext());
+        helper.onUpgrade(db, 54, 55);
+        try (Cursor c = db.rawQuery("SELECT extend_on_snooze, move_start_on_snooze FROM calendar_profiles", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals(1, c.getInt(0));
+            assertEquals(0, c.getInt(1));
+        }
+        db.close();
+    }
+
     /** #35, #36: versions 53 and 54 add silent_until (0: with sound) and the Wi-Fi sound options (off). */
     @Test
     public void upgradeFromVersion52AddsSilentUntil() {

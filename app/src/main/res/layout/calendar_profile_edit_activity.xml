@@ -330,6 +330,24 @@
                 android:textSize="12sp" />
 
         </LinearLayout>
+        <!-- Snoozing the alarm at the start past the start moves the event's start. -->
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/move_start_on_snooze_switch"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:minHeight="48dp"
+            android:text="@string/calendar_alarm_move_start_on_snooze"
+            android:textSize="16sp" />
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/move_start_on_snooze_hint"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginBottom="8dp"
+            android:text="@string/calendar_alarm_move_start_hint"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="14sp" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/ring_before_end_switch"

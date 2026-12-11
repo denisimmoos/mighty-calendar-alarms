@@ -466,6 +466,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mBinding.ringAtStartSwitch.setChecked(mProfile.ringAtStart);
             mBinding.ringAtEndSwitch.setChecked(mProfile.ringAtEnd);
             mBinding.extendOnSnoozeSwitch.setChecked(mProfile.extendOnSnooze);
+            mBinding.moveStartOnSnoozeSwitch.setChecked(mProfile.moveStartOnSnooze);
             mBinding.ringBeforeEndSwitch.setChecked(mProfile.ringBeforeEnd && !mProfile.extendOnSnooze);
             mBinding.endOffsetMinutesInput.setText(
                 String.valueOf(CalendarProfile.clampEndOffsetMinutes(mProfile.endOffsetMinutes)));
@@ -479,6 +480,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mBinding.offsetSwitch.setOnCheckedChangeListener((button, checked) -> {
             mBinding.offsetFields.setVisibility(checked ? VISIBLE : GONE);
             keepLookaheadAtOffset(true);
+            updateMoveStartVisibility();
         });
         // The look-ahead follows a long offset (issue #5).
         final TextWatcher offsetWatcher = new TextWatcher() {
@@ -509,6 +511,14 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             }
             updateExtendOnSnoozeVisibility();
         });
+        // Moving the start on snooze belongs to the alarms at or before the start.
+        mBinding.ringAtStartSwitch.setOnCheckedChangeListener((button, checked) -> updateMoveStartVisibility());
+        mBinding.moveStartOnSnoozeSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (checked && !CalendarEventExtender.hasPermission(this)) {
+                mWriteCalendarLauncher.launch(Manifest.permission.WRITE_CALENDAR);
+            }
+        });
+        updateMoveStartVisibility();
         // Ringing before the end and extending on snooze exclude each other (issue #2).
         mBinding.ringBeforeEndSwitch.setOnCheckedChangeListener((button, checked) -> updateExtendOnSnoozeVisibility());
 
@@ -606,6 +616,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mBinding.snoozeSwitch.setOnCheckedChangeListener((button, checked) -> {
             mBinding.snoozeFields.setVisibility(checked ? VISIBLE : GONE);
             updateExtendOnSnoozeVisibility();
+            updateMoveStartVisibility();
         });
         updateExtendOnSnoozeVisibility();
     }
@@ -728,6 +739,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                 }
                 mCalendarIsOutlook = outlook;
                 updateExtendOnSnoozeVisibility();
+                updateMoveStartVisibility();
             });
         });
         if (mProfile.calendarId < 0) {
@@ -1232,6 +1244,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mProfile.ringAtEnd = mBinding.ringAtEndSwitch.isChecked();
         // Without an alarm at the end or without snooze there is nothing to extend.
         mProfile.extendOnSnooze = extendsOnSnooze();
+        mProfile.moveStartOnSnooze = movesStartOnSnooze();
         mProfile.ringBeforeEnd = ringBeforeEnd;
         if (ringBeforeEnd) {
             mProfile.endOffsetMinutes = endOffsetMinutes;
@@ -1366,6 +1379,32 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private boolean extendsOnSnooze() {
         return mBinding.extendOnSnoozeSwitch.isChecked() && !mCalendarIsOutlook
             && mBinding.ringAtEndSwitch.isChecked() && mBinding.snoozeSwitch.isChecked();
+    }
+
+    /**
+     * @return {@code true} if snoozing the alarm at the start moves the event's start: only with
+     *     an alarm at or before the start, with snooze, and not for an Outlook calendar
+     */
+    private boolean movesStartOnSnooze() {
+        return mBinding.moveStartOnSnoozeSwitch.isChecked() && !mCalendarIsOutlook && startRings()
+            && mBinding.snoozeSwitch.isChecked();
+    }
+
+    private boolean startRings() {
+        return mBinding.ringAtStartSwitch.isChecked() || mBinding.offsetSwitch.isChecked();
+    }
+
+    private void updateMoveStartVisibility() {
+        final boolean shown = startRings() && mBinding.snoozeSwitch.isChecked();
+        mBinding.moveStartOnSnoozeSwitch.setVisibility(shown ? VISIBLE : GONE);
+        // Outlook events are never changed: grayed out, and the hint says why.
+        if (mCalendarIsOutlook) {
+            mBinding.moveStartOnSnoozeSwitch.setChecked(false);
+        }
+        mBinding.moveStartOnSnoozeSwitch.setEnabled(!mCalendarIsOutlook);
+        mBinding.moveStartOnSnoozeHint.setText(mCalendarIsOutlook
+            ? R.string.calendar_alarm_move_start_outlook : R.string.calendar_alarm_move_start_hint);
+        mBinding.moveStartOnSnoozeHint.setVisibility(shown ? VISIBLE : GONE);
     }
 
     private void updateExtendOnSnoozeVisibility() {

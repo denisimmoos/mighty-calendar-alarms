@@ -484,6 +484,11 @@ public final class CalendarAlarmSync {
                 // An earlier profile already rings for this event; no need to read its rooms.
                 continue;
             }
+            if (CalendarEventStartMover.isOldStartOfMovedEvent(context, key, existingByKey, now)) {
+                // The app moved this event's start on a snooze; the calendar still lists the old
+                // start for now. Its alarm is the snoozed one: no second alarm at the old time.
+                continue;
+            }
             final Boolean titleMatch = DeviceCalendars.matches(context, filter, instance);
             if (titleMatch == null) {
                 // A regex gave up on this event, so whether it matches is unknown: keep the
@@ -527,6 +532,12 @@ public final class CalendarAlarmSync {
                 continue;
             }
             try {
+                if (CalendarEventStartMover.keepsMovedStart(context, event, now)) {
+                    // Its snoozed alarm at the start moved it; the calendar doesn't list the new
+                    // start yet. It stays, with its alarms, until the calendar catches up or the
+                    // alarm is done.
+                    continue;
+                }
                 if (event.begin > now) {
                     // The event was deleted, moved, renamed so it no longer matches, or the profile
                     // now points to another calendar or regex.
@@ -1295,7 +1306,7 @@ public final class CalendarAlarmSync {
         event.delete(cr);
     }
 
-    private static void deleteAlarm(Context context, long alarmId) {
+    static void deleteAlarm(Context context, long alarmId) {
         touch(alarmId);
         AlarmStateManager.deleteAllInstances(context, alarmId);
         Alarm.deleteAlarm(context.getContentResolver(), alarmId);

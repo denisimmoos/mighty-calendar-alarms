@@ -137,6 +137,22 @@ public class CalendarAlarmSyncTest {
                 return original;
             }
             if (uri.getPathSegments().get(0).equals("events") && uri.getPathSegments().size() == 2
+                && CalendarContract.Events.IS_ORGANIZER.equals(projection[0])) {
+                // Whether the owner organizes the event.
+                final MatrixCursor organizer = new MatrixCursor(projection);
+                final long id = Long.parseLong(uri.getLastPathSegment());
+                organizer.addRow(new Object[]{NOT_ORGANIZED.contains(id) ? "0" : "1", null, OWNER});
+                return organizer;
+            }
+            if (uri.getPathSegments().get(0).equals("events") && uri.getPathSegments().size() == 2
+                && CalendarContract.Events.DTSTART.equals(projection[0])) {
+                // The stored start and end of one event.
+                final MatrixCursor times = new MatrixCursor(projection);
+                final long id = Long.parseLong(uri.getLastPathSegment());
+                times.addRow(new Object[]{DTSTARTS.get(id), DTENDS.get(id)});
+                return times;
+            }
+            if (uri.getPathSegments().get(0).equals("events") && uri.getPathSegments().size() == 2
                 && CalendarContract.Events.DTEND.equals(projection[0])) {
                 // The stored end of one event.
                 final MatrixCursor end = new MatrixCursor(projection);
@@ -246,6 +262,9 @@ public class CalendarAlarmSyncTest {
                 DTENDS.put(id, values.getAsLong(CalendarContract.Events.DTEND));
                 WITH_DURATION.remove(id);
             }
+            if (values.containsKey(CalendarContract.Events.DTSTART)) {
+                DTSTARTS.put(id, values.getAsLong(CalendarContract.Events.DTSTART));
+            }
             return 1;
         }
     }
@@ -286,6 +305,10 @@ public class CalendarAlarmSyncTest {
     static final java.util.Set<Long> WITH_DURATION = new java.util.HashSet<>();
     /** The end stored by the fake calendar for changed events, by event id. */
     static final java.util.Map<Long, Long> DTENDS = new java.util.HashMap<>();
+    /** The start stored by the fake calendar for changed events, by event id. */
+    static final java.util.Map<Long, Long> DTSTARTS = new java.util.HashMap<>();
+    /** Events someone else organizes, by event id. */
+    static final java.util.Set<Long> NOT_ORGANIZED = new java.util.HashSet<>();
     /** Events the fake calendar won't change, by event id. */
     static final java.util.Set<Long> REFUSED = new java.util.HashSet<>();
     /** End times that differ from the usual one hour, by event id. */
@@ -325,6 +348,8 @@ public class CalendarAlarmSyncTest {
         CHANGES.clear();
         WITH_DURATION.clear();
         DTENDS.clear();
+        DTSTARTS.clear();
+        NOT_ORGANIZED.clear();
         REFUSED.clear();
         CHANGED_OCCURRENCES.clear();
         CALENDARS.clear();
@@ -1640,6 +1665,95 @@ public class CalendarAlarmSyncTest {
         final CalendarAlarmEvent changed = events().get(0);
         assertEquals(EXCEPTION_ID, changed.eventId);
         assertEquals(row.endAlarmId, changed.endAlarmId);
+    }
+
+    /** Snoozing the alarm at the start past the start moves only the start, and nothing rings twice. */
+    @Test
+    public void snoozingTheStartAlarmMovesTheStartAndKeepsOneAlarm() throws Exception {
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);
+        mProfile.moveStartOnSnooze = true;
+        mProfile.updateProfile(mCr);
+        final long now = System.currentTimeMillis();
+        // Starts in two minutes; its alarm rings and is snoozed for ten, past the start.
+        final long begin = now + TimeUnit.MINUTES.toMillis(2);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, begin, "Alarm: Meeting"));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        final long end = row.end;
+        final AlarmInstance start = AlarmInstance.getInstancesByAlarmId(mCr, row.alarmId).get(0);
+        start.mAlarmState = AlarmInstance.FIRED_STATE;
+        start.updateInstance(mCr);
+        com.best.deskclock.alarms.AlarmStateManager.setSnoozeState(mContext, start, false, 10);
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get(10, TimeUnit.SECONDS);
+
+        final AlarmInstance snoozed = AlarmInstance.getInstancesByAlarmId(mCr, row.alarmId).get(0);
+        assertEquals(AlarmInstance.SNOOZE_STATE, snoozed.mAlarmState);
+        final long newStart = snoozed.getAlarmTime().getTimeInMillis();
+        assertTrue(CHANGES.toString(), CHANGES.toString().contains("dtstart=" + newStart));
+        assertEquals(Long.valueOf(newStart), DTSTARTS.get(1L));
+        // Only the start moved; the end stays.
+        assertEquals(Long.valueOf(end), DTENDS.get(1L));
+        List<CalendarAlarmEvent> rows = events();
+        assertEquals(1, rows.size());
+        assertEquals(newStart, rows.get(0).begin);
+        assertEquals(end, rows.get(0).end);
+        assertEquals(CalendarAlarmEvent.buildKey(1, newStart), rows.get(0).eventKey);
+        assertEquals(row.alarmId, rows.get(0).alarmId);
+
+        // The calendar still lists the old start for a while: no second alarm, the snooze stays.
+        CalendarAlarmSync.syncAll(mContext);
+        rows = events();
+        assertEquals(rows.toString(), 1, rows.size());
+        assertEquals(newStart, rows.get(0).begin);
+        assertEquals(1, Alarm.getAlarms(mCr, null).size());
+        assertEquals(AlarmInstance.SNOOZE_STATE,
+            AlarmInstance.getInstancesByAlarmId(mCr, row.alarmId).get(0).mAlarmState);
+
+        // Then the calendar shows the new start: still the one row and the one snoozed alarm.
+        EVENTS.clear();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, newStart, "Alarm: Meeting"));
+        ENDS.put(1L, end);
+        CalendarAlarmSync.syncAll(mContext);
+        rows = events();
+        assertEquals(rows.toString(), 1, rows.size());
+        assertEquals(row.alarmId, rows.get(0).alarmId);
+        assertEquals(1, Alarm.getAlarms(mCr, null).size());
+        assertEquals(AlarmInstance.SNOOZE_STATE,
+            AlarmInstance.getInstancesByAlarmId(mCr, row.alarmId).get(0).mAlarmState);
+    }
+
+    /** Off by default, and never someone else's invitation. */
+    @Test
+    public void startIsOnlyMovedWhenAskedAndForOwnEvents() {
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.WRITE_CALENDAR);
+        final long now = System.currentTimeMillis();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, now + 120_000, "Alarm: Meeting"));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        final long later = now + TimeUnit.MINUTES.toMillis(10);
+        assertEquals(CalendarEventStartMover.Result.NOT_APPLICABLE,
+            CalendarEventStartMover.move(mContext, row.alarmId, later));
+        mProfile.moveStartOnSnooze = true;
+        mProfile.updateProfile(mCr);
+        NOT_ORGANIZED.add(1L);
+        assertEquals(CalendarEventStartMover.Result.NOT_OWN,
+            CalendarEventStartMover.move(mContext, row.alarmId, later));
+        // A snooze that still ends before the start moves nothing.
+        NOT_ORGANIZED.clear();
+        assertEquals(CalendarEventStartMover.Result.NOT_APPLICABLE,
+            CalendarEventStartMover.move(mContext, row.alarmId, row.begin - 1));
+        assertTrue(CHANGES.toString(), CHANGES.isEmpty());
+    }
+
+    @Test
+    public void newStartPastTheEndMovesTheEndAndKeepsTheLength() {
+        final long hour = TimeUnit.HOURS.toMillis(1);
+        assertNull(CalendarEventStartMover.newTimes(1000, 1000 + hour, 1000));
+        org.junit.Assert.assertArrayEquals(new long[]{1000 + 600_000, 1000 + hour},
+            CalendarEventStartMover.newTimes(1000, 1000 + hour, 1000 + 600_000));
+        // Past the end: the event keeps its length from the new start.
+        org.junit.Assert.assertArrayEquals(new long[]{1000 + 2 * hour, 1000 + 3 * hour},
+            CalendarEventStartMover.newTimes(1000, 1000 + hour, 1000 + 2 * hour));
     }
 
     @Test

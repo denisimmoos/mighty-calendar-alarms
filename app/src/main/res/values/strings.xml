@@ -1557,6 +1557,15 @@
     <string name="calendar_alarm_extend_failed">The calendar did not accept the longer event</string>
     <string name="calendar_alarm_extend_reverted">The calendar set the event end back to %s</string>
     <string name="calendar_alarm_snooze_extends">Snoozing extends the event by the snooze time</string>
+    <string name="calendar_alarm_move_start_on_snooze">Snoozing the start alarm moves the event\'s start</string>
+    <string name="calendar_alarm_move_start_hint">Only for events you organize. The end stays, unless the new start passes it.</string>
+    <string name="calendar_alarm_move_start_outlook">Not available for Outlook calendars: the app never changes Outlook events.</string>
+    <string name="calendar_alarm_start_moved">Event moved: %1$s–%2$s</string>
+    <string name="calendar_alarm_start_moved_open">Event now starts at %s</string>
+    <string name="calendar_alarm_start_not_own">Event not moved: you don\'t organize it</string>
+    <string name="calendar_alarm_start_no_permission">Event not moved: no permission to change the calendar</string>
+    <string name="calendar_alarm_start_failed">The calendar did not accept the new start</string>
+    <string name="alarm_log_start_moved">Start moved to %s</string>
     <string name="calendar_alarm_duration_minutes">%d min</string>
     <string name="calendar_alarm_duration_hours">%d h</string>
     <string name="calendar_alarm_duration_hours_minutes">%1$d h %2$d min</string>

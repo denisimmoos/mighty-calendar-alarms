@@ -809,6 +809,13 @@ public final class ClockContract {
 
         /** Wi-Fi networks for {@link #FLASH_WIFI}, JSON like {@link #WIFI_NETWORKS}. <p>Type: TEXT</p> */
         String FLASH_WIFI_NETWORKS = "flash_wifi_networks";
+        /**
+         * True if snoozing the alarm at the start of an event past its start moves the event's
+         * start to when the alarm rings again; the end moves only if the new start passes it.
+         * Off by default.
+         * <p>Type: BOOLEAN</p>
+         */
+        String MOVE_START_ON_SNOOZE = "move_start_on_snooze";
 
         /**
          * When the profile was deleted, in milliseconds since the epoch. A deleted profile waits in

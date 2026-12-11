@@ -124,7 +124,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         VIBRATE_WIFI,
         VIBRATE_WIFI_NETWORKS,
         FLASH_WIFI,
-        FLASH_WIFI_NETWORKS
+        FLASH_WIFI_NETWORKS,
+        MOVE_START_ON_SNOOZE
     };
 
     // These must be kept in sync with QUERY_COLUMNS above.
@@ -178,6 +179,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     private static final int VIBRATE_WIFI_NETWORKS_INDEX = 47;
     private static final int FLASH_WIFI_INDEX = 48;
     private static final int FLASH_WIFI_NETWORKS_INDEX = 49;
+    private static final int MOVE_START_ON_SNOOZE_INDEX = 50;
 
     public long id;
     public String name;
@@ -275,6 +277,12 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     /** JSON list of Wi-Fi networks, see {@link com.best.deskclock.mighty.calendar.CalendarWifi}. */
     public String flashWifiNetworks = "";
     /**
+     * Snoozing the alarm at the start past the event's start moves the start in the calendar to
+     * when the alarm rings again; the end only moves if the new start passes it. Only for the
+     * user's own events. Off by default.
+     */
+    public boolean moveStartOnSnooze;
+    /**
      * When the profile was deleted (milliseconds since the epoch), 0 if it is not. A deleted
      * profile stays in Settings > Deleted profiles until it is restored or deleted permanently.
      */
@@ -324,6 +332,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         wifiOffRings = false;
         ringAtEnd = false;
         extendOnSnooze = false;
+        moveStartOnSnooze = false;
         ringBeforeEnd = false;
         endOffsetMinutes = DEFAULT_END_OFFSET_MINUTES;
         snoozeMinutes2 = DEFAULT_SNOOZE_MINUTES_2;
@@ -384,6 +393,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         vibrateWifiNetworks = c.isNull(VIBRATE_WIFI_NETWORKS_INDEX) ? "" : c.getString(VIBRATE_WIFI_NETWORKS_INDEX);
         flashWifi = c.getInt(FLASH_WIFI_INDEX) == 1;
         flashWifiNetworks = c.isNull(FLASH_WIFI_NETWORKS_INDEX) ? "" : c.getString(FLASH_WIFI_NETWORKS_INDEX);
+        moveStartOnSnooze = c.getInt(MOVE_START_ON_SNOOZE_INDEX) == 1;
     }
 
     /** @return {@code true} if the profile is in Settings > Deleted profiles. */
@@ -468,6 +478,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(VIBRATE_WIFI_NETWORKS, vibrateWifiNetworks == null ? "" : vibrateWifiNetworks);
         values.put(FLASH_WIFI, flashWifi ? 1 : 0);
         values.put(FLASH_WIFI_NETWORKS, flashWifiNetworks == null ? "" : flashWifiNetworks);
+        values.put(MOVE_START_ON_SNOOZE, moveStartOnSnooze ? 1 : 0);
         values.put(DELETED_AT, Math.max(0, deletedAt));
         values.put(LOCATION_REGEX, locationRegex == null ? "" : locationRegex);
         values.put(DESCRIPTION_REGEX, descriptionRegex == null ? "" : descriptionRegex);

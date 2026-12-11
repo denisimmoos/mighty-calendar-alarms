@@ -71,6 +71,8 @@ public final class CalendarAlarmLog {
     public static final String CHECK = "CAL_CHECK";
     /** Snoozing the alarm at the end extended the event; minutes = by how much, details = new end. */
     public static final String EXTENDED = "CAL_EXTENDED";
+    /** Snoozing the alarm at the start moved the event's start; details: the new start. */
+    public static final String START_MOVED = "CAL_START_MOVED";
     /** The event could not be extended, or the calendar put the old end back; details = why. */
     public static final String NOT_EXTENDED = "CAL_NOT_EXTENDED";
     public static final String NOT_EXTENDED_FAILED = "failed";
@@ -879,6 +881,8 @@ public final class CalendarAlarmLog {
             case EXTENDED -> context.getString(R.string.alarm_log_extended, entry.minutes,
                 formatTime(context, parseLong(entry.details)));
             case NOT_EXTENDED -> describeNotExtended(context, entry.details);
+            case START_MOVED -> context.getString(R.string.alarm_log_start_moved,
+                formatTime(context, parseLong(entry.details)));
             case SKIPPED -> context.getString(R.string.alarm_log_skipped, describeSkip(context, entry.details));
             case PAUSED -> context.getString(R.string.alarm_log_paused, formatDateTime(context, parseLong(entry.details)));
             case RESUMED -> context.getString(RESUMED_MANUAL.equals(entry.details)

@@ -53,8 +53,9 @@ public final class CalendarEventExtender {
     }
 
     /**
-     * Called when an alarm was snoozed until {@code newEnd}. Does nothing unless it is the alarm at
-     * the end of a calendar event whose profile extends events.
+     * Called when an alarm was snoozed until {@code newEnd}, when it rings again. The alarm at the
+     * end of an event may extend it; the alarm at the start may move its start
+     * ({@link CalendarEventStartMover}). Does nothing for other alarms or profiles.
      */
     public static void onSnoozed(Context context, AlarmInstance instance, long newEnd) {
         if (instance.mAlarmId == null) {
@@ -72,6 +73,11 @@ public final class CalendarEventExtender {
             } catch (Throwable e) {
                 LogUtils.e("CalendarEventExtender: could not extend the event of alarm " + alarmId, e);
                 result = Result.FAILED;
+            }
+            if (result == Result.NOT_APPLICABLE) {
+                // Not the alarm at the end: the alarm at the start may move the event's start.
+                CalendarEventStartMover.onSnoozed(appContext, alarmId, newEnd);
+                return;
             }
             report(appContext, alarmId, result, oldEnd, newEnd);
             if (result == Result.EXTENDED) {
@@ -211,6 +217,40 @@ public final class CalendarEventExtender {
             return Result.NO_PERMISSION;
         }
 
+        final long changedId = writeOccurrence(context, event, -1, newEnd);
+        if (changedId < 0) {
+            return Result.FAILED;
+        }
+        final Uri changedUri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, changedId);
+        String stored = "?";
+        try (Cursor c = cr.query(changedUri, new String[]{CalendarContract.Events.DTEND}, null, null, null)) {
+            if (c != null && c.moveToFirst() && !c.isNull(0)) {
+                stored = String.valueOf(c.getLong(0));
+            }
+        }
+        // Written to the event log, so a calendar that doesn't show the change can be looked into.
+        final long shown = occurrenceEnd(cr, changedId, event.begin);
+        EventLogStore.logEvent(cr, "CALENDAR_EVENT_EXTEND_DETAILS", null, null, "event " + changedId
+            + ": end " + event.end + " -> " + newEnd + ", calendar now has " + stored
+            + ", calendar apps show " + shown);
+        event.end = newEnd;
+        event.save(cr);
+        rememberExtended(context, event.eventKey, newEnd);
+        requestSync(context, profile.calendarId);
+        LogUtils.i("CalendarEventExtender: event " + event.eventId + " now ends at " + newEnd);
+        return Result.EXTENDED;
+    }
+
+    /**
+     * Writes new times to the event's occurrence in the calendar: only this occurrence of a
+     * repeating event (it becomes an exception with its own event id, and the row and its log
+     * entries follow it). Shared by extending the end and moving the start.
+     *
+     * @param newStart the new start, or -1 to keep it
+     * @return the id of the changed event, or -1 if the calendar didn't take the change
+     */
+    static long writeOccurrence(Context context, CalendarAlarmEvent event, long newStart, long newEnd) {
+        final ContentResolver cr = context.getContentResolver();
         final Uri eventUri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.eventId);
         final boolean recurring;
         long dtstart;
@@ -218,7 +258,7 @@ public final class CalendarEventExtender {
             CalendarContract.Events.RDATE, CalendarContract.Events.DTSTART}, null, null, null)) {
             if (c == null || !c.moveToFirst()) {
                 LogUtils.w("CalendarEventExtender: event " + event.eventId + " not found");
-                return Result.FAILED;
+                return -1;
             }
             recurring = !TextUtils.isEmpty(c.getString(0)) || !TextUtils.isEmpty(c.getString(1));
             dtstart = c.isNull(2) ? event.begin : c.getLong(2);
@@ -238,7 +278,7 @@ public final class CalendarEventExtender {
             final long newId = exception == null ? -1 : ContentUris.parseId(exception);
             if (newId < 0) {
                 LogUtils.w("CalendarEventExtender: could not change occurrence of event " + event.eventId);
-                return Result.FAILED;
+                return -1;
             }
             // Keep the snoozed alarm linked to the changed occurrence, so the next check
             // doesn't add a second alarm for it.
@@ -263,35 +303,25 @@ public final class CalendarEventExtender {
         // kept showing the old one until the next Google sync rebuilt them.
         final Uri changedUri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, changedId);
         final ContentValues values = new ContentValues();
-        values.put(CalendarContract.Events.DTSTART, dtstart);
+        values.put(CalendarContract.Events.DTSTART, newStart >= 0 ? newStart : dtstart);
         values.put(CalendarContract.Events.DTEND, newEnd);
         values.putNull(CalendarContract.Events.DURATION);
         if (cr.update(changedUri, values, null, null) <= 0) {
             LogUtils.w("CalendarEventExtender: could not change event " + changedId);
-            return Result.FAILED;
+            return -1;
         }
-        // Check that the calendar took the new end.
-        String stored = "?";
-        try (Cursor c = cr.query(changedUri, new String[]{CalendarContract.Events.DTEND}, null, null, null)) {
-            if (c != null && c.moveToFirst() && !c.isNull(0)) {
-                stored = String.valueOf(c.getLong(0));
-                if (c.getLong(0) != newEnd) {
-                    LogUtils.w("CalendarEventExtender: event " + changedId + " still ends at " + c.getLong(0));
-                    return Result.FAILED;
+        // Check that the calendar took the new times.
+        try (Cursor c = cr.query(changedUri, new String[]{CalendarContract.Events.DTSTART,
+            CalendarContract.Events.DTEND}, null, null, null)) {
+            if (c != null && c.moveToFirst()) {
+                if ((!c.isNull(1) && c.getLong(1) != newEnd)
+                    || (newStart >= 0 && !c.isNull(0) && c.getLong(0) != newStart)) {
+                    LogUtils.w("CalendarEventExtender: event " + changedId + " kept other times");
+                    return -1;
                 }
             }
         }
-        // Written to the event log, so a calendar that doesn't show the change can be looked into.
-        final long shown = occurrenceEnd(cr, changedId, event.begin);
-        EventLogStore.logEvent(cr, "CALENDAR_EVENT_EXTEND_DETAILS", null, null, "event " + changedId
-            + ": end " + event.end + " -> " + newEnd + ", calendar now has " + stored
-            + ", calendar apps show " + shown);
-        event.end = newEnd;
-        event.save(cr);
-        rememberExtended(context, event.eventKey, newEnd);
-        requestSync(context, profile.calendarId);
-        LogUtils.i("CalendarEventExtender: event " + event.eventId + " now ends at " + newEnd);
-        return Result.EXTENDED;
+        return changedId;
     }
 
     /**
