@@ -30,7 +30,6 @@ import com.best.deskclock.data.DataModel.CitySort;
 import com.best.deskclock.data.DataModel.ClockStyle;
 import com.best.deskclock.data.DataModel.PowerButtonBehavior;
 import com.best.deskclock.data.DataModel.VolumeButtonBehavior;
-import com.best.deskclock.utils.SdkUtils;
 
 import java.util.Arrays;
 import java.util.Calendar;

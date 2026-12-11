@@ -56,7 +56,6 @@ import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.best.deskclock.utils.BackupAndRestoreUtils;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.NotificationUtils;
-import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.Utils;
 
 import java.io.BufferedOutputStream;

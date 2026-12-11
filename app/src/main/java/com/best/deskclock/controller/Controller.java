@@ -13,7 +13,6 @@ import android.app.Activity;
 import androidx.annotation.StringRes;
 
 import com.best.deskclock.events.EventTracker;
-import com.best.deskclock.utils.SdkUtils;
 
 /**
  * Interactions with Android framework components responsible for part of the user experience are

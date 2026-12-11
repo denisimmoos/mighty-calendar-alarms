@@ -13,7 +13,6 @@ import static androidx.core.app.NotificationManagerCompat.IMPORTANCE_LOW;
 import android.app.NotificationChannel;
 import android.content.ContentResolver;
 import android.content.Context;
-import android.os.Build;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;

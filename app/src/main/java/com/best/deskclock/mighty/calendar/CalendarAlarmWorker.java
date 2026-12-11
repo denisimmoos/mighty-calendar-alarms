@@ -17,7 +17,6 @@ import androidx.work.WorkerParameters;
 
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.LogUtils;
-import com.best.deskclock.utils.SdkUtils;
 
 import java.util.concurrent.TimeUnit;
 

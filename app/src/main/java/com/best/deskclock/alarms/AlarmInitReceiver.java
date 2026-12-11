@@ -34,7 +34,6 @@ import com.best.deskclock.mighty.calendar.CalendarAlarmWorker;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.NotificationUtils;
-import com.best.deskclock.utils.SdkUtils;
 
 import java.util.Calendar;
 import java.util.List;

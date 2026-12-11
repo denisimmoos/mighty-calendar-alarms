@@ -30,7 +30,6 @@ import android.util.ArrayMap;
 import androidx.annotation.NonNull;
 
 import com.best.deskclock.utils.LogUtils;
-import com.best.deskclock.utils.SdkUtils;
 
 import java.util.Map;
 import java.util.Objects;
