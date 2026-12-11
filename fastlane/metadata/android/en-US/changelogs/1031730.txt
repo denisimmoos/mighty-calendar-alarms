@@ -1,0 +1,4 @@
+• Today widget: switches to the new day right at midnight, also when the phone is asleep.
+• Quiet time widget: the "Off until" sheet closes cleanly when the screen turns.
+• German texts: "du" everywhere and German quotation marks.
+• Code cleanup.

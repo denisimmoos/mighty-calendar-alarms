@@ -1,0 +1,4 @@
+• Widget „Wecker von heute“: wechselt genau um Mitternacht auf den neuen Tag, auch wenn das Handy schläft.
+• Widget „Ruhezeit“: die Auswahl „ausschalten bis…“ schließt sauber, wenn der Bildschirm sich dreht.
+• Deutsche Texte: überall „du“ und deutsche Anführungszeichen.
+• Aufgeräumter Code.
