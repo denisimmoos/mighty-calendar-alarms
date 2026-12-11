@@ -22,6 +22,7 @@ import com.best.deskclock.databinding.SettingsPreferenceSliderLayoutBinding;
 import com.best.deskclock.utils.ThemeUtils;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.slider.Slider;
+import com.google.android.material.slider.TickVisibilityMode;
 
 /**
  * A settings row with a slider for a whole number, minus/plus buttons and a reset to the
@@ -82,7 +83,7 @@ public abstract class IntSliderPreference extends Preference {
         slider.setValueFrom(min());
         slider.setStepSize(step());
         // Many steps would draw a row of dots.
-        slider.setTickVisible(false);
+        slider.setTickVisibilityMode(TickVisibilityMode.TICK_VISIBILITY_HIDDEN);
 
         mBinding.sliderMinusIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_slider_remove));
         mBinding.sliderPlusIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_slider_add));

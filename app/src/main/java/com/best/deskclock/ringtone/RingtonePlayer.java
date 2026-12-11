@@ -525,11 +525,10 @@ public final class RingtonePlayer {
      * Abandons the previously acquired audio focus.
      */
     private void abandonAudioFocus() {
+        // Focus is only ever requested with an AudioFocusRequest: without one, none is held.
         if (mAudioFocusRequest != null) {
             mAudioManager.abandonAudioFocusRequest(mAudioFocusRequest);
             mAudioFocusRequest = null;
-        } else {
-            mAudioManager.abandonAudioFocus(null);
         }
     }
 

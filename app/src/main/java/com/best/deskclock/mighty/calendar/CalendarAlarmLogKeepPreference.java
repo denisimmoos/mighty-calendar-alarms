@@ -22,6 +22,7 @@ import com.best.deskclock.databinding.SettingsPreferenceSliderLayoutBinding;
 import com.best.deskclock.utils.ThemeUtils;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.slider.Slider;
+import com.google.android.material.slider.TickVisibilityMode;
 
 /**
  * Settings slider for how many days the alarm log keeps its entries, from 1 to 365 days.
@@ -62,7 +63,7 @@ public class CalendarAlarmLogKeepPreference extends Preference {
         slider.setValueFrom(CalendarAlarmLog.MIN_KEEP_DAYS);
         slider.setStepSize(1);
         // 364 steps would draw a row of dots.
-        slider.setTickVisible(false);
+        slider.setTickVisibilityMode(TickVisibilityMode.TICK_VISIBILITY_HIDDEN);
 
         mBinding.sliderMinusIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_slider_remove));
         mBinding.sliderPlusIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_slider_add));

@@ -22,6 +22,7 @@ import com.best.deskclock.databinding.SettingsPreferenceSliderLayoutBinding;
 import com.best.deskclock.utils.ThemeUtils;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.slider.Slider;
+import com.google.android.material.slider.TickVisibilityMode;
 
 /**
  * Settings slider for how often the app asks Android to fetch calendar changes made elsewhere
@@ -68,7 +69,7 @@ public class CalendarSyncIntervalPreference extends Preference {
         slider.setValueFrom(CalendarSyncInterval.MIN_MINUTES);
         slider.setStepSize(CalendarSyncInterval.STEP_MINUTES);
         // 287 steps would draw a row of dots.
-        slider.setTickVisible(false);
+        slider.setTickVisibilityMode(TickVisibilityMode.TICK_VISIBILITY_HIDDEN);
 
         mBinding.sliderMinusIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_slider_remove));
         mBinding.sliderPlusIcon.setImageDrawable(AppCompatResources.getDrawable(getContext(), R.drawable.ic_slider_add));
