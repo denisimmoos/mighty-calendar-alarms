@@ -1,0 +1,2 @@
+• Behoben: Mit eingeschalteter Akku-Optimierung konnte ein Wecker ohne Hinweis ausfallen; bei wachem Handy konnte die App beim Klingeln abstürzen (Bildschirm ohne Ton). Wecker klingeln jetzt in beiden Fällen.
+• Bereit für Android 17: Wecker auf Kopfhörern oder Bluetooth klingeln dort als Weckerton. Android 8 bis 16 unverändert.

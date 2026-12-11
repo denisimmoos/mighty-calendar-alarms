@@ -1,0 +1,2 @@
+• Fixed: with battery optimization on, an alarm could be lost without a sign; with the phone awake, the app could crash when an alarm rang (screen without sound). Alarms ring in both cases now.
+• Ready for Android 17: alarms on headphones or Bluetooth play as alarm sound there. Android 8 to 16 unchanged.
