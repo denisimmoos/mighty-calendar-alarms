@@ -1532,10 +1532,35 @@ public final class AlarmStateManager extends BroadcastReceiver {
             // Ensure the alarm fires even if the device is dozing. On Android 12/12L without
             // "Alarms & reminders" an exact alarm would throw: set it inexactly instead of losing it.
             if (PermissionUtils.canScheduleExactAlarms(context)) {
+                if (newState == AlarmInstance.FIRED_STATE && setAlarmClock(context, am, instance, timeInMillis, pendingIntent)) {
+                    return;
+                }
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeInMillis, pendingIntent);
             } else {
                 LogUtils.w("No exact alarm access: instance %d is set inexactly", instance.mId);
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeInMillis, pendingIntent);
+            }
+        }
+
+        /**
+         * Plans the moment the alarm rings as an alarm clock. Only then may AlarmService go into
+         * the foreground at that moment on Android 12+ whether or not the phone dozes: an
+         * exact "allow while idle" alarm grants that only in Doze, and the alarm was lost
+         * (the service crashed) when it rang with the phone awake.
+         *
+         * @return {@code false} if Android refused it; the caller sets an exact alarm then
+         */
+        private static boolean setAlarmClock(Context context, AlarmManager am, AlarmInstance instance,
+                                             long timeInMillis, PendingIntent operation) {
+            try {
+                final PendingIntent show = PendingIntent.getActivity(context, instance.hashCode(),
+                    AlarmNotifications.createViewAlarmIntent(context, instance),
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                am.setAlarmClock(new AlarmClockInfo(timeInMillis, show), operation);
+                return true;
+            } catch (RuntimeException e) {
+                LogUtils.w("Could not set instance %d as an alarm clock: %s", instance.mId, e);
+                return false;
             }
         }
 

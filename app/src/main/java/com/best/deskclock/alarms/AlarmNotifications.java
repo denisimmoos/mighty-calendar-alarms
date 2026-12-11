@@ -549,24 +549,39 @@ public final class AlarmNotifications {
         hideCalendarDetailsWhenLocked(context, localizedContext, notification, instance);
         final Notification builtNotification = notification.build();
 
-        if (context instanceof Service) {
-            int foregroundServiceType = 0;
+        if (context instanceof Service && startForeground((Service) context, builtNotification)) {
+            return;
+        }
+        NotificationManagerCompat nm = NotificationManagerCompat.from(context);
 
-            if (SdkUtils.isAtLeastAndroid14()) {
-                foregroundServiceType = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
-            }
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            // Always false, because notification activation is always checked when the application is started.
+            return;
+        }
 
-            ServiceCompat.startForeground((Service) context, ALARM_FIRING_NOTIFICATION_ID, builtNotification, foregroundServiceType);
-        } else {
-            NotificationManagerCompat nm = NotificationManagerCompat.from(context);
+        nm.notify(ALARM_FIRING_NOTIFICATION_ID, builtNotification);
+        sFiringNotificationInstanceId = instance.mId;
+    }
 
-            if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                // Always false, because notification activation is always checked when the application is started.
-                return;
-            }
-
-            nm.notify(ALARM_FIRING_NOTIFICATION_ID, builtNotification);
-            sFiringNotificationInstanceId = instance.mId;
+    /**
+     * Puts the alarm service into the foreground with the ringing alarm's notification.
+     *
+     * @return {@code false} if Android refused it: from the background on Android 12+ that needs
+     *     an exemption (battery optimization off, or the alarm's own allowance), and without one
+     *     {@code startForeground} throws. The caller then shows the same notification normally;
+     *     its full-screen intent opens the alarm screen, so the alarm still rings instead of the
+     *     app crashing silently.
+     */
+    @androidx.annotation.VisibleForTesting
+    static boolean startForeground(Service service, Notification notification) {
+        try {
+            ServiceCompat.startForeground(service, ALARM_FIRING_NOTIFICATION_ID, notification,
+                SdkUtils.isAtLeastAndroid14() ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
+            return true;
+        } catch (RuntimeException e) {
+            // ForegroundServiceStartNotAllowedException (Android 12+), an IllegalStateException.
+            LogUtils.e("Alarm could not enter the foreground; shown as a notification instead", e);
+            return false;
         }
     }
 
