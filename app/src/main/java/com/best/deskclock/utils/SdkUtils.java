@@ -83,4 +83,15 @@ public class SdkUtils {
         return isAtLeastVersion(Build.VERSION_CODES.UPSIDE_DOWN_CAKE);
     }
 
+    /** API level of Android 17. */
+    public static final int ANDROID_17 = 37;
+
+    /**
+     * @return {@code true} if the API version is greater than or equal to 37 (Android 17).
+     * {@code false} otherwise.
+     */
+    public static boolean isAtLeastAndroid17() {
+        return isAtLeastVersion(ANDROID_17);
+    }
+
 }

@@ -31,6 +31,7 @@ import androidx.media3.exoplayer.ExoPlayer;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.RingtoneUtils;
+import com.best.deskclock.utils.SdkUtils;
 
 /**
  * <p>Controls the playback of alarm ringtones with advanced audio routing and volume management.</p>
@@ -214,10 +215,13 @@ public final class RingtonePlayer {
         mOriginalMediaVolume = mAudioManager.getStreamVolume(AudioManager.STREAM_MUSIC);
 
         if (isExternalAudioDevice) {
-            if (SettingsDAO.shouldUseCustomMediaVolume(mPrefs)) {
+            if (playsAsMedia(true) && SettingsDAO.shouldUseCustomMediaVolume(mPrefs)) {
                 setMediaVolumeForExternalAudioDevices(getExternalAudioDeviceVolumeFromPrefs());
             }
-        } else {
+        } else if (!SdkUtils.isAtLeastAndroid17()) {
+            // Not on Android 17+: there a volume change from the background fails silently, so
+            // the media volume could stay at 0 after an alarm that ends by itself. The audio
+            // focus request below pauses other sound anyway.
             int reducedVolume = 0;
 
             if (mOriginalMediaVolume > reducedVolume) {
@@ -361,7 +365,8 @@ public final class RingtonePlayer {
                             requestAudioFocus(true);
 
                             // Set the media volume for exernal audio devices
-                            if (SettingsDAO.shouldUseCustomMediaVolume(mPrefs) && mAudioManager != null) {
+                            if (playsAsMedia(true) && SettingsDAO.shouldUseCustomMediaVolume(mPrefs)
+                                && mAudioManager != null) {
                                 setMediaVolumeForExternalAudioDevices(getExternalAudioDeviceVolumeFromPrefs());
                             }
                         }
@@ -479,7 +484,7 @@ public final class RingtonePlayer {
      */
     private AudioAttributes buildAudioAttributes(boolean externalAudioDeviceConnected) {
         return new AudioAttributes.Builder()
-            .setUsage(externalAudioDeviceConnected ? C.USAGE_MEDIA : C.USAGE_ALARM)
+            .setUsage(playsAsMedia(externalAudioDeviceConnected) ? C.USAGE_MEDIA : C.USAGE_ALARM)
             .setContentType(C.AUDIO_CONTENT_TYPE_SONIFICATION)
             .build();
     }
@@ -493,7 +498,7 @@ public final class RingtonePlayer {
      * @return An {@link android.media.AudioAttributes} instance configured for audio focus requests.
      */
     private android.media.AudioAttributes buildAudioFocusAttributes(boolean externalAudioDeviceConnected) {
-        int usage = externalAudioDeviceConnected
+        int usage = playsAsMedia(externalAudioDeviceConnected)
             ? android.media.AudioAttributes.USAGE_MEDIA
             : android.media.AudioAttributes.USAGE_ALARM;
 
@@ -501,6 +506,21 @@ public final class RingtonePlayer {
             .setUsage(usage)
             .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SONIFICATION)
             .build();
+    }
+
+    /**
+     * @return {@code true} if the sound plays as media: on a connected external audio device
+     *     (headphones, Bluetooth) up to Android 16. From Android 17 on, an app in the background
+     *     may only play and change the volume of alarm sound, so alarms and timers stay alarm
+     *     sound there and are only routed to the external device; otherwise they would stay silent.
+     */
+    private static boolean playsAsMedia(boolean externalAudioDeviceConnected) {
+        return playsAsMedia(externalAudioDeviceConnected, android.os.Build.VERSION.SDK_INT);
+    }
+
+    @androidx.annotation.VisibleForTesting
+    static boolean playsAsMedia(boolean externalAudioDeviceConnected, int sdkInt) {
+        return externalAudioDeviceConnected && sdkInt < SdkUtils.ANDROID_17;
     }
 
     /**
