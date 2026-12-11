@@ -78,7 +78,7 @@
     <string name="unknown_ringtone_title" msgid="6637522029614550112">"Unbekannt"</string>
     <string name="silent_default_alarm_ringtone" msgid="6012855475009670997">Standard-Weckton ist stumm</string>
     <string name="change_setting_action" msgid="1224356633832430160">"Ändern"</string>
-    <string name="alarms_blocked_by_dnd" msgid="6089433757505898969">Gerät ist im Lautlos-Modus</string>
+    <string name="alarms_blocked_by_dnd" msgid="6089433757505898969">Handy ist im Lautlos-Modus</string>
     <string name="volume_button_setting_title" msgid="6937131248843413357">Lautstärketasten</string>
     <string name="button_action_snooze">Schlummern</string>
     <string name="button_action_dismiss">Verwerfen</string>
@@ -300,7 +300,7 @@
         ► Timer, Stoppuhr, Weltuhr und Widgets; &lt;br&gt; &lt;br&gt;
         ► Alles sichern und wiederherstellen: Profile, Einstellungen, Alarm-Protokoll und eigene Wecktöne, auch automatisch; &lt;br&gt; &lt;br&gt;
         ► %s</string>
-    <string name="first_launch_important_info_message">Um sicherzustellen, dass die Anwendung ordnungsgemäß funktioniert, &lt;b&gt;müssen einige Einstellungen deines Geräts geändert werden:&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;AKKU-OPTIMIERUNG;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;BENACHRICHTIGUNGEN;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;KALENDERZUGRIFF;&lt;/b&gt; &lt;br&gt; &lt;br&gt; %s &lt;i&gt;Abhängig von der Android-Version deines Geräts sind einige dieser Einstellungen bereits optimiert (z. B. Benachrichtigungen).&lt;/i&gt; &lt;br&gt; &lt;br&gt; Du kannst sie jetzt oder später in den Einstellungen zur Berechtigungsverwaltung ändern:</string>
+    <string name="first_launch_important_info_message">Um sicherzustellen, dass die Anwendung ordnungsgemäß funktioniert, &lt;b&gt;müssen einige Einstellungen deines Handys geändert werden:&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;AKKU-OPTIMIERUNG;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;BENACHRICHTIGUNGEN;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;KALENDERZUGRIFF;&lt;/b&gt; &lt;br&gt; &lt;br&gt; %s &lt;i&gt;Abhängig von der Android-Version deines Handys sind einige dieser Einstellungen bereits optimiert (z. B. Benachrichtigungen).&lt;/i&gt; &lt;br&gt; &lt;br&gt; Du kannst sie jetzt oder später in den Einstellungen zur Berechtigungsverwaltung ändern:</string>
     <string name="dismiss_button_color">Farbe des „Verwerfen“-Buttons</string>
     <string name="clock_font_size">Schriftgröße der Uhr</string>
     <string name="alarm_title_font_size">Schriftgröße des Weckernamens</string>
@@ -337,8 +337,8 @@
     <string name="sort_timer_ascending_duration">Nach Dauer (aufsteigend)</string>
     <string name="sort_name">Nach Name</string>
     <string name="sort_timer_descending_duration">Nach Dauer (absteigend)</string>
-    <string name="timer_flip_action_title">Das Gerät umdrehen, um den Timer zu stoppen</string>
-    <string name="timer_shake_action_title">Das Gerät schütteln, um den Timer zu stoppen</string>
+    <string name="timer_flip_action_title">Das Handy umdrehen, um den Timer zu stoppen</string>
+    <string name="timer_shake_action_title">Das Handy schütteln, um den Timer zu stoppen</string>
     <string name="timer_volume_buttons_action_title">Abgelaufene Timer mit Lautstärketasten zurücksetzen</string>
     <string name="timer_power_button_action_title">Abgelaufene Timer mit Ein/Aus-Taste zurücksetzen</string>
     <string name="timer_buttons_action_summary">Funktioniert nur bei gesperrtem Bildschirm</string>
@@ -363,8 +363,8 @@
     <string name="backup_to_file_title">In eine Datei sichern</string>
     <string name="backup_to_file_summary">Speichert alles in einer ZIP-Datei deiner Wahl</string>
     <string name="restore_from_file_title">Aus einer Datei wiederherstellen</string>
-    <string name="restore_from_file_summary">Holt alles aus einer Backup-ZIP-Datei zurück</string>
-    <string name="mighty_backup_now_summary">Speichert sofort ein Backup im Backup-Ordner</string>
+    <string name="restore_from_file_summary">Holt alles aus einer Sicherungsdatei (ZIP) zurück</string>
+    <string name="mighty_backup_now_summary">Speichert sofort eine Sicherung im Sicherungsordner</string>
     <string name="calendars_title">Kalender</string>
     <string name="calendars_summary">Synchronisierung alle %1$s · Standardkalender: %2$s · beendete Serien: %3$s</string>
     <string name="toast_message_for_backup">Sicherung abgeschlossen</string>
@@ -383,10 +383,10 @@
     <string name="settings_language_english_us">Englisch (US)</string>
     <string name="enable_snoozed_or_dismissed_alarm_vibrations_title">Vibration aktivieren, wenn der Wecker schlummert oder verworfen wird</string>
     <string name="enable_snoozed_or_dismissed_alarm_vibrations_summary">Doppelte Vibration beim Schlummern des Weckers und einfache Vibration beim Verwerfen des Weckers</string>
-    <string name="permission_info_title">Nur für Xiaomi-Geräte</string>
+    <string name="permission_info_title">Nur für Xiaomi-Handys</string>
     <string name="show_lockscreen_dialog_title">Auf dem Sperrbildschirm anzeigen</string>
     <string name="show_lockscreen_permission_title">AUF DEM SPERRBILDSCHIRM ANZEIGEN</string>
-    <string name="show_lockscreen_dialog_text">Auf Xiaomi-Geräten musst du die Berechtigung „Auf dem Sperrbildschirm anzeigen“ manuell in den Geräteeinstellungen aktivieren, damit die Anwendung ordnungsgemäß funktioniert.</string>
+    <string name="show_lockscreen_dialog_text">Auf Xiaomi-Handys musst du die Berechtigung „Auf dem Sperrbildschirm anzeigen“ manuell in den Geräteeinstellungen aktivieren, damit die Anwendung ordnungsgemäß funktioniert.</string>
     <string name="clock_style_analog_material">Analog (Material)</string>
     <string name="clock_style_spinner">Scrollen</string>
     <string name="settings_tab_to_display">Tab, der beim Öffnen der App angezeigt wird</string>
@@ -514,7 +514,7 @@
     <string name="timezone_lord_howe">Lord-Howe-Insel</string>
     <string name="timezone_norfolk">Norfolkinsel</string>
     <string name="timezone_macquarie">Macquarieinsel</string>
-    <string name="foreground_service_dialog_message">Um zu verhindern, dass dein Gerät die App zwangsweise schließt und du dadurch Wecker verpasst, wird dauerhaft eine Benachrichtigung eingeblendet.\n\nDadurch bleibt die App im Arbeitsspeicher, was jedoch zu einem leicht erhöhten Akkuverbrauch führen kann.\n\nHinweis: Bei den meisten Geräten ist es nicht notwendig, diese Einstellung zu aktivieren. Aktiviere sie nur, wenn du Wecker verpasst.</string>
+    <string name="foreground_service_dialog_message">Um zu verhindern, dass dein Handy die App zwangsweise schließt und du dadurch Wecker verpasst, wird dauerhaft eine Benachrichtigung eingeblendet.\n\nDadurch bleibt die App im Arbeitsspeicher, was jedoch zu einem leicht erhöhten Akkuverbrauch führen kann.\n\nHinweis: Bei den meisten Handys ist es nicht notwendig, diese Einstellung zu aktivieren. Aktiviere sie nur, wenn du Wecker verpasst.</string>
     <string name="button_tip_title">Taste „+“ gedrückt halten, um Ordner hinzuzufügen</string>
     <string name="snooze_zone_color_title">Farbe der Schlummer-Blasen</string>
     <string name="snooze_selector_text_color_title">Schriftfarbe der Schlummer-Blasen</string>
@@ -553,7 +553,7 @@
 
 
     <string name="mighty_category_stats">Statistiken</string>
-    <string name="mighty_device_stats_title">Gerätestatistik</string>
+    <string name="mighty_device_stats_title">Handy-Statistik</string>
     <string name="mighty_device_stats_summary">%1$s, %2$s</string>
     <plurals name="mighty_device_stats_rung">
         <item quantity="one">Einmal geklingelt</item>
@@ -570,21 +570,21 @@
     <string name="mighty_global_mute_title">Globaler Stummmodus</string>
 
 
-    <string name="mighty_category_backup">Automatisches Backup</string>
-    <string name="mighty_backup_folder_title">Backup-Ordner</string>
+    <string name="mighty_category_backup">Automatische Sicherung</string>
+    <string name="mighty_backup_folder_title">Sicherungsordner</string>
     <string name="mighty_backup_folder_not_set">Nicht festgelegt</string>
-    <string name="mighty_backup_schedule_enabled_title">Automatisches Backup</string>
-    <string name="mighty_backup_interval_title">Backup-Intervall</string>
+    <string name="mighty_backup_schedule_enabled_title">Automatische Sicherung</string>
+    <string name="mighty_backup_interval_title">Sicherungsintervall</string>
     <string name="mighty_backup_now_title">Jetzt sichern</string>
-    <string name="mighty_backup_now_success">Backup abgeschlossen</string>
-    <string name="mighty_backup_now_failure">Backup fehlgeschlagen; prüfe, ob ein Ordner gewählt ist</string>
+    <string name="mighty_backup_now_success">Sicherung abgeschlossen</string>
+    <string name="mighty_backup_now_failure">Sicherung fehlgeschlagen; prüfe, ob ein Ordner gewählt ist</string>
     <string name="alarm_check_channel">Weckerprüfung</string>
     <string name="alarm_check_notification">Prüft, ob der Wecker klingelt …</string>
-    <string name="mighty_backup_last_ok">Letztes Backup: %s</string>
-    <string name="mighty_backup_last_failed">Letztes Backup fehlgeschlagen: %s. Prüfe den Backup-Ordner.</string>
-    <string name="mighty_backup_failed_channel">Backup</string>
-    <string name="mighty_backup_failed_title">Automatische Backups schlagen fehl</string>
-    <string name="mighty_backup_failed_text">Die letzten Backups konnten nicht gespeichert werden. Prüfe den Backup-Ordner unter Einstellungen &gt; Sichern &amp; Wiederherstellen.</string>
+    <string name="mighty_backup_last_ok">Letzte Sicherung: %s</string>
+    <string name="mighty_backup_last_failed">Letzte Sicherung fehlgeschlagen: %s. Prüfe den Sicherungsordner.</string>
+    <string name="mighty_backup_failed_channel">Sicherung</string>
+    <string name="mighty_backup_failed_title">Automatische Sicherungen schlagen fehl</string>
+    <string name="mighty_backup_failed_text">Die letzten Sicherungen konnten nicht gespeichert werden. Prüfe den Sicherungsordner unter Einstellungen &gt; Sichern &amp; Wiederherstellen.</string>
 
 
     <string name="mighty_display_timezone_globe_title">Zeitzonen-Globus anzeigen</string>
@@ -635,7 +635,7 @@
     <string name="calendar_alarm_profile_enabled">Profil aktiv</string>
     <string name="calendar_alarm_section_calendar">Kalender und Erkennung</string>
     <string name="calendar_alarm_choose_calendar">Kalender auswählen</string>
-    <string name="calendar_alarm_no_calendars">Keine Kalender auf diesem Gerät gefunden. Prüfe, ob dein Konto oder deine Kalender-App (zum Beispiel Google, Outlook, DAVx⁵ oder ICSx⁵) die Kalender aufs Handy synchronisiert.</string>
+    <string name="calendar_alarm_no_calendars">Keine Kalender auf diesem Handy gefunden. Prüfe, ob dein Konto oder deine Kalender-App (zum Beispiel Google, Outlook, DAVx⁵ oder ICSx⁵) die Kalender aufs Handy synchronisiert.</string>
     <string name="calendar_alarm_title_regex">Titelfilter (regulärer Ausdruck)</string>
     <string name="calendar_alarm_title_regex_help">Termine, deren Titel einen Treffer enthält, klingeln als Wecker. Beispiel: ^Alarm: passt auf Titel, die mit „Alarm:“ beginnen.</string>
     <string name="calendar_alarm_title_regex_invalid">Das ist kein gültiger regulärer Ausdruck.</string>
@@ -683,8 +683,8 @@
     <string name="calendar_alarm_wifi_status_off_rings">WLAN aus: klingelt trotzdem</string>
     <string name="calendar_alarm_wifi_status_off_skips">WLAN aus: klingelt nicht</string>
     <string name="calendar_alarm_wifi_skipped_off">Das WLAN war aus.</string>
-    <string name="calendar_alarm_wifi_off_rings">Trotzdem klingeln, wenn das WLAN des Telefons ausgeschaltet ist</string>
-    <string name="calendar_alarm_wifi_help">Der Wecker klingelt nur, wenn das Telefon mit einem dieser Netze verbunden ist oder es in den letzten %1$s in Reichweite gesehen hat (Einstellungen &gt; WLAN). Sonst bleibt er still und du bekommst eine Benachrichtigung. Wähle nach Name, um alle Zugangspunkte eines Netzes zu erfassen, oder nach MAC-Adresse für einen bestimmten Zugangspunkt.</string>
+    <string name="calendar_alarm_wifi_off_rings">Trotzdem klingeln, wenn das WLAN des Handys ausgeschaltet ist</string>
+    <string name="calendar_alarm_wifi_help">Der Wecker klingelt nur, wenn das Handy mit einem dieser Netze verbunden ist oder es in den letzten %1$s in Reichweite gesehen hat (Einstellungen &gt; WLAN). Sonst bleibt er still und du bekommst eine Benachrichtigung. Wähle nach Name, um alle Zugangspunkte eines Netzes zu erfassen, oder nach MAC-Adresse für einen bestimmten Zugangspunkt.</string>
     <string name="calendar_alarm_wifi_none">Noch kein Netz gewählt</string>
     <string name="calendar_alarm_wifi_choose">Aus Liste wählen</string>
     <string name="calendar_alarm_wifi_enter">Von Hand eingeben</string>
@@ -762,7 +762,7 @@
     <string name="calendar_alarm_all_day_time">Ganztägige Termine klingeln um %s</string>
     <string name="calendar_alarm_all_day_once">Sie klingeln einmal, zu dieser Zeit. Die Einstellungen für Beginn und Ende gelten nur für Termine mit Uhrzeit.</string>
     <string name="calendar_alarm_vibration_strength">Vibrationsstärke: %d%%</string>
-    <string name="calendar_alarm_vibration_strength_unsupported">Dieses Telefon kann die Vibrationsstärke nicht ändern und vibriert immer gleich stark.</string>
+    <string name="calendar_alarm_vibration_strength_unsupported">Dieses Handy kann die Vibrationsstärke nicht ändern und vibriert immer gleich stark.</string>
     <string name="calendar_alarm_no_calendar_app">Keine Kalender-App zum Öffnen dieses Termins gefunden</string>
     <string name="calendar_alarm_max_duration">Maximale Klingeldauer (Minuten)</string>
     <string name="calendar_alarm_max_duration_help">Wie lange der Wecker jedes Mal klingelt, wenn du nicht reagierst. Jedes Klingeln bekommt die volle Zeit, auch das nach dem Schlummern. Leer = klingelt, bis du ihn beendest. Sind keine Schlummer mehr übrig, schlummert eine Schlummertaste (Lautstärke, Ein/Aus, Umdrehen oder Schütteln) nicht: jeder Druck lässt ihn um die erste Schlummerzeit länger klingeln.\n\nBeispiele: max. Klingeldauer 20 Min., Schlummerzeiten 5/10/20 Min., Wecker um 8:00.\n\nSchlummern:\n\nUm 8:03 schlummerst du 5 Min. Er ist still bis 8:08, dann klingelt er wieder, höchstens bis 8:28.\n\nKeine Reaktion:\n\nEr klingelt von 8:00 bis 8:20 und hört dann endgültig auf (Protokoll: „Durch Zeitüberschreitung stummgeschaltet“). Der Termin wird nicht verlängert.\n\nKeine Schlummer mehr:\n\nEr klingelt um 8:20 wieder und würde um 8:40 aufhören. Ein Druck um 8:25 verschiebt das Ende auf 8:45, ein zweiter auf 8:50.</string>
@@ -821,9 +821,9 @@
     <string name="calendar_sync_interval_hours_minutes">%1$d Std. %2$d Min.</string>
     <string name="calendar_sync_interval_shorter">5 Minuten kürzer</string>
     <string name="calendar_sync_interval_longer">5 Minuten länger</string>
-    <string name="calendar_sync_interval_warning">Kürzere Intervalle verbrauchen mehr Akku. Jede Synchronisierung weckt das Telefon und nutzt mobile Daten oder WLAN. 1&#160;Stunde ist ein guter Kompromiss.</string>
-    <string name="calendar_sync_interval_warning_short">Kürzere Intervalle verbrauchen mehr Akku. Jede Synchronisierung weckt das Telefon und nutzt mobile Daten oder WLAN. 1&#160;Stunde ist ein guter Kompromiss. Unter 15 Minuten kann Android Synchronisierungen im Tiefschlaf trotzdem zurückhalten.</string>
-    <string name="calendar_sync_interval_info">Häufiges Synchronisieren ist nur nötig, wenn andere Personen oder deine anderen Geräte deine Kalender ändern. Termine, die du auf diesem Telefon erstellst, werden ohnehin innerhalb von etwa zwei Minuten erkannt.</string>
+    <string name="calendar_sync_interval_warning">Kürzere Intervalle verbrauchen mehr Akku. Jede Synchronisierung weckt das Handy und nutzt mobile Daten oder WLAN. 1&#160;Stunde ist ein guter Kompromiss.</string>
+    <string name="calendar_sync_interval_warning_short">Kürzere Intervalle verbrauchen mehr Akku. Jede Synchronisierung weckt das Handy und nutzt mobile Daten oder WLAN. 1&#160;Stunde ist ein guter Kompromiss. Unter 15 Minuten kann Android Synchronisierungen im Tiefschlaf trotzdem zurückhalten.</string>
+    <string name="calendar_sync_interval_info">Häufiges Synchronisieren ist nur nötig, wenn andere Personen oder deine anderen Geräte deine Kalender ändern. Termine, die du auf diesem Handy erstellst, werden ohnehin innerhalb von etwa zwei Minuten erkannt.</string>
 
     <!-- Alarm log -->
     <string name="alarm_log_title">Alarm-Protokoll</string>
@@ -881,7 +881,7 @@
     <string name="alarm_log_auto_snoozed">Nicht beantwortet, klingelt in %d Min. wieder</string>
     <string name="alarm_log_not_answered">Durch Zeitüberschreitung stummgeschaltet (maximale Klingeldauer erreicht)</string>
     <string name="alarm_log_timeout_after">Durch Zeitüberschreitung stummgeschaltet nach %s Klingeln</string>
-    <string name="alarm_log_missed">Verpasst: hat nicht rechtzeitig geklingelt (Telefon aus oder im Tiefschlaf)</string>
+    <string name="alarm_log_missed">Verpasst: hat nicht rechtzeitig geklingelt (Handy aus oder im Tiefschlaf)</string>
     <string name="alarm_log_replaced">Schlummern beendet: der nächste Alarm des Termins hat übernommen</string>
     <string name="alarm_log_skipped">Übersprungen: %s</string>
     <string name="alarm_log_skip_wifi_away">nicht in der Nähe des gewählten WLANs</string>
@@ -1053,7 +1053,7 @@
     <string name="deleted_profiles_cleaned_up">Gelöschte Profile entfernt</string>
     <string name="picker_source_google">Google</string>
     <string name="picker_source_exchange">Exchange / Outlook</string>
-    <string name="picker_source_local">Auf diesem Telefon</string>
+    <string name="picker_source_local">Auf diesem Handy</string>
     <string name="picker_source_davx">DAVx⁵ (CalDAV)</string>
     <string name="picker_source_samsung">Samsung</string>
     <string name="picker_read_only">Nur lesen</string>
@@ -1179,7 +1179,7 @@
     <string name="finished_series_none">nicht angezeigt</string>
     <string name="finished_series_shorter">Weniger Tage anzeigen</string>
     <string name="finished_series_longer">Mehr Tage anzeigen</string>
-    <string name="calendars_series_info">Neue Profile und neue Alarmserien starten mit dem Standardkalender; du kannst trotzdem einen anderen wählen. Ein schreibgeschützter Standardkalender (Feiertage, Geburtstage) gilt nur für Profile. Nach einer Wiederherstellung auf einem anderen Telefon wird der Standardkalender über Konto und Name wiedergefunden.\n\n„Bestehende Serie bearbeiten“ (+ lange drücken > Alarmserie) zeigt die Serien, die noch Termine haben. Beendete Serien bleiben ausgegraut mit ihrem Enddatum so viele Tage in der Liste wie hier eingestellt; 0 blendet sie sofort aus.</string>
+    <string name="calendars_series_info">Neue Profile und neue Alarmserien starten mit dem Standardkalender; du kannst trotzdem einen anderen wählen. Ein schreibgeschützter Standardkalender (Feiertage, Geburtstage) gilt nur für Profile. Nach einer Wiederherstellung auf einem anderen Handy wird der Standardkalender über Konto und Name wiedergefunden.\n\n„Bestehende Serie bearbeiten“ (+ lange drücken > Alarmserie) zeigt die Serien, die noch Termine haben. Beendete Serien bleiben ausgegraut mit ihrem Enddatum so viele Tage in der Liste wie hier eingestellt; 0 blendet sie sofort aus.</string>
     <string name="calendars_series_info_title">Über Kalender und Serien</string>
     <string name="series_no_date_there">An diesem Tag gibt es keinen Wecker</string>
     <plurals name="series_skipped_count">
@@ -1273,7 +1273,7 @@
     <string name="wifi_seen_shorter">Kürzer</string>
     <string name="wifi_seen_longer">Länger</string>
     <string name="wifi_seen_info_title">Über WLAN in Reichweite</string>
-    <string name="wifi_seen_info">Profile, die nur in der Nähe eines gewählten WLANs klingeln oder dort nur vibrieren oder blinken, zählen auch ein Netz, mit dem das Telefon nicht verbunden ist, das es aber in Reichweite gesehen hat. Bei ausgeschaltetem Bildschirm sucht Android nur ab und zu nach WLANs, und ein Netz mit schwachem Signal fehlt in manchen dieser Suchen. Darum gilt ein Netz noch so lange als in Reichweite, wie hier eingestellt, nachdem das Telefon es zuletzt gesehen hat.\n\nEmpfohlen: 30 Minuten. Das überbrückt die Pausen zwischen Androids Suchen, während das Telefon schläft, sodass eine verpasste Suche keinen Wecker stumm lässt.\n\nKürzer: Das Telefon gilt früher als weg, wenn du gehst, aber ein Wecker kann still bleiben, obwohl du noch in der Nähe des Netzes bist.\n\nLänger: Weniger Wecker bleiben aus Versehen still, aber bis zu so lange nach dem Gehen klingeln Wecker noch, als wärst du dort (und Netze mit \u201eNur vibrieren/blinken\u201c halten sie leise).</string>
+    <string name="wifi_seen_info">Profile, die nur in der Nähe eines gewählten WLANs klingeln oder dort nur vibrieren oder blinken, zählen auch ein Netz, mit dem das Handy nicht verbunden ist, das es aber in Reichweite gesehen hat. Bei ausgeschaltetem Bildschirm sucht Android nur ab und zu nach WLANs, und ein Netz mit schwachem Signal fehlt in manchen dieser Suchen. Darum gilt ein Netz noch so lange als in Reichweite, wie hier eingestellt, nachdem das Handy es zuletzt gesehen hat.\n\nEmpfohlen: 30 Minuten. Das überbrückt die Pausen zwischen Androids Suchen, während das Handy schläft, sodass eine verpasste Suche keinen Wecker stumm lässt.\n\nKürzer: Das Handy gilt früher als weg, wenn du gehst, aber ein Wecker kann still bleiben, obwohl du noch in der Nähe des Netzes bist.\n\nLänger: Weniger Wecker bleiben aus Versehen still, aber bis zu so lange nach dem Gehen klingeln Wecker noch, als wärst du dort (und Netze mit \u201eNur vibrieren/blinken\u201c halten sie leise).</string>
     <string name="calendar_alarm_wifi_seen_ago">vor %1$s gesehen</string>
     <string name="calendar_alarm_wifi_seconds">%1$d s</string>
     <string name="calendar_alarm_wifi_minutes">%1$d min</string>
