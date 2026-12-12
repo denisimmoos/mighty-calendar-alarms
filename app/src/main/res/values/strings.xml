@@ -2226,11 +2226,11 @@
     <string name="task_lists_info_lists_title">Your lists</string>
     <string name="task_lists_info_lists">Tap a list to edit it.\nLong press it to clone or delete it.\nDrag ≡ to sort the lists: profiles show them in this order.</string>
     <string name="task_lists_info_links_title">Links and files</string>
-    <string name="task_lists_info_links">Web links, email addresses and phone numbers in a task can be tapped in the pop-up.\nA number offers Call or Open contact.\nA file linked with the clip opens with a tap.\nThe pop-up steps aside; your ticks stay.</string>
+    <string name="task_lists_info_links">Web links, email addresses and phone numbers in a task can be tapped in the pop-up.\nA number offers Call or Open contact.\nThe clip links a file (up to 25 MB): it is copied into the app and opens with a tap, every time.\nWhat you open comes on top of the list; Back brings you back to it.</string>
     <string name="task_lists_info_limits_title">Limits</string>
     <string name="task_lists_info_limits">At most 50 lists.\nAt most 50 tasks per list, an imported one too.</string>
     <string name="task_lists_info_backup_title">Backup</string>
-    <string name="task_lists_info_backup">Task lists are in every backup and come back with a restore.\nLinked files stay on the phone: after a restore on another phone, link them again.</string>
+    <string name="task_lists_info_backup">Task lists are in every backup and come back with a restore.\nLinked files are not: after a restore on another phone, link them again.</string>
     <string name="task_lists_new">New task list</string>
     <string name="task_lists_empty_title">No task lists</string>
     <string name="task_lists_empty">Tap New task list to make one, for example everything to take along on a flight.</string>
@@ -2328,6 +2328,8 @@
     <string name="task_list_file_change">Pick another file</string>
     <string name="task_list_file_remove">Remove the file link</string>
     <string name="task_list_file_missing">The file can\'t be opened any more: link it again in Settings › Task lists.</string>
+    <string name="task_list_file_too_large">This file is too large: at most %1$d MB</string>
+    <string name="task_list_file_unreadable">This file can\'t be read</string>
     <string name="task_list_no_app">No app can open this.</string>
     <string name="task_list_call">Call %1$s</string>
     <string name="task_list_contact">Open contact</string>

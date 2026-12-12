@@ -53,13 +53,4 @@ public class TaskListLinksTest {
         assertEquals(ContactsContract.Intents.SHOW_OR_CREATE_CONTACT,
             TaskListLinks.contactIntent("tel:+12025550143").getAction());
     }
-
-    @Test
-    public void aFileOpensWithReadAccess() {
-        final Intent intent = TaskListLinks.fileIntent(org.robolectric.RuntimeEnvironment.getApplication(),
-            new TaskLists.TaskFile("content://docs/ticket.pdf", "ticket.pdf"));
-        assertEquals(Intent.ACTION_VIEW, intent.getAction());
-        assertTrue((intent.getFlags() & Intent.FLAG_GRANT_READ_URI_PERMISSION) != 0);
-        assertFalse(TaskListLinks.canRead(org.robolectric.RuntimeEnvironment.getApplication(), TaskLists.TaskFile.NONE));
-    }
 }

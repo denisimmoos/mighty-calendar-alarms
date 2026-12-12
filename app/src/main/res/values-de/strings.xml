@@ -1419,11 +1419,11 @@
     <string name="task_lists_info_lists_title">Deine Listen</string>
     <string name="task_lists_info_lists">Tippe auf eine Liste, um sie zu bearbeiten.\nDrücke lange darauf, um sie zu klonen oder zu löschen.\nZiehe ≡, um die Listen zu sortieren: Profile zeigen sie in dieser Reihenfolge.</string>
     <string name="task_lists_info_links_title">Links und Dateien</string>
-    <string name="task_lists_info_links">Weblinks, E-Mail-Adressen und Telefonnummern in einer Aufgabe lassen sich im Pop-up antippen.\nEine Nummer bietet Anrufen oder Kontakt öffnen.\nEine mit der Büroklammer verknüpfte Datei öffnet sich mit einem Tipp.\nDas Pop-up macht Platz; deine Haken bleiben.</string>
+    <string name="task_lists_info_links">Weblinks, E-Mail-Adressen und Telefonnummern in einer Aufgabe lassen sich im Pop-up antippen.\nEine Nummer bietet Anrufen oder Kontakt öffnen.\nDie Büroklammer verknüpft eine Datei (bis 25 MB): Sie wird in die App kopiert und öffnet sich mit einem Tipp, jedes Mal.\nWas du öffnest, liegt über der Liste; Zurück bringt dich zu ihr.</string>
     <string name="task_lists_info_limits_title">Grenzen</string>
     <string name="task_lists_info_limits">Höchstens 50 Listen.\nHöchstens 50 Aufgaben pro Liste, auch bei einer importierten.</string>
     <string name="task_lists_info_backup_title">Sicherung</string>
-    <string name="task_lists_info_backup">Aufgabenlisten sind in jeder Sicherung und kommen mit einer Wiederherstellung zurück.\nVerknüpfte Dateien bleiben auf dem Handy: Nach einer Wiederherstellung auf einem anderen Handy verknüpfe sie neu.</string>
+    <string name="task_lists_info_backup">Aufgabenlisten sind in jeder Sicherung und kommen mit einer Wiederherstellung zurück.\nVerknüpfte Dateien nicht: Nach einer Wiederherstellung auf einem anderen Handy verknüpfe sie neu.</string>
     <string name="task_lists_new">Neue Aufgabenliste</string>
     <string name="task_lists_empty_title">Keine Aufgabenlisten</string>
     <string name="task_lists_empty">Tippe auf Neue Aufgabenliste, um eine anzulegen, zum Beispiel alles, was auf einen Flug mit muss.</string>
@@ -1521,6 +1521,8 @@
     <string name="task_list_file_change">Andere Datei wählen</string>
     <string name="task_list_file_remove">Dateiverknüpfung entfernen</string>
     <string name="task_list_file_missing">Die Datei lässt sich nicht mehr öffnen: Verknüpfe sie in Einstellungen › Aufgabenlisten neu.</string>
+    <string name="task_list_file_too_large">Diese Datei ist zu groß: höchstens %1$d MB</string>
+    <string name="task_list_file_unreadable">Diese Datei lässt sich nicht lesen</string>
     <string name="task_list_no_app">Keine App kann das öffnen.</string>
     <string name="task_list_call">%1$s anrufen</string>
     <string name="task_list_contact">Kontakt öffnen</string>

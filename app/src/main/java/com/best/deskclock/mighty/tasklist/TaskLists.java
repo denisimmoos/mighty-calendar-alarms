@@ -249,12 +249,12 @@ public final class TaskLists {
         final Set<String> before = fileUris(parse(prefs(context).getString(KEY_TASK_LISTS, "")));
         prefs(context).edit().putString(KEY_TASK_LISTS, toJson(all)).apply();
         before.removeAll(fileUris(all));
-        releaseFiles(context, before);
+        dropFiles(context, before);
     }
 
     /** @return the links of every file linked in these lists */
     @NonNull
-    static Set<String> fileUris(List<TaskList> lists) {
+    public static Set<String> fileUris(List<TaskList> lists) {
         final Set<String> uris = new HashSet<>();
         for (TaskList list : lists) {
             for (TaskFile file : list.files()) {
@@ -267,21 +267,24 @@ public final class TaskLists {
     }
 
     /**
-     * Files picked in the editor that was left without saving: their access goes back unless a
-     * list links them.
+     * Files picked in the editor that was left without saving: deleted unless a list links them.
      */
-    public static void releaseUnlinked(Context context, Set<String> picked) {
+    public static void dropUnlinked(Context context, Set<String> picked) {
         final Set<String> unused = new HashSet<>(picked);
         unused.removeAll(fileUris(getAll(context)));
-        releaseFiles(context, unused);
+        dropFiles(context, unused);
     }
 
     /**
-     * Gives back the lasting read access to files no list links any more: Android keeps only a
-     * limited number of them per app.
+     * Files no list links any more: copies are deleted; an older link to another app's file gives
+     * its lasting read access back (Android keeps only a limited number per app).
      */
-    private static void releaseFiles(Context context, Set<String> uris) {
+    private static void dropFiles(Context context, Set<String> uris) {
+        TaskListFiles.delete(context, uris);
         for (String uri : uris) {
+            if (uri.startsWith(TaskListFiles.SCHEME)) {
+                continue;
+            }
             try {
                 context.getContentResolver().releasePersistableUriPermission(Uri.parse(uri),
                     Intent.FLAG_GRANT_READ_URI_PERMISSION);

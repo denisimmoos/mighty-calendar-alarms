@@ -158,12 +158,12 @@ final class TaskListPopup {
     }
 
     private void openFile(TaskLists.TaskFile file) {
-        if (!TaskListLinks.canRead(mContext, file)) {
+        if (!TaskListFiles.canOpen(mContext, file)) {
             CustomToast.showLong(mContext,
                 mContext.getString(R.string.task_list_file_missing));
             return;
         }
-        mOpener.open(TaskListLinks.fileIntent(mContext, file));
+        mOpener.open(TaskListFiles.openIntent(mContext, file));
     }
 
     private static int resolveColor(Context context, int attr) {

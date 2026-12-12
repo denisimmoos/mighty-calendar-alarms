@@ -34,7 +34,7 @@ import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.mighty.calendar.ProfileActionBubbles;
 import com.best.deskclock.mighty.tasklist.TaskListEditActivity;
 import com.best.deskclock.mighty.tasklist.TaskListImport;
-import com.best.deskclock.mighty.tasklist.TaskListLinks;
+import com.best.deskclock.mighty.tasklist.TaskListFiles;
 import com.best.deskclock.mighty.tasklist.TaskLists;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.uicomponents.toast.CustomToast;
@@ -265,6 +265,8 @@ public class TaskListsFragment extends ScreenFragment {
         final Context appContext = requireContext().getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             final List<TaskLists.TaskList> lists = TaskLists.getAll(appContext);
+            // Back from an editor (or after a restore): copies no list links go.
+            TaskListFiles.deleteUnlinked(appContext, TaskLists.fileUris(lists));
             final List<CalendarProfile> profiles = CalendarProfile.getProfiles(appContext.getContentResolver());
             AppExecutors.getMainThread().post(() -> show(lists, profiles));
         });
@@ -396,7 +398,7 @@ public class TaskListsFragment extends ScreenFragment {
         AppExecutors.getDiskIO().execute(() -> {
             TaskListImport.Result result;
             try {
-                result = TaskListImport.parse(TaskListLinks.displayName(appContext, uri), readText(appContext, uri),
+                result = TaskListImport.parse(TaskListFiles.displayName(appContext, uri), readText(appContext, uri),
                     TaskLists.MAX_TASKS);
             } catch (IOException | SecurityException e) {
                 result = null;

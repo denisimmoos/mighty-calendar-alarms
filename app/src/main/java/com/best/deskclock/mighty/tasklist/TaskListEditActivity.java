@@ -210,7 +210,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         if (isFinishing() && !mSaved && !mPicked.isEmpty()) {
             final Context appContext = getApplicationContext();
             final Set<String> picked = new HashSet<>(mPicked);
-            AppExecutors.getDiskIO().execute(() -> TaskLists.releaseUnlinked(appContext, picked));
+            AppExecutors.getDiskIO().execute(() -> TaskLists.dropUnlinked(appContext, picked));
         }
         super.onDestroy();
     }
@@ -252,8 +252,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         menu.setOnMenuItemClickListener(item -> {
             switch (item.getItemId()) {
                 case 1 -> {
-                    if (TaskListLinks.canRead(this, file)) {
-                        TaskListLinks.start(this, TaskListLinks.fileIntent(this, file));
+                    if (TaskListFiles.canOpen(this, file)) {
+                        TaskListLinks.start(this, TaskListFiles.openIntent(this, file));
                     } else {
                         CustomToast.showLong(this, getString(R.string.task_list_file_missing));
                     }
@@ -281,17 +281,38 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         }
     }
 
-    /** A file was picked for task {@link #mPicking}: kept readable after a restart, linked to the task. */
+    /**
+     * A file was picked for task {@link #mPicking}: copied into the app, so it opens every time,
+     * then linked to the task.
+     */
     private void onFilePicked(Uri uri) {
         final int position = mPicking;
         mPicking = -1;
         if (uri == null || position < 0 || position >= mFiles.size()) {
             return;
         }
-        TaskListLinks.keepAccess(this, uri);
-        mPicked.add(uri.toString());
-        mFiles.set(position, new TaskLists.TaskFile(uri.toString(), TaskListLinks.displayName(this, uri)));
-        mAdapter.notifyItemChanged(position);
+        final Context appContext = getApplicationContext();
+        AppExecutors.getDiskIO().execute(() -> {
+            final TaskListFiles.Result result = TaskListFiles.copy(appContext, uri);
+            AppExecutors.getMainThread().post(() -> {
+                if (result.file() == null) {
+                    CustomToast.showLong(appContext, appContext.getString(
+                        result.problem() == TaskListFiles.Problem.TOO_LARGE
+                            ? R.string.task_list_file_too_large : R.string.task_list_file_unreadable,
+                        TaskListFiles.MAX_BYTES / (1024 * 1024)));
+                    return;
+                }
+                if (isFinishing() || isDestroyed() || position >= mFiles.size()) {
+                    // Left meanwhile: the copy goes again.
+                    final Set<String> copy = Set.of(result.file().uri());
+                    AppExecutors.getDiskIO().execute(() -> TaskLists.dropUnlinked(appContext, copy));
+                    return;
+                }
+                mPicked.add(result.file().uri());
+                mFiles.set(position, result.file());
+                mAdapter.notifyItemChanged(position);
+            });
+        });
     }
 
     private final class TaskAdapter extends RecyclerView.Adapter<TaskHolder> {

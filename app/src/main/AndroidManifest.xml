@@ -305,6 +305,17 @@
             android:taskAffinity=""
             android:theme="@style/Theme.DeskClock.Wallpaper" />
 
+        <!-- Files linked to task lists: opened read only by the app the user picks. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="${applicationId}.taskfiles"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/task_list_file_paths" />
+        </provider>
+
         <provider
             android:name="com.best.deskclock.provider.ClockProvider"
             android:authorities="${applicationId}"
