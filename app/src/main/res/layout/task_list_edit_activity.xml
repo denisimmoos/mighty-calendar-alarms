@@ -62,10 +62,19 @@
             android:textSize="13sp" />
 
         <com.google.android.material.button.MaterialButton
-            android:id="@+id/task_list_save"
+            android:id="@+id/task_list_test"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="24dp"
+            android:text="@string/task_list_test"
+            app:icon="@drawable/ic_task_list" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/task_list_save"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
             android:text="@string/calendar_alarm_save" />
 
     </LinearLayout>

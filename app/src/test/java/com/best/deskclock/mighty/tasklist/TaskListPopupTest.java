@@ -165,4 +165,25 @@ public class TaskListPopupTest {
             assertTrue(c.get().isFinishing());
         }
     }
+
+    @Test
+    public void theEditorsTestShowsTheListAndLogsNothing() throws Exception {
+        try (ActivityController<TaskListEditActivity> editor = Robolectric.buildActivity(TaskListEditActivity.class,
+                TaskListEditActivity.createIntent(mContext, 1))) {
+            editor.get().setTheme(R.style.Theme_DeskClock);
+            editor.setup();
+            drain();
+            editor.get().findViewById(R.id.task_list_test).performClick();
+            drain();
+            final android.content.Intent started = org.robolectric.Shadows.shadowOf(editor.get()).getNextStartedActivity();
+            assertEquals(TaskListActivity.class.getName(), started.getComponent().getClassName());
+        }
+        final TaskListRuns.Run test = TaskListRuns.get(mContext, CalendarTaskList.TEST_ALARM_ID);
+        assertTrue(test.test);
+        assertEquals(TaskLists.get(mContext, 1).tasks(), test.tasks);
+        java.util.Arrays.fill(test.ticks, true);
+        CalendarTaskList.onDone(mContext, test);
+        drain();
+        assertTrue(CalendarAlarmLog.getEntries(mContext, 0).isEmpty());
+    }
 }

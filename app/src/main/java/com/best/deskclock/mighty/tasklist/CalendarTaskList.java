@@ -51,6 +51,9 @@ public final class CalendarTaskList {
     /** Notification ids: this plus the alarm id, apart from the app's other notifications. */
     private static final int NOTIFICATION_BASE = 0x7A5C0000;
 
+    /** The "alarm id" of a test from the list editor: no real alarm has it. */
+    static final long TEST_ALARM_ID = -2;
+
     /** Alarm ids whose list shows right now, in this process. */
     private static final Set<Long> SHOWING = ConcurrentHashMap.newKeySet();
 
@@ -156,6 +159,28 @@ public final class CalendarTaskList {
         }
     }
 
+    /**
+     * Test task list (list editor): shows the list as it is in the editor, unticked, as it would
+     * pop up. Nothing goes to the alarm log and no notification shows.
+     */
+    public static void showTest(Context context, TaskLists.TaskList list) {
+        final TaskListRuns.Run run = new TaskListRuns.Run();
+        run.alarmId = TEST_ALARM_ID;
+        run.test = true;
+        run.listName = list.name();
+        run.eventTitle = context.getString(R.string.task_list_test_subtitle);
+        run.tasks = new ArrayList<>(list.tasks());
+        run.files = new ArrayList<>(list.files());
+        run.ticks = new boolean[run.tasks.size()];
+        run.created = System.currentTimeMillis();
+        final Context appContext = context.getApplicationContext();
+        AppExecutors.getDiskIO().execute(() -> {
+            TaskListRuns.put(appContext, run);
+            AppExecutors.getMainThread().post(() -> context.startActivity(
+                TaskListActivity.createIntent(context, TEST_ALARM_ID)));
+        });
+    }
+
     /** Called by the alarm screen: opens an unfinished list of its alarm that is not showing. */
     public static void onAlarmScreenShown(Context context, long alarmId) {
         final Context appContext = context.getApplicationContext();
@@ -192,7 +217,9 @@ public final class CalendarTaskList {
     static void onTicked(Context context, TaskListRuns.Run run) {
         AppExecutors.getDiskIO().execute(() -> {
             TaskListRuns.put(context, run);
-            notify(context, run);
+            if (!run.test) {
+                notify(context, run);
+            }
         });
     }
 
@@ -202,6 +229,9 @@ public final class CalendarTaskList {
         NotificationManagerCompat.from(context).cancel(notificationId(run.alarmId));
         AppExecutors.getDiskIO().execute(() -> {
             TaskListRuns.put(context, run);
+            if (run.test) {
+                return;
+            }
             CalendarAlarmLog.recordTaskListDone(context, run.profileId, run.profileName, run.eventKey,
                 run.eventTitle, run.listName);
         });

@@ -110,6 +110,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         mTouchHelper.attachToRecyclerView(mBinding.taskListTasks);
         mBinding.taskListAdd.setOnClickListener(v -> addTask());
         mBinding.taskListSave.setOnClickListener(v -> save());
+        mBinding.taskListTest.setOnClickListener(v -> test());
 
         if (savedInstanceState != null) {
             mTasks.addAll(savedInstanceState.getStringArrayList(STATE_TASKS));
@@ -171,8 +172,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     }
 
     private void save() {
-        final String name = mBinding.taskListNameInput.getText() == null
-            ? "" : mBinding.taskListNameInput.getText().toString().trim();
+        final String name = currentName();
         if (name.isEmpty()) {
             CustomToast.showLong(this, getString(R.string.task_list_error_no_name));
             mBinding.taskListNameInput.requestFocus();
@@ -191,6 +191,23 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                 : appContext.getString(R.string.task_lists_full, TaskLists.MAX_LISTS)));
         });
         finish();
+    }
+
+    /** Test task list: the pop-up with the tasks as they are here, saved or not. */
+    private void test() {
+        final TaskLists.TaskList list = TaskLists.clean(mListId, currentName(), mTasks, mFiles);
+        if (list.tasks().isEmpty()) {
+            CustomToast.showLong(this, getString(R.string.task_list_error_no_task));
+            return;
+        }
+        CalendarTaskList.showTest(this, list.name().isEmpty()
+            ? new TaskLists.TaskList(list.id(), getString(R.string.task_list_new_title), list.tasks(), list.files())
+            : list);
+    }
+
+    private String currentName() {
+        return mBinding.taskListNameInput.getText() == null
+            ? "" : mBinding.taskListNameInput.getText().toString().trim();
     }
 
     /** The clip of a task: link a file, or open, change or remove the linked one. */

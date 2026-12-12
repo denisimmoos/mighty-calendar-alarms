@@ -46,6 +46,8 @@ public final class TaskListRuns {
         public List<TaskLists.TaskFile> files = new ArrayList<>();
         public boolean[] ticks = new boolean[0];
         public boolean done;
+        /** A test from the list editor: no notification, nothing in the alarm log. */
+        public boolean test;
         public long created;
 
         public int tickedCount() {
@@ -80,7 +82,7 @@ public final class TaskListRuns {
             return new JSONObject().put("alarmId", alarmId).put("profileId", profileId)
                 .put("profileName", profileName).put("eventKey", eventKey).put("eventTitle", eventTitle)
                 .put("listName", listName).put("tasks", taskArray).put("ticks", tickArray).put("files", fileArray)
-                .put("done", done).put("created", created);
+                .put("done", done).put("test", test).put("created", created);
         }
 
         static Run fromJson(JSONObject json) {
@@ -102,6 +104,7 @@ public final class TaskListRuns {
                 run.files.add(TaskLists.fileFromJson(fileArray == null ? null : fileArray.optJSONObject(i)));
             }
             run.done = json.optBoolean("done");
+            run.test = json.optBoolean("test");
             run.created = json.optLong("created");
             return run;
         }

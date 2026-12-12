@@ -19,6 +19,47 @@
             android:summary="@string/task_lists_info"
             app:iconSpaceReserved="false"
             android:persistent="false"
+            android:selectable="false"
+            app:singleLineTitle="false" />
+
+        <Preference
+            android:key="key_task_lists_info_lists"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/task_lists_info_lists_title"
+            android:summary="@string/task_lists_info_lists"
+            app:iconSpaceReserved="false"
+            android:persistent="false"
+            android:selectable="false"
+            app:singleLineTitle="false" />
+
+        <Preference
+            android:key="key_task_lists_info_links"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/task_lists_info_links_title"
+            android:summary="@string/task_lists_info_links"
+            app:iconSpaceReserved="false"
+            android:persistent="false"
+            android:selectable="false"
+            app:singleLineTitle="false" />
+
+        <Preference
+            android:key="key_task_lists_info_limits"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/task_lists_info_limits_title"
+            android:summary="@string/task_lists_info_limits"
+            app:iconSpaceReserved="false"
+            android:persistent="false"
+            android:selectable="false"
+            app:singleLineTitle="false" />
+
+        <Preference
+            android:key="key_task_lists_info_backup"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/task_lists_info_backup_title"
+            android:summary="@string/task_lists_info_backup"
+            app:iconSpaceReserved="false"
+            android:persistent="false"
+            android:selectable="false"
             app:singleLineTitle="false" />
 
     </PreferenceCategory>
