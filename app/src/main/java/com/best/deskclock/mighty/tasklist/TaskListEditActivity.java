@@ -65,6 +65,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     private int mPicking = -1;
     private ActivityResultLauncher<String[]> mPickFile;
     private ActivityResultLauncher<Intent> mPickContact;
+    private ActivityResultLauncher<String> mContactsPermission;
     /** Files picked here: if the list isn't saved, their access goes back. */
     private final Set<String> mPicked = new HashSet<>();
     /** Contacts picked with Add contact, see {@link TaskLists.TaskList#contacts()}. */
@@ -93,6 +94,9 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         mPickFile = registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onFilePicked);
         mPickContact = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
             result -> onContactPicked(result.getData() == null ? null : result.getData().getData()));
+        // Allowed or not, the picker opens next: without the permission the task has no email.
+        mContactsPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(),
+            granted -> launchContactPicker());
         mBinding = TaskListEditActivityBinding.inflate(getLayoutInflater(), mBaseBinding.contentFrame, true);
         mAdapter = new TaskAdapter();
         mBinding.taskListTasks.setLayoutManager(new LinearLayoutManager(this));
@@ -202,14 +206,23 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     }
 
     /**
-     * Opens Android's contact picker for a phone number. Only the picked contact is shared with
-     * the app, so no contacts permission is needed.
+     * Opens Android's contact picker for a phone number. The first time, it asks for the optional
+     * contacts permission, which adds the contact's email address to the task.
      */
     private void pickContact() {
         if (mTasks.size() >= TaskLists.MAX_TASKS) {
             CustomToast.showLong(this, getString(R.string.task_list_too_many, TaskLists.MAX_TASKS));
             return;
         }
+        if (TaskListContacts.askForPermission(this)) {
+            mContactsPermission.launch(android.Manifest.permission.READ_CONTACTS);
+            return;
+        }
+        launchContactPicker();
+    }
+
+    /** Only the picked number is handed over; the app reads nothing else without the permission. */
+    private void launchContactPicker() {
         try {
             mPickContact.launch(TaskListContacts.createPickIntent());
         } catch (ActivityNotFoundException e) {

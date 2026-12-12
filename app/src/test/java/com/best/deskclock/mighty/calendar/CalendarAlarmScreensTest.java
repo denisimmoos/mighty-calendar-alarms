@@ -172,6 +172,30 @@ public class CalendarAlarmScreensTest {
         assertOptionalRows(true, true);
     }
 
+    /** "Read contacts" shows once a task list has a picked contact, or while it is allowed. */
+    @Test
+    public void contactsPermissionShowsOnlyWhenUsed() {
+        final Application context = ApplicationProvider.getApplicationContext();
+        assertContactsRow(false);
+        com.best.deskclock.mighty.tasklist.TaskLists.save(context, new com.best.deskclock.mighty.tasklist.TaskLists.TaskList(
+            0, "Calls", java.util.List.of("Mum: +41 44 777 77 77"), java.util.List.of(),
+            java.util.Map.of("+41447777777", "content://com.android.contacts/contacts/lookup/k/1")));
+        assertContactsRow(true);
+    }
+
+    private static void assertContactsRow(boolean visible) {
+        try (ActivityController<com.best.deskclock.settings.PermissionsManagementActivity> controller =
+                 Robolectric.buildActivity(com.best.deskclock.settings.PermissionsManagementActivity.class).setup()) {
+            ShadowLooper.idleMainLooper();
+            final androidx.preference.PreferenceFragmentCompat fragment = (androidx.preference.PreferenceFragmentCompat)
+                controller.get().getSupportFragmentManager().findFragmentById(R.id.content_frame);
+            final androidx.preference.Preference row = fragment.findPreference(
+                com.best.deskclock.settings.PreferencesKeys.KEY_CONTACTS_PERMISSION);
+            assertNotNull(row);
+            org.junit.Assert.assertEquals(visible, row.isVisible());
+        }
+    }
+
     private static void assertOptionalRows(boolean overlay, boolean tasker) {
         try (ActivityController<com.best.deskclock.settings.PermissionsManagementActivity> controller =
                  Robolectric.buildActivity(com.best.deskclock.settings.PermissionsManagementActivity.class).setup()) {

@@ -1193,6 +1193,7 @@
         &lt;b&gt;Only if you use them:&lt;/b&gt; &lt;br&gt; &lt;br&gt;
         • &lt;b&gt;LOCATION ALL THE TIME;&lt;/b&gt; only for the Wi-Fi condition &lt;br&gt; &lt;br&gt;
         • &lt;b&gt;DISPLAY OVER OTHER APPS;&lt;/b&gt; only for task lists &lt;br&gt; &lt;br&gt;
+        • &lt;b&gt;READ CONTACTS;&lt;/b&gt; only for the email of a contact in a task list &lt;br&gt; &lt;br&gt;
         • &lt;b&gt;RUN TASKER TASKS;&lt;/b&gt; only for Tasker &lt;br&gt; &lt;br&gt;
         You can change them now or later in the permission management settings:</string>
     <string name="first_launch_important_info_message_for_SDK34">• &lt;b&gt;FULL SCREEN NOTIFICATIONS;&lt;/b&gt; &lt;br&gt; &lt;br&gt;</string>
@@ -1274,6 +1275,14 @@
     <string name="overlay_permission_requirement">Only for profiles with a task list</string>
     <string name="overlay_permission_dialog_title">Pop-up for task lists</string>
     <string name="overlay_permission_dialog_text">When an alarm rings while you use your phone, Android only lets an app show its checklist on top of other apps if it may display over other apps.\n\nThe app uses it only for task lists.\n\nWithout it, the task list opens from its notification or on the lock screen.</string>
+    <string name="contacts_permission_title">READ CONTACTS</string>
+    <string name="contacts_permission_requirement">Only for Add contact in task lists</string>
+    <string name="contacts_permission_dialog_title">Email of a picked contact</string>
+    <string name="contacts_permission_dialog_text">Add contact in a task list hands over the picked phone number without any permission. To also put the contact’s email address into the task, Android needs the contacts permission.
+
+The app reads only the email address of the contact you pick, and the email button of a contact you picked earlier. Nothing else, and nothing leaves the phone.
+
+Without it, the task has the name and number; you can type an email address yourself.</string>
     <string name="tasker_permission_title">RUN TASKER TASKS</string>
     <string name="tasker_permission_requirement">Only for profiles with a Tasker task</string>
     <string name="tasker_permission_dialog_title">Run Tasker tasks</string>
@@ -2251,7 +2260,7 @@
     <string name="task_lists_info_alarm_title">One alarm, its own list</string>
     <string name="task_lists_info_alarm">Long press an alarm in a profile’s upcoming alarms to give it its own list.\nIt replaces the profile’s list for that alarm only, even when the profile shows no list.\n“No task list for this alarm” skips the profile’s list once.\nNothing pops up when the alarm or its profile is off.</string>
     <string name="task_lists_info_links_title">Links and files</string>
-    <string name="task_lists_info_links">Web links, email addresses and phone numbers in a task can be tapped in the pop-up.\nA tapped address writes an email to it, a tapped number opens the dialer.\nRound buttons below a task with a number or address: red Call, blue SMS, green WhatsApp (when installed), orange Email (always there, writes a new email) and last the pencil, Edit contact (the contact you picked, or for a typed number: add it to a contact). A button shows only when an app on the phone can do it. Nothing is called or sent by itself.\nAdd contact in the editor picks a contact: its name and number become a task. No contacts permission is needed.\nThe clip links a file (up to 25 MB): it is copied into the app and opens with a tap, every time.\nWhat you open comes on top of the list; Back brings you back to it.</string>
+    <string name="task_lists_info_links">Web links, email addresses and phone numbers in a task can be tapped in the pop-up.\nA tapped address writes an email to it, a tapped number opens the dialer.\nRound buttons below a task with a number or address: red Call, blue SMS, green WhatsApp (when installed), orange Email (always there, writes a new email) and last the pencil, Edit contact (the contact you picked, or for a typed number: add it to a contact). A button shows only when an app on the phone can do it. Nothing is called or sent by itself.\nAdd contact in the editor picks a contact: its name and number become a task. The first time it asks for the contacts permission, which also adds the contact’s email address; it is optional.\nThe clip links a file (up to 25 MB): it is copied into the app and opens with a tap, every time.\nWhat you open comes on top of the list; Back brings you back to it.</string>
     <string name="task_lists_info_limits_title">Limits</string>
     <string name="task_lists_info_limits">At most 50 lists.\nAt most 50 tasks per list, an imported one too.</string>
     <string name="task_lists_info_backup_title">Backup</string>

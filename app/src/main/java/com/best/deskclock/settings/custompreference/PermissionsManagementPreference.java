@@ -6,6 +6,7 @@ import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 import static com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_CALENDAR_PERMISSION;
+import static com.best.deskclock.settings.PreferencesKeys.KEY_CONTACTS_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_EXACT_ALARM_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_FULL_SCREEN_NOTIFICATION_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_IGNORE_BATTERY_OPTIMIZATIONS;
@@ -35,6 +36,7 @@ import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.SettingsPreferencePermissionBinding;
 import com.best.deskclock.mighty.calendar.CalendarWifi;
 import com.best.deskclock.mighty.calendar.DeviceCalendars;
+import com.best.deskclock.mighty.tasklist.TaskListContacts;
 import com.best.deskclock.mighty.tasker.TaskerBridge;
 import com.best.deskclock.uicomponents.CustomDialog;
 import com.best.deskclock.utils.PermissionUtils;
@@ -93,6 +95,8 @@ public class PermissionsManagementPreference extends Preference {
                 setStatusText(Settings.canDrawOverlays(getContext()));
             } else if (isTaskerPermissionPreference()) {
                 setStatusText(TaskerBridge.hasPermission(getContext()));
+            } else if (isContactsPermissionPreference()) {
+                setStatusText(TaskListContacts.hasPermission(getContext()));
             }
 
             mBinding.statusState.setVisibility(VISIBLE);
@@ -113,6 +117,10 @@ public class PermissionsManagementPreference extends Preference {
         } else if (isTaskerPermissionPreference()) {
             // Optional: only the Tasker section uses it.
             mBinding.requirementAdvice.setText(getContext().getString(R.string.tasker_permission_requirement));
+            mBinding.requirementAdvice.setTextColor(mBinding.requirementTitle.getTextColors());
+        } else if (isContactsPermissionPreference()) {
+            // Optional: only Add contact in task lists uses it.
+            mBinding.requirementAdvice.setText(getContext().getString(R.string.contacts_permission_requirement));
             mBinding.requirementAdvice.setTextColor(mBinding.requirementTitle.getTextColors());
         } else {
             mBinding.requirementAdvice.setText(getContext().getString(R.string.permission_highly_recommended));
@@ -230,6 +238,11 @@ public class PermissionsManagementPreference extends Preference {
         return getKey().equals(KEY_TASKER_PERMISSION);
     }
 
+    /** @return {@code true} for reading contacts, which only Add contact in task lists uses */
+    private boolean isContactsPermissionPreference() {
+        return getKey().equals(KEY_CONTACTS_PERMISSION);
+    }
+
     /**
      * @return {@code true} if the current preference is related to the "Show lockscreen" permission
      * for MIUI devices; {@code false} otherwise.
@@ -278,6 +291,10 @@ public class PermissionsManagementPreference extends Preference {
             iconId = R.drawable.ic_fab_play;
             titleId = R.string.tasker_permission_dialog_title;
             messageId = R.string.tasker_permission_dialog_text;
+        } else if (isContactsPermissionPreference()) {
+            iconId = R.drawable.ic_contact;
+            titleId = R.string.contacts_permission_dialog_title;
+            messageId = R.string.contacts_permission_dialog_text;
         } else {
             iconId = R.drawable.ic_screen_lock;
             titleId = R.string.show_lockscreen_dialog_title;

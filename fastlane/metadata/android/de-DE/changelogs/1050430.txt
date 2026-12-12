@@ -1,0 +1,2 @@
+• Aufgabenlisten: Kontakt hinzufügen fragt einmal nach der Kontakte-Berechtigung und fügt dann die E-Mail-Adresse des Kontakts zur Aufgabe hinzu, damit der E-Mail-Knopf sie einsetzt. Freiwillig: ohne sie geht alles wie bisher.
+• Berechtigungsverwaltung zeigt Kontakte lesen, sobald eine Liste einen gewählten Kontakt hat.

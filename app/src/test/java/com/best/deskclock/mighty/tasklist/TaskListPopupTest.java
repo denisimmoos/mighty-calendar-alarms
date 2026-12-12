@@ -329,4 +329,35 @@ public class TaskListPopupTest {
                 org.robolectric.Shadows.shadowOf(c.get()).getNextStartedActivity().getDataString());
         }
     }
+
+    /** A contact picked before its email was in the task: the email button finds its address. */
+    @Test
+    public void theEmailButtonOfAPickedContactFillsInItsAddress() throws Exception {
+        Robolectric.setupContentProvider(TaskListContactsTest.FakeContacts.class,
+            android.provider.ContactsContract.AUTHORITY);
+        org.robolectric.Shadows.shadowOf(mContext).grantPermissions(android.Manifest.permission.READ_CONTACTS);
+        showContacts(18);
+        final TaskListRuns.Run withContact = TaskListRuns.get(mContext, 18);
+        withContact.contacts.put("+41447777777",
+            android.provider.ContactsContract.Contacts.getLookupUri(42, "0r42-TAXI").toString());
+        TaskListRuns.put(mContext, withContact);
+        try (ActivityController<TaskListActivity> c = Robolectric.buildActivity(TaskListActivity.class,
+                TaskListActivity.createIntent(mContext, 18))) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.setup();
+            drain();
+            final ViewGroup rows = c.get().findViewById(R.id.taskListRows);
+            final ViewGroup actions = (ViewGroup) column(rows, 0).getChildAt(1);
+            View mail = null;
+            for (int i = 0; i < actions.getChildCount(); i++) {
+                if ("Send email".contentEquals(actions.getChildAt(i).getContentDescription())) {
+                    mail = actions.getChildAt(i);
+                }
+            }
+            assertTrue(mail.performClick());
+            drain();
+            assertEquals("mailto:office@example.org",
+                org.robolectric.Shadows.shadowOf(c.get()).getNextStartedActivity().getDataString());
+        }
+    }
 }

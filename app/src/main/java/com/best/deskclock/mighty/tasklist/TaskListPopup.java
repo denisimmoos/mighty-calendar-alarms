@@ -27,6 +27,7 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.TextViewCompat;
 
 import com.best.deskclock.R;
+import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -219,15 +220,29 @@ final class TaskListPopup {
                     mContext.getString(R.string.task_list_whatsapp), whatsApp, true);
             }
         }
+        final String contact = phone == null ? null : mRun.contact(TaskListLinks.phoneNumber(phone));
         // Always there: writes a new email, to the address of the task if it has one.
-        final Intent compose = TaskListLinks.linkIntent(mail != null ? mail : "mailto:");
-        addBubble(actions, R.drawable.ic_mail, MAIL_COLOR, mContext.getString(R.string.task_list_mail),
-            compose, true);
+        final View mailBubble = addBubble(actions, R.drawable.ic_mail, MAIL_COLOR,
+            mContext.getString(R.string.task_list_mail), TaskListLinks.linkIntent(mail != null ? mail : "mailto:"), true);
+        if (mail == null && contact != null && TaskListContacts.hasPermission(mContext)) {
+            // A contact picked before its email was added to the task: its address from the contacts.
+            mailBubble.setOnClickListener(v -> composeTo(contact));
+        }
         if (phone != null) {
             addBubble(actions, R.drawable.ic_edit, CONTACT_COLOR, mContext.getString(R.string.task_list_contact),
-                TaskListLinks.editContactIntent(mRun.contact(TaskListLinks.phoneNumber(phone)), phone));
+                TaskListLinks.editContactIntent(contact, phone));
         }
         return actions;
+    }
+
+    /** Opens a new email to the contact's address, read off the main thread; none if it has none. */
+    private void composeTo(String contact) {
+        final Context appContext = mContext.getApplicationContext();
+        AppExecutors.getDiskIO().execute(() -> {
+            final String email = TaskListContacts.email(appContext, android.net.Uri.parse(contact));
+            AppExecutors.getMainThread().post(() ->
+                mOpener.open(TaskListLinks.linkIntent("mailto:" + (email == null ? "" : email))));
+        });
     }
 
     private void addBubble(LinearLayout actions, int icon, int color, String label, Intent intent) {
@@ -237,12 +252,15 @@ final class TaskListPopup {
     /**
      * Adds the bubble only when an installed app opens the intent, or {@code always}: then a tap
      * without such an app says so.
+     *
+     * @return the bubble, or {@code null} if it is not added
      */
-    private void addBubble(LinearLayout actions, int icon, int color, String label, Intent intent,
+    @Nullable
+    private View addBubble(LinearLayout actions, int icon, int color, String label, Intent intent,
             boolean always) {
         final Context context = actions.getContext();
         if (!always && !TaskListLinks.canOpen(context, intent)) {
-            return;
+            return null;
         }
         final float density = context.getResources().getDisplayMetrics().density;
         final int size = Math.round(36 * density);
@@ -263,6 +281,7 @@ final class TaskListPopup {
         params.setMarginEnd(Math.round(8 * density));
         params.topMargin = Math.round(6 * density);
         actions.addView(bubble, params);
+        return bubble;
     }
 
     private void openFile(TaskLists.TaskFile file) {

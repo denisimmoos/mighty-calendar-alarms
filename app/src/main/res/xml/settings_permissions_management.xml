@@ -40,6 +40,13 @@
             app:singleLineTitle="false" />
 
         <com.best.deskclock.settings.custompreference.PermissionsManagementPreference
+            android:key="key_contacts_permission"
+            android:layout="@layout/settings_preference_permission"
+            android:title="@string/contacts_permission_title"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <com.best.deskclock.settings.custompreference.PermissionsManagementPreference
             android:key="key_overlay_permission"
             android:layout="@layout/settings_preference_permission"
             android:title="@string/overlay_permission_title"

@@ -1,0 +1,2 @@
+• Task lists: Add contact asks once for the contacts permission and then adds the contact's email address to the task, so the Email button fills it in. Optional: without it everything works as before.
+• Permissions management shows Read contacts once a list has a picked contact.
