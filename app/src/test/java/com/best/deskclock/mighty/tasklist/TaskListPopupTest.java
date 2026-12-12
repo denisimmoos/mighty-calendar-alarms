@@ -74,8 +74,12 @@ public class TaskListPopupTest {
     public void aLinkOpensWithoutTickingAndAFileShowsItsName() throws Exception {
         final TaskListRuns.Run run = run(14);
         run.tasks = new java.util.ArrayList<>(List.of("Check in at https://example.org/checkin", "Tickets", "Charger"));
-        run.files = new java.util.ArrayList<>(List.of(TaskLists.TaskFile.NONE,
-            new TaskLists.TaskFile("content://docs/ticket.pdf", "ticket.pdf"), TaskLists.TaskFile.NONE));
+        final java.io.File source = new java.io.File(mContext.getCacheDir(), "ticket.pdf");
+        java.nio.file.Files.write(source.toPath(), "%PDF".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        final TaskLists.TaskFile ticket = TaskListFiles.copy(mContext, android.net.Uri.fromFile(source)).file();
+        // The charger's file is gone from the phone: its link stays and says so.
+        run.files = new java.util.ArrayList<>(List.of(TaskLists.TaskFile.NONE, ticket,
+            new TaskLists.TaskFile(TaskListFiles.SCHEME + "gone/manual.pdf", "manual.pdf")));
         run.ticks = new boolean[3];
         TaskListRuns.put(mContext, run);
         try (ActivityController<TaskListActivity> c = Robolectric.buildActivity(TaskListActivity.class,
@@ -87,6 +91,11 @@ public class TaskListPopupTest {
             // The file of the second task, by name; the others have none.
             assertEquals(1, column(rows, 0).getChildCount());
             assertEquals("ticket.pdf", ((TextView) column(rows, 1).getChildAt(1)).getText().toString());
+            final TextView missing = (TextView) column(rows, 2).getChildAt(1);
+            assertEquals("manual.pdf · file missing", missing.getText().toString());
+            // A tap only explains; nothing opens.
+            missing.performClick();
+            assertEquals(null, org.robolectric.Shadows.shadowOf(c.get()).peekNextStartedActivity());
             // A tap on the link: the browser opens, the list steps aside, the task stays open.
             final android.text.Spanned linked = (android.text.Spanned) text(rows, 0).getText();
             final android.text.style.ClickableSpan[] links =

@@ -1444,7 +1444,7 @@
     <string name="task_lists_info_limits_title">Grenzen</string>
     <string name="task_lists_info_limits">Höchstens 50 Listen.\nHöchstens 50 Aufgaben pro Liste, auch bei einer importierten.</string>
     <string name="task_lists_info_backup_title">Sicherung</string>
-    <string name="task_lists_info_backup">Aufgabenlisten sind in jeder Sicherung und kommen mit einer Wiederherstellung zurück.\nVerknüpfte Dateien nicht: Nach einer Wiederherstellung auf einem anderen Handy verknüpfe sie neu.</string>
+    <string name="task_lists_info_backup">Aufgabenlisten und ihre verknüpften Dateien sind in jeder Sicherung und kommen mit einer Wiederherstellung zurück, auch auf einem anderen Handy.\nFehlt eine verknüpfte Datei, bleibt die Verknüpfung und zeigt „Datei fehlt“: Wähle die Datei mit der Büroklammer neu.</string>
     <string name="task_lists_new">Neue Aufgabenliste</string>
     <string name="task_lists_empty_title">Keine Aufgabenlisten</string>
     <string name="task_lists_empty">Tippe auf Neue Aufgabenliste, um eine anzulegen, zum Beispiel alles, was auf einen Flug mit muss.</string>
@@ -1539,11 +1539,12 @@
     <string name="task_list_notification_text">Erledigt: %1$d von %2$d · zum Öffnen tippen</string>
     <string name="alarm_log_task_list_done">Aufgabenliste „%1$s“ erledigt</string>
     <string name="task_list_file">Datei</string>
+    <string name="task_list_file_missing_short">%s · Datei fehlt</string>
     <string name="task_list_file_add">Datei verknüpfen</string>
     <string name="task_list_file_open">Datei öffnen</string>
     <string name="task_list_file_change">Andere Datei wählen</string>
     <string name="task_list_file_remove">Dateiverknüpfung entfernen</string>
-    <string name="task_list_file_missing">Die Datei lässt sich nicht mehr öffnen: Verknüpfe sie in Einstellungen › Aufgabenlisten neu.</string>
+    <string name="task_list_file_missing">Die Datei ist nicht mehr auf diesem Handy. Die Verknüpfung bleibt: Wähle die Datei mit der Büroklammer in Einstellungen › Aufgabenlisten neu oder stelle eine Sicherung wieder her, die sie enthält.</string>
     <string name="task_list_file_too_large">Diese Datei ist zu groß: höchstens %1$d MB</string>
     <string name="task_list_file_unreadable">Diese Datei lässt sich nicht lesen</string>
     <string name="task_list_no_app">Keine App kann das öffnen.</string>

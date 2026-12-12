@@ -286,7 +286,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         }
         final PopupMenu menu = new PopupMenu(this, anchor);
         if (!file.name().isEmpty()) {
-            menu.getMenu().add(0, 0, 0, file.name()).setEnabled(false);
+            menu.getMenu().add(0, 0, 0, TaskListFiles.canOpen(this, file) ? file.name()
+                : getString(R.string.task_list_file_missing_short, file.name())).setEnabled(false);
         }
         menu.getMenu().add(0, 1, 1, R.string.task_list_file_open);
         menu.getMenu().add(0, 2, 2, R.string.task_list_file_change);
@@ -433,13 +434,16 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             mSettingText = true;
             mBinding.taskText.setText(text);
             mSettingText = false;
-            // The clip is colored while a file is linked; its name is read out.
+            // The clip is colored while a file is linked, red when the file is gone (the link
+            // stays until it is changed or removed); its name is read out.
+            final boolean missing = !file.isEmpty() && !TaskListFiles.canOpen(TaskListEditActivity.this, file);
             mBinding.taskFile.setSelected(!file.isEmpty());
             mBinding.taskFile.setImageTintList(ColorStateList.valueOf(
                 MaterialColors.getColor(mBinding.taskFile, file.isEmpty()
                     ? com.google.android.material.R.attr.colorOnSurfaceVariant
-                    : androidx.appcompat.R.attr.colorPrimary)));
+                    : missing ? androidx.appcompat.R.attr.colorError : androidx.appcompat.R.attr.colorPrimary)));
             mBinding.taskFile.setContentDescription(file.isEmpty() ? getString(R.string.task_list_file_add)
+                : missing ? getString(R.string.task_list_file_missing_short, file.name())
                 : getString(R.string.task_list_file) + ": " + file.name());
         }
     }

@@ -59,6 +59,22 @@ public final class TaskListFiles {
         return file.uri().startsWith(SCHEME);
     }
 
+    /**
+     * @return the copies the task lists of these settings link that are on this phone, by their
+     * place in a backup ZIP: the same path inside the app's folder, where a restore puts them
+     * back, so every link works again after a restore, also on another phone
+     */
+    public static java.util.Map<String, File> filesForBackup(Context context, android.content.SharedPreferences prefs) {
+        final java.util.Map<String, File> files = new java.util.TreeMap<>();
+        for (String uri : TaskLists.fileUris(TaskLists.parse(prefs.getString(TaskLists.KEY_TASK_LISTS, "")))) {
+            final File copy = fileOf(context, new TaskLists.TaskFile(uri, ""));
+            if (copy != null && copy.isFile()) {
+                files.put(DIR + "/" + uri.substring(SCHEME.length()), copy);
+            }
+        }
+        return files;
+    }
+
     /** @return the copy of a linked file, or {@code null} for an older link to another app's file */
     @Nullable
     static File fileOf(Context context, TaskLists.TaskFile file) {

@@ -801,6 +801,13 @@ public class BackupAndRestoreUtils {
             appendFileToZip(zip, prefs.getString(KEY_TIMER_BACKGROUND_IMAGE, null));
             appendFileToZip(zip, prefs.getString(KEY_SW_FONT, null));
             appendFileToZip(zip, prefs.getString(KEY_DIGITAL_CLOCK_FONT, null));
+
+            // The files linked in task lists, at their place in the app's folder, so a restore
+            // puts them back and every link works again.
+            for (Map.Entry<String, File> file
+                : com.best.deskclock.mighty.tasklist.TaskListFiles.filesForBackup(context, prefs).entrySet()) {
+                appendFileToZip(zip, file.getValue(), file.getKey());
+            }
         }
     }
 
@@ -839,10 +846,14 @@ public class BackupAndRestoreUtils {
             return;
         }
         final File file = new File(filePath);
+        appendFileToZip(zip, file, file.getName());
+    }
+
+    private static void appendFileToZip(java.util.zip.ZipOutputStream zip, File file, String name) throws IOException {
         if (!file.exists()) {
             return;
         }
-        zip.putNextEntry(new java.util.zip.ZipEntry(file.getName()));
+        zip.putNextEntry(new java.util.zip.ZipEntry(name));
         try (java.io.FileInputStream in = new java.io.FileInputStream(file)) {
             final byte[] buffer = new byte[4096];
             int length;

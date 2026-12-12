@@ -2255,7 +2255,7 @@
     <string name="task_lists_info_limits_title">Limits</string>
     <string name="task_lists_info_limits">At most 50 lists.\nAt most 50 tasks per list, an imported one too.</string>
     <string name="task_lists_info_backup_title">Backup</string>
-    <string name="task_lists_info_backup">Task lists are in every backup and come back with a restore.\nLinked files are not: after a restore on another phone, link them again.</string>
+    <string name="task_lists_info_backup">Task lists and their linked files are in every backup and come back with a restore, also on another phone.\nIf a linked file is gone, the link stays and says “file missing”: pick the file again with the clip.</string>
     <string name="task_lists_new">New task list</string>
     <string name="task_lists_empty_title">No task lists</string>
     <string name="task_lists_empty">Tap New task list to make one, for example everything to take along on a flight.</string>
@@ -2350,11 +2350,12 @@
     <string name="task_list_notification_text">Done: %1$d of %2$d · tap to open</string>
     <string name="alarm_log_task_list_done">Task list “%1$s” done</string>
     <string name="task_list_file">File</string>
+    <string name="task_list_file_missing_short">%s · file missing</string>
     <string name="task_list_file_add">Link a file</string>
     <string name="task_list_file_open">Open file</string>
     <string name="task_list_file_change">Pick another file</string>
     <string name="task_list_file_remove">Remove the file link</string>
-    <string name="task_list_file_missing">The file can\'t be opened any more: link it again in Settings › Task lists.</string>
+    <string name="task_list_file_missing">The file is gone from this phone. The link stays: pick the file again with the clip in Settings › Task lists, or restore a backup that has it.</string>
     <string name="task_list_file_too_large">This file is too large: at most %1$d MB</string>
     <string name="task_list_file_unreadable">This file can\'t be read</string>
     <string name="task_list_no_app">No app can open this.</string>

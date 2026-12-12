@@ -117,9 +117,13 @@ final class TaskListPopup {
         final TaskLists.TaskFile file = mRun.file(index);
         if (!file.isEmpty()) {
             final TextView fileView = new TextView(context);
-            fileView.setText(file.name().isEmpty() ? mContext.getString(R.string.task_list_file) : file.name());
+            final String name = file.name().isEmpty() ? mContext.getString(R.string.task_list_file) : file.name();
+            // The link always stays; a file that is gone says so, and a tap explains it.
+            final boolean missing = !TaskListFiles.canOpen(mContext, file);
+            fileView.setText(missing ? mContext.getString(R.string.task_list_file_missing_short, name) : name);
             fileView.setTextSize(14);
-            fileView.setTextColor(resolveColor(context, androidx.appcompat.R.attr.colorPrimary));
+            fileView.setTextColor(resolveColor(context, missing
+                ? androidx.appcompat.R.attr.colorError : androidx.appcompat.R.attr.colorPrimary));
             fileView.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 ContextCompat.getDrawable(context, R.drawable.ic_attach_file), null, null, null);
             TextViewCompat.setCompoundDrawableTintList(fileView, fileView.getTextColors());

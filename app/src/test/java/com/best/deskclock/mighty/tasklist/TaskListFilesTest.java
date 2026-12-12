@@ -83,6 +83,46 @@ public class TaskListFilesTest {
         assertFalse(TaskListFiles.canOpen(mContext, file));
     }
 
+    /**
+     * Linked files are in the backup at the same place in the app's folder, where a restore puts
+     * every entry back, so the links work again after a restore; a file that is gone is left out.
+     */
+    @Test
+    public void linkedFilesAreInTheBackup() throws Exception {
+        final TaskLists.TaskFile ticket = TaskListFiles.copy(mContext, source("ticket.pdf", "%PDF ticket")).file();
+        final TaskLists.TaskList list = TaskLists.getAll(mContext).get(0);
+        final java.util.List<TaskLists.TaskFile> files = new java.util.ArrayList<>(list.files());
+        files.set(0, ticket);
+        files.set(1, new TaskLists.TaskFile(TaskListFiles.SCHEME + "gone/manual.pdf", "manual.pdf"));
+        TaskLists.save(mContext, new TaskLists.TaskList(list.id(), list.name(), list.tasks(), files));
+
+        final android.content.SharedPreferences prefs =
+            com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(mContext);
+        final java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
+        com.best.deskclock.utils.BackupAndRestoreUtils.writeFullBackup(mContext, prefs, out);
+        final java.util.Map<String, String> entries = new java.util.HashMap<>();
+        try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(
+                new java.io.ByteArrayInputStream(out.toByteArray()))) {
+            java.util.zip.ZipEntry entry;
+            while ((entry = zip.getNextEntry()) != null) {
+                entries.put(entry.getName(), new String(zip.readAllBytes(), StandardCharsets.UTF_8));
+            }
+        }
+        final File copy = TaskListFiles.fileOf(mContext, ticket);
+        final String name = mContext.getFilesDir().toPath().relativize(copy.toPath()).toString();
+        assertEquals("%PDF ticket", entries.get(name));
+        for (String entry : entries.keySet()) {
+            assertFalse(entry.contains("manual.pdf"));
+        }
+
+        // As after a restore on a new phone: the file comes back where the link points.
+        assertTrue(copy.delete());
+        assertFalse(TaskListFiles.canOpen(mContext, ticket));
+        final File restored = new File(mContext.getFilesDir(), name);
+        Files.write(restored.toPath(), entries.get(name).getBytes(StandardCharsets.UTF_8));
+        assertTrue(TaskListFiles.canOpen(mContext, ticket));
+    }
+
     @Test
     public void namesAndLinksAreSafe() {
         assertEquals("_etc_passwd", TaskListFiles.safeName("/etc/passwd"));
