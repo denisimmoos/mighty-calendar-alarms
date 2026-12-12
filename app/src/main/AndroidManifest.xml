@@ -303,6 +303,16 @@
                 <action android:name="android.intent.action.LOCKED_BOOT_COMPLETED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
+        <!-- Only the system's power-off alarm app holds this permission: no other app can
+             dismiss or snooze an alarm. -->
+        <receiver
+            android:name="com.best.deskclock.alarms.PowerOffAlarmReceiver"
+            android:exported="true"
+            android:permission="org.codeaurora.permission.POWER_OFF_ALARM">
+            <intent-filter>
                 <action android:name="org.codeaurora.poweroffalarm.action.UPDATE_ALARM" />
             </intent-filter>
         </receiver>
