@@ -1574,7 +1574,7 @@
     <string name="stopwatch_chip_running" translatable="false">%1$s ▶</string>
     <string name="stopwatch_chip_paused" translatable="false">%1$s ❚❚</string>
     <string name="calendar_alarm_all_day_once">They ring once, at this time. The start and end choices apply only to events with a time.</string>
-    <string name="calendar_alarm_not_for_all_day">Not for all-day events</string>
+    <string name="calendar_alarm_not_for_all_day">Only for events with a time, not for all-day events</string>
     <string name="calendar_alarm_vibration_strength">Vibration strength: %d%%</string>
     <string name="calendar_alarm_vibration_strength_unsupported">This phone can\'t change how strongly it vibrates, so it always uses its own strength.</string>
     <string name="calendar_alarm_no_calendar_app">No calendar app found to open this event</string>
