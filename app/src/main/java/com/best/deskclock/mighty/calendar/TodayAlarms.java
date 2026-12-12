@@ -54,30 +54,41 @@ public final class TodayAlarms {
      * {@code status} is what became of it, from the alarm log, "" if nothing (Today widget, #73).
      */
     public record Item(long time, String title, String location, String profile, int state, long eventId, int color,
-                       long profileId, long begin, long end, String status) {
+                       long profileId, long begin, long end, String status, String eventKey, boolean allDay) {
 
         public Item(long time, String title, String location, String profile, int state, long eventId, int color,
                     long profileId, long begin, long end) {
             this(time, title, location, profile, state, eventId, color, profileId, begin, end, "");
         }
 
+        public Item(long time, String title, String location, String profile, int state, long eventId, int color,
+                    long profileId, long begin, long end, String status) {
+            this(time, title, location, profile, state, eventId, color, profileId, begin, end, status,
+                CalendarAlarmEvent.buildKey(eventId, begin), false);
+        }
+
         /** @return this alarm with what the calendar app shows about its event. */
         Item withEvent(String location, int color) {
             return new Item(time, title, location == null ? "" : location, profile, state, eventId, color,
-                profileId, begin, end, status);
+                profileId, begin, end, status, eventKey, allDay);
         }
 
         Item withEnd(long end) {
-            return new Item(time, title, location, profile, state, eventId, color, profileId, begin, end, status);
+            return new Item(time, title, location, profile, state, eventId, color, profileId, begin, end, status,
+                eventKey, allDay);
         }
 
         public Item withStatus(int state, String status) {
-            return new Item(time, title, location, profile, state, eventId, color, profileId, begin, end, status);
+            return new Item(time, title, location, profile, state, eventId, color, profileId, begin, end, status,
+                eventKey, allDay);
         }
 
-        /** @return the event's key, see {@link #eventKey} */
+        /**
+         * @return the event's key with its profile, see {@link #eventKey(long, String)}. An
+         * all-day event's own key has its day, not {@link #begin} (#75).
+         */
         String key() {
-            return eventKey(profileId, CalendarAlarmEvent.buildKey(eventId, begin));
+            return TodayAlarms.eventKey(profileId, eventKey);
         }
     }
 
@@ -209,7 +220,10 @@ public final class TodayAlarms {
             final long[] event = entry.eventKey == null ? new long[]{0, 0} : parseKey(entry.eventKey);
             final Item item = new Item(entry.time, CalendarAlarmLog.title(context, entry), "",
                 known != null ? known.profile() : CalendarAlarmLog.profileLabel(context, entry, names),
-                STATE_RANG, event[0], 0, entry.profileId, event[1], known != null ? known.end() : 0);
+                STATE_RANG, event[0], 0, entry.profileId, known != null ? known.begin() : event[1],
+                known != null ? known.end() : 0, "",
+                entry.eventKey != null ? entry.eventKey : CalendarAlarmEvent.buildKey(event[0], event[1]),
+                known != null ? known.allDay() : isAllDayKey(event[1]));
             items.add(withStatus(context, item, newest.get(e.getKey()), live.get(e.getKey())));
         }
         for (Map.Entry<String, AlarmInstance> e : live.entrySet()) {
@@ -227,7 +241,8 @@ public final class TodayAlarms {
             final Item item = new Item(instance.getAlarmTime().getTimeInMillis(),
                 known != null ? known.title() : instance.mLabel == null ? "" : instance.mLabel, "",
                 known != null ? known.profile() : names.getOrDefault(profileId, ""), STATE_ACTIVE,
-                ids[0], 0, profileId, ids[1], known != null ? known.end() : 0);
+                ids[0], 0, profileId, known != null ? known.begin() : ids[1], known != null ? known.end() : 0, "",
+                event.substring(event.indexOf('|') + 1), known != null ? known.allDay() : isAllDayKey(ids[1]));
             items.add(withStatus(context, item, null, instance));
         }
         items.sort((x, y) -> Long.compare(x.time(), y.time()));
@@ -280,7 +295,7 @@ public final class TodayAlarms {
         final Map<String, Long> ends = new HashMap<>();
         for (Item item : items) {
             Item full = item.withEvent(locations.get(item.eventId()), colors.getOrDefault(item.eventId(), 0));
-            if (full.end() == 0 && full.eventId() > 0) {
+            if (full.end() == 0 && full.eventId() > 0 && !full.allDay()) {
                 // A row from the history: its "10:00–11:30" comes from the calendar.
                 final long end = ends.computeIfAbsent(full.key(),
                     k -> DeviceCalendars.getInstanceEnd(context, item.eventId(), item.begin()));
@@ -347,14 +362,35 @@ public final class TodayAlarms {
                 for (long time : everyRing ? rings : List.of(shown)) {
                     items.add(new Item(time, event.title == null ? "" : event.title, "", name,
                         state(profile, event, time, now, offEnd, muteEnd), event.eventId, 0,
-                        profile.id, event.begin, event.end));
+                        profile.id, event.begin, event.end, "", event.eventKey, CalendarAlarmInfo.isAllDay(event)));
                 }
             }
         }
+        keepOneProfilePerEvent(items);
         items.sort((x, y) -> Long.compare(x.time(), y.time()));
         return items;
     }
 
+
+    /**
+     * A profile that is off keeps the rows of its events, and the next profile that matches them
+     * rings them meanwhile. Keeps only the rows of the profile that rings: the first one, in the
+     * order of the profiles, whose rows are not all off; if all are off, the first one (#75).
+     *
+     * @param items in the order of the profiles
+     */
+    private static void keepOneProfilePerEvent(List<Item> items) {
+        final Map<String, Long> first = new HashMap<>();
+        final Map<String, Long> ringing = new HashMap<>();
+        for (Item item : items) {
+            first.putIfAbsent(item.eventKey(), item.profileId());
+            if (item.state() != STATE_OFF) {
+                ringing.putIfAbsent(item.eventKey(), item.profileId());
+            }
+        }
+        items.removeIf(item -> item.profileId()
+            != ringing.getOrDefault(item.eventKey(), first.get(item.eventKey())));
+    }
 
     /**
      * @return the ring time to show: the next one still to come, or the last one once all have
@@ -421,16 +457,28 @@ public final class TodayAlarms {
     }
 
     /**
-     * @return when the event runs, such as "10:00–11:30", or "" for an all-day event or one
-     *     without an end
+     * @return when the event runs, such as "10:00–11:30", "All day" for an all-day event, or ""
+     *     for one without an end
      */
     public static String span(Context context, Item item) {
+        if (item.allDay()) {
+            return context.getString(R.string.calendar_info_all_day);
+        }
         final long day = DateUtils.DAY_IN_MILLIS;
-        final boolean allDay = item.begin() % day == 0 && (item.end() - item.begin()) % day == 0;
-        if (item.end() <= item.begin() || allDay) {
+        // Whole days without the mark: an all-day event read from the calendar.
+        final boolean wholeDays = item.begin() % day == 0 && (item.end() - item.begin()) % day == 0;
+        if (item.end() <= item.begin() || wholeDays) {
             return "";
         }
         return time(context, item.begin()) + "–" + time(context, item.end());
+    }
+
+    /**
+     * @return whether an event key's start is midnight UTC, as all-day events have it (#75): for
+     *     History rows whose alarm is no longer planned
+     */
+    static boolean isAllDayKey(long keyBegin) {
+        return keyBegin != 0 && Math.floorMod(keyBegin, DateUtils.DAY_IN_MILLIS) == 0;
     }
 
     /** @return "Room · Profile · silent", leaving out what is empty. */

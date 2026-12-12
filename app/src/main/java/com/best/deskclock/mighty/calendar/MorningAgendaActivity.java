@@ -75,7 +75,7 @@ public class MorningAgendaActivity extends AppCompatActivity {
                 if (TodayAlarmTaps.isEventGone(item)) {
                     TodayAlarmTaps.openProfile(activity, item.profileId(), true);
                 } else {
-                    TodayAlarmTaps.openEvent(activity, item.eventId(), item.begin(), item.end());
+                    TodayAlarmTaps.openEvent(activity, item);
                 }
                 activity.finish();
             });

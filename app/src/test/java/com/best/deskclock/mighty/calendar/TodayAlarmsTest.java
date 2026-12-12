@@ -126,6 +126,29 @@ public class TodayAlarmsTest {
         assertEquals(TodayAlarms.STATE_RINGS, TodayAlarms.state(work, e, time, now, 0, 0));
     }
 
+    /** #75: a higher profile that is off and the lower one that rings its event: one row. */
+    @Test
+    public void listsAnEventOnceWhenAHigherProfileIsOff() {
+        final CalendarProfile important = profile(1, "Important");
+        important.enabled = false;
+        final CalendarProfile work = profile(2, "Work");
+        final long now = at(8, 6, 0);
+        final List<TodayAlarms.Item> items = TodayAlarms.collect(List.of(important, work), Map.of(
+            1L, List.of(event(1, 10, at(8, 9, 0), "Important meeting")),
+            2L, List.of(event(2, 10, at(8, 9, 0), "Important meeting"))), now, 0, 0);
+        assertEquals(1, items.size());
+        assertEquals("Work", items.get(0).profile());
+        assertEquals(TodayAlarms.STATE_RINGS, items.get(0).state());
+
+        // Both off: still one row, of the higher profile.
+        work.enabled = false;
+        final List<TodayAlarms.Item> off = TodayAlarms.collect(List.of(important, work), Map.of(
+            1L, List.of(event(1, 10, at(8, 9, 0), "Important meeting")),
+            2L, List.of(event(2, 10, at(8, 9, 0), "Important meeting"))), now, 0, 0);
+        assertEquals(1, off.size());
+        assertEquals("Important", off.get(0).profile());
+    }
+
     @Test
     public void agendaTimeIsTodayOrTomorrow() {
         assertEquals(at(8, 7, 0), MorningAgenda.nextTime(at(8, 6, 0), 7 * 60));

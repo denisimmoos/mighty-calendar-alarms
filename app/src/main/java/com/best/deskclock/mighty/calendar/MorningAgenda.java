@@ -65,6 +65,9 @@ public final class MorningAgenda extends BroadcastReceiver {
             try {
                 if (agenda && isOn(appContext, System.currentTimeMillis())) {
                     show(appContext);
+                } else {
+                    // Paused, or a new day: the last agenda lists another day's alarms.
+                    cancel(appContext);
                 }
                 TodayAppWidgetProvider.refresh(appContext);
             } catch (Throwable e) {
@@ -154,7 +157,10 @@ public final class MorningAgenda extends BroadcastReceiver {
                 PermissionUtils.setWakeUp(context, am, next, agenda);
             } else {
                 am.cancel(agenda);
-                NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID);
+            }
+            if (!isOn(context, now)) {
+                // Switched off or "Off until": no agenda on screen while it lasts.
+                cancel(context);
             }
             // A new day: the Today widget shows the new day's alarms. On time, as the Quiet time
             // widget's end: an alarm that doesn't wake the phone can come hours late in Doze.
@@ -163,6 +169,10 @@ public final class MorningAgenda extends BroadcastReceiver {
         } catch (Exception e) {
             LogUtils.e("MorningAgenda: could not schedule", e);
         }
+    }
+
+    private static void cancel(Context context) {
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID);
     }
 
     private static PendingIntent pendingIntent(Context context, String action) {
@@ -197,7 +207,7 @@ public final class MorningAgenda extends BroadcastReceiver {
 
     /**
      * Updates today's agenda while it is shown, for example when an alarm rang or was switched
-     * off. Yesterday's agenda stays as it was until the next one replaces it.
+     * off. Yesterday's agenda is gone: the new day removes it.
      */
     public static void refreshIfShown(Context context) {
         final Context appContext = context.getApplicationContext();
@@ -260,6 +270,10 @@ public final class MorningAgenda extends BroadcastReceiver {
         return b.build();
     }
 
+    private static String join(String first, String rest) {
+        return rest.isEmpty() ? first : first + " · " + rest;
+    }
+
     private static RemoteViews bigView(Context context, String title, List<TodayAlarms.Item> items) {
         final RemoteViews big = new RemoteViews(context.getPackageName(), R.layout.notification_agenda);
         big.setTextViewText(R.id.agendaTitle, title);
@@ -273,7 +287,10 @@ public final class MorningAgenda extends BroadcastReceiver {
                 row.setTextColor(R.id.agendaRowColor, item.state() == TodayAlarms.STATE_OFF ? gray : item.color());
                 row.setViewVisibility(R.id.agendaRowColor, android.view.View.VISIBLE);
             }
-            final String details = TodayAlarms.details(context, item);
+            // The row has no line under the time: an all-day event says so after its title.
+            final String details = item.allDay()
+                ? join(context.getString(R.string.calendar_info_all_day), TodayAlarms.details(context, item))
+                : TodayAlarms.details(context, item);
             row.setTextViewText(R.id.agendaRowText, details.isEmpty() ? item.title() : item.title() + " · " + details);
             if (item.state() == TodayAlarms.STATE_OFF) {
                 // A disabled alarm: grayed out.

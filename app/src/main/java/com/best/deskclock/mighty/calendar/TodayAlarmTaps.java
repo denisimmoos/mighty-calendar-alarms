@@ -23,6 +23,7 @@ public class TodayAlarmTaps extends Activity {
     private static final String EXTRA_EVENT_ID = "event_id";
     private static final String EXTRA_BEGIN = "begin";
     private static final String EXTRA_END = "end";
+    private static final String EXTRA_ALL_DAY = "all_day";
     private static final String EXTRA_HISTORY = "history";
     private static final int TARGET_PROFILE = 1;
     private static final int TARGET_EVENT = 2;
@@ -48,7 +49,7 @@ public class TodayAlarmTaps extends Activity {
      *     History without its event, or one whose occurrence the calendar can't find (end 0)
      */
     static boolean isEventGone(TodayAlarms.Item item) {
-        return item.eventId() <= 0 || (isPast(item) && item.end() <= 0);
+        return item.eventId() <= 0 || (isPast(item) && item.end() <= 0 && !item.allDay());
     }
 
     /**
@@ -61,7 +62,13 @@ public class TodayAlarmTaps extends Activity {
                 .putExtra(EXTRA_PROFILE_ID, item.profileId()).putExtra(EXTRA_HISTORY, true);
         }
         return new Intent().putExtra(EXTRA_TARGET, TARGET_EVENT).putExtra(EXTRA_EVENT_ID, item.eventId())
-            .putExtra(EXTRA_BEGIN, item.begin()).putExtra(EXTRA_END, item.end());
+            .putExtra(EXTRA_BEGIN, calendarBegin(item)).putExtra(EXTRA_END, item.end())
+            .putExtra(EXTRA_ALL_DAY, item.allDay());
+    }
+
+    /** @return the alarm's occurrence as the calendar keeps it, see {@link CalendarEventLinks#calendarBegin} */
+    static long calendarBegin(TodayAlarms.Item item) {
+        return CalendarEventLinks.calendarBegin(item.eventKey(), item.begin(), item.allDay());
     }
 
     /** Opens the upcoming alarms or the History of the profile, above the list of profiles. */
@@ -72,8 +79,8 @@ public class TodayAlarmTaps extends Activity {
     }
 
     /** Opens the alarm's event for editing in the calendar app. */
-    static void openEvent(Context context, long eventId, long begin, long end) {
-        CalendarEventLinks.edit(context, eventId, begin, end);
+    static void openEvent(Context context, TodayAlarms.Item item) {
+        CalendarEventLinks.edit(context, item.eventId(), calendarBegin(item), item.end(), item.allDay());
     }
 
     @Override
@@ -83,8 +90,9 @@ public class TodayAlarmTaps extends Activity {
         switch (intent.getIntExtra(EXTRA_TARGET, 0)) {
             case TARGET_PROFILE -> openProfile(this, intent.getLongExtra(EXTRA_PROFILE_ID, -1),
                 intent.getBooleanExtra(EXTRA_HISTORY, false));
-            case TARGET_EVENT -> openEvent(this, intent.getLongExtra(EXTRA_EVENT_ID, -1),
-                intent.getLongExtra(EXTRA_BEGIN, 0), intent.getLongExtra(EXTRA_END, 0));
+            case TARGET_EVENT -> CalendarEventLinks.edit(this, intent.getLongExtra(EXTRA_EVENT_ID, -1),
+                intent.getLongExtra(EXTRA_BEGIN, 0), intent.getLongExtra(EXTRA_END, 0),
+                intent.getBooleanExtra(EXTRA_ALL_DAY, false));
             default -> startActivity(MorningAgenda.profilesIntent(this));
         }
         finish();

@@ -5,15 +5,12 @@ package com.best.deskclock.mighty.calendar;
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
 
-import android.content.ActivityNotFoundException;
-import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
 import android.database.ContentObserver;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.provider.CalendarContract;
 import android.text.format.DateFormat;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
@@ -30,7 +27,6 @@ import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
-import com.best.deskclock.uicomponents.toast.CustomToast;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -362,7 +358,7 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         }
         final CalendarProfile.EventFilter filter = profile.compileFilter();
         for (DeviceCalendars.EventInstance instance : instances) {
-            final String key = CalendarAlarmEvent.buildKey(instance.eventId, instance.begin);
+            final String key = instance.key;
             final String owner = ringsWith.get(key);
             if (owner == null || ownKeys.contains(key) || instance.begin <= now
                 || !Boolean.TRUE.equals(DeviceCalendars.matches(context, filter, instance))
@@ -371,6 +367,7 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             }
             final CalendarAlarmEvent event = new CalendarAlarmEvent(profile.id, instance.eventId,
                 instance.begin, instance.title);
+            event.eventKey = key;
             event.end = instance.end;
             result.add(new OtherProfileEvent(event, owner));
         }
@@ -386,14 +383,9 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
      * Opens the calendar entry of the event in the device's calendar app.
      */
     static void openInCalendar(Context context, CalendarAlarmEvent event) {
-        final Intent intent = new Intent(Intent.ACTION_VIEW)
-            .setData(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, event.eventId))
-            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, event.begin);
-        try {
-            context.startActivity(intent);
-        } catch (ActivityNotFoundException e) {
-            CustomToast.showLong(context, context.getString(R.string.calendar_alarm_no_calendar_app));
-        }
+        final boolean allDay = CalendarAlarmInfo.isAllDay(event);
+        CalendarEventLinks.view(context, event.eventId,
+            CalendarEventLinks.calendarBegin(event.eventKey, event.begin, allDay), event.end, allDay);
     }
 
     /**
