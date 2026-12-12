@@ -53,6 +53,15 @@
     <!-- Calendar profiles that only ring near a Wi-Fi check it when the alarm is about to ring,
          with the app in the background. Android 10 and newer need "Allow all the time" for that. -->
     <uses-permission android:name="android.permission.ACCESS_BACKGROUND_LOCATION" />
+    <!-- Optional Tasker task per calendar profile (#77): Tasker's own permission to run tasks.
+         It only matters when Tasker is installed; the app works the same without it. -->
+    <uses-permission android:name="net.dinglisch.android.tasker.PERMISSION_RUN_TASKS" />
+
+    <!-- Android 11 and newer: see whether Tasker is installed, open its task list and settings. -->
+    <queries>
+        <package android:name="net.dinglisch.android.taskerm" />
+        <package android:name="net.dinglisch.android.tasker" />
+    </queries>
 
     <uses-feature
         android:name="android.hardware.camera"

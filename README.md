@@ -36,6 +36,7 @@ The video (about 4 minutes, demo data) shows the three functions of the **+** bu
     - [Alarm series](#alarm-series)
     - [Deleted profiles](#deleted-profiles)
     - [Next alarm widget](#next-alarm-widget)
+    - [Tasker](#tasker)
   - [📆 Calendars](#-calendars)
   - [🌍 Clock, timer and stopwatch](#-clock-timer-and-stopwatch)
   - [🔧 Settings](#-settings)
@@ -238,6 +239,41 @@ Shows the next calendar alarm that will really ring, with its place. Tap it for 
 
 <img src="docs/screenshots/widget-menu.jpg" width="240" alt="Menu after tapping the next alarm widget" />
 
+### Tasker
+[Tasker](https://tasker.joaoapps.com) is the Swiss army knife of Android automation, and a profile can start one of your Tasker tasks when its alarm rings: switch on the lights before the meeting, start the coffee machine with the wake-up alarm, read out the event title or mute the team chat. Tasker is optional and not part of this app; without it the section only links to Tasker's website and its switch is grayed out.
+
+Set it up in the profile's **Tasker** section, the last one:
+
+1. Install Tasker and, in Tasker, turn on **Preferences > Misc > Allow External Access**.
+2. Create a task in Tasker (only tasks can be started, not Tasker profiles). To try it first, import the example task [`tools/tasker/MCA_Tasker_Test.tsk.xml`](tools/tasker/README.md#mca-tasker-test-check-the-tasker-setup): it shows every value MCA hands over in a pop-up with an **OK** button.
+3. In the profile, switch on **Run a Tasker task** and allow MCA to start Tasker tasks when Android asks.
+4. Tap **Pick a Tasker task** and choose the task from Tasker's list.
+5. Under **When**, pick the alarms that start it: **Before start**, **At start**, **Before end**, **At end**. Only the alarms switched on under Timing can be picked.
+6. If you like, also **Also run when I snooze** and **Also run when a snoozed alarm rings again**. Both are off, like every Tasker option.
+7. Save, then long press the profile and tap **Test**: a test alarm starts the task right away.
+
+The task only starts when the alarm really rings: never when the profile is off or paused, Global off is on, or a Wi‑Fi rule keeps the alarm quiet. A long press on the switch turns the task off until a set time, like every switch. The alarm log says when a task was started, or why not (Tasker missing, no permission, Tasker switched off, external access off); the section shows the same and a button that helps.
+
+<img src="docs/screenshots/tasker-section.jpg" width="240" alt="Profile editor: the Tasker section with a task, two alarms and the snooze options" /> <img src="docs/screenshots/tasker-missing.jpg" width="240" alt="Profile editor without Tasker: grayed out switch and a link to Tasker's website" />
+
+The task gets these local variables (all text; empty when unknown):
+
+| Variable | Value |
+|---|---|
+| `%mca_trigger` | What happened: `before_start`, `start`, `before_end`, `end`, `snooze`, `snooze_ring` or `test` |
+| `%mca_alarm` | Which alarm it is: `before_start`, `start`, `before_end` or `end` (also for a snooze) |
+| `%mca_title` | Event title |
+| `%mca_location` | Place or meeting room |
+| `%mca_description` | Event description |
+| `%mca_start`, `%mca_end` | Start and end in seconds since 1970, like Tasker's `%TIMES` |
+| `%mca_start_text`, `%mca_end_text` | The same as local time, for example `08:00` (empty for all-day events) |
+| `%mca_all_day` | `true` or `false` |
+| `%mca_calendar` | Calendar name |
+| `%mca_profile` | Profile name |
+| `%mca_snooze_count` | How often this alarm was snoozed so far |
+| `%mca_snooze_minutes` | The snooze length just picked (only for `snooze`) |
+| `%mca_test` | `true` for a profile test |
+
 ## 📆 Calendars
 
 The app reads Android's calendar storage, so every calendar that an account or app syncs to the phone can be used:
@@ -337,6 +373,7 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 | Calendar (read) | Finding the events that match your profiles |
 | Calendar (write) | Only **extend on snooze** and **Delete event**; asked when you first use one. Guests are notified by your calendar, as when you edit the event yourself |
 | Location, all the time | Only the **Wi‑Fi condition** and vibrate / flash only near a Wi‑Fi (Android shows Wi‑Fi names only to apps with location access); no location is stored. Listed once a profile uses it |
+| Run Tasker tasks | Only the optional **Tasker** section of a profile; asked when you switch it on |
 | Sync statistics | Only for the spinning sync button |
 | Notifications, full screen, alarms, battery | Ringing on time, also on the lock screen |
 

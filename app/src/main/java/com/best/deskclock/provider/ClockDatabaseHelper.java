@@ -37,8 +37,8 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
 
     // Every new version comes with a test of its upgrade step in CalendarProfileUpgradeTest.
     // 53: silent_until (#36). 54: Wi-Fi sound options (#35); a separate step because debug builds
-    // already created version 53 without them.
-    private static final int DATABASE_VERSION = 55;
+    // already created version 53 without them. 56: Tasker task per profile (#77).
+    private static final int DATABASE_VERSION = 56;
     private static final int MINIMUM_SUPPORTED_VERSION = 15;
 
     /** Steps of the alarm stream on this phone, to turn old profile volumes into percent. */
@@ -221,6 +221,12 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             ClockContract.CalendarProfilesColumns.FLASH_WIFI + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.FLASH_WIFI_NETWORKS + " TEXT NOT NULL DEFAULT '', " +
             ClockContract.CalendarProfilesColumns.MOVE_START_ON_SNOOZE + " INTEGER NOT NULL DEFAULT 0, " +
+            ClockContract.CalendarProfilesColumns.TASKER_ENABLED + " INTEGER NOT NULL DEFAULT 0, " +
+            ClockContract.CalendarProfilesColumns.TASKER_TASK + " TEXT NOT NULL DEFAULT '', " +
+            ClockContract.CalendarProfilesColumns.TASKER_WHEN + " INTEGER NOT NULL DEFAULT 0, " +
+            ClockContract.CalendarProfilesColumns.TASKER_ON_SNOOZE + " INTEGER NOT NULL DEFAULT 0, " +
+            ClockContract.CalendarProfilesColumns.TASKER_ON_SNOOZE_RING + " INTEGER NOT NULL DEFAULT 0, " +
+            ClockContract.CalendarProfilesColumns.TASKER_OFF_UNTIL + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.CREATED_AT + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.UPDATED_AT + " INTEGER NOT NULL DEFAULT 0);");
 
@@ -669,6 +675,12 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             {ClockContract.CalendarProfilesColumns.FLASH_WIFI, "INTEGER NOT NULL DEFAULT 0"},
             {ClockContract.CalendarProfilesColumns.FLASH_WIFI_NETWORKS, "TEXT NOT NULL DEFAULT ''"},
             {ClockContract.CalendarProfilesColumns.MOVE_START_ON_SNOOZE, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.CalendarProfilesColumns.TASKER_ENABLED, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.CalendarProfilesColumns.TASKER_TASK, "TEXT NOT NULL DEFAULT ''"},
+            {ClockContract.CalendarProfilesColumns.TASKER_WHEN, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.CalendarProfilesColumns.TASKER_ON_SNOOZE, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.CalendarProfilesColumns.TASKER_ON_SNOOZE_RING, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.CalendarProfilesColumns.TASKER_OFF_UNTIL, "INTEGER NOT NULL DEFAULT 0"},
         };
         for (String[] column : added) {
             if (!columns.contains(column[0])) {

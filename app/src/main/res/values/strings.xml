@@ -1591,6 +1591,42 @@
     <string name="calendar_alarm_max_snoozes">Max snoozes</string>
     <string name="calendar_alarm_max_snoozes_help">Empty = unlimited</string>
     <string name="calendar_alarm_section_dismiss">Lock screen</string>
+    <!-- Tasker (#77) -->
+    <string name="tasker_section">Tasker</string>
+    <string name="tasker_intro"><![CDATA[<a href="https://tasker.joaoapps.com">Tasker</a> is the Swiss army knife of Android automation: one task can switch on the lights, start the coffee machine, read out your next meeting or mute the team chat. Pick one of your Tasker tasks and this profile starts it when its alarm rings. Tasker needs “Allow External Access” turned on (Tasker &gt; Preferences &gt; Misc).]]></string>
+    <string name="tasker_run_task">Run a Tasker task</string>
+    <string name="tasker_pick_task">Pick a Tasker task</string>
+    <string name="tasker_task_button">Task: %s</string>
+    <string name="tasker_only_tasks">Only Tasker tasks can be picked, not Tasker profiles.</string>
+    <string name="tasker_when">When</string>
+    <string name="tasker_when_before_start">Before start</string>
+    <string name="tasker_when_start">At start</string>
+    <string name="tasker_when_before_end">Before end</string>
+    <string name="tasker_when_end">At end</string>
+    <string name="tasker_when_hint">Only the alarms switched on under Timing can be picked.</string>
+    <string name="tasker_on_snooze">Also run when I snooze</string>
+    <string name="tasker_on_snooze_ring">Also run when a snoozed alarm rings again</string>
+    <string name="tasker_help" formatted="false">The task only runs when one of these alarms really rings: never when the profile is off or paused, Global off is on, or a Wi-Fi rule keeps the alarm quiet. Tasker gets the details as variables: %mca_trigger, %mca_alarm, %mca_title, %mca_location, %mca_description, %mca_start, %mca_end, %mca_start_text, %mca_end_text, %mca_all_day, %mca_calendar, %mca_profile, %mca_snooze_count, %mca_snooze_minutes and %mca_test. The README explains each one.</string>
+    <string name="tasker_missing">Tasker is not installed, so this switch is grayed out. Get Tasker from its website; the switch works as soon as Tasker is on this phone.</string>
+    <string name="tasker_status_not_installed">Tasker is not installed</string>
+    <string name="tasker_status_no_permission">MCA may not start Tasker tasks yet</string>
+    <string name="tasker_status_off">Tasker is switched off</string>
+    <string name="tasker_status_access_blocked">“Allow External Access” is off in Tasker</string>
+    <string name="tasker_button_website">Tasker website</string>
+    <string name="tasker_button_allow">Allow</string>
+    <string name="tasker_button_open">Open Tasker</string>
+    <string name="tasker_button_settings">Open Tasker settings</string>
+    <string name="tasker_error_no_task">Pick a Tasker task, or switch “Run a Tasker task” off.</string>
+    <string name="tasker_pick_failed">Tasker\'s task list could not be opened.</string>
+    <string name="tasker_open_failed">This could not be opened.</string>
+    <string name="tasker_error_no_when">Pick at least one alarm under “When”.</string>
+    <string name="tasker_trigger_snooze">snoozed</string>
+    <string name="tasker_trigger_snooze_ring">rang again after a snooze</string>
+    <string name="tasker_trigger_test">test</string>
+    <string name="tasker_sheet_title">Turn the Tasker task off until…</string>
+    <string name="tasker_sheet_hint">The task doesn\'t run until then and is on again by itself. Saved with the profile.</string>
+    <string name="alarm_log_tasker_started">Tasker task “%1$s” started · %2$s</string>
+    <string name="alarm_log_tasker_not_started">Tasker task “%1$s” not started · %2$s: %3$s</string>
     <string name="calendar_alarm_save">Save</string>
     <string name="calendar_alarm_delete_profile">Delete profile</string>
     <string name="calendar_alarm_delete_confirm">Delete this profile? Its alarms stop. You can restore it in Settings &gt; Deleted profiles.</string>

@@ -23,6 +23,8 @@ import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.databinding.CalendarProfileEditActivityBinding;
+import com.best.deskclock.mighty.tasker.CalendarTasker;
+import com.best.deskclock.mighty.tasker.TaskerBridge;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.ringtone.RingtonePickerActivity;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
@@ -53,6 +55,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private static final String STATE_ALL_DAY_MINUTES = "state_all_day_minutes";
     private static final String STATE_OPENED_ENABLED = "state_opened_enabled";
     private static final String STATE_OPENED_CALENDAR_ID = "state_opened_calendar_id";
+    private static final String STATE_TASKER_TASK = "state_tasker_task";
+    private static final String STATE_TASKER_OFF_UNTIL = "state_tasker_off_until";
 
     /** Default time for all-day events when they are first switched on: 8:00. */
     private static final int DEFAULT_ALL_DAY_MINUTES = 8 * 60;
@@ -90,6 +94,26 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                 bindRingtone();
             }
         });
+
+    /** The picked Tasker task, empty for none (#77). */
+    private String mTaskerTask = "";
+    /** While the Tasker switch is off: when it is on again by itself, 0 for never. */
+    private long mTaskerOffUntil;
+    /** The "Off until" picker of the Tasker switch, while it shows. */
+    @Nullable
+    private CalendarPauseSheet mTaskerSheet;
+
+    private final ActivityResultLauncher<Intent> mTaskerPickLauncher = registerForActivityResult(
+        new ActivityResultContracts.StartActivityForResult(), result -> {
+            final String task = TaskerBridge.pickedTask(result.getData());
+            if (result.getResultCode() == RESULT_OK && task != null && mBinding != null) {
+                mTaskerTask = task;
+                bindTaskerTask();
+            }
+        });
+
+    private final ActivityResultLauncher<String> mTaskerPermissionLauncher = registerForActivityResult(
+        new ActivityResultContracts.RequestPermission(), granted -> updateTaskerStatus());
 
     /** Wi-Fi networks chosen in the editor, kept while the Wi-Fi switch is off. */
     private final List<CalendarWifi.Network> mWifiNetworks = new java.util.ArrayList<>();
@@ -288,6 +312,13 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         if (savedInstanceState != null) {
             mAllDayMinutes = savedInstanceState.getInt(STATE_ALL_DAY_MINUTES, mAllDayMinutes);
         }
+        final long now = System.currentTimeMillis();
+        mTaskerTask = mProfile.taskerTask == null ? "" : mProfile.taskerTask;
+        mTaskerOffUntil = mProfile.taskerEnabled || mProfile.taskerOffUntil <= now ? 0 : mProfile.taskerOffUntil;
+        if (savedInstanceState != null) {
+            mTaskerTask = savedInstanceState.getString(STATE_TASKER_TASK, mTaskerTask);
+            mTaskerOffUntil = savedInstanceState.getLong(STATE_TASKER_OFF_UNTIL, mTaskerOffUntil);
+        }
 
         bindForm(savedInstanceState == null);
         if (mDeletedView) {
@@ -363,6 +394,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         outState.putString(STATE_WIFI_NETWORKS, CalendarWifi.toJson(mWifiNetworks));
         outState.putString(STATE_VIBRATE_WIFI_NETWORKS, CalendarWifi.toJson(mVibrateWifiNetworks));
         outState.putString(STATE_FLASH_WIFI_NETWORKS, CalendarWifi.toJson(mFlashWifiNetworks));
+        outState.putString(STATE_TASKER_TASK, mTaskerTask);
+        outState.putLong(STATE_TASKER_OFF_UNTIL, mTaskerOffUntil);
         outState.putInt(STATE_WIFI_TARGET, mWifiTarget == mVibrateWifiNetworks ? 1 : mWifiTarget == mFlashWifiNetworks ? 2 : 0);
     }
 
@@ -372,6 +405,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         // The user may come back from the app settings with location allowed.
         if (mBinding != null && mProfile != null) {
             updateWifiPermission();
+            // Tasker may have been installed or set up meanwhile.
+            updateTaskerStatus();
             if (mDeletedView) {
                 setEnabledBelow(mBinding.getRoot(), false);
                 mBinding.saveButton.setEnabled(true);
@@ -381,6 +416,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
     @Override
     protected void onDestroy() {
+        if (mTaskerSheet != null) {
+            mTaskerSheet.getDialog().dismiss();
+            mTaskerSheet = null;
+        }
         mBinding = null;
         super.onDestroy();
     }
@@ -408,6 +447,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         bindSnooze(fillInputs);
         bindWifi(fillInputs);
         bindLookahead(fillInputs);
+        bindTasker(fillInputs);
         bindCalendarButton();
         bindButtons();
     }
@@ -1049,6 +1089,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         time.set(java.util.Calendar.MINUTE, mAllDayMinutes % 60);
         mBinding.allDayTimeButton.setText(getString(R.string.calendar_alarm_all_day_time,
             android.text.format.DateFormat.getTimeFormat(this).format(time.getTime())));
+        updateTaskerChips();
     }
 
     private void chooseAllDayTime() {
@@ -1182,6 +1223,16 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             return;
         }
 
+        if (mBinding.taskerSwitch.isChecked() && mTaskerTask.trim().isEmpty()) {
+            CustomToast.showLong(this, getString(R.string.tasker_error_no_task));
+            mBinding.taskerTaskButton.requestFocus();
+            return;
+        }
+        if (mBinding.taskerSwitch.isChecked() && (taskerWhenFromChips() & enabledTaskerChips()) == 0) {
+            CustomToast.showLong(this, getString(R.string.tasker_error_no_when));
+            return;
+        }
+
         if (mBinding.wifiSwitch.isChecked() && mWifiNetworks.isEmpty()) {
             CustomToast.showLong(this, getString(R.string.calendar_alarm_wifi_error_no_network));
             return;
@@ -1291,6 +1342,13 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mProfile.snoozeDuration = CalendarProfile.SNOOZE_DISABLED;
             mProfile.maxSnoozeCount = 0;
         }
+
+        mProfile.taskerEnabled = mBinding.taskerSwitch.isChecked();
+        mProfile.taskerOffUntil = mProfile.taskerEnabled ? 0 : mTaskerOffUntil;
+        mProfile.taskerTask = mTaskerTask;
+        mProfile.taskerWhen = taskerWhenFromChips();
+        mProfile.taskerOnSnooze = mBinding.taskerOnSnoozeSwitch.isChecked();
+        mProfile.taskerOnSnoozeRing = mBinding.taskerOnSnoozeRingSwitch.isChecked();
 
         // A calendar alarm is always dismissed with its Dismiss button; there is no slider.
         mProfile.dismissMethod = CalendarProfile.DISMISS_METHOD_BUTTON;
@@ -1416,6 +1474,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mBinding.moveStartOnSnoozeHint.setText(mCalendarIsOutlook
             ? R.string.calendar_alarm_extend_outlook : R.string.calendar_alarm_move_start_hint);
         mBinding.moveStartOnSnoozeHint.setVisibility(shown ? VISIBLE : GONE);
+        updateTaskerChips();
     }
 
     private void updateExtendOnSnoozeVisibility() {
@@ -1443,6 +1502,186 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             : R.string.calendar_alarm_ring_before_end_not_with_extend);
         mBinding.ringBeforeEndExtendNote.setVisibility(extending || moving ? VISIBLE : GONE);
         mBinding.ringBeforeEndFields.setVisibility(beforeEnd ? VISIBLE : GONE);
+        updateTaskerChips();
+    }
+
+    // Tasker (#77)
+
+    /** The Tasker section: switch, task, the alarms that start it, snooze options. */
+    private void bindTasker(boolean fillInputs) {
+        mBinding.taskerIntro.setText(androidx.core.text.HtmlCompat.fromHtml(getString(R.string.tasker_intro),
+            androidx.core.text.HtmlCompat.FROM_HTML_MODE_COMPACT));
+        mBinding.taskerIntro.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
+        if (fillInputs) {
+            mBinding.taskerSwitch.setChecked(mProfile.isTaskerOn(System.currentTimeMillis()));
+            mBinding.taskerOnSnoozeSwitch.setChecked(mProfile.taskerOnSnooze);
+            mBinding.taskerOnSnoozeRingSwitch.setChecked(mProfile.taskerOnSnoozeRing);
+            mBinding.taskerWhenBeforeStart.setChecked((mProfile.taskerWhen & CalendarTasker.WHEN_BEFORE_START) != 0);
+            mBinding.taskerWhenStart.setChecked((mProfile.taskerWhen & CalendarTasker.WHEN_START) != 0);
+            mBinding.taskerWhenBeforeEnd.setChecked((mProfile.taskerWhen & CalendarTasker.WHEN_BEFORE_END) != 0);
+            mBinding.taskerWhenEnd.setChecked((mProfile.taskerWhen & CalendarTasker.WHEN_END) != 0);
+        }
+        mBinding.taskerSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) {
+                // Switched on by hand: no "Off until" any more.
+                mTaskerOffUntil = 0;
+                if (!TaskerBridge.hasPermission(this)) {
+                    mTaskerPermissionLauncher.launch(TaskerBridge.PERMISSION_RUN_TASKS);
+                }
+            }
+            updateTaskerFields();
+            updateTaskerStatus();
+        });
+        // Like every switch: a long press turns it off until a set time.
+        mBinding.taskerSwitch.setOnLongClickListener(v -> {
+            if (!mBinding.taskerSwitch.isEnabled()) {
+                return false;
+            }
+            mTaskerSheet = CalendarPauseSheet.showTasker(this, getSupportFragmentManager(), mTaskerOffUntil, end -> {
+                mBinding.taskerSwitch.setChecked(false);
+                mTaskerOffUntil = end;
+                updateTaskerFields();
+            });
+            return true;
+        });
+        mBinding.taskerTaskButton.setOnClickListener(v -> pickTaskerTask());
+        bindTaskerTask();
+        updateTaskerFields();
+        updateTaskerChips();
+        updateTaskerStatus();
+    }
+
+    private void bindTaskerTask() {
+        mBinding.taskerTaskButton.setText(mTaskerTask.isEmpty()
+            ? getString(R.string.tasker_pick_task) : getString(R.string.tasker_task_button, mTaskerTask));
+    }
+
+    private void pickTaskerTask() {
+        try {
+            mTaskerPickLauncher.launch(TaskerBridge.createPickIntent(this));
+        } catch (android.content.ActivityNotFoundException | SecurityException e) {
+            CustomToast.showLong(this, getString(R.string.tasker_pick_failed));
+        }
+    }
+
+    /** The task's fields show while the switch is on; "Off until" while it is off with an end. */
+    private void updateTaskerFields() {
+        final boolean on = mBinding.taskerSwitch.isChecked();
+        mBinding.taskerFields.setVisibility(on && mBinding.taskerSwitch.isEnabled() ? VISIBLE : GONE);
+        final boolean paused = !on && mTaskerOffUntil > System.currentTimeMillis();
+        mBinding.taskerOffUntil.setVisibility(paused ? VISIBLE : GONE);
+        if (paused) {
+            mBinding.taskerOffUntil.setText(getString(R.string.calendar_pause_off_until,
+                CalendarProfilePause.formatEnd(this, mTaskerOffUntil)));
+        }
+    }
+
+    /** Only the alarms switched on under Timing can start the task: the others are grayed out. */
+    private void updateTaskerChips() {
+        if (mBinding == null) {
+            return;
+        }
+        final boolean offset = mBinding.offsetSwitch.isChecked();
+        mBinding.taskerWhenBeforeStart.setEnabled(offset);
+        // An all-day event rings once, at its all-day time, which counts as its start.
+        mBinding.taskerWhenStart.setEnabled(mBinding.ringAtStartSwitch.isChecked() || mBinding.allDaySwitch.isChecked());
+        mBinding.taskerWhenBeforeEnd.setEnabled(mBinding.ringBeforeEndSwitch.isChecked()
+            && mBinding.ringBeforeEndSwitch.isEnabled());
+        mBinding.taskerWhenEnd.setEnabled(mBinding.ringAtEndSwitch.isChecked());
+    }
+
+    /** @return the bits of the chips that can be picked now, see {@link #updateTaskerChips()} */
+    private int enabledTaskerChips() {
+        return (mBinding.taskerWhenBeforeStart.isEnabled() ? CalendarTasker.WHEN_BEFORE_START : 0)
+            | (mBinding.taskerWhenStart.isEnabled() ? CalendarTasker.WHEN_START : 0)
+            | (mBinding.taskerWhenBeforeEnd.isEnabled() ? CalendarTasker.WHEN_BEFORE_END : 0)
+            | (mBinding.taskerWhenEnd.isEnabled() ? CalendarTasker.WHEN_END : 0);
+    }
+
+    private int taskerWhenFromChips() {
+        int when = 0;
+        if (mBinding.taskerWhenBeforeStart.isChecked()) {
+            when |= CalendarTasker.WHEN_BEFORE_START;
+        }
+        if (mBinding.taskerWhenStart.isChecked()) {
+            when |= CalendarTasker.WHEN_START;
+        }
+        if (mBinding.taskerWhenBeforeEnd.isChecked()) {
+            when |= CalendarTasker.WHEN_BEFORE_END;
+        }
+        if (mBinding.taskerWhenEnd.isChecked()) {
+            when |= CalendarTasker.WHEN_END;
+        }
+        return when;
+    }
+
+    /**
+     * Without Tasker the switch is grayed out and a note links to Tasker's website. With Tasker,
+     * while the switch is on, a note says what still blocks it, with a button that helps.
+     */
+    private void updateTaskerStatus() {
+        final Context appContext = getApplicationContext();
+        AppExecutors.getDiskIO().execute(() -> {
+            final TaskerBridge.Status status = TaskerBridge.status(appContext);
+            AppExecutors.getMainThread().post(() -> showTaskerStatus(status));
+        });
+    }
+
+    private void showTaskerStatus(TaskerBridge.Status status) {
+        if (mBinding == null || isFinishing()) {
+            return;
+        }
+        final boolean installed = status != TaskerBridge.Status.NOT_INSTALLED;
+        mBinding.taskerSwitch.setEnabled(installed && !mDeletedView);
+        updateTaskerFields();
+        final boolean show = !installed || (status != TaskerBridge.Status.OK && mBinding.taskerSwitch.isChecked());
+        mBinding.taskerStatusFields.setVisibility(show ? VISIBLE : GONE);
+        if (!show) {
+            return;
+        }
+        final int text;
+        final int button;
+        final Runnable action;
+        switch (status) {
+            case NOT_INSTALLED -> {
+                text = R.string.tasker_missing;
+                button = R.string.tasker_button_website;
+                action = () -> startSafely(TaskerBridge.createWebsiteIntent());
+            }
+            case NO_PERMISSION -> {
+                text = R.string.tasker_status_no_permission;
+                button = R.string.tasker_button_allow;
+                action = () -> mTaskerPermissionLauncher.launch(TaskerBridge.PERMISSION_RUN_TASKS);
+            }
+            case TASKER_OFF -> {
+                text = R.string.tasker_status_off;
+                button = R.string.tasker_button_open;
+                action = () -> {
+                    final String pkg = TaskerBridge.installedPackage(this);
+                    final Intent open = pkg == null ? null : getPackageManager().getLaunchIntentForPackage(pkg);
+                    if (open != null) {
+                        startSafely(open);
+                    }
+                };
+            }
+            default -> {
+                text = R.string.tasker_status_access_blocked;
+                button = R.string.tasker_button_settings;
+                action = () -> startSafely(TaskerBridge.createAccessSettingsIntent(this));
+            }
+        }
+        mBinding.taskerStatusText.setText(text);
+        mBinding.taskerStatusButton.setText(button);
+        mBinding.taskerStatusButton.setOnClickListener(v -> action.run());
+        mBinding.taskerStatusButton.setEnabled(!mDeletedView || status == TaskerBridge.Status.NOT_INSTALLED);
+    }
+
+    private void startSafely(Intent intent) {
+        try {
+            startActivity(intent);
+        } catch (android.content.ActivityNotFoundException | SecurityException e) {
+            CustomToast.showLong(this, getString(R.string.tasker_open_failed));
+        }
     }
 
     /**

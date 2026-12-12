@@ -1,0 +1,42 @@
+<TaskerData sr="" dvi="1" tv="6.4.15">
+	<Task sr="task902">
+		<cdate>1796536800000</cdate>
+		<edate>1796536800000</edate>
+		<id>902</id>
+		<nme>MCA Tasker Test</nme>
+		<pri>100</pri>
+		<Action sr="act0" ve="7">
+			<code>377</code>
+			<se>false</se>
+			<Bundle sr="arg0">
+				<Vals sr="val">
+					<net.dinglisch.android.tasker.RELEVANT_VARIABLES>&lt;StringArray sr=""&gt;&lt;_array_net.dinglisch.android.tasker.RELEVANT_VARIABLES0&gt;%td_button
+Button
+The label of the button that was clicked&lt;/_array_net.dinglisch.android.tasker.RELEVANT_VARIABLES0&gt;&lt;/StringArray&gt;</net.dinglisch.android.tasker.RELEVANT_VARIABLES>
+					<net.dinglisch.android.tasker.RELEVANT_VARIABLES-type>[Ljava.lang.String;</net.dinglisch.android.tasker.RELEVANT_VARIABLES-type>
+				</Vals>
+			</Bundle>
+			<Str sr="arg1" ve="3">MCA Tasker test</Str>
+			<Str sr="arg2" ve="3">trigger: %mca_trigger
+alarm: %mca_alarm
+title: %mca_title
+location: %mca_location
+description: %mca_description
+start: %mca_start (%mca_start_text)
+end: %mca_end (%mca_end_text)
+all day: %mca_all_day
+calendar: %mca_calendar
+profile: %mca_profile
+snooze count: %mca_snooze_count
+snooze minutes: %mca_snooze_minutes
+test: %mca_test</Str>
+			<Str sr="arg3" ve="3">OK</Str>
+			<Str sr="arg4" ve="3"/>
+			<Str sr="arg5" ve="3"/>
+			<Int sr="arg6" val="300"/>
+			<Int sr="arg7" val="0"/>
+			<Str sr="arg8" ve="3"/>
+			<Str sr="arg9" ve="3"/>
+		</Action>
+	</Task>
+</TaskerData>

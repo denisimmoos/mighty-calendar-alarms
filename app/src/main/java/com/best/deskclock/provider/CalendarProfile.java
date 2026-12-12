@@ -125,7 +125,13 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         VIBRATE_WIFI_NETWORKS,
         FLASH_WIFI,
         FLASH_WIFI_NETWORKS,
-        MOVE_START_ON_SNOOZE
+        MOVE_START_ON_SNOOZE,
+        TASKER_ENABLED,
+        TASKER_TASK,
+        TASKER_WHEN,
+        TASKER_ON_SNOOZE,
+        TASKER_ON_SNOOZE_RING,
+        TASKER_OFF_UNTIL
     };
 
     // These must be kept in sync with QUERY_COLUMNS above.
@@ -180,6 +186,15 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     private static final int FLASH_WIFI_INDEX = 48;
     private static final int FLASH_WIFI_NETWORKS_INDEX = 49;
     private static final int MOVE_START_ON_SNOOZE_INDEX = 50;
+    private static final int TASKER_ENABLED_INDEX = 51;
+    private static final int TASKER_TASK_INDEX = 52;
+    private static final int TASKER_WHEN_INDEX = 53;
+    private static final int TASKER_ON_SNOOZE_INDEX = 54;
+    private static final int TASKER_ON_SNOOZE_RING_INDEX = 55;
+    private static final int TASKER_OFF_UNTIL_INDEX = 56;
+
+    /** Default of {@link #taskerWhen}: no alarm chosen; every Tasker option starts off. */
+    public static final int DEFAULT_TASKER_WHEN = 0;
 
     public long id;
     public String name;
@@ -282,6 +297,18 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
      * user's own events. Off by default.
      */
     public boolean moveStartOnSnooze;
+    /** Starts {@link #taskerTask} in Tasker when the alarm rings (#77). Off by default. */
+    public boolean taskerEnabled;
+    /** The Tasker task's name, empty when none was picked. */
+    public String taskerTask = "";
+    /** Bit mask of the alarms that start the task, see {@link #TASKER_WHEN}. */
+    public int taskerWhen = DEFAULT_TASKER_WHEN;
+    /** The task also starts when one of those alarms is snoozed. */
+    public boolean taskerOnSnooze;
+    /** The task also starts when a snoozed one of those alarms rings again. */
+    public boolean taskerOnSnoozeRing;
+    /** While {@link #taskerEnabled} is off: when it is on again by itself, 0 for never. */
+    public long taskerOffUntil;
     /**
      * When the profile was deleted (milliseconds since the epoch), 0 if it is not. A deleted
      * profile stays in Settings > Deleted profiles until it is restored or deleted permanently.
@@ -394,6 +421,20 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         vibrateWifiNetworks = c.isNull(VIBRATE_WIFI_NETWORKS_INDEX) ? "" : c.getString(VIBRATE_WIFI_NETWORKS_INDEX);
         flashWifi = c.getInt(FLASH_WIFI_INDEX) == 1;
         flashWifiNetworks = c.isNull(FLASH_WIFI_NETWORKS_INDEX) ? "" : c.getString(FLASH_WIFI_NETWORKS_INDEX);
+        taskerEnabled = c.getInt(TASKER_ENABLED_INDEX) == 1;
+        taskerTask = c.isNull(TASKER_TASK_INDEX) ? "" : c.getString(TASKER_TASK_INDEX);
+        taskerWhen = c.getInt(TASKER_WHEN_INDEX);
+        taskerOnSnooze = c.getInt(TASKER_ON_SNOOZE_INDEX) == 1;
+        taskerOnSnoozeRing = c.getInt(TASKER_ON_SNOOZE_RING_INDEX) == 1;
+        taskerOffUntil = taskerEnabled ? 0 : Math.max(0, c.getLong(TASKER_OFF_UNTIL_INDEX));
+    }
+
+    /**
+     * @return {@code true} if the profile starts its Tasker task now: switched on, or switched
+     * off until a time that has passed. Does not say whether a task was picked.
+     */
+    public boolean isTaskerOn(long now) {
+        return taskerEnabled || (taskerOffUntil > 0 && now >= taskerOffUntil);
     }
 
     /** @return {@code true} if the profile is in Settings > Deleted profiles. */
@@ -479,6 +520,13 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(FLASH_WIFI, flashWifi ? 1 : 0);
         values.put(FLASH_WIFI_NETWORKS, flashWifiNetworks == null ? "" : flashWifiNetworks);
         values.put(MOVE_START_ON_SNOOZE, moveStartOnSnooze ? 1 : 0);
+        values.put(TASKER_ENABLED, taskerEnabled ? 1 : 0);
+        values.put(TASKER_TASK, taskerTask == null ? "" : taskerTask);
+        values.put(TASKER_WHEN, taskerWhen);
+        values.put(TASKER_ON_SNOOZE, taskerOnSnooze ? 1 : 0);
+        values.put(TASKER_ON_SNOOZE_RING, taskerOnSnoozeRing ? 1 : 0);
+        // Switching the task on ends its "Off until".
+        values.put(TASKER_OFF_UNTIL, taskerEnabled ? 0 : Math.max(0, taskerOffUntil));
         values.put(DELETED_AT, Math.max(0, deletedAt));
         values.put(LOCATION_REGEX, locationRegex == null ? "" : locationRegex);
         values.put(DESCRIPTION_REGEX, descriptionRegex == null ? "" : descriptionRegex);

@@ -817,6 +817,26 @@ public final class ClockContract {
          */
         String MOVE_START_ON_SNOOZE = "move_start_on_snooze";
 
+        /** True if the profile starts a Tasker task when its alarm rings (#77). Off by default. <p>Type: BOOLEAN</p> */
+        String TASKER_ENABLED = "tasker_enabled";
+        /** Name of the Tasker task to start, empty when none was picked. <p>Type: TEXT</p> */
+        String TASKER_TASK = "tasker_task";
+        /**
+         * At which of the profile's alarms the task starts: a bit mask of
+         * {@link com.best.deskclock.mighty.tasker.CalendarTasker#WHEN_BEFORE_START} and the other
+         * WHEN_ bits. Default: none, like every Tasker option. <p>Type: INTEGER</p>
+         */
+        String TASKER_WHEN = "tasker_when";
+        /** True if the task also starts when the user snoozes one of those alarms. <p>Type: BOOLEAN</p> */
+        String TASKER_ON_SNOOZE = "tasker_on_snooze";
+        /** True if the task also starts when a snoozed one of those alarms rings again. <p>Type: BOOLEAN</p> */
+        String TASKER_ON_SNOOZE_RING = "tasker_on_snooze_ring";
+        /**
+         * While {@link #TASKER_ENABLED} is off: when it turns back on by itself, in milliseconds
+         * since the epoch ("Off until"), 0 when it stays off. <p>Type: INTEGER</p>
+         */
+        String TASKER_OFF_UNTIL = "tasker_off_until";
+
         /**
          * When the profile was deleted, in milliseconds since the epoch. A deleted profile waits in
          * Settings > Deleted profiles until it is restored or deleted permanently, and rings no

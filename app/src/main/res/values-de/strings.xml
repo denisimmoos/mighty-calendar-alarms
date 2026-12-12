@@ -778,6 +778,42 @@
     <string name="calendar_alarm_max_snoozes">Max. Schlummern</string>
     <string name="calendar_alarm_max_snoozes_help">Leer = unbegrenzt</string>
     <string name="calendar_alarm_section_dismiss">Sperrbildschirm</string>
+    <!-- Tasker (#77) -->
+    <string name="tasker_section">Tasker</string>
+    <string name="tasker_intro"><![CDATA[<a href="https://tasker.joaoapps.com">Tasker</a> ist das Schweizer Taschenmesser der Android-Automatisierung: Ein Task kann das Licht einschalten, die Kaffeemaschine starten, den nächsten Termin vorlesen oder den Team-Chat stummschalten. Wähle einen deiner Tasker-Tasks, und dieses Profil startet ihn, wenn sein Alarm klingelt. In Tasker muss „Externen Zugriff erlauben“ eingeschaltet sein (Tasker &gt; Einstellungen &gt; Verschiedenes).]]></string>
+    <string name="tasker_run_task">Tasker-Task starten</string>
+    <string name="tasker_pick_task">Tasker-Task wählen</string>
+    <string name="tasker_task_button">Task: %s</string>
+    <string name="tasker_only_tasks">Nur Tasker-Tasks können gewählt werden, keine Tasker-Profile.</string>
+    <string name="tasker_when">Wann</string>
+    <string name="tasker_when_before_start">Vor Beginn</string>
+    <string name="tasker_when_start">Bei Beginn</string>
+    <string name="tasker_when_before_end">Vor Ende</string>
+    <string name="tasker_when_end">Bei Ende</string>
+    <string name="tasker_when_hint">Nur die unter Zeitpunkt eingeschalteten Alarme können gewählt werden.</string>
+    <string name="tasker_on_snooze">Auch beim Schlummern starten</string>
+    <string name="tasker_on_snooze_ring">Auch starten, wenn ein geschlummerter Alarm wieder klingelt</string>
+    <string name="tasker_help" formatted="false">Der Task startet nur, wenn einer dieser Alarme wirklich klingelt: nie, wenn das Profil aus oder pausiert ist, „Global aus“ an ist oder eine WLAN-Regel den Alarm still hält. Tasker bekommt die Angaben als Variablen: %mca_trigger, %mca_alarm, %mca_title, %mca_location, %mca_description, %mca_start, %mca_end, %mca_start_text, %mca_end_text, %mca_all_day, %mca_calendar, %mca_profile, %mca_snooze_count, %mca_snooze_minutes und %mca_test. Das README erklärt jede davon.</string>
+    <string name="tasker_missing">Tasker ist nicht installiert, deshalb ist der Schalter ausgegraut. Tasker gibt es auf seiner Website; der Schalter geht, sobald Tasker auf diesem Telefon ist.</string>
+    <string name="tasker_status_not_installed">Tasker ist nicht installiert</string>
+    <string name="tasker_status_no_permission">MCA darf noch keine Tasker-Tasks starten</string>
+    <string name="tasker_status_off">Tasker ist ausgeschaltet</string>
+    <string name="tasker_status_access_blocked">„Externen Zugriff erlauben“ ist in Tasker aus</string>
+    <string name="tasker_button_website">Tasker-Website</string>
+    <string name="tasker_button_allow">Erlauben</string>
+    <string name="tasker_button_open">Tasker öffnen</string>
+    <string name="tasker_button_settings">Tasker-Einstellungen öffnen</string>
+    <string name="tasker_error_no_task">Wähle einen Tasker-Task oder schalte „Tasker-Task starten“ aus.</string>
+    <string name="tasker_pick_failed">Die Task-Liste von Tasker ließ sich nicht öffnen.</string>
+    <string name="tasker_open_failed">Das ließ sich nicht öffnen.</string>
+    <string name="tasker_error_no_when">Wähle unter „Wann“ mindestens einen Alarm.</string>
+    <string name="tasker_trigger_snooze">geschlummert</string>
+    <string name="tasker_trigger_snooze_ring">klingelte nach dem Schlummern wieder</string>
+    <string name="tasker_trigger_test">Test</string>
+    <string name="tasker_sheet_title">Tasker-Task ausschalten bis…</string>
+    <string name="tasker_sheet_hint">Der Task startet bis dahin nicht und ist danach von selbst wieder an. Wird mit dem Profil gespeichert.</string>
+    <string name="alarm_log_tasker_started">Tasker-Task „%1$s“ gestartet · %2$s</string>
+    <string name="alarm_log_tasker_not_started">Tasker-Task „%1$s“ nicht gestartet · %2$s: %3$s</string>
     <string name="calendar_alarm_save">Speichern</string>
     <string name="calendar_alarm_delete_profile">Profil löschen</string>
     <string name="calendar_alarm_delete_confirm">Dieses Profil löschen? Seine Alarme hören auf. Du kannst es unter Einstellungen &gt; Gelöschte Profile wiederherstellen.</string>

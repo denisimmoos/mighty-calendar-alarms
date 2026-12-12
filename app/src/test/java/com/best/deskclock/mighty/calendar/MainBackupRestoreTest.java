@@ -251,6 +251,14 @@ public class MainBackupRestoreTest {
         profile.snoozeMinutes2 = 12;
         profile.snoozeMinutes3 = 33;
         profile.wifiNetworks = "[{\"ssid\":\"Home\",\"bssid\":\"aa:bb:cc:dd:ee:ff\"}]";
+        // Tasker (#77): off until a set time, a task, two alarms and both snooze options.
+        profile.taskerEnabled = false;
+        profile.taskerOffUntil = 4_102_444_800_000L;
+        profile.taskerTask = "Lights on";
+        profile.taskerWhen = com.best.deskclock.mighty.tasker.CalendarTasker.WHEN_BEFORE_START
+            | com.best.deskclock.mighty.tasker.CalendarTasker.WHEN_END;
+        profile.taskerOnSnooze = true;
+        profile.taskerOnSnoozeRing = true;
         profile.addProfile(cr);
         final android.content.ContentValues before = CalendarProfile.getProfile(cr, profile.id).createContentValues();
 

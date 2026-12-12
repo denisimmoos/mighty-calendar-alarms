@@ -41,6 +41,7 @@ import com.best.deskclock.mighty.calendar.CalendarWifiGate;
 import com.best.deskclock.mighty.calendar.CalendarWifiPrescan;
 import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.mighty.stats.DeviceStats;
+import com.best.deskclock.mighty.tasker.CalendarTasker;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.uicomponents.toast.CustomToast;
@@ -579,6 +580,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
             final long lateMillis = System.currentTimeMillis() - realAlarmTime(context, instance).getTimeInMillis();
             final int lateMinutes = lateMillis >= LATE_AFTER_MS ? (int) (lateMillis / 60000L) : 0;
             CalendarAlarmLog.record(context, instance, CalendarAlarmLog.RANG, lateMinutes, decision.logDetails);
+            // The profile's Tasker task, if it has one for this alarm (#77).
+            CalendarTasker.onRang(context, instance, instance.mAlarmState == AlarmInstance.SNOOZE_STATE);
         }
 
         // Update alarm state in db
@@ -771,6 +774,10 @@ public final class AlarmStateManager extends BroadcastReceiver {
         if (CalendarAlarmLog.SNOOZED.equals(logType)) {
             CalendarEventExtender.onSnoozed(context, instance,
                 realAlarmTime(context, instance).getTimeInMillis());
+        }
+        // Only a snooze by the user starts the profile's Tasker task (#77).
+        if (CalendarAlarmLog.SNOOZED.equals(logType)) {
+            CalendarTasker.onSnoozed(context, instance, snoozeMinutes);
         }
         DeviceStats.onAlarmSnoozed(context);
 

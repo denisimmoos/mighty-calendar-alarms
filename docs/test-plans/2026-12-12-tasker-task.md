@@ -1,0 +1,10 @@
+# Test plan: Tasker task per profile (#77)
+
+APK: `MCA-debug-tasker-task-*.apk`. Test in the debug app (**MCA Debug** icon). It installs over the previous debug app and keeps its data. Import `tools/tasker/MCA_Tasker_Test.tsk.xml` in Tasker first (Tasks tab, long press the tab title, **Import Task**).
+
+1. **#77 without Tasker** (only if a second phone or a Tasker-free profile check is easy, else skip): open a profile and scroll to the end. **Tasker** is the last section; the switch is grayed out, a red note says Tasker is not installed and **Tasker website** opens tasker.joaoapps.com.
+2. **#77 setup**: with Tasker installed, switch on **Run a Tasker task**. Android asks to allow MCA to run Tasker tasks: allow. If a red note says "Allow External Access" is off, its button opens Tasker's settings. Tap **Pick a Tasker task**, choose **MCA Tasker Test**. Every option (When chips, both snooze switches) starts off; only alarms switched on under Timing can be picked. Saving without a task or without a When chip shows a message and doesn't save.
+3. **#77 test alarm**: pick **At start**, save, long press the profile, **Test**. The alarm rings and Tasker's pop-up **MCA Tasker test** shows `trigger: test` and the values; **OK** closes it. Settings > Alarm log shows "Tasker task "MCA Tasker Test" started".
+4. **#77 real alarm and snooze**: switch on **Also run when I snooze** and **Also run when a snoozed alarm rings again**. Create an event "Alarm: Tasker" that starts in 2 min. When it rings, the pop-up shows `trigger: start` and the event's title, times and place. Snooze 5 min: a pop-up with `trigger: snooze` and `snooze minutes: 5`. When it rings again: `trigger: snooze_ring`.
+5. **#77 no ring, no task**: long press the Tasker switch, pick **1 hour**: the switch is off and "Off until …" shows. Save, test the profile again: the alarm rings, no pop-up. Then switch the profile off and create an event in 2 min: no alarm, no pop-up.
+6. **#77 backup**: Settings > Backup & Restore, make a backup, change the Tasker task, restore: the profile has the task, its When choices and switches again.

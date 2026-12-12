@@ -95,6 +95,13 @@ public final class CalendarAlarmLog {
     public static final String SOUND_BACK = "CAL_SOUND_BACK";
     /** The alarm rang quieter than planned; details = a {@code CalendarRingMode.REASON_} value. */
     public static final String RING_MODE = "CAL_RING_MODE";
+    /**
+     * The profile's Tasker task was started or could not be (#77); details =
+     * "status;trigger;task" with a {@code TaskerBridge.Status} name. Written without a slot, so
+     * the queries that look for the last entry of an alarm (how long it rang) never see it.
+     */
+    public static final String TASKER = "CAL_TASKER";
+    static final String TASKER_OK = "OK";
 
     /**
      * Leaves out the ring-mode note written right after "rang": it says how the alarm rang, not
@@ -375,6 +382,60 @@ public final class CalendarAlarmLog {
         } catch (Exception e) {
             LogUtils.e("CalendarAlarmLog: could not write " + type, e);
         }
+    }
+
+    /** Writes that the profile's Tasker task was started, or why not. Never throws. */
+    public static void recordTasker(Context context, AlarmInstance instance, CalendarAlarmEvent event,
+                                    CalendarProfile profile, String trigger, String status, String task) {
+        try {
+            final Entry entry = new Entry();
+            entry.time = System.currentTimeMillis();
+            entry.type = TASKER;
+            entry.title = event.title == null || event.title.isEmpty()
+                ? (instance.mLabel == null ? "" : instance.mLabel) : event.title;
+            entry.details = status + ";" + trigger + ";" + task;
+            entry.profileId = profile.id;
+            entry.profileName = displayName(profile);
+            entry.eventKey = event.eventKey;
+            entry.slot = SLOT_UNKNOWN;
+            insert(context, entry);
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not write " + TASKER, e);
+        }
+    }
+
+    /** @return the log line of a Tasker entry, from its details "status;trigger;task" */
+    static String describeTasker(Context context, @Nullable String details) {
+        final String[] parts = details == null ? new String[0] : details.split(";", 3);
+        final String status = parts.length > 0 ? parts[0] : "";
+        final String trigger = parts.length > 1 ? parts[1] : "";
+        final String task = parts.length > 2 ? parts[2] : "";
+        final String when = describeTaskerTrigger(context, trigger);
+        if (TASKER_OK.equals(status)) {
+            return context.getString(R.string.alarm_log_tasker_started, task, when);
+        }
+        final int reason = switch (status) {
+            case "NOT_INSTALLED" -> R.string.tasker_status_not_installed;
+            case "NO_PERMISSION" -> R.string.tasker_status_no_permission;
+            case "TASKER_OFF" -> R.string.tasker_status_off;
+            case "ACCESS_BLOCKED" -> R.string.tasker_status_access_blocked;
+            default -> 0;
+        };
+        return context.getString(R.string.alarm_log_tasker_not_started, task, when,
+            reason == 0 ? status : context.getString(reason));
+    }
+
+    private static String describeTaskerTrigger(Context context, String trigger) {
+        final int text = switch (trigger) {
+            case "before_start" -> R.string.tasker_when_before_start;
+            case "before_end" -> R.string.tasker_when_before_end;
+            case "end" -> R.string.tasker_when_end;
+            case "snooze" -> R.string.tasker_trigger_snooze;
+            case "snooze_ring" -> R.string.tasker_trigger_snooze_ring;
+            case "test" -> R.string.tasker_trigger_test;
+            default -> R.string.tasker_when_start;
+        };
+        return context.getString(text);
     }
 
     /**
@@ -679,7 +740,7 @@ public final class CalendarAlarmLog {
         return sb.toString();
     }
 
-    static int slotOf(CalendarAlarmEvent event, long alarmId) {
+    public static int slotOf(CalendarAlarmEvent event, long alarmId) {
         if (alarmId == event.endAlarmId) {
             return SLOT_END;
         }
@@ -891,6 +952,7 @@ public final class CalendarAlarmLog {
                 ? context.getString(R.string.alarm_log_silenced)
                 : context.getString(R.string.alarm_log_silenced_until, formatDateTime(context, parseLong(entry.details)));
             case RING_MODE -> describeRingMode(context, entry.details);
+            case TASKER -> describeTasker(context, entry.details);
             case SOUND_BACK -> context.getString(RESUMED_MANUAL.equals(entry.details)
                 ? R.string.alarm_log_sound_back_manual : R.string.alarm_log_sound_back_auto);
             default -> type;
@@ -1068,7 +1130,8 @@ public final class CalendarAlarmLog {
             return entry.details != null && entry.details.endsWith(";1");
         }
         return SKIPPED.equals(entry.type) || MISSED.equals(entry.type) || NOT_ANSWERED.equals(entry.type)
-            || (RANG.equals(entry.type) && entry.minutes > 0);
+            || (RANG.equals(entry.type) && entry.minutes > 0)
+            || (TASKER.equals(entry.type) && (entry.details == null || !entry.details.startsWith(TASKER_OK + ";")));
     }
 
     // ---------------------------------------------------------------------------------------
