@@ -53,4 +53,29 @@ public class TaskListLinksTest {
         assertEquals(ContactsContract.Intents.SHOW_OR_CREATE_CONTACT,
             TaskListLinks.contactIntent("tel:+12025550143").getAction());
     }
+
+    /** A number also offers an SMS (opens the messaging app, sends nothing) and a WhatsApp chat link. */
+    @Test
+    public void aNumberOffersSmsAndWhatsApp() {
+        final android.content.Intent sms = TaskListLinks.smsIntent("tel:%2B41%2044%20777%2077%2077");
+        assertEquals(android.content.Intent.ACTION_SENDTO, sms.getAction());
+        assertEquals("smsto", sms.getData().getScheme());
+        assertEquals("+41 44 777 77 77", sms.getData().getSchemeSpecificPart());
+
+        assertEquals("41447777777", TaskListLinks.internationalDigits("+41 44 777 77 77", "CH"));
+        assertEquals("41447777777", TaskListLinks.internationalDigits("0041 44 777 77 77", "CH"));
+        assertEquals("41447777777", TaskListLinks.internationalDigits("044 777 77 77", "CH"));
+        assertEquals(null, TaskListLinks.internationalDigits("044 777 77 77", ""));
+        assertEquals(null, TaskListLinks.internationalDigits("+12", "CH"));
+
+        final android.content.Context context = androidx.test.core.app.ApplicationProvider.getApplicationContext();
+        // Without WhatsApp no WhatsApp choice.
+        assertEquals(null, TaskListLinks.whatsAppIntent(context, "tel:+41447777777"));
+        final android.content.pm.PackageInfo whatsApp = new android.content.pm.PackageInfo();
+        whatsApp.packageName = "com.whatsapp";
+        org.robolectric.Shadows.shadowOf(context.getPackageManager()).installPackage(whatsApp);
+        final android.content.Intent chat = TaskListLinks.whatsAppIntent(context, "tel:+41447777777");
+        assertEquals("https://wa.me/41447777777", chat.getDataString());
+        assertEquals("com.whatsapp", chat.getPackage());
+    }
 }

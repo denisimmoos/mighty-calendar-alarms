@@ -232,4 +232,97 @@ public class TaskListPopupTest {
             assertTrue("OK below the screen", at[1] - rootAt[1] + ok.getHeight() <= height);
         }
     }
+
+    private static void canOpen(android.content.Intent intent, String pkg) {
+        final android.content.pm.ResolveInfo info = new android.content.pm.ResolveInfo();
+        info.activityInfo = new android.content.pm.ActivityInfo();
+        info.activityInfo.packageName = pkg;
+        info.activityInfo.name = pkg + ".Main";
+        org.robolectric.Shadows.shadowOf(ApplicationProvider.<Application>getApplicationContext().getPackageManager())
+            .addResolveInfoForIntent(intent, info);
+    }
+
+    private static List<String> bubbles(ViewGroup rows, int index) {
+        final ViewGroup column = column(rows, index);
+        final List<String> labels = new java.util.ArrayList<>();
+        if (column.getChildCount() > 1 && column.getChildAt(1) instanceof android.widget.LinearLayout) {
+            final ViewGroup actions = (ViewGroup) column.getChildAt(1);
+            for (int i = 0; i < actions.getChildCount(); i++) {
+                labels.add(actions.getChildAt(i).getContentDescription().toString());
+            }
+        }
+        return labels;
+    }
+
+    private void showContacts(long alarmId) throws Exception {
+        final TaskListRuns.Run run = run(alarmId);
+        run.tasks = new java.util.ArrayList<>(List.of("Mum: +41 44 777 77 77", "Shop: info@example.org", "Passport"));
+        run.ticks = new boolean[3];
+        TaskListRuns.put(mContext, run);
+    }
+
+    @Test
+    public void aContactShowsOnlyTheBubblesThatCanWorkAndAlwaysMail() throws Exception {
+        showContacts(16);
+        try (ActivityController<TaskListActivity> c = Robolectric.buildActivity(TaskListActivity.class,
+                TaskListActivity.createIntent(mContext, 16))) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.setup();
+            drain();
+            final ViewGroup rows = c.get().findViewById(R.id.taskListRows);
+            // No phone, SMS, contacts or WhatsApp app (a tablet): only mail, which writes a new email.
+            assertEquals(List.of("Send email"), bubbles(rows, 0));
+            assertEquals(List.of("Send email"), bubbles(rows, 1));
+            assertEquals(List.of(), bubbles(rows, 2));
+        }
+    }
+
+    @Test
+    public void aContactsBubblesOpenTheirAppDirectly() throws Exception {
+        final String tel = "tel:+41447777777";
+        canOpen(TaskListLinks.callIntent(tel), "dialer");
+        canOpen(TaskListLinks.smsIntent(tel), "messages");
+        canOpen(TaskListLinks.contactIntent(tel), "contacts");
+        org.robolectric.Shadows.shadowOf(mContext.getPackageManager()).installPackage(
+            new android.content.pm.PackageInfo() {{ packageName = "com.whatsapp"; }});
+        showContacts(17);
+        try (ActivityController<TaskListActivity> c = Robolectric.buildActivity(TaskListActivity.class,
+                TaskListActivity.createIntent(mContext, 17))) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.setup();
+            drain();
+            final ViewGroup rows = c.get().findViewById(R.id.taskListRows);
+            assertEquals(List.of("Call +41447777777", "Send SMS", "WhatsApp", "Open contact", "Send email"),
+                bubbles(rows, 0));
+            final ViewGroup actions = (ViewGroup) column(rows, 0).getChildAt(1);
+            final String[] expected = {
+                android.content.Intent.ACTION_DIAL + " tel:+41447777777",
+                android.content.Intent.ACTION_SENDTO + " smsto:+41447777777",
+                android.content.Intent.ACTION_VIEW + " https://wa.me/41447777777",
+                android.provider.ContactsContract.Intents.SHOW_OR_CREATE_CONTACT + " tel:+41447777777",
+                android.content.Intent.ACTION_SENDTO + " mailto:"};
+            for (int i = 0; i < expected.length; i++) {
+                actions.getChildAt(i).performClick();
+                drain();
+                final android.content.Intent started =
+                    org.robolectric.Shadows.shadowOf(c.get()).getNextStartedActivity();
+                assertEquals(expected[i], started.getAction() + " " + android.net.Uri.decode(started.getDataString()));
+            }
+            // A plain address in a task: a tap on it writes an email to it, like its mail bubble.
+            final android.text.Spanned linked = (android.text.Spanned) text(rows, 1).getText();
+            final android.text.style.ClickableSpan[] links =
+                linked.getSpans(0, linked.length(), android.text.style.ClickableSpan.class);
+            assertEquals(1, links.length);
+            links[0].onClick(text(rows, 1));
+            drain();
+            final android.content.Intent tapped = org.robolectric.Shadows.shadowOf(c.get()).getNextStartedActivity();
+            assertEquals(android.content.Intent.ACTION_SENDTO + " mailto:info@example.org",
+                tapped.getAction() + " " + tapped.getDataString());
+            // The address of the task is filled in.
+            ((ViewGroup) column(rows, 1).getChildAt(1)).getChildAt(0).performClick();
+            drain();
+            assertEquals("mailto:info@example.org",
+                org.robolectric.Shadows.shadowOf(c.get()).getNextStartedActivity().getDataString());
+        }
+    }
 }

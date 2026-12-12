@@ -4,17 +4,26 @@ package com.best.deskclock.mighty.tasklist;
 
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.drawable.GradientDrawable;
 import android.text.method.LinkMovementMethod;
 import android.util.TypedValue;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageButton;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.PopupMenu;
 import android.widget.TextView;
 
+import androidx.annotation.Nullable;
+import androidx.appcompat.widget.TooltipCompat;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 import androidx.core.widget.TextViewCompat;
 
 import com.best.deskclock.R;
@@ -70,6 +79,23 @@ final class TaskListPopup {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         }
         update();
+        keepClearOfSystemBars(root.findViewById(R.id.taskListScrim));
+    }
+
+    /**
+     * Android 15 and newer draw every window edge to edge, and a window over other apps always
+     * covers the whole screen: the card keeps its margin from the status bar, the navigation bar
+     * and a camera cutout, so X and OK can always be reached.
+     */
+    private static void keepClearOfSystemBars(View scrim) {
+        final int margin = scrim.getPaddingTop();
+        ViewCompat.setOnApplyWindowInsetsListener(scrim, (view, insets) -> {
+            final Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                | WindowInsetsCompat.Type.displayCutout());
+            view.setPadding(margin + bars.left, margin + bars.top, margin + bars.right, margin + bars.bottom);
+            return WindowInsetsCompat.CONSUMED;
+        });
+        ViewCompat.requestApplyInsets(scrim);
     }
 
     /**
@@ -101,7 +127,7 @@ final class TaskListPopup {
             // The click of this same tap comes after; if it doesn't, the next tap still ticks.
             mLinkTapped = true;
             text.post(() -> mLinkTapped = false);
-            openLink(text, url);
+            openLink(url);
         }));
         text.setMovementMethod(LinkMovementMethod.getInstance());
         text.setOnClickListener(v -> {
@@ -113,6 +139,10 @@ final class TaskListPopup {
             box.toggle();
         });
         column.addView(text);
+        final View actions = newActions(context, mRun.tasks.get(index));
+        if (actions != null) {
+            column.addView(actions);
+        }
 
         final TaskLists.TaskFile file = mRun.file(index);
         if (!file.isEmpty()) {
@@ -145,20 +175,91 @@ final class TaskListPopup {
         return row;
     }
 
-    /** Web link: the browser; email address: the mail app; number: call it or open its contact. */
-    private void openLink(View anchor, String url) {
-        if (!TaskListLinks.isPhone(url)) {
-            mOpener.open(TaskListLinks.linkIntent(url));
+    /**
+     * Web link: the browser; email address: the mail app; number: the dialer. The bubbles below
+     * the task offer the rest (SMS, WhatsApp, the contact).
+     */
+    private void openLink(String url) {
+        mOpener.open(TaskListLinks.isPhone(url) ? TaskListLinks.callIntent(url) : TaskListLinks.linkIntent(url));
+    }
+
+    /**
+     * Round buttons below a task with a phone number or an email address: call (red), SMS
+     * (blue), WhatsApp (green, only when installed), the contact (pencil) and email; for the first
+     * number and the first address of the task. The mail bubble is always there and writes a new
+     * email. Call, SMS, WhatsApp and contact show only when an app opens them. Nothing is called
+     * or sent by itself.
+     */
+    @Nullable
+    private View newActions(Context context, String task) {
+        final String phone = TaskListLinks.firstLink(task, "tel:");
+        final String mail = TaskListLinks.firstLink(task, "mailto:");
+        if (phone == null && mail == null) {
+            return null;
+        }
+        final LinearLayout actions = new LinearLayout(context);
+        actions.setOrientation(LinearLayout.HORIZONTAL);
+        if (phone != null) {
+            final String number = TaskListLinks.phoneNumber(phone);
+            addBubble(actions, R.drawable.ic_call, CALL_COLOR,
+                mContext.getString(R.string.task_list_call, number), TaskListLinks.callIntent(phone));
+            addBubble(actions, R.drawable.ic_sms, SMS_COLOR,
+                mContext.getString(R.string.task_list_sms), TaskListLinks.smsIntent(phone));
+            final Intent whatsApp = TaskListLinks.whatsAppIntent(mContext, phone);
+            if (whatsApp != null) {
+                // Only there when WhatsApp is installed: that app opens it.
+                addBubble(actions, R.drawable.ic_chat, WHATSAPP_COLOR,
+                    mContext.getString(R.string.task_list_whatsapp), whatsApp, true);
+            }
+            addBubble(actions, R.drawable.ic_edit, CONTACT_COLOR,
+                mContext.getString(R.string.task_list_contact), TaskListLinks.contactIntent(phone));
+        }
+        // Always there: writes a new email, to the address of the task if it has one.
+        final Intent compose = TaskListLinks.linkIntent(mail != null ? mail : "mailto:");
+        addBubble(actions, R.drawable.ic_mail, MAIL_COLOR, mContext.getString(R.string.task_list_mail),
+            compose, true);
+        return actions;
+    }
+
+    private static final int CALL_COLOR = 0xFFE53935;
+    private static final int SMS_COLOR = 0xFF1E88E5;
+    private static final int WHATSAPP_COLOR = 0xFF25A244;
+    private static final int CONTACT_COLOR = 0xFF757575;
+    private static final int MAIL_COLOR = 0xFFF57C00;
+
+    private void addBubble(LinearLayout actions, int icon, int color, String label, Intent intent) {
+        addBubble(actions, icon, color, label, intent, false);
+    }
+
+    /**
+     * Adds the bubble only when an installed app opens the intent, or {@code always}: then a tap
+     * without such an app says so.
+     */
+    private void addBubble(LinearLayout actions, int icon, int color, String label, Intent intent,
+            boolean always) {
+        final Context context = actions.getContext();
+        if (!always && !TaskListLinks.canOpen(context, intent)) {
             return;
         }
-        final PopupMenu menu = new PopupMenu(anchor.getContext(), anchor);
-        menu.getMenu().add(0, 1, 0, mContext.getString(R.string.task_list_call, TaskListLinks.phoneNumber(url)));
-        menu.getMenu().add(0, 2, 1, R.string.task_list_contact);
-        menu.setOnMenuItemClickListener(item -> {
-            mOpener.open(item.getItemId() == 1 ? TaskListLinks.callIntent(url) : TaskListLinks.contactIntent(url));
-            return true;
-        });
-        menu.show();
+        final float density = context.getResources().getDisplayMetrics().density;
+        final int size = Math.round(36 * density);
+        final ImageButton bubble = new ImageButton(context);
+        final GradientDrawable circle = new GradientDrawable();
+        circle.setShape(GradientDrawable.OVAL);
+        circle.setColor(color);
+        bubble.setBackground(circle);
+        bubble.setImageResource(icon);
+        bubble.setImageTintList(ColorStateList.valueOf(Color.WHITE));
+        bubble.setScaleType(ImageView.ScaleType.CENTER);
+        final int pad = Math.round(7 * density);
+        bubble.setPadding(pad, pad, pad, pad);
+        bubble.setContentDescription(label);
+        TooltipCompat.setTooltipText(bubble, label);
+        bubble.setOnClickListener(v -> mOpener.open(intent));
+        final LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(size, size);
+        params.setMarginEnd(Math.round(8 * density));
+        params.topMargin = Math.round(6 * density);
+        actions.addView(bubble, params);
     }
 
     private void openFile(TaskLists.TaskFile file) {

@@ -2251,7 +2251,7 @@
     <string name="task_lists_info_alarm_title">One alarm, its own list</string>
     <string name="task_lists_info_alarm">Long press an alarm in a profile’s upcoming alarms to give it its own list.\nIt replaces the profile’s list for that alarm only, even when the profile shows no list.\n“No task list for this alarm” skips the profile’s list once.\nNothing pops up when the alarm or its profile is off.</string>
     <string name="task_lists_info_links_title">Links and files</string>
-    <string name="task_lists_info_links">Web links, email addresses and phone numbers in a task can be tapped in the pop-up.\nA number offers Call or Open contact.\nAdd contact in the editor picks a contact: its name and number become a task. No contacts permission is needed.\nThe clip links a file (up to 25 MB): it is copied into the app and opens with a tap, every time.\nWhat you open comes on top of the list; Back brings you back to it.</string>
+    <string name="task_lists_info_links">Web links, email addresses and phone numbers in a task can be tapped in the pop-up.\nA tapped address writes an email to it, a tapped number opens the dialer.\nRound buttons below a task with a number or address: red Call, blue SMS, green WhatsApp (when installed), pencil Open contact, orange Email (always there, writes a new email). A button shows only when an app on the phone can do it. Nothing is called or sent by itself.\nAdd contact in the editor picks a contact: its name and number become a task. No contacts permission is needed.\nThe clip links a file (up to 25 MB): it is copied into the app and opens with a tap, every time.\nWhat you open comes on top of the list; Back brings you back to it.</string>
     <string name="task_lists_info_limits_title">Limits</string>
     <string name="task_lists_info_limits">At most 50 lists.\nAt most 50 tasks per list, an imported one too.</string>
     <string name="task_lists_info_backup_title">Backup</string>
@@ -2361,4 +2361,7 @@
     <string name="task_list_no_app">No app can open this.</string>
     <string name="task_list_call">Call %1$s</string>
     <string name="task_list_contact">Open contact</string>
+    <string name="task_list_sms">Send SMS</string>
+    <string name="task_list_whatsapp">WhatsApp</string>
+    <string name="task_list_mail">Send email</string>
 </resources>

@@ -16,6 +16,7 @@ import android.text.util.Linkify;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.best.deskclock.R;
 import com.best.deskclock.uicomponents.toast.CustomToast;
@@ -55,6 +56,26 @@ public final class TaskListLinks {
         return spannable;
     }
 
+    /**
+     * @return the first link of the text with this scheme, for example {@code "tel:"} or
+     * {@code "mailto:"}, or {@code null}
+     */
+    @Nullable
+    static String firstLink(@NonNull CharSequence text, @NonNull String scheme) {
+        final SpannableString spannable = new SpannableString(text);
+        Linkify.addLinks(spannable, Linkify.WEB_URLS | Linkify.EMAIL_ADDRESSES | Linkify.PHONE_NUMBERS);
+        String first = null;
+        int firstStart = Integer.MAX_VALUE;
+        for (URLSpan span : spannable.getSpans(0, spannable.length(), URLSpan.class)) {
+            final int start = spannable.getSpanStart(span);
+            if (span.getURL().regionMatches(true, 0, scheme, 0, scheme.length()) && start < firstStart) {
+                first = span.getURL();
+                firstStart = start;
+            }
+        }
+        return first;
+    }
+
     /** @return {@code true} if the text has a link, email address or phone number to tap */
     static boolean hasLinks(@NonNull CharSequence text) {
         final SpannableString spannable = new SpannableString(text);
@@ -83,6 +104,72 @@ public final class TaskListLinks {
     @NonNull
     static Intent callIntent(String url) {
         return new Intent(Intent.ACTION_DIAL, Uri.parse(url));
+    }
+
+    /** @return the intent that opens the messaging app with the number; nothing is sent by itself */
+    @NonNull
+    static Intent smsIntent(String url) {
+        return new Intent(Intent.ACTION_SENDTO, Uri.fromParts("smsto", phoneNumber(url), null));
+    }
+
+    /**
+     * @return {@code true} if an installed app opens the intent: no call or SMS bubble on a
+     * device without a phone app, no mail bubble without a mail app
+     */
+    static boolean canOpen(@NonNull Context context, @NonNull Intent intent) {
+        return intent.resolveActivity(context.getPackageManager()) != null;
+    }
+
+    /** WhatsApp and WhatsApp Business, the app that opens a chat link. */
+    private static final String[] WHATSAPP = {"com.whatsapp", "com.whatsapp.w4b"};
+
+    /**
+     * @return the intent that opens a WhatsApp chat with the number by its public chat link
+     * (wa.me), in WhatsApp itself; {@code null} without WhatsApp or without a number in the
+     * international form. Only a link: no WhatsApp code is in the app.
+     */
+    @Nullable
+    static Intent whatsAppIntent(Context context, String url) {
+        final String digits = internationalDigits(phoneNumber(url),
+            java.util.Locale.getDefault().getCountry());
+        if (digits == null) {
+            return null;
+        }
+        for (String pkg : WHATSAPP) {
+            try {
+                context.getPackageManager().getPackageInfo(pkg, 0);
+                return new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + digits)).setPackage(pkg);
+            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+                // Not installed: try the next one.
+            }
+        }
+        return null;
+    }
+
+    /**
+     * @return the number with its country code as digits only, as a chat link needs it
+     * ("+41 79 123 45 67" and "0041 79…" give "41791234567"); a number without a country code
+     * gets the one of the phone's country; {@code null} if that can't be worked out
+     */
+    @Nullable
+    static String internationalDigits(String number, String country) {
+        if (number == null) {
+            return null;
+        }
+        String e164 = null;
+        final String trimmed = number.trim();
+        if (trimmed.startsWith("+")) {
+            e164 = "+" + trimmed.replaceAll("\\D", "");
+        } else if (trimmed.startsWith("00")) {
+            e164 = "+" + trimmed.replaceAll("\\D", "").substring(2);
+        } else if (country != null && !country.isEmpty()) {
+            e164 = android.telephony.PhoneNumberUtils.formatNumberToE164(trimmed, country);
+        }
+        if (e164 == null) {
+            return null;
+        }
+        final String digits = e164.replaceAll("\\D", "");
+        return digits.length() < 7 ? null : digits;
     }
 
     /** @return the intent that shows the contact with this number, or offers to add one */

@@ -168,6 +168,46 @@ public class TaskListScreenshotTest {
             });
     }
 
+    private void contacts(String suffix, String name, String mail, String taxi) throws Exception {
+        lists();
+        final String tel = "tel:+41447777777";
+        final android.content.pm.PackageManager pm = mContext.getPackageManager();
+        for (android.content.Intent intent : new android.content.Intent[]{TaskListLinks.callIntent(tel),
+                TaskListLinks.smsIntent(tel), TaskListLinks.contactIntent(tel)}) {
+            final android.content.pm.ResolveInfo info = new android.content.pm.ResolveInfo();
+            info.activityInfo = new android.content.pm.ActivityInfo();
+            info.activityInfo.packageName = "app" + intent.getAction().length();
+            info.activityInfo.name = "Main";
+            org.robolectric.Shadows.shadowOf(pm).addResolveInfoForIntent(intent, info);
+        }
+        final android.content.pm.PackageInfo whatsApp = new android.content.pm.PackageInfo();
+        whatsApp.packageName = "com.whatsapp";
+        org.robolectric.Shadows.shadowOf(pm).installPackage(whatsApp);
+        final TaskListRuns.Run run = new TaskListRuns.Run();
+        run.alarmId = 7;
+        run.listName = name;
+        run.eventTitle = "LX 1234 Zurich – Lisbon";
+        run.tasks.add(taxi + ": +41 44 777 77 77");
+        run.tasks.add(mail + ": office@example.org");
+        run.tasks.add(suffix.isEmpty() ? "Passport" : "Reisepass");
+        run.ticks = new boolean[run.tasks.size()];
+        run.created = System.currentTimeMillis();
+        TaskListRuns.put(mContext, run);
+        shoot(TaskListActivity.class, TaskListActivity.createIntent(mContext, 7), "10-contact-buttons" + suffix + ".png",
+            0, 0, null);
+    }
+
+    @Test
+    public void contactsEnglish() throws Exception {
+        contacts("", "Before the trip", "Office", "Taxi Central");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w360dp-h800dp-night-xhdpi")
+    public void contactsGerman() throws Exception {
+        contacts("-de", "Vor der Reise", "Büro", "Taxi Zentrale");
+    }
+
     @Test
     public void longList() throws Exception {
         lists();

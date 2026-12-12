@@ -4,6 +4,7 @@ package com.best.deskclock.mighty.tasklist;
 
 import android.content.Context;
 import android.graphics.PixelFormat;
+import android.os.Build;
 import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.KeyEvent;
@@ -11,6 +12,11 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.FrameLayout;
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.RequiresApi;
 
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
@@ -68,17 +74,20 @@ final class TaskListOverlay {
             }
         };
         holder[0] = frame;
+        closeOnBack(frame, close);
         LayoutInflater.from(themed).inflate(R.layout.task_list_popup, frame, true);
         // A window over other apps would cover the app that opens a link or file: the list moves
         // to a window of its own with the link opened on top, so Back comes back to the list.
+        // The window is closed only after the start: while it shows, Android lets the app start
+        // an activity from the background (Display over other apps with a visible window).
         new TaskListPopup(frame, run, close, close, intent -> {
-            close.run();
             try {
                 context.startActivity(TaskListActivity.createOpenIntent(context, run.alarmId, intent));
             } catch (RuntimeException e) {
                 LogUtils.w("TaskListOverlay: could not open the list window: " + e);
                 TaskListLinks.start(context, intent);
             }
+            close.run();
         });
         final WindowManager.LayoutParams params = new WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
@@ -88,5 +97,44 @@ final class TaskListOverlay {
         params.gravity = Gravity.CENTER;
         params.dimAmount = 0f;
         windows.addView(frame, params);
+    }
+
+    /**
+     * Android 13 and newer send Back to a window as a callback instead of a key when predictive
+     * Back is on, which is the default for apps that target Android 16 and newer; older ones get
+     * the key, see {@code dispatchKeyEvent}.
+     */
+    private static void closeOnBack(View frame, Runnable close) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            BackCallback.register(frame, close);
+        }
+    }
+
+    @RequiresApi(Build.VERSION_CODES.TIRAMISU)
+    private static final class BackCallback {
+
+        private BackCallback() {
+        }
+
+        static void register(View frame, Runnable close) {
+            final OnBackInvokedCallback callback = close::run;
+            frame.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener() {
+                @Override
+                public void onViewAttachedToWindow(@NonNull View view) {
+                    final OnBackInvokedDispatcher dispatcher = view.findOnBackInvokedDispatcher();
+                    if (dispatcher != null) {
+                        dispatcher.registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_DEFAULT, callback);
+                    }
+                }
+
+                @Override
+                public void onViewDetachedFromWindow(@NonNull View view) {
+                    final OnBackInvokedDispatcher dispatcher = view.findOnBackInvokedDispatcher();
+                    if (dispatcher != null) {
+                        dispatcher.unregisterOnBackInvokedCallback(callback);
+                    }
+                }
+            });
+        }
     }
 }
