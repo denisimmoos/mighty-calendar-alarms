@@ -362,7 +362,7 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         }
         final CalendarProfile.EventFilter filter = profile.compileFilter();
         for (DeviceCalendars.EventInstance instance : instances) {
-            final String key = CalendarAlarmEvent.buildKey(instance.eventId, instance.begin);
+            final String key = instance.key;
             final String owner = ringsWith.get(key);
             if (owner == null || ownKeys.contains(key) || instance.begin <= now
                 || !Boolean.TRUE.equals(DeviceCalendars.matches(context, filter, instance))
@@ -371,6 +371,7 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             }
             final CalendarAlarmEvent event = new CalendarAlarmEvent(profile.id, instance.eventId,
                 instance.begin, instance.title);
+            event.eventKey = key;
             event.end = instance.end;
             result.add(new OtherProfileEvent(event, owner));
         }

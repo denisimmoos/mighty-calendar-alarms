@@ -54,30 +54,41 @@ public final class TodayAlarms {
      * {@code status} is what became of it, from the alarm log, "" if nothing (Today widget, #73).
      */
     public record Item(long time, String title, String location, String profile, int state, long eventId, int color,
-                       long profileId, long begin, long end, String status) {
+                       long profileId, long begin, long end, String status, String eventKey) {
 
         public Item(long time, String title, String location, String profile, int state, long eventId, int color,
                     long profileId, long begin, long end) {
             this(time, title, location, profile, state, eventId, color, profileId, begin, end, "");
         }
 
+        public Item(long time, String title, String location, String profile, int state, long eventId, int color,
+                    long profileId, long begin, long end, String status) {
+            this(time, title, location, profile, state, eventId, color, profileId, begin, end, status,
+                CalendarAlarmEvent.buildKey(eventId, begin));
+        }
+
         /** @return this alarm with what the calendar app shows about its event. */
         Item withEvent(String location, int color) {
             return new Item(time, title, location == null ? "" : location, profile, state, eventId, color,
-                profileId, begin, end, status);
+                profileId, begin, end, status, eventKey);
         }
 
         Item withEnd(long end) {
-            return new Item(time, title, location, profile, state, eventId, color, profileId, begin, end, status);
+            return new Item(time, title, location, profile, state, eventId, color, profileId, begin, end, status,
+                eventKey);
         }
 
         public Item withStatus(int state, String status) {
-            return new Item(time, title, location, profile, state, eventId, color, profileId, begin, end, status);
+            return new Item(time, title, location, profile, state, eventId, color, profileId, begin, end, status,
+                eventKey);
         }
 
-        /** @return the event's key, see {@link #eventKey} */
+        /**
+         * @return the event's key with its profile, see {@link #eventKey(long, String)}. An
+         * all-day event's own key has its day, not {@link #begin} (#75).
+         */
         String key() {
-            return eventKey(profileId, CalendarAlarmEvent.buildKey(eventId, begin));
+            return TodayAlarms.eventKey(profileId, eventKey);
         }
     }
 
@@ -209,7 +220,9 @@ public final class TodayAlarms {
             final long[] event = entry.eventKey == null ? new long[]{0, 0} : parseKey(entry.eventKey);
             final Item item = new Item(entry.time, CalendarAlarmLog.title(context, entry), "",
                 known != null ? known.profile() : CalendarAlarmLog.profileLabel(context, entry, names),
-                STATE_RANG, event[0], 0, entry.profileId, event[1], known != null ? known.end() : 0);
+                STATE_RANG, event[0], 0, entry.profileId, known != null ? known.begin() : event[1],
+                known != null ? known.end() : 0, "",
+                entry.eventKey != null ? entry.eventKey : CalendarAlarmEvent.buildKey(event[0], event[1]));
             items.add(withStatus(context, item, newest.get(e.getKey()), live.get(e.getKey())));
         }
         for (Map.Entry<String, AlarmInstance> e : live.entrySet()) {
@@ -227,7 +240,8 @@ public final class TodayAlarms {
             final Item item = new Item(instance.getAlarmTime().getTimeInMillis(),
                 known != null ? known.title() : instance.mLabel == null ? "" : instance.mLabel, "",
                 known != null ? known.profile() : names.getOrDefault(profileId, ""), STATE_ACTIVE,
-                ids[0], 0, profileId, ids[1], known != null ? known.end() : 0);
+                ids[0], 0, profileId, known != null ? known.begin() : ids[1], known != null ? known.end() : 0, "",
+                event.substring(event.indexOf('|') + 1));
             items.add(withStatus(context, item, null, instance));
         }
         items.sort((x, y) -> Long.compare(x.time(), y.time()));
@@ -347,7 +361,7 @@ public final class TodayAlarms {
                 for (long time : everyRing ? rings : List.of(shown)) {
                     items.add(new Item(time, event.title == null ? "" : event.title, "", name,
                         state(profile, event, time, now, offEnd, muteEnd), event.eventId, 0,
-                        profile.id, event.begin, event.end));
+                        profile.id, event.begin, event.end, "", event.eventKey));
                 }
             }
         }
