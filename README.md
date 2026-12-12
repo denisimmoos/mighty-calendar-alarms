@@ -240,7 +240,14 @@ Shows the next calendar alarm that will really ring, with its place. Tap it for 
 <img src="docs/screenshots/widget-menu.jpg" width="240" alt="Menu after tapping the next alarm widget" />
 
 ### Tasker
-[Tasker](https://tasker.joaoapps.com) is the Swiss army knife of Android automation, and a profile can start one of your Tasker tasks when its alarm rings: switch on the lights before the meeting, start the coffee machine with the wake-up alarm, read out the event title or mute the team chat. Tasker is optional and not part of this app; without it the section only links to Tasker's website and its switch is grayed out.
+[Tasker](https://tasker.joaoapps.com) is the Swiss army knife of Android automation: for more than a decade it has turned phones into exactly what their owners want, with thousands of actions, plugins and a friendly community behind it. Together with Mighty Calendar Alarms your calendar can do more than ring: a profile starts one of your Tasker tasks when its alarm rings, and hands over the event's details. Tasker is optional and not part of this app; without it the section only links to Tasker's website and its switch is grayed out.
+
+Some ideas:
+* **Wake-up routine:** with the morning alarm, turn on the bedroom lights, start the coffee machine and read out today's first meeting.
+* **Meeting mode:** at the start of a meeting, set the phone to Do Not Disturb, and give the sound back at its end.
+* **Leave on time:** before an event with a place, open the navigation to `%mca_location`.
+* **Focus time:** at the start of a "Deep work" block, mute the team chat and start a focus playlist.
+* **Quote of the day:** show a quote when the alarm rings, with the ready-made tasks **MCA Daily Quote** or **MCA Spruch des Tages**.
 
 Set it up in the profile's **Tasker** section, the last one:
 
