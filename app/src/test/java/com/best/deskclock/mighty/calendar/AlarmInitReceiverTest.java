@@ -10,8 +10,10 @@ import static org.junit.Assert.assertTrue;
 import android.Manifest;
 import android.app.AlarmManager;
 import android.app.Application;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Intent;
+import android.content.pm.ActivityInfo;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.CalendarContract;
@@ -19,6 +21,7 @@ import android.provider.CalendarContract;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.best.deskclock.alarms.AlarmInitReceiver;
+import com.best.deskclock.alarms.PowerOffAlarmReceiver;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.base.PackageReplacedReceiver;
 import com.best.deskclock.provider.AlarmInstance;
@@ -50,6 +53,7 @@ import java.util.List;
 public class AlarmInitReceiverTest {
 
     private static final String UPDATE_ALARM = "org.codeaurora.poweroffalarm.action.UPDATE_ALARM";
+    private static final String POWER_OFF_PERMISSION = "org.codeaurora.permission.POWER_OFF_ALARM";
 
     private Application mContext;
     private ContentResolver mCr;
@@ -121,6 +125,12 @@ public class AlarmInitReceiverTest {
         drain();
     }
 
+    /** As the system's power-off alarm app sends it: with the permission the receiver demands. */
+    private void sendAsPowerOffAlarm(Intent intent) throws Exception {
+        mContext.sendBroadcast(intent.setPackage(mContext.getPackageName()), POWER_OFF_PERMISSION);
+        drain();
+    }
+
     private void assertAlarmsSetAgainAfter(String action) throws Exception {
         final List<AlarmInstance> waiting = AlarmInstance.getInstances(mCr, null);
         assertEquals(2, waiting.size());
@@ -180,7 +190,7 @@ public class AlarmInitReceiverTest {
     @Test
     public void powerOffAlarmDismissEndsTheMatchingInstance() throws Exception {
         final AlarmInstance first = AlarmInstance.getInstances(mCr, null).get(0);
-        send(new Intent(UPDATE_ALARM)
+        sendAsPowerOffAlarm(new Intent(UPDATE_ALARM)
             .putExtra("time", first.getAlarmTime().getTimeInMillis())
             .putExtra("status", 3));
 
@@ -197,7 +207,7 @@ public class AlarmInitReceiverTest {
         snooze.set(Calendar.SECOND, 0);
         snooze.set(Calendar.MILLISECOND, 0);
         snooze.add(Calendar.MINUTE, 30);
-        send(new Intent(UPDATE_ALARM)
+        sendAsPowerOffAlarm(new Intent(UPDATE_ALARM)
             .putExtra("time", first.getAlarmTime().getTimeInMillis())
             .putExtra("status", 2)
             .putExtra("snooze_time", snooze.getTimeInMillis()));
@@ -211,7 +221,7 @@ public class AlarmInitReceiverTest {
     public void powerOffAlarmSnoozeInThePastChangesNothing() throws Exception {
         final AlarmInstance first = AlarmInstance.getInstances(mCr, null).get(0);
         final long before = first.getAlarmTime().getTimeInMillis();
-        send(new Intent(UPDATE_ALARM)
+        sendAsPowerOffAlarm(new Intent(UPDATE_ALARM)
             .putExtra("time", before)
             .putExtra("status", 2)
             .putExtra("snooze_time", System.currentTimeMillis() - 60_000L));
@@ -224,11 +234,20 @@ public class AlarmInitReceiverTest {
     @Test
     public void powerOffAlarmForAnUnknownTimeChangesNothing() throws Exception {
         final List<AlarmInstance> before = AlarmInstance.getInstances(mCr, null);
-        send(new Intent(UPDATE_ALARM).putExtra("time", 12345L).putExtra("status", 3));
+        sendAsPowerOffAlarm(new Intent(UPDATE_ALARM).putExtra("time", 12345L).putExtra("status", 3));
         final List<AlarmInstance> after = AlarmInstance.getInstances(mCr, null);
         assertEquals(before.size(), after.size());
         for (int i = 0; i < before.size(); i++) {
             assertEquals(before.get(i).mAlarmState, after.get(i).mAlarmState);
         }
+    }
+
+    /** Android, not the receiver, keeps other apps out: Robolectric doesn't check this. */
+    @Test
+    public void powerOffAlarmReceiverNeedsThePowerOffAlarmPermission() throws Exception {
+        final ActivityInfo info = mContext.getPackageManager().getReceiverInfo(
+            new ComponentName(mContext, PowerOffAlarmReceiver.class), 0);
+        assertEquals(POWER_OFF_PERMISSION, info.permission);
+        assertTrue(info.exported);
     }
 }
