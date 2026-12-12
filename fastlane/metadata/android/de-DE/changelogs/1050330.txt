@@ -1,0 +1,4 @@
+• Neu: Aufgabenlisten. Eine Checkliste erscheint, wenn ein Alarm eines Profils klingelt; OK erst, wenn alles abgehakt ist, X schließt sie und die Benachrichtigung bringt sie zurück.
+• Einstellungen > Aufgabenlisten: bis 50 Listen mit 50 Aufgaben, fertige Listen für Flug und Einkauf, klonen, sortieren, testen, Import aus einer .txt-Datei.
+• Links, E-Mail-Adressen und Nummern in Aufgaben antippen; Dateien verknüpfen.
+• Lange auf einen kommenden Alarm drücken: eigene Aufgabenliste.

@@ -1,0 +1,4 @@
+• New: task lists. A checklist pops up when a profile's alarm rings; OK only once every task is ticked, X closes it and the notification brings it back.
+• Settings > Task lists: up to 50 lists of 50 tasks, ready-made Pre-flight and Grocery lists, clone, sort, test, import from a .txt file.
+• Tap links, email addresses and phone numbers in a task; link a file to a task.
+• Long press an upcoming alarm to give it its own task list.
