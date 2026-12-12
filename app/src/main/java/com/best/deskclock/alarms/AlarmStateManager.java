@@ -582,6 +582,9 @@ public final class AlarmStateManager extends BroadcastReceiver {
             CalendarAlarmLog.record(context, instance, CalendarAlarmLog.RANG, lateMinutes, decision.logDetails);
             // The profile's Tasker task, if it has one for this alarm (#77).
             CalendarTasker.onRang(context, instance, instance.mAlarmState == AlarmInstance.SNOOZE_STATE);
+            // The profile's task list, if it has one for this alarm.
+            com.best.deskclock.mighty.tasklist.CalendarTaskList.onRang(context, instance,
+                instance.mAlarmState == AlarmInstance.SNOOZE_STATE);
         }
 
         // Update alarm state in db

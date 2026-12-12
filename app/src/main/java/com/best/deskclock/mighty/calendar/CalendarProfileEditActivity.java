@@ -57,6 +57,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private static final String STATE_OPENED_CALENDAR_ID = "state_opened_calendar_id";
     private static final String STATE_TASKER_TASK = "state_tasker_task";
     private static final String STATE_TASKER_OFF_UNTIL = "state_tasker_off_until";
+    private static final String STATE_TASK_LIST_ID = "state_task_list_id";
+    private static final String STATE_TASK_LIST_OFF_UNTIL = "state_task_list_off_until";
 
     /** Default time for all-day events when they are first switched on: 8:00. */
     private static final int DEFAULT_ALL_DAY_MINUTES = 8 * 60;
@@ -94,6 +96,14 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                 bindRingtone();
             }
         });
+
+    /** The picked task list, 0 for none. */
+    private long mTaskListId;
+    /** While the task list switch is off: when it is on again by itself, 0 for never. */
+    private long mTaskListOffUntil;
+    /** The "Off until" picker of the task list switch, while it shows. */
+    @Nullable
+    private CalendarPauseSheet mTaskListSheet;
 
     /** The picked Tasker task, empty for none (#77). */
     private String mTaskerTask = "";
@@ -315,6 +325,12 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         final long now = System.currentTimeMillis();
         mTaskerTask = mProfile.taskerTask == null ? "" : mProfile.taskerTask;
         mTaskerOffUntil = mProfile.taskerEnabled || mProfile.taskerOffUntil <= now ? 0 : mProfile.taskerOffUntil;
+        mTaskListId = mProfile.taskListId;
+        mTaskListOffUntil = mProfile.taskListEnabled || mProfile.taskListOffUntil <= now ? 0 : mProfile.taskListOffUntil;
+        if (savedInstanceState != null) {
+            mTaskListId = savedInstanceState.getLong(STATE_TASK_LIST_ID, mTaskListId);
+            mTaskListOffUntil = savedInstanceState.getLong(STATE_TASK_LIST_OFF_UNTIL, mTaskListOffUntil);
+        }
         if (savedInstanceState != null) {
             mTaskerTask = savedInstanceState.getString(STATE_TASKER_TASK, mTaskerTask);
             mTaskerOffUntil = savedInstanceState.getLong(STATE_TASKER_OFF_UNTIL, mTaskerOffUntil);
@@ -395,6 +411,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         outState.putString(STATE_VIBRATE_WIFI_NETWORKS, CalendarWifi.toJson(mVibrateWifiNetworks));
         outState.putString(STATE_FLASH_WIFI_NETWORKS, CalendarWifi.toJson(mFlashWifiNetworks));
         outState.putString(STATE_TASKER_TASK, mTaskerTask);
+        outState.putLong(STATE_TASK_LIST_ID, mTaskListId);
+        outState.putLong(STATE_TASK_LIST_OFF_UNTIL, mTaskListOffUntil);
         outState.putLong(STATE_TASKER_OFF_UNTIL, mTaskerOffUntil);
         outState.putInt(STATE_WIFI_TARGET, mWifiTarget == mVibrateWifiNetworks ? 1 : mWifiTarget == mFlashWifiNetworks ? 2 : 0);
     }
@@ -407,6 +425,9 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             updateWifiPermission();
             // Tasker may have been installed or set up meanwhile.
             updateTaskerStatus();
+            // A list may have been made, renamed or deleted, or "Display over other apps" allowed.
+            bindTaskListName();
+            updateTaskListOverlay();
             if (mDeletedView) {
                 setEnabledBelow(mBinding.getRoot(), false);
                 mBinding.saveButton.setEnabled(true);
@@ -419,6 +440,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         if (mTaskerSheet != null) {
             mTaskerSheet.getDialog().dismiss();
             mTaskerSheet = null;
+        }
+        if (mTaskListSheet != null && mTaskListSheet.getDialog() != null) {
+            mTaskListSheet.getDialog().dismiss();
+            mTaskListSheet = null;
         }
         mBinding = null;
         super.onDestroy();
@@ -447,6 +472,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         bindSnooze(fillInputs);
         bindWifi(fillInputs);
         bindLookahead(fillInputs);
+        bindTaskList(fillInputs);
         bindTasker(fillInputs);
         bindCalendarButton();
         bindButtons();
@@ -1241,6 +1267,16 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             return;
         }
 
+        if (mBinding.taskListSwitch.isChecked() && com.best.deskclock.mighty.tasklist.TaskLists.get(this, mTaskListId) == null) {
+            CustomToast.showLong(this, getString(R.string.task_list_error_no_list));
+            mBinding.taskListButton.requestFocus();
+            return;
+        }
+        if (mBinding.taskListSwitch.isChecked() && (taskListWhenFromChips() & enabledTaskerChips()) == 0) {
+            CustomToast.showLong(this, getString(R.string.task_list_error_no_when));
+            return;
+        }
+
         if (mBinding.taskerSwitch.isChecked() && mTaskerTask.trim().isEmpty()) {
             CustomToast.showLong(this, getString(R.string.tasker_error_no_task));
             mBinding.taskerTaskButton.requestFocus();
@@ -1360,6 +1396,11 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             mProfile.snoozeDuration = CalendarProfile.SNOOZE_DISABLED;
             mProfile.maxSnoozeCount = 0;
         }
+
+        mProfile.taskListEnabled = mBinding.taskListSwitch.isChecked();
+        mProfile.taskListOffUntil = mProfile.taskListEnabled ? 0 : mTaskListOffUntil;
+        mProfile.taskListId = mTaskListId;
+        mProfile.taskListWhen = taskListWhenFromChips();
 
         mProfile.taskerEnabled = mBinding.taskerSwitch.isChecked();
         mProfile.taskerOffUntil = mProfile.taskerEnabled ? 0 : mTaskerOffUntil;
@@ -1525,6 +1566,122 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         updateTaskerChips();
     }
 
+    // Task list
+
+    /** The Task list section: switch, the list, the alarms that show it. */
+    private void bindTaskList(boolean fillInputs) {
+        if (fillInputs) {
+            mBinding.taskListSwitch.setChecked(mProfile.isTaskListOn(System.currentTimeMillis()));
+            final int when = mProfile.taskListWhen;
+            mBinding.taskListWhenBeforeStart.setChecked((when & CalendarTasker.WHEN_BEFORE_START) != 0);
+            mBinding.taskListWhenStart.setChecked((when & CalendarTasker.WHEN_START) != 0);
+            mBinding.taskListWhenBeforeEnd.setChecked((when & CalendarTasker.WHEN_BEFORE_END) != 0);
+            mBinding.taskListWhenEnd.setChecked((when & CalendarTasker.WHEN_END) != 0);
+        }
+        mBinding.taskListSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) {
+                mTaskListOffUntil = 0;
+                // Switched on without a chosen alarm: the start, which every profile can ring at.
+                if (taskListWhenFromChips() == 0 && mBinding.taskListWhenStart.isEnabled()) {
+                    mBinding.taskListWhenStart.setChecked(true);
+                }
+            }
+            updateTaskListFields();
+        });
+        // A long press switches it off until a set time.
+        mBinding.taskListSwitch.setOnLongClickListener(v -> {
+            if (!mBinding.taskListSwitch.isEnabled()) {
+                return false;
+            }
+            mTaskListSheet = CalendarPauseSheet.showTaskList(this, getSupportFragmentManager(), mTaskListOffUntil, end -> {
+                mBinding.taskListSwitch.setChecked(false);
+                mTaskListOffUntil = end;
+                updateTaskListFields();
+            });
+            return true;
+        });
+        mBinding.taskListButton.setOnClickListener(v -> pickTaskList());
+        mBinding.taskListOverlayButton.setOnClickListener(v -> startSafely(
+            com.best.deskclock.mighty.tasklist.CalendarTaskList.createOverlaySettingsIntent(this)));
+        mBinding.taskListSwitch.setEnabled(!mDeletedView);
+        bindTaskListName();
+        updateTaskListFields();
+    }
+
+    private void bindTaskListName() {
+        if (mBinding == null) {
+            return;
+        }
+        final com.best.deskclock.mighty.tasklist.TaskLists.TaskList list =
+            com.best.deskclock.mighty.tasklist.TaskLists.get(this, mTaskListId);
+        mBinding.taskListButton.setText(list == null
+            ? getString(R.string.task_list_pick) : getString(R.string.task_list_button, list.name()));
+    }
+
+    /** The lists of Settings > Task lists to pick from, and a way there to make or change one. */
+    private void pickTaskList() {
+        final List<com.best.deskclock.mighty.tasklist.TaskLists.TaskList> lists =
+            com.best.deskclock.mighty.tasklist.TaskLists.getAll(this);
+        final String[] names = new String[lists.size()];
+        int checked = -1;
+        for (int i = 0; i < lists.size(); i++) {
+            names[i] = lists.get(i).name();
+            if (lists.get(i).id() == mTaskListId) {
+                checked = i;
+            }
+        }
+        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.task_list_pick_title)
+            .setSingleChoiceItems(names, checked, (dialog, which) -> {
+                mTaskListId = lists.get(which).id();
+                bindTaskListName();
+                dialog.dismiss();
+            })
+            .setNeutralButton(R.string.task_list_manage, (dialog, which) -> startActivity(
+                new Intent(this, com.best.deskclock.settings.SettingsActivity.class)
+                    .putExtra(com.best.deskclock.settings.SettingsActivity.EXTRA_OPEN_TASK_LISTS, true)))
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
+    private void updateTaskListFields() {
+        final boolean on = mBinding.taskListSwitch.isChecked();
+        mBinding.taskListFields.setVisibility(on ? VISIBLE : GONE);
+        final boolean paused = !on && mTaskListOffUntil > System.currentTimeMillis();
+        mBinding.taskListOffUntil.setVisibility(paused ? VISIBLE : GONE);
+        if (paused) {
+            mBinding.taskListOffUntil.setText(getString(R.string.calendar_pause_off_until,
+                CalendarProfilePause.formatEnd(this, mTaskListOffUntil)));
+        }
+        updateTaskListOverlay();
+    }
+
+    /** Without "Display over other apps" a note says the list only pops up over the lock screen. */
+    private void updateTaskListOverlay() {
+        if (mBinding == null) {
+            return;
+        }
+        mBinding.taskListOverlayFields.setVisibility(mBinding.taskListSwitch.isChecked()
+            && !android.provider.Settings.canDrawOverlays(this) ? VISIBLE : GONE);
+    }
+
+    private int taskListWhenFromChips() {
+        int when = 0;
+        if (mBinding.taskListWhenBeforeStart.isChecked()) {
+            when |= CalendarTasker.WHEN_BEFORE_START;
+        }
+        if (mBinding.taskListWhenStart.isChecked()) {
+            when |= CalendarTasker.WHEN_START;
+        }
+        if (mBinding.taskListWhenBeforeEnd.isChecked()) {
+            when |= CalendarTasker.WHEN_BEFORE_END;
+        }
+        if (mBinding.taskListWhenEnd.isChecked()) {
+            when |= CalendarTasker.WHEN_END;
+        }
+        return when;
+    }
+
     // Tasker (#77)
 
     /** The Tasker section: switch, task, the alarms that start it, snooze options. */
@@ -1608,6 +1765,11 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mBinding.taskerWhenBeforeEnd.setEnabled(mBinding.ringBeforeEndSwitch.isChecked()
             && mBinding.ringBeforeEndSwitch.isEnabled());
         mBinding.taskerWhenEnd.setEnabled(mBinding.ringAtEndSwitch.isChecked());
+        // The task list follows the same alarms.
+        mBinding.taskListWhenBeforeStart.setEnabled(mBinding.taskerWhenBeforeStart.isEnabled());
+        mBinding.taskListWhenStart.setEnabled(mBinding.taskerWhenStart.isEnabled());
+        mBinding.taskListWhenBeforeEnd.setEnabled(mBinding.taskerWhenBeforeEnd.isEnabled());
+        mBinding.taskListWhenEnd.setEnabled(mBinding.taskerWhenEnd.isEnabled());
     }
 
     /** @return the bits of the chips that can be picked now, see {@link #updateTaskerChips()} */

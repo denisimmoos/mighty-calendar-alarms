@@ -97,7 +97,7 @@ public class SettingsStructureTest {
             titles.add(screen.getPreference(i).getTitle().toString());
         }
         assertEquals(List.of("Alarm log", "Alarms", "Backup & Restore", "Calendars", "Clock",
-            "Deleted profiles", "Interface", "Morning agenda", "Permissions management", "Quiet time", "Stopwatch", "Timers", "Wi-Fi", "Widgets"), titles);
+            "Deleted profiles", "Interface", "Morning agenda", "Permissions management", "Quiet time", "Stopwatch", "Task lists", "Timers", "Wi-Fi", "Widgets"), titles);
         assertNull(screen.findPreference("key_mighty_features"));
         assertNull(screen.findPreference("key_calendar_sync_settings"));
     }

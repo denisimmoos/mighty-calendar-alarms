@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<!-- "New task list" in Settings > Task lists: the bubble of Settings > Deleted profiles. -->
+<com.google.android.material.button.MaterialButton
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/task_lists_new"
+    android:layout_width="wrap_content"
+    android:layout_height="56dp"
+    android:elevation="6dp"
+    android:insetTop="0dp"
+    android:insetBottom="0dp"
+    android:paddingHorizontal="24dp"
+    android:text="@string/task_lists_new"
+    android:textSize="16sp"
+    app:cornerRadius="28dp"
+    app:icon="@drawable/ic_add"
+    app:iconPadding="8dp" />

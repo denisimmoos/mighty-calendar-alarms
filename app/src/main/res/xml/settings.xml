@@ -102,6 +102,13 @@
         app:singleLineTitle="false" />
 
     <Preference
+        android:key="key_task_lists_settings"
+        android:layout="@layout/settings_preference_layout"
+        android:title="@string/task_lists_title"
+        android:summary="@string/task_lists_summary"
+        android:icon="@drawable/ic_task_list"
+        app:singleLineTitle="false" />
+    <Preference
         android:key="key_timer_settings"
         android:layout="@layout/settings_preference_layout"
         android:title="@string/timer_settings"

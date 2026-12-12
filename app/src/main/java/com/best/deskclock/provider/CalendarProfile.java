@@ -131,7 +131,11 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         TASKER_WHEN,
         TASKER_ON_SNOOZE,
         TASKER_ON_SNOOZE_RING,
-        TASKER_OFF_UNTIL
+        TASKER_OFF_UNTIL,
+        TASK_LIST_ENABLED,
+        TASK_LIST_ID,
+        TASK_LIST_WHEN,
+        TASK_LIST_OFF_UNTIL
     };
 
     // These must be kept in sync with QUERY_COLUMNS above.
@@ -192,6 +196,10 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     private static final int TASKER_ON_SNOOZE_INDEX = 54;
     private static final int TASKER_ON_SNOOZE_RING_INDEX = 55;
     private static final int TASKER_OFF_UNTIL_INDEX = 56;
+    private static final int TASK_LIST_ENABLED_INDEX = 57;
+    private static final int TASK_LIST_ID_INDEX = 58;
+    private static final int TASK_LIST_WHEN_INDEX = 59;
+    private static final int TASK_LIST_OFF_UNTIL_INDEX = 60;
 
     /** Default of {@link #taskerWhen}: no alarm chosen; every Tasker option starts off. */
     public static final int DEFAULT_TASKER_WHEN = 0;
@@ -309,6 +317,14 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     public boolean taskerOnSnoozeRing;
     /** While {@link #taskerEnabled} is off: when it is on again by itself, 0 for never. */
     public long taskerOffUntil;
+    /** Shows the task list {@link #taskListId} when the alarm rings. Off by default. */
+    public boolean taskListEnabled;
+    /** Id of the task list in Settings > Task lists, 0 when none was picked. */
+    public long taskListId;
+    /** Bit mask of the alarms that show the list, the WHEN_ bits of {@link #TASKER_WHEN}. */
+    public int taskListWhen;
+    /** While {@link #taskListEnabled} is off: when it is on again by itself, 0 for never. */
+    public long taskListOffUntil;
     /**
      * When the profile was deleted (milliseconds since the epoch), 0 if it is not. A deleted
      * profile stays in Settings > Deleted profiles until it is restored or deleted permanently.
@@ -427,6 +443,18 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         taskerOnSnooze = c.getInt(TASKER_ON_SNOOZE_INDEX) == 1;
         taskerOnSnoozeRing = c.getInt(TASKER_ON_SNOOZE_RING_INDEX) == 1;
         taskerOffUntil = taskerEnabled ? 0 : Math.max(0, c.getLong(TASKER_OFF_UNTIL_INDEX));
+        taskListEnabled = c.getInt(TASK_LIST_ENABLED_INDEX) == 1;
+        taskListId = c.getLong(TASK_LIST_ID_INDEX);
+        taskListWhen = c.getInt(TASK_LIST_WHEN_INDEX);
+        taskListOffUntil = taskListEnabled ? 0 : Math.max(0, c.getLong(TASK_LIST_OFF_UNTIL_INDEX));
+    }
+
+    /**
+     * @return {@code true} if the profile shows its task list now: switched on, or switched off
+     * until a time that has passed. Does not say whether a list was picked.
+     */
+    public boolean isTaskListOn(long now) {
+        return taskListEnabled || (taskListOffUntil > 0 && now >= taskListOffUntil);
     }
 
     /**
@@ -527,6 +555,10 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(TASKER_ON_SNOOZE_RING, taskerOnSnoozeRing ? 1 : 0);
         // Switching the task on ends its "Off until".
         values.put(TASKER_OFF_UNTIL, taskerEnabled ? 0 : Math.max(0, taskerOffUntil));
+        values.put(TASK_LIST_ENABLED, taskListEnabled ? 1 : 0);
+        values.put(TASK_LIST_ID, Math.max(0, taskListId));
+        values.put(TASK_LIST_WHEN, taskListWhen);
+        values.put(TASK_LIST_OFF_UNTIL, taskListEnabled ? 0 : Math.max(0, taskListOffUntil));
         values.put(DELETED_AT, Math.max(0, deletedAt));
         values.put(LOCATION_REGEX, locationRegex == null ? "" : locationRegex);
         values.put(DESCRIPTION_REGEX, descriptionRegex == null ? "" : descriptionRegex);

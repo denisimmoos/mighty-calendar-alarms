@@ -1,0 +1,82 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.best.deskclock.mighty.tasklist;
+
+import android.content.Context;
+import android.graphics.PixelFormat;
+import android.view.ContextThemeWrapper;
+import android.view.Gravity;
+import android.view.KeyEvent;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.WindowManager;
+import android.widget.FrameLayout;
+
+import com.best.deskclock.R;
+import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.utils.LogUtils;
+
+/**
+ * The task list pop-up over other apps, while the phone is unlocked: Android lets an app open a
+ * window from the background only this way, with "Display over other apps" allowed.
+ */
+final class TaskListOverlay {
+
+    private TaskListOverlay() {
+    }
+
+    /** Must run on the main thread. */
+    static void show(Context context, long alarmId) {
+        final Context appContext = context.getApplicationContext();
+        CalendarTaskList.setShowing(alarmId, true);
+        AppExecutors.getDiskIO().execute(() -> {
+            final TaskListRuns.Run run = TaskListRuns.get(appContext, alarmId);
+            AppExecutors.getMainThread().post(() -> {
+                if (run == null || run.done) {
+                    CalendarTaskList.setShowing(alarmId, false);
+                    return;
+                }
+                try {
+                    add(appContext, run);
+                } catch (RuntimeException e) {
+                    LogUtils.w("TaskListOverlay: no window over other apps: " + e);
+                    CalendarTaskList.setShowing(alarmId, false);
+                }
+            });
+        });
+    }
+
+    private static void add(Context context, TaskListRuns.Run run) {
+        final WindowManager windows = context.getSystemService(WindowManager.class);
+        final Context themed = new ContextThemeWrapper(context, R.style.Theme_DeskClock);
+        // Back closes it like X, as in the window over the lock screen.
+        final View[] holder = new View[1];
+        final Runnable close = () -> {
+            if (holder[0] != null && holder[0].isAttachedToWindow()) {
+                windows.removeView(holder[0]);
+            }
+            CalendarTaskList.setShowing(run.alarmId, false);
+        };
+        final FrameLayout frame = new FrameLayout(themed) {
+            @Override
+            public boolean dispatchKeyEvent(KeyEvent event) {
+                if (event.getKeyCode() == KeyEvent.KEYCODE_BACK && event.getAction() == KeyEvent.ACTION_UP) {
+                    close.run();
+                    return true;
+                }
+                return super.dispatchKeyEvent(event);
+            }
+        };
+        holder[0] = frame;
+        LayoutInflater.from(themed).inflate(R.layout.task_list_popup, frame, true);
+        new TaskListPopup(frame, run, close, close);
+        final WindowManager.LayoutParams params = new WindowManager.LayoutParams(
+            WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
+            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_DIM_BEHIND,
+            PixelFormat.TRANSLUCENT);
+        params.gravity = Gravity.CENTER;
+        params.dimAmount = 0f;
+        windows.addView(frame, params);
+    }
+}

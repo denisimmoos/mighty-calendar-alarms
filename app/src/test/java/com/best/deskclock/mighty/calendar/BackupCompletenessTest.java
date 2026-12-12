@@ -53,7 +53,7 @@ public class BackupCompletenessTest {
     private static final int[] SCREENS = {
         R.xml.settings, R.xml.settings_about, R.xml.settings_alarm, R.xml.settings_alarm_display,
         R.xml.settings_alarm_log, R.xml.settings_backup_restore, R.xml.settings_calendars, R.xml.settings_wifi, R.xml.settings_quiet_time, R.xml.settings_morning_agenda,
-        R.xml.settings_clock, R.xml.settings_deleted_profiles,
+        R.xml.settings_clock, R.xml.settings_deleted_profiles, R.xml.settings_task_lists,
         R.xml.settings_customize_analog_widget, R.xml.settings_customize_digital_widget,
         R.xml.settings_customize_next_alarm_widget, R.xml.settings_customize_vertical_widget,
         R.xml.settings_interface_customization, R.xml.settings_permissions_management,

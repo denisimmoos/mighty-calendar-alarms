@@ -1,0 +1,172 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.best.deskclock.mighty.tasklist;
+
+import android.Manifest;
+import android.app.Activity;
+import android.app.Application;
+import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.view.View;
+import android.widget.CheckBox;
+import android.view.ViewGroup;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import com.best.deskclock.R;
+import com.best.deskclock.mighty.calendar.CalendarAlarmSync;
+import com.best.deskclock.mighty.calendar.CalendarProfileEditActivity;
+import com.best.deskclock.mighty.calendar.ProfileEditTestUtil;
+import com.best.deskclock.mighty.tasker.CalendarTasker;
+import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.settings.SettingsActivity;
+
+import org.junit.Assume;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.android.controller.ActivityController;
+import org.robolectric.annotation.Config;
+import org.robolectric.annotation.GraphicsMode;
+import org.robolectric.shadows.ShadowLooper;
+
+import java.io.File;
+import java.io.FileOutputStream;
+import java.util.List;
+
+/** Pictures of the task lists for review and the README. Saved only with -DscreenshotDir, so CI skips them. */
+@RunWith(RobolectricTestRunner.class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = 35, qualifiers = "en-rUS-w360dp-h800dp-night-xhdpi")
+public class TaskListScreenshotTest {
+
+    private final Application mContext = ApplicationProvider.getApplicationContext();
+
+    private static String dir() {
+        final String d = System.getProperty("screenshotDir");
+        Assume.assumeTrue(d != null);
+        return d;
+    }
+
+    private static void drain() throws Exception {
+        for (int i = 0; i < 4; i++) {
+            CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+            com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+            ShadowLooper.idleMainLooper();
+        }
+    }
+
+    private void blue() {
+        com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(mContext).edit()
+            .putString("key_accent_color", "11").putString("key_night_accent_color", "11").commit();
+    }
+
+    private static void save(Activity activity, String name, int scrollToId, int above) throws Exception {
+        final View root = activity.getWindow().getDecorView();
+        layout(root);
+        final com.google.android.material.appbar.AppBarLayout bar = root.findViewById(R.id.app_bar);
+        if (bar != null && scrollToId != 0) {
+            bar.setExpanded(false, false);
+        }
+        if (scrollToId != 0) {
+            View scroll = root.findViewById(scrollToId);
+            int top = 0;
+            while (!(scroll instanceof androidx.core.widget.NestedScrollView)) {
+                top += scroll.getTop();
+                scroll = (View) scroll.getParent();
+            }
+            scroll.scrollTo(0, Math.max(0, top - above));
+        }
+        drain();
+        layout(root);
+        final Bitmap bmp = Bitmap.createBitmap(root.getWidth(), root.getHeight(), Bitmap.Config.ARGB_8888);
+        root.draw(new Canvas(bmp));
+        try (FileOutputStream fos = new FileOutputStream(new File(dir(), name))) {
+            bmp.compress(Bitmap.CompressFormat.PNG, 100, fos);
+        }
+    }
+
+    private static void layout(View root) {
+        root.measure(View.MeasureSpec.makeMeasureSpec(root.getWidth(), View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(root.getHeight(), View.MeasureSpec.EXACTLY));
+        root.layout(0, 0, root.getWidth(), root.getHeight());
+    }
+
+    private <T extends Activity> void shoot(Class<T> type, Intent intent, String name, int scrollToId, int above,
+                                             java.util.function.Consumer<T> before) throws Exception {
+        dir();
+        blue();
+        try (ActivityController<T> c = Robolectric.buildActivity(type, intent)) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.get().getTheme().applyStyle(R.style.BlueAccentColor, true);
+            c.setup();
+            if (c.get() instanceof CalendarProfileEditActivity) {
+                ProfileEditTestUtil.awaitLoaded();
+            }
+            drain();
+            if (before != null) {
+                before.accept(c.get());
+                drain();
+            }
+            save(c.get(), name, scrollToId, above);
+        }
+        drain();
+    }
+
+    private void lists() throws Exception {
+        TaskLists.getAll(mContext);
+        final CalendarProfile profile = new CalendarProfile();
+        profile.name = "Flights";
+        profile.calendarId = 1;
+        profile.calendarName = "Travel";
+        profile.accountName = "Demo";
+        profile.titleRegex = "\\b([A-Z]{2,3})\\s?(\\d{1,4})\\b";
+        profile.offsetEnabled = true;
+        profile.offsetMinutes = 120;
+        profile.ringAtStart = true;
+        profile.snoozeDuration = 5;
+        profile.taskListEnabled = true;
+        profile.taskListId = 1;
+        profile.taskListWhen = CalendarTasker.WHEN_BEFORE_START;
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.READ_CALENDAR);
+        profile.addProfile(mContext.getContentResolver());
+    }
+
+    private void all(String suffix) throws Exception {
+        lists();
+        shoot(SettingsActivity.class, new Intent(mContext, SettingsActivity.class)
+            .putExtra(SettingsActivity.EXTRA_OPEN_TASK_LISTS, true), "1-task-lists" + suffix + ".png", 0, 0, null);
+        shoot(TaskListEditActivity.class, TaskListEditActivity.createIntent(mContext, 1),
+            "2-edit-list" + suffix + ".png", 0, 0, null);
+        final long profileId = CalendarProfile.getProfiles(mContext.getContentResolver()).get(0).id;
+        shoot(CalendarProfileEditActivity.class, CalendarProfileEditActivity.createIntent(mContext, profileId),
+            "3-profile-section" + suffix + ".png", R.id.task_list_switch, 140, null);
+        final TaskListRuns.Run run = CalendarTaskList.newRun(5, CalendarProfile.getProfile(
+                mContext.getContentResolver(), profileId), new com.best.deskclock.provider.CalendarAlarmEvent(
+                profileId, 9, System.currentTimeMillis(), "LX 1234 Zurich – Lisbon"),
+            TaskLists.get(mContext, 1), System.currentTimeMillis());
+        run.ticks[0] = run.ticks[1] = run.ticks[2] = true;
+        TaskListRuns.put(mContext, run);
+        shoot(TaskListActivity.class, TaskListActivity.createIntent(mContext, 5), "4-popup" + suffix + ".png", 0, 0, null);
+        shoot(TaskListActivity.class, TaskListActivity.createIntent(mContext, 5), "5-popup-done" + suffix + ".png", 0, 0,
+            a -> {
+                final ViewGroup rows = a.findViewById(R.id.taskListRows);
+                ((CheckBox) rows.getChildAt(3)).setChecked(true);
+                ((CheckBox) rows.getChildAt(4)).setChecked(true);
+            });
+    }
+
+    @Test
+    public void english() throws Exception {
+        all("");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w360dp-h800dp-night-xhdpi")
+    public void german() throws Exception {
+        all("-de");
+    }
+}

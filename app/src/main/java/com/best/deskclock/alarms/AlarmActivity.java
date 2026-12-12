@@ -299,6 +299,11 @@ public class AlarmActivity extends BaseActivity {
         }
 
         bindAlarmService();
+
+        // An unfinished task list of this alarm opens on top of the alarm screen.
+        if (mAlarmInstance.mAlarmId != null) {
+            com.best.deskclock.mighty.tasklist.CalendarTaskList.onAlarmScreenShown(this, mAlarmInstance.mAlarmId);
+        }
     }
 
     @Override

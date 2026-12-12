@@ -30,6 +30,7 @@ public class PreferencesKeys {
     public static final String KEY_STOPWATCH_SETTINGS = "key_stopwatch_settings";
     public static final String KEY_ALARM_LOG_SETTINGS = "key_alarm_log_settings";
     public static final String KEY_DELETED_PROFILES_SETTINGS = "key_deleted_profiles_settings";
+    public static final String KEY_TASK_LISTS_SETTINGS = "key_task_lists_settings";
     public static final String KEY_CALENDARS_SETTINGS = "key_calendars_settings";
     public static final String KEY_WIDGETS_SETTINGS = "key_widgets_settings";
     public static final String KEY_WIFI_SETTINGS = "key_wifi_settings";

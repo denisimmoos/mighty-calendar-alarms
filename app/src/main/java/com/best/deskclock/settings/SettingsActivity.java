@@ -70,6 +70,12 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                     .replace(R.id.content_frame, new QuietTimeSettingsFragment())
                     .addToBackStack(null)
                     .commit();
+            } else if (getIntent().getBooleanExtra(EXTRA_OPEN_TASK_LISTS, false)) {
+                // From the profile editor's task list picker; Back leads to the main settings.
+                getSupportFragmentManager().beginTransaction()
+                    .replace(R.id.content_frame, new TaskListsFragment())
+                    .addToBackStack(null)
+                    .commit();
             } else if (getIntent().getBooleanExtra(EXTRA_OPEN_BACKUP, false)) {
                 // From the notice that automatic backups fail; Back leads to the main settings.
                 getSupportFragmentManager().beginTransaction()
@@ -99,6 +105,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
     /** Opens Settings > Quiet time right away. */
     public static final String EXTRA_OPEN_QUIET_TIME = "open_quiet_time";
     public static final String EXTRA_OPEN_BACKUP = "open_backup";
+    public static final String EXTRA_OPEN_TASK_LISTS = "open_task_lists";
 
     public static class SettingsFragment extends ScreenFragment implements Preference.OnPreferenceClickListener {
 
@@ -108,6 +115,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
         Preference mCalendarsPref;
         Preference mAlarmLogPref;
         Preference mDeletedProfilesPref;
+        Preference mTaskListsPref;
         Preference mTimerSettingsPref;
         Preference mStopwatchSettingsPref;
         Preference mWidgetsSettings;
@@ -138,6 +146,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mCalendarsPref = findPreference(KEY_CALENDARS_SETTINGS);
             mAlarmLogPref = findPreference(KEY_ALARM_LOG_SETTINGS);
             mDeletedProfilesPref = findPreference(KEY_DELETED_PROFILES_SETTINGS);
+            mTaskListsPref = findPreference(KEY_TASK_LISTS_SETTINGS);
             mTimerSettingsPref = findPreference(KEY_TIMER_SETTINGS);
             mStopwatchSettingsPref = findPreference(KEY_STOPWATCH_SETTINGS);
             mWidgetsSettings = findPreference(KEY_WIDGETS_SETTINGS);
@@ -200,7 +209,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
 
         @Override
         public void onDestroy() {
-            nullifyPreferenceListeners(mInterfaceCustomizationPref, mClockSettingsPref, mAlarmSettingsPref, mCalendarsPref, mAlarmLogPref, mDeletedProfilesPref,
+            nullifyPreferenceListeners(mInterfaceCustomizationPref, mClockSettingsPref, mAlarmSettingsPref, mCalendarsPref, mAlarmLogPref, mDeletedProfilesPref, mTaskListsPref,
                 mTimerSettingsPref,
                 mStopwatchSettingsPref, mWidgetsSettings, mWifiSettingsPref, mQuietTimePref, mMorningAgendaPref, mPermissionsManagement, mPermissionMessage,
                 mBackupRestorePref);
@@ -226,6 +235,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
                 case KEY_ALARM_LOG_SETTINGS -> animateAndShowFragment(new AlarmLogFragment());
 
                 case KEY_DELETED_PROFILES_SETTINGS -> animateAndShowFragment(new DeletedProfilesFragment());
+
+                case KEY_TASK_LISTS_SETTINGS -> animateAndShowFragment(new TaskListsFragment());
 
                 case KEY_CALENDARS_SETTINGS -> animateAndShowFragment(new CalendarsSettingsFragment());
 
@@ -260,6 +271,8 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mAlarmLogPref.setOnPreferenceClickListener(this);
 
             mDeletedProfilesPref.setOnPreferenceClickListener(this);
+
+            mTaskListsPref.setOnPreferenceClickListener(this);
 
             mTimerSettingsPref.setOnPreferenceClickListener(this);
 
@@ -328,6 +341,7 @@ public final class SettingsActivity extends CollapsingToolbarBaseActivity {
             mCalendarsPref = null;
             mAlarmLogPref = null;
             mDeletedProfilesPref = null;
+            mTaskListsPref = null;
             mTimerSettingsPref = null;
             mStopwatchSettingsPref = null;
             mWidgetsSettings = null;

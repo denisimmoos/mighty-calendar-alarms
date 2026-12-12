@@ -259,6 +259,12 @@ public class MainBackupRestoreTest {
             | com.best.deskclock.mighty.tasker.CalendarTasker.WHEN_END;
         profile.taskerOnSnooze = true;
         profile.taskerOnSnoozeRing = true;
+        // Task list: off until a set time, a list and two alarms.
+        profile.taskListEnabled = false;
+        profile.taskListOffUntil = 4_102_444_800_000L;
+        profile.taskListId = 3;
+        profile.taskListWhen = com.best.deskclock.mighty.tasker.CalendarTasker.WHEN_START
+            | com.best.deskclock.mighty.tasker.CalendarTasker.WHEN_END;
         profile.addProfile(cr);
         final android.content.ContentValues before = CalendarProfile.getProfile(cr, profile.id).createContentValues();
 

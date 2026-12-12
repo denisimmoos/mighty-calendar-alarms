@@ -36,6 +36,7 @@ The video (about 4 minutes, demo data) shows the three functions of the **+** bu
     - [Alarm series](#alarm-series)
     - [Deleted profiles](#deleted-profiles)
     - [Next alarm widget](#next-alarm-widget)
+    - [Task lists](#task-lists)
     - [Tasker](#tasker)
   - [📆 Calendars](#-calendars)
   - [🌍 Clock, timer and stopwatch](#-clock-timer-and-stopwatch)
@@ -239,6 +240,24 @@ Shows the next calendar alarm that will really ring, with its place. Tap it for 
 
 <img src="docs/screenshots/widget-menu.jpg" width="240" alt="Menu after tapping the next alarm widget" />
 
+### Task lists
+A profile can show a checklist when its alarm rings, built into the app: no other app needed. The list pops up and stays until every task is ticked; **OK** stays gray until then. **X** closes it at any time and a notification brings it back with your ticks. When a snoozed alarm rings again, an unfinished list comes back. **OK** writes "Task list … done" to the alarm log.
+
+* **Settings > Task lists:** your lists, each with a name and its tasks. Tap a list to edit it (drag **≡** to sort, **X** removes a task, at most 30), long press it to **Clone** or **Delete** it, **New task list** makes one. Two ready-made lists to start with: **Pre-flight checklist** and **Grocery list**, editable like any other.
+* **Import a text list:** a `.txt` file with an optional name on the first line, then one task per line starting with `- `. The file is checked first; a file with any other line is not imported, and the message names the line.
+* **In a profile:** section **Task list**, switch **Show a task list** (off by default; long press for [Off until](#off-until)), pick the list and choose **When**: before start, at start, before end, at end (only the alarms switched on under Timing).
+* **How it pops up:** over the lock screen on top of the alarm screen. On an unlocked phone Android lets an app pop up only with **Display over other apps**; without it the list waits in its notification. The profile shows a note with a button when that permission is missing.
+* Task lists and each profile's choice are in every backup.
+
+```text
+Pre-flight checklist
+- Passport / ID & Documents
+- Boarding Pass & Tickets
+- Phone, Charger & Power Bank
+```
+
+<img src="docs/screenshots/task-list-popup.jpg" width="240" alt="Task list pop-up: OK stays gray until every task is ticked" /> <img src="docs/screenshots/task-lists.jpg" width="240" alt="Settings: Task lists" /> <img src="docs/screenshots/task-list-profile.jpg" width="240" alt="Profile: Task list section" />
+
 ### Tasker
 [Tasker](https://tasker.joaoapps.com) is the Swiss army knife of Android automation: for more than a decade it has turned phones into exactly what their owners want, with thousands of actions, plugins and a friendly community behind it. Together with Mighty Calendar Alarms your calendar can do more than ring: a profile starts one of your Tasker tasks when its alarm rings, and hands over the event's details. Tasker is optional and not part of this app; without it the section only links to Tasker's website and its switch is grayed out.
 
@@ -340,6 +359,7 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 | Interface | Light, dark or system theme, AMOLED, accent color, font, language (English, German) |
 | Permissions management | [Permissions](#-privacy-and-permissions) and their status |
 | Quiet time | [Global mute and Global off](#quiet-time-all-alarms-at-once) for all alarms, until switched off or until a set time |
+| Task lists | [Task lists](#task-lists) that pop up when an alarm rings; import from a text file |
 | Stopwatch, Timers | Stopwatch font and volume buttons; timer style, sound, sorting and [timer view](#-clock-timer-and-stopwatch) |
 | Wi‑Fi | How long a network seen in a scan counts as in range for the Wi‑Fi options of the profiles (30 minutes, 5 to 120) |
 | Widgets | Look of the analog, digital, vertical and next alarm widgets |
@@ -381,6 +401,7 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 | Calendar (read) | Finding the events that match your profiles |
 | Calendar (write) | Only **extend on snooze** and **Delete event**; asked when you first use one. Guests are notified by your calendar, as when you edit the event yourself |
 | Location, all the time | Only the **Wi‑Fi condition** and vibrate / flash only near a Wi‑Fi (Android shows Wi‑Fi names only to apps with location access); no location is stored. Listed once a profile uses it |
+| Display over other apps | Only **task lists**: lets a list pop up on an unlocked phone; optional, without it the list waits in its notification |
 | Run Tasker tasks | Only the optional **Tasker** section of a profile; asked when you switch it on |
 | Sync statistics | Only for the spinning sync button |
 | Notifications, full screen, alarms, battery | Ringing on time, also on the lock screen |

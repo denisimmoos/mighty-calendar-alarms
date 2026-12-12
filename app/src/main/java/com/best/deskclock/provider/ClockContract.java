@@ -837,6 +837,24 @@ public final class ClockContract {
          */
         String TASKER_OFF_UNTIL = "tasker_off_until";
 
+        /** True if the profile shows a task list when its alarm rings. Off by default. <p>Type: BOOLEAN</p> */
+        String TASK_LIST_ENABLED = "task_list_enabled";
+        /**
+         * Id of the task list to show, from Settings > Task lists
+         * ({@link com.best.deskclock.mighty.tasklist.TaskLists}), 0 when none was picked. <p>Type: INTEGER</p>
+         */
+        String TASK_LIST_ID = "task_list_id";
+        /**
+         * At which of the profile's alarms the list shows: a bit mask of the WHEN_ bits of
+         * {@link com.best.deskclock.mighty.tasker.CalendarTasker}. Default: none. <p>Type: INTEGER</p>
+         */
+        String TASK_LIST_WHEN = "task_list_when";
+        /**
+         * While {@link #TASK_LIST_ENABLED} is off: when it turns back on by itself, in milliseconds
+         * since the epoch ("Off until"), 0 when it stays off. <p>Type: INTEGER</p>
+         */
+        String TASK_LIST_OFF_UNTIL = "task_list_off_until";
+
         /**
          * When the profile was deleted, in milliseconds since the epoch. A deleted profile waits in
          * Settings > Deleted profiles until it is restored or deleted permanently, and rings no

@@ -103,6 +103,11 @@ public final class CalendarAlarmLog {
      * the queries that look for the last entry of an alarm (how long it rang) never see it.
      */
     public static final String TASKER = "CAL_TASKER";
+    /**
+     * The task list of the profile was finished with OK; details = the list's name. Written
+     * without a slot, like {@link #TASKER}.
+     */
+    public static final String TASK_LIST = "CAL_TASK_LIST";
 
     /**
      * Leaves out the ring-mode note written right after "rang": it says how the alarm rang, not
@@ -406,6 +411,25 @@ public final class CalendarAlarmLog {
             insert(context, entry);
         } catch (Exception e) {
             LogUtils.e("CalendarAlarmLog: could not write " + TASKER, e);
+        }
+    }
+
+    /** Writes that the task list {@code listName} was finished with OK. Never throws. */
+    public static void recordTaskListDone(Context context, long profileId, @Nullable String profileName,
+                                          @Nullable String eventKey, @Nullable String title, String listName) {
+        try {
+            final Entry entry = new Entry();
+            entry.time = System.currentTimeMillis();
+            entry.type = TASK_LIST;
+            entry.title = title == null ? "" : title;
+            entry.details = listName;
+            entry.profileId = profileId;
+            entry.profileName = profileName;
+            entry.eventKey = eventKey;
+            entry.slot = SLOT_UNKNOWN;
+            insert(context, entry);
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not write " + TASK_LIST, e);
         }
     }
 
@@ -960,6 +984,8 @@ public final class CalendarAlarmLog {
                 : context.getString(R.string.alarm_log_silenced_until, formatDateTime(context, parseLong(entry.details)));
             case RING_MODE -> describeRingMode(context, entry.details);
             case TASKER -> describeTasker(context, entry.details);
+            case TASK_LIST -> context.getString(R.string.alarm_log_task_list_done,
+                entry.details == null ? "" : entry.details);
             case SOUND_BACK -> context.getString(RESUMED_MANUAL.equals(entry.details)
                 ? R.string.alarm_log_sound_back_manual : R.string.alarm_log_sound_back_auto);
             default -> type;

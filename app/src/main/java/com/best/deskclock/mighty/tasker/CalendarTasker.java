@@ -117,7 +117,7 @@ public final class CalendarTasker {
      * rings once, at its all-day time, which counts as its start.
      */
     @VisibleForTesting
-    static int whenBit(int slot, @Nullable CalendarProfile profile, boolean allDay) {
+    public static int whenBit(int slot, @Nullable CalendarProfile profile, boolean allDay) {
         return switch (slot) {
             case CalendarAlarmLog.SLOT_EARLY ->
                 profile != null && profile.getOffsetMillis() > 0 && !allDay ? WHEN_BEFORE_START : WHEN_START;

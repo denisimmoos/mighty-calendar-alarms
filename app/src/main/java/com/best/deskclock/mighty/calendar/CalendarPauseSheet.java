@@ -94,6 +94,9 @@ public final class CalendarPauseSheet {
     private java.util.function.LongConsumer mTaskerOnEnd;
     /** The Tasker task's current "Off until", 0 if none. */
     private long mTaskerCurrentEnd;
+    /** Title and hint of an editor switch's sheet: Tasker's, or the task list's. */
+    private int mEditorTitle = R.string.tasker_sheet_title;
+    private int mEditorHint = R.string.tasker_sheet_hint;
 
     private CalendarPauseSheet(Context context, FragmentManager fragmentManager, CalendarProfile profile,
             boolean silence) {
@@ -169,6 +172,22 @@ public final class CalendarPauseSheet {
         return sheet;
     }
 
+    /**
+     * Shows the picker for a profile's task list in the profile editor, like
+     * {@link #showTasker}: the chosen end goes to {@code onEnd}.
+     */
+    public static CalendarPauseSheet showTaskList(Context context, FragmentManager fragmentManager, long currentEnd,
+            java.util.function.LongConsumer onEnd) {
+        final CalendarPauseSheet sheet = new CalendarPauseSheet(context, fragmentManager, null, false);
+        sheet.mTaskerOnEnd = onEnd;
+        sheet.mTaskerCurrentEnd = currentEnd;
+        sheet.mEditorTitle = R.string.task_list_sheet_title;
+        sheet.mEditorHint = R.string.task_list_sheet_hint;
+        sheet.bind();
+        sheet.mDialog.show();
+        return sheet;
+    }
+
     /** @return {@code true} if the picker is not about alarms, so it counts none. */
     private boolean countsNoAlarms() {
         return mAgenda || mTaskerOnEnd != null;
@@ -185,7 +204,7 @@ public final class CalendarPauseSheet {
 
     private void bind() {
         if (mTaskerOnEnd != null) {
-            mBinding.pauseTitle.setText(R.string.tasker_sheet_title);
+            mBinding.pauseTitle.setText(mEditorTitle);
         } else if (mAgenda) {
             mBinding.pauseTitle.setText(R.string.morning_agenda_sheet_title);
         } else if (mGlobal) {
@@ -196,7 +215,7 @@ public final class CalendarPauseSheet {
                 CalendarAlarmLog.displayName(mProfile)));
         }
         if (mTaskerOnEnd != null) {
-            mBinding.pauseHint.setText(R.string.tasker_sheet_hint);
+            mBinding.pauseHint.setText(mEditorHint);
             mBinding.pauseSkipped.setVisibility(View.GONE);
         } else if (mAgenda) {
             mBinding.pauseHint.setText(R.string.morning_agenda_sheet_hint);
