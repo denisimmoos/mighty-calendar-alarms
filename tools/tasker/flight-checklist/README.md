@@ -2,11 +2,13 @@
 
 When the alarm of a flight in your calendar rings, Tasker shows a checklist pop-up: passport, boarding pass, phone and charger, medications, wallet. **OK** only works once every item is ticked; it closes the checklist.
 
-<img src="flight-checklist-open.jpg" width="240" alt="The checklist over MCA's alarm notification, three of five items ticked, OK still grayed out" /> <img src="flight-checklist-done.jpg" width="240" alt="All five items ticked, OK can be tapped" />
+<img src="flight-checklist-open.jpg" width="240" alt="The checklist over MCA's alarm notification, three of five items ticked, OK still grayed out" />
 
-*Left:* a test of the **Flights** profile. At the top, MCA's alarm notification ("Test: ✈️ Flig…", with the snooze buttons +5 / +10 / +20 and Dismiss). Because the alarm rang, MCA started the Tasker task, and Tasker shows the checklist over the app. Three items are ticked, so **OK** is still grayed out.
+A test of the **Flights** profile. At the top, MCA's alarm notification ("Test: ✈️ Flig…", with the snooze buttons +5 / +10 / +20 and Dismiss). Because the alarm rang, MCA started the Tasker task, and Tasker shows the checklist over the app. Three items are ticked, so **OK** is still grayed out.
 
-*Right:* all five items are ticked, so **OK** turns blue. Tapping it closes the checklist; the alarm itself is stopped with Dismiss in the notification or on the alarm screen, as usual.
+<img src="flight-checklist-done.jpg" width="240" alt="All five items ticked, OK can be tapped" />
+
+All five items are ticked, so **OK** turns blue. Tapping it closes the checklist; the alarm itself is stopped with Dismiss in the notification or on the alarm screen, as usual.
 
 It is made of a Tasker scene and two tasks:
 
