@@ -1,0 +1,13 @@
+<TaskerData sr="" dvi="1" tv="6.8.0-beta">
+	<dmetric>1080.0,2376.0</dmetric>
+	<Scene sr="scenepreflightcheck">
+		<cdate>1796536800000</cdate>
+		<edate>1796536800000</edate>
+		<heightLand>-1</heightLand>
+		<heightPort>-1</heightPort>
+		<lj>H4sIAAAAAAAC/82X32vbMBDH/xUhWJ8yttrOKIE+NMlKxygrbWgfSgmKdbFFFMnIctqs5H/fSY7zo4sxLYX4ydbpfPre3ce29EqN1pb2XqldZkB7dKBlMVe0QwXfjE5xmGcsFipB22mAw7nmYirA5LT3uHn2hnHufDqUSYnj4DtddTazfRbPEqMLxdEh1lIbNOaFmbIYdv0uhZQPgtsU3aaGxVZo5Zalqyd8LhWSG1C7y47gxVaCrbASxra0+AvKMvD1UooktWSQQjyTIq9m78RfKIVuJWl1txa19rFLCa5CU63sA7g4LhstOapuKsREW6vnaDpD+TtJDsVCcDCVbC4WY6sz+uF4t/q5imX0s2vYAowVMZMXmLmag3KiB3jxi267eVa35rvb4Gs70S+VjjidOR2xM4MzfEHLeOob4SZggWqumOLSr/xK0809BvWze4LWgcYx+iUY0OkoZe25jXSSSLhnRrCJdD1cVLde0kYAlu9ptVPBPYpevMKKH5bnmTaWfCO/huSEDHVczL26PYhOf3wkKSni2eekUo9D0BIcgjocgmPjEDThEGxx6Gtm3NtIHBeIwwg7CG2BIWiEIWwJDGEdDOGxYQibYAh3vg2pVtDB/wozCRik4UY/47XP1KwdQISNQEQtASKqAyI6NhBRExDRFoifeY5aBJPkGjiWtFyyFShEjSh0W4JCtw6F7rFR6Dah0N2i8IC7YLD4ccD/hftRDFietoOE7gES+gXuLDcb/4lVYz3zu2JsvYPgsS7j0m+d85/fBzJ0Y4/TFiUn/534dA5sh92e2Z9IXDxQLtG3O01yfk6sKYCcnJDdLUeNPayxRzX2bmX/7E5esQzfw0sAPmHeyxXgnTFuCzViuW+Pu/To9eCCvD0KkfuADCG3Ri//g/vAMWV9Amk8qZStOStDdqhiczefGSjr5t9KdOMwZYW0Q5Fnki2vNS+XZVIndPUPfOS1Xp4OAAA=</lj>
+		<nme>preflightcheck</nme>
+		<widthLand>-1</widthLand>
+		<widthPort>-1</widthPort>
+	</Scene>
+</TaskerData>
