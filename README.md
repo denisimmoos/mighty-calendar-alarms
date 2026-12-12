@@ -248,6 +248,7 @@ Some ideas:
 * **Leave on time:** before an event with a place, open the navigation to `%mca_location`.
 * **Focus time:** at the start of a "Deep work" block, mute the team chat and start a focus playlist.
 * **Quote of the day:** show a quote when the alarm rings, with the ready-made tasks **MCA Daily Quote** or **MCA Spruch des Tages**.
+* **Pre-flight checklist:** before a flight, a checklist pops up (passport, boarding pass, charger …) and OK only works when everything is ticked. Ready-made with a title regex for flight numbers in [tools/tasker/flight-checklist](tools/tasker/flight-checklist/README.md).
 
 Set it up in the profile's **Tasker** section, the last one:
 
