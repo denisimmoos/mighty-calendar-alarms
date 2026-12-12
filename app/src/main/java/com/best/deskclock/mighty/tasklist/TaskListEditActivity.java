@@ -60,6 +60,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     /** The task whose file is being picked, or -1. */
     private int mPicking = -1;
     private ActivityResultLauncher<String[]> mPickFile;
+    private ActivityResultLauncher<Intent> mPickContact;
     /** Files picked here: if the list isn't saved, their access goes back. */
     private final Set<String> mPicked = new HashSet<>();
     private boolean mSaved;
@@ -84,6 +85,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         super.onCreate(savedInstanceState);
         mListId = getIntent().getLongExtra(EXTRA_LIST_ID, 0);
         mPickFile = registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onFilePicked);
+        mPickContact = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+            result -> onContactPicked(result.getData() == null ? null : result.getData().getData()));
         mBinding = TaskListEditActivityBinding.inflate(getLayoutInflater(), mBaseBinding.contentFrame, true);
         mAdapter = new TaskAdapter();
         mBinding.taskListTasks.setLayoutManager(new LinearLayoutManager(this));
@@ -114,7 +117,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             }
         });
         mTouchHelper.attachToRecyclerView(mBinding.taskListTasks);
-        mBinding.taskListAdd.setOnClickListener(v -> addTask());
+        mBinding.taskListAdd.setOnClickListener(v -> addTask(""));
+        mBinding.taskListAddContact.setOnClickListener(v -> pickContact());
         mBinding.taskListSave.setOnClickListener(v -> save());
         mBinding.taskListTest.setOnClickListener(v -> test());
 
@@ -171,15 +175,53 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         outState.putStringArrayList(STATE_PICKED, new ArrayList<>(mPicked));
     }
 
-    private void addTask() {
+    /** Adds a task at the end, empty or with a text, and puts the cursor in it. */
+    private void addTask(String text) {
         if (mTasks.size() >= TaskLists.MAX_TASKS) {
             CustomToast.showLong(this, getString(R.string.task_list_too_many, TaskLists.MAX_TASKS));
             return;
         }
-        mTasks.add("");
+        mTasks.add(text);
         mFiles.add(TaskLists.TaskFile.NONE);
         mFocusIndex = mTasks.size() - 1;
         mAdapter.notifyItemInserted(mFocusIndex);
+    }
+
+    /**
+     * Opens Android's contact picker for a phone number. Only the picked contact is shared with
+     * the app, so no contacts permission is needed.
+     */
+    private void pickContact() {
+        if (mTasks.size() >= TaskLists.MAX_TASKS) {
+            CustomToast.showLong(this, getString(R.string.task_list_too_many, TaskLists.MAX_TASKS));
+            return;
+        }
+        try {
+            mPickContact.launch(TaskListContacts.createPickIntent());
+        } catch (ActivityNotFoundException e) {
+            CustomToast.show(this, getString(R.string.task_list_no_app));
+        }
+    }
+
+    /** The picked contact becomes a task: "Name: number", which the pop-up lets you call. */
+    private void onContactPicked(Uri uri) {
+        if (uri == null) {
+            return;
+        }
+        final Context appContext = getApplicationContext();
+        AppExecutors.getDiskIO().execute(() -> {
+            final String text = TaskListContacts.read(appContext, uri);
+            AppExecutors.getMainThread().post(() -> {
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (text == null) {
+                    CustomToast.show(this, getString(R.string.task_list_contact_unreadable));
+                    return;
+                }
+                addTask(text);
+            });
+        });
     }
 
     private void save() {

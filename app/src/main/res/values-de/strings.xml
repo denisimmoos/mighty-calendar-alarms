@@ -1440,7 +1440,7 @@
     <string name="task_lists_info_alarm_title">Ein Alarm, eine eigene Liste</string>
     <string name="task_lists_info_alarm">Drücke in den kommenden Alarmen eines Profils lange auf einen Alarm, um ihm eine eigene Liste zu geben.\nSie ersetzt die Liste des Profils nur für diesen Alarm, auch wenn das Profil keine Liste zeigt.\n„Keine Aufgabenliste für diesen Alarm“ lässt die Liste des Profils einmal aus.\nNichts erscheint, wenn der Alarm oder sein Profil aus ist.</string>
     <string name="task_lists_info_links_title">Links und Dateien</string>
-    <string name="task_lists_info_links">Weblinks, E-Mail-Adressen und Telefonnummern in einer Aufgabe lassen sich im Pop-up antippen.\nEine Nummer bietet Anrufen oder Kontakt öffnen.\nDie Büroklammer verknüpft eine Datei (bis 25 MB): Sie wird in die App kopiert und öffnet sich mit einem Tipp, jedes Mal.\nWas du öffnest, liegt über der Liste; Zurück bringt dich zu ihr.</string>
+    <string name="task_lists_info_links">Weblinks, E-Mail-Adressen und Telefonnummern in einer Aufgabe lassen sich im Pop-up antippen.\nEine Nummer bietet Anrufen oder Kontakt öffnen.\nKontakt hinzufügen im Editor wählt einen Kontakt: Name und Nummer werden eine Aufgabe. Keine Kontakte-Berechtigung nötig.\nDie Büroklammer verknüpft eine Datei (bis 25 MB): Sie wird in die App kopiert und öffnet sich mit einem Tipp, jedes Mal.\nWas du öffnest, liegt über der Liste; Zurück bringt dich zu ihr.</string>
     <string name="task_lists_info_limits_title">Grenzen</string>
     <string name="task_lists_info_limits">Höchstens 50 Listen.\nHöchstens 50 Aufgaben pro Liste, auch bei einer importierten.</string>
     <string name="task_lists_info_backup_title">Sicherung</string>
@@ -1504,9 +1504,11 @@
     <string name="task_list_tasks">Aufgaben</string>
     <string name="task_list_task_hint">Aufgabe</string>
     <string name="task_list_add_task">Aufgabe hinzufügen</string>
+    <string name="task_list_add_contact">Kontakt hinzufügen</string>
+    <string name="task_list_contact_unreadable">Dieser Kontakt hat keine Telefonnummer.</string>
     <string name="task_list_drag">Ziehen zum Sortieren</string>
     <string name="task_list_remove_task">Aufgabe entfernen</string>
-    <string name="task_list_edit_hint">Ziehe ≡, um die Aufgaben zu sortieren, X entfernt eine.\nDie Büroklammer verknüpft eine Datei auf dem Handy mit einer Aufgabe.\nLinks, E-Mail-Adressen und Telefonnummern lassen sich im Pop-up antippen.\nAufgabenliste testen zeigt das Pop-up sofort.\nLeere Aufgaben fallen weg. Höchstens 50 Aufgaben.</string>
+    <string name="task_list_edit_hint">Ziehe ≡, um die Aufgaben zu sortieren, X entfernt eine.\nDie Büroklammer verknüpft eine Datei auf dem Handy mit einer Aufgabe.\nKontakt hinzufügen macht aus Name und Nummer eines Kontakts eine Aufgabe.\nLinks, E-Mail-Adressen und Telefonnummern lassen sich im Pop-up antippen.\nAufgabenliste testen zeigt das Pop-up sofort.\nLeere Aufgaben fallen weg. Höchstens 50 Aufgaben.</string>
     <string name="task_list_too_many">Keine weiteren Aufgaben, höchstens %d pro Liste</string>
     <string name="task_list_error_no_name">Gib der Liste einen Namen.</string>
     <string name="task_list_error_no_task">Füge mindestens eine Aufgabe hinzu.</string>

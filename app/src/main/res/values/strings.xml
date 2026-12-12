@@ -2251,7 +2251,7 @@
     <string name="task_lists_info_alarm_title">One alarm, its own list</string>
     <string name="task_lists_info_alarm">Long press an alarm in a profile’s upcoming alarms to give it its own list.\nIt replaces the profile’s list for that alarm only, even when the profile shows no list.\n“No task list for this alarm” skips the profile’s list once.\nNothing pops up when the alarm or its profile is off.</string>
     <string name="task_lists_info_links_title">Links and files</string>
-    <string name="task_lists_info_links">Web links, email addresses and phone numbers in a task can be tapped in the pop-up.\nA number offers Call or Open contact.\nThe clip links a file (up to 25 MB): it is copied into the app and opens with a tap, every time.\nWhat you open comes on top of the list; Back brings you back to it.</string>
+    <string name="task_lists_info_links">Web links, email addresses and phone numbers in a task can be tapped in the pop-up.\nA number offers Call or Open contact.\nAdd contact in the editor picks a contact: its name and number become a task. No contacts permission is needed.\nThe clip links a file (up to 25 MB): it is copied into the app and opens with a tap, every time.\nWhat you open comes on top of the list; Back brings you back to it.</string>
     <string name="task_lists_info_limits_title">Limits</string>
     <string name="task_lists_info_limits">At most 50 lists.\nAt most 50 tasks per list, an imported one too.</string>
     <string name="task_lists_info_backup_title">Backup</string>
@@ -2315,9 +2315,11 @@
     <string name="task_list_tasks">Tasks</string>
     <string name="task_list_task_hint">Task</string>
     <string name="task_list_add_task">Add task</string>
+    <string name="task_list_add_contact">Add contact</string>
+    <string name="task_list_contact_unreadable">This contact has no phone number.</string>
     <string name="task_list_drag">Drag to sort</string>
     <string name="task_list_remove_task">Remove task</string>
-    <string name="task_list_edit_hint">Drag ≡ to sort the tasks, X removes one.\nThe clip links a file on this phone to a task.\nLinks, email addresses and phone numbers can be tapped in the pop-up.\nTest task list shows the pop-up right away.\nEmpty tasks are left out. At most 50 tasks.</string>
+    <string name="task_list_edit_hint">Drag ≡ to sort the tasks, X removes one.\nThe clip links a file on this phone to a task.\nAdd contact makes a task of a contact’s name and number.\nLinks, email addresses and phone numbers can be tapped in the pop-up.\nTest task list shows the pop-up right away.\nEmpty tasks are left out. At most 50 tasks.</string>
     <string name="task_list_too_many">No more tasks, the most per list is %d</string>
     <string name="task_list_error_no_name">Give the list a name.</string>
     <string name="task_list_error_no_task">Add at least one task.</string>
