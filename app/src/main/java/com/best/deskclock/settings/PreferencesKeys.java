@@ -202,6 +202,10 @@ public class PreferencesKeys {
     public static final String KEY_NOTIFICATION_PERMISSION = "key_notification_permission";
     public static final String KEY_CALENDAR_PERMISSION = "key_calendar_permission";
     public static final String KEY_LOCATION_PERMISSION = "key_location_permission";
+    /** Permissions management: "Display over other apps", only for task lists. */
+    public static final String KEY_OVERLAY_PERMISSION = "key_overlay_permission";
+    /** Permissions management: run Tasker tasks, only for the Tasker section of a profile. */
+    public static final String KEY_TASKER_PERMISSION = "key_tasker_permission";
     public static final String KEY_FULL_SCREEN_NOTIFICATION_PERMISSION = "key_full_screen_notification_permission";
     public static final String KEY_EXACT_ALARM_PERMISSION = "key_exact_alarm_permission";
     public static final String KEY_SHOW_LOCKSCREEN_PERMISSION = "key_show_lockscreen_permission";

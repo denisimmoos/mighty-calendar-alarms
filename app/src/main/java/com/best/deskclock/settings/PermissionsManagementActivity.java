@@ -12,6 +12,8 @@ import static android.provider.Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATI
 import static android.provider.Settings.EXTRA_APP_PACKAGE;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_CALENDAR_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_LOCATION_PERMISSION;
+import static com.best.deskclock.settings.PreferencesKeys.KEY_OVERLAY_PERMISSION;
+import static com.best.deskclock.settings.PreferencesKeys.KEY_TASKER_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_ENABLE_FOREGROUND_SERVICE;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_ESSENTIAL_PERMISSIONS_GRANTED;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_EXACT_ALARM_PERMISSION;
@@ -48,6 +50,9 @@ import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.PermissionUtils;
 import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.Utils;
+import com.best.deskclock.mighty.tasklist.CalendarTaskList;
+import com.best.deskclock.mighty.tasker.TaskerBridge;
+import com.best.deskclock.provider.CalendarProfile;
 
 /**
  * Manage the permissions required to ensure the application runs properly.
@@ -84,6 +89,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
 
         /** Remembers that the location permission was asked for once, like the calendar one. */
         private static final String KEY_LOCATION_PERMISSION_ASKED = "key_location_permission_asked";
+        private static final String KEY_TASKER_PERMISSION_ASKED = "key_tasker_permission_asked";
 
         private boolean mShowForegroundServiceDialog = false;
         private boolean mShowNotificationRationaleDialog = false;
@@ -94,6 +100,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             KEY_NOTIFICATION_PERMISSION,
             KEY_CALENDAR_PERMISSION,
             KEY_LOCATION_PERMISSION,
+            KEY_OVERLAY_PERMISSION,
+            KEY_TASKER_PERMISSION,
             KEY_FULL_SCREEN_NOTIFICATION_PERMISSION,
             KEY_EXACT_ALARM_PERMISSION
         };
@@ -102,6 +110,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
         PermissionsManagementPreference mNotificationPermissionPref;
         PermissionsManagementPreference mCalendarPermissionPref;
         PermissionsManagementPreference mLocationPermissionPref;
+        PermissionsManagementPreference mOverlayPermissionPref;
+        PermissionsManagementPreference mTaskerPermissionPref;
         PermissionsManagementPreference mFullScreenNotificationPref;
         PermissionsManagementPreference mExactAlarmPref;
         PermissionsManagementPreference mShowLockScreenPref;
@@ -122,6 +132,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             mNotificationPermissionPref = findPreference(KEY_NOTIFICATION_PERMISSION);
             mCalendarPermissionPref = findPreference(KEY_CALENDAR_PERMISSION);
             mLocationPermissionPref = findPreference(KEY_LOCATION_PERMISSION);
+            mOverlayPermissionPref = findPreference(KEY_OVERLAY_PERMISSION);
+            mTaskerPermissionPref = findPreference(KEY_TASKER_PERMISSION);
             mFullScreenNotificationPref = findPreference(KEY_FULL_SCREEN_NOTIFICATION_PERMISSION);
             mExactAlarmPref = findPreference(KEY_EXACT_ALARM_PERMISSION);
             mShowLockScreenPref = findPreference(KEY_SHOW_LOCKSCREEN_PERMISSION);
@@ -168,12 +180,18 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
                         displayRevocationDialog(KEY_CALENDAR_PERMISSION, getAppDetailsIntent());
                     case KEY_LOCATION_PERMISSION ->
                         displayRevocationDialog(KEY_LOCATION_PERMISSION, getAppDetailsIntent());
+                    case KEY_OVERLAY_PERMISSION ->
+                        displayRevocationDialog(KEY_OVERLAY_PERMISSION,
+                            CalendarTaskList.createOverlaySettingsIntent(requireContext()));
+                    case KEY_TASKER_PERMISSION ->
+                        displayRevocationDialog(KEY_TASKER_PERMISSION, getAppDetailsIntent());
                 }
             }
 
             updateEssentialPermissionsPref();
 
             updateLocationPrefVisibility();
+            updateOptionalPrefsVisibility();
 
             for (String key : DYNAMIC_PERMISSION_KEYS) {
                 updateSinglePreference(key);
@@ -189,7 +207,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
         @Override
         public void onDestroy() {
             nullifyPreferenceListeners(mIgnoreBatteryOptimizationsPref, mNotificationPermissionPref,
-                mCalendarPermissionPref, mLocationPermissionPref, mFullScreenNotificationPref,
+                mCalendarPermissionPref, mLocationPermissionPref, mOverlayPermissionPref,
+                mTaskerPermissionPref, mFullScreenNotificationPref,
                 mExactAlarmPref, mShowLockScreenPref, mEnableForegroundServicePref);
 
             nullifyAllPrefs();
@@ -225,6 +244,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
                 case KEY_NOTIFICATION_PERMISSION -> grantOrRevokeNotificationsPermission();
                 case KEY_CALENDAR_PERMISSION -> grantOrRevokeCalendarPermission();
                 case KEY_LOCATION_PERMISSION -> grantOrRevokeLocationPermission();
+                case KEY_OVERLAY_PERMISSION -> grantOrRevokeOverlayPermission();
+                case KEY_TASKER_PERMISSION -> grantOrRevokeTaskerPermission();
                 case KEY_FULL_SCREEN_NOTIFICATION_PERMISSION -> grantOrRevokeFullScreenNotificationsPermission();
                 case KEY_EXACT_ALARM_PERMISSION -> grantOrRevokeExactAlarmPermission();
                 case KEY_SHOW_LOCKSCREEN_PERMISSION -> grantShowOnLockScreenPermissionXiaomi();
@@ -242,6 +263,10 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
 
             mLocationPermissionPref.setOnPreferenceClickListener(this);
             updateLocationPrefVisibility();
+
+            mOverlayPermissionPref.setOnPreferenceClickListener(this);
+            mTaskerPermissionPref.setOnPreferenceClickListener(this);
+            updateOptionalPrefsVisibility();
 
             mFullScreenNotificationPref.setVisible(SdkUtils.isAtLeastAndroid14());
             mFullScreenNotificationPref.setOnPreferenceClickListener(this);
@@ -414,6 +439,56 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             }
         }
 
+        /**
+         * Shows "Display over other apps" only when a profile shows a task list, and "Run Tasker
+         * tasks" only when a profile runs a Tasker task; each also while it is allowed, so it can
+         * be taken back here.
+         */
+        private void updateOptionalPrefsVisibility() {
+            final Context context = requireContext();
+            boolean taskLists = false;
+            boolean tasker = false;
+            for (CalendarProfile profile : CalendarProfile.getProfiles(context.getContentResolver())) {
+                taskLists |= profile.taskListEnabled || profile.taskListOffUntil > 0;
+                tasker |= profile.taskerEnabled;
+            }
+            mOverlayPermissionPref.setVisible(taskLists || Settings.canDrawOverlays(context));
+            mTaskerPermissionPref.setVisible(tasker || TaskerBridge.hasPermission(context));
+        }
+
+        /** "Display over other apps" is only given in Android's settings page of the app. */
+        private void grantOrRevokeOverlayPermission() {
+            final Intent intent = CalendarTaskList.createOverlaySettingsIntent(requireContext());
+            if (Settings.canDrawOverlays(requireContext())) {
+                displayRevocationDialog(KEY_OVERLAY_PERMISSION, intent);
+            } else {
+                startActivity(intent);
+            }
+        }
+
+        /**
+         * Asked like any permission. Android only knows it while Tasker is installed, so without
+         * Tasker this opens Tasker's website; after "Don't ask again" it opens the app's settings.
+         */
+        private void grantOrRevokeTaskerPermission() {
+            final Context context = requireContext();
+            if (TaskerBridge.hasPermission(context)) {
+                displayRevocationDialog(KEY_TASKER_PERMISSION, getAppDetailsIntent());
+            } else if (!TaskerBridge.isInstalled(context)) {
+                try {
+                    startActivity(TaskerBridge.createWebsiteIntent());
+                } catch (android.content.ActivityNotFoundException ignored) {
+                    // No browser: nothing to open.
+                }
+            } else if (mPrefs.getBoolean(KEY_TASKER_PERMISSION_ASKED, false)
+                && !shouldShowRequestPermissionRationale(TaskerBridge.PERMISSION_RUN_TASKS)) {
+                startActivity(getAppDetailsIntent());
+            } else {
+                mPrefs.edit().putBoolean(KEY_TASKER_PERMISSION_ASKED, true).apply();
+                requireActivity().requestPermissions(new String[]{TaskerBridge.PERMISSION_RUN_TASKS}, 0);
+            }
+        }
+
         private Intent getAppDetailsIntent() {
             return new Intent(ACTION_APPLICATION_DETAILS_SETTINGS)
                 .setData(Uri.fromParts("package", requireContext().getPackageName(), null))
@@ -557,6 +632,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             mNotificationPermissionPref = null;
             mCalendarPermissionPref = null;
             mLocationPermissionPref = null;
+            mOverlayPermissionPref = null;
+            mTaskerPermissionPref = null;
             mFullScreenNotificationPref = null;
             mExactAlarmPref = null;
             mShowLockScreenPref = null;

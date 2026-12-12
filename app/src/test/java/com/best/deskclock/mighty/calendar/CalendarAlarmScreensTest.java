@@ -151,6 +151,45 @@ public class CalendarAlarmScreensTest {
         }
     }
 
+    /**
+     * "Display over other apps" and "Run Tasker tasks" stay hidden until a profile shows a task
+     * list or runs a Tasker task, and then say they are optional.
+     */
+    @Test
+    public void taskListAndTaskerPermissionsShowOnlyWhenUsed() {
+        final Application context = ApplicationProvider.getApplicationContext();
+        assertOptionalRows(false, false);
+
+        final CalendarProfile profile = new CalendarProfile();
+        profile.name = "Flight";
+        profile.calendarId = 3;
+        profile.taskListEnabled = true;
+        profile.addProfile(context.getContentResolver());
+        assertOptionalRows(true, false);
+
+        profile.taskerEnabled = true;
+        profile.updateProfile(context.getContentResolver());
+        assertOptionalRows(true, true);
+    }
+
+    private static void assertOptionalRows(boolean overlay, boolean tasker) {
+        try (ActivityController<com.best.deskclock.settings.PermissionsManagementActivity> controller =
+                 Robolectric.buildActivity(com.best.deskclock.settings.PermissionsManagementActivity.class).setup()) {
+            ShadowLooper.idleMainLooper();
+            final androidx.preference.PreferenceFragmentCompat fragment = (androidx.preference.PreferenceFragmentCompat)
+                controller.get().getSupportFragmentManager().findFragmentById(R.id.content_frame);
+            assertNotNull(fragment);
+            final androidx.preference.Preference overlayPref = fragment.findPreference(
+                com.best.deskclock.settings.PreferencesKeys.KEY_OVERLAY_PERMISSION);
+            final androidx.preference.Preference taskerPref = fragment.findPreference(
+                com.best.deskclock.settings.PreferencesKeys.KEY_TASKER_PERMISSION);
+            assertNotNull(overlayPref);
+            assertNotNull(taskerPref);
+            org.junit.Assert.assertEquals(overlay, overlayPref.isVisible());
+            org.junit.Assert.assertEquals(tasker, taskerPref.isVisible());
+        }
+    }
+
     /** Holding the drag handle starts a drag and never opens Clone/Test; a long press on the row opens them and never drags. */
     @Test
     public void dragHandleAndLongPressDoNotGetInTheWayOfEachOther() throws Exception {

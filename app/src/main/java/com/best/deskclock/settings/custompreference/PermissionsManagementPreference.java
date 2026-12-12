@@ -11,12 +11,15 @@ import static com.best.deskclock.settings.PreferencesKeys.KEY_FULL_SCREEN_NOTIFI
 import static com.best.deskclock.settings.PreferencesKeys.KEY_IGNORE_BATTERY_OPTIMIZATIONS;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_LOCATION_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_NOTIFICATION_PERMISSION;
+import static com.best.deskclock.settings.PreferencesKeys.KEY_OVERLAY_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_SHOW_LOCKSCREEN_PERMISSION;
+import static com.best.deskclock.settings.PreferencesKeys.KEY_TASKER_PERMISSION;
 
 import android.content.Context;
 import android.graphics.Typeface;
 import android.os.Parcel;
 import android.os.Parcelable;
+import android.provider.Settings;
 import android.util.AttributeSet;
 
 import androidx.annotation.NonNull;
@@ -32,6 +35,7 @@ import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.SettingsPreferencePermissionBinding;
 import com.best.deskclock.mighty.calendar.CalendarWifi;
 import com.best.deskclock.mighty.calendar.DeviceCalendars;
+import com.best.deskclock.mighty.tasker.TaskerBridge;
 import com.best.deskclock.uicomponents.CustomDialog;
 import com.best.deskclock.utils.PermissionUtils;
 import com.best.deskclock.utils.ThemeUtils;
@@ -85,6 +89,10 @@ public class PermissionsManagementPreference extends Preference {
             } else if (isLocationPermissionPreference()) {
                 // Granted only with "Allow all the time", which the Wi-Fi check needs.
                 setStatusText(CalendarWifi.hasBackgroundPermission(getContext()));
+            } else if (isOverlayPermissionPreference()) {
+                setStatusText(Settings.canDrawOverlays(getContext()));
+            } else if (isTaskerPermissionPreference()) {
+                setStatusText(TaskerBridge.hasPermission(getContext()));
             }
 
             mBinding.statusState.setVisibility(VISIBLE);
@@ -97,6 +105,14 @@ public class PermissionsManagementPreference extends Preference {
         } else if (isLocationPermissionPreference()) {
             // Optional: only profiles with a Wi-Fi condition need it.
             mBinding.requirementAdvice.setText(getContext().getString(R.string.location_permission_requirement));
+            mBinding.requirementAdvice.setTextColor(mBinding.requirementTitle.getTextColors());
+        } else if (isOverlayPermissionPreference()) {
+            // Optional: only task lists use it.
+            mBinding.requirementAdvice.setText(getContext().getString(R.string.overlay_permission_requirement));
+            mBinding.requirementAdvice.setTextColor(mBinding.requirementTitle.getTextColors());
+        } else if (isTaskerPermissionPreference()) {
+            // Optional: only the Tasker section uses it.
+            mBinding.requirementAdvice.setText(getContext().getString(R.string.tasker_permission_requirement));
             mBinding.requirementAdvice.setTextColor(mBinding.requirementTitle.getTextColors());
         } else {
             mBinding.requirementAdvice.setText(getContext().getString(R.string.permission_highly_recommended));
@@ -204,6 +220,16 @@ public class PermissionsManagementPreference extends Preference {
         return getKey().equals(KEY_LOCATION_PERMISSION);
     }
 
+    /** @return {@code true} for "Display over other apps", which only task lists use */
+    private boolean isOverlayPermissionPreference() {
+        return getKey().equals(KEY_OVERLAY_PERMISSION);
+    }
+
+    /** @return {@code true} for running Tasker tasks, which only the Tasker section uses */
+    private boolean isTaskerPermissionPreference() {
+        return getKey().equals(KEY_TASKER_PERMISSION);
+    }
+
     /**
      * @return {@code true} if the current preference is related to the "Show lockscreen" permission
      * for MIUI devices; {@code false} otherwise.
@@ -244,6 +270,14 @@ public class PermissionsManagementPreference extends Preference {
             iconId = R.drawable.ic_calendar_wifi;
             titleId = R.string.location_permission_dialog_title;
             messageId = R.string.location_permission_dialog_text;
+        } else if (isOverlayPermissionPreference()) {
+            iconId = R.drawable.ic_task_list;
+            titleId = R.string.overlay_permission_dialog_title;
+            messageId = R.string.overlay_permission_dialog_text;
+        } else if (isTaskerPermissionPreference()) {
+            iconId = R.drawable.ic_fab_play;
+            titleId = R.string.tasker_permission_dialog_title;
+            messageId = R.string.tasker_permission_dialog_text;
         } else {
             iconId = R.drawable.ic_screen_lock;
             titleId = R.string.show_lockscreen_dialog_title;

@@ -184,6 +184,35 @@ public class TaskListScreenshotTest {
         shoot(TaskListActivity.class, TaskListActivity.createIntent(mContext, 6), "6-popup-long.png", 0, 0, null);
     }
 
+    /** The welcome text (About > Main features) and Settings > Permissions management, tall to show all. */
+    private void welcome(String suffix) throws Exception {
+        lists();
+        final CalendarProfile tasker = CalendarProfile.getProfiles(mContext.getContentResolver()).get(0);
+        tasker.taskerEnabled = true;
+        tasker.updateProfile(mContext.getContentResolver());
+        com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(mContext).edit()
+            .putBoolean(com.best.deskclock.settings.PreferencesKeys.KEY_IS_FIRST_LAUNCH, false).commit();
+        shoot(com.best.deskclock.setup.FirstLaunch.class,
+            com.best.deskclock.setup.FirstLaunch.createViewIntent(mContext), "7-welcome" + suffix + ".png", 0, 0, null);
+        // With calendar access the screen starts a sync, which needs WorkManager.
+        Shadows.shadowOf(mContext).denyPermissions(Manifest.permission.READ_CALENDAR);
+        shoot(com.best.deskclock.settings.PermissionsManagementActivity.class,
+            new Intent(mContext, com.best.deskclock.settings.PermissionsManagementActivity.class),
+            "8-permissions" + suffix + ".png", 0, 0, null);
+    }
+
+    @Test
+    @Config(qualifiers = "en-rUS-w360dp-h2400dp-night-xhdpi")
+    public void welcomeEnglish() throws Exception {
+        welcome("");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w360dp-h2400dp-night-xhdpi")
+    public void welcomeGerman() throws Exception {
+        welcome("-de");
+    }
+
     @Test
     public void english() throws Exception {
         all("");

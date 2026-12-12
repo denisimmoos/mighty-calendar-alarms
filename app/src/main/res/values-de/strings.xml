@@ -250,6 +250,14 @@
     <string name="location_permission_title">STANDORT IMMER ERLAUBEN</string>
     <string name="location_permission_requirement">Nur für Profile mit WLAN-Bedingung</string>
     <string name="location_permission_dialog_title">Standort für WLAN</string>
+    <string name="overlay_permission_title">ÜBER ANDEREN APPS EINBLENDEN</string>
+    <string name="overlay_permission_requirement">Nur für Profile mit Aufgabenliste</string>
+    <string name="overlay_permission_dialog_title">Pop-up für Aufgabenlisten</string>
+    <string name="overlay_permission_dialog_text">Wenn ein Wecker klingelt, während du dein Handy benutzt, lässt Android eine App ihre Checkliste nur dann über anderen Apps anzeigen, wenn sie über anderen Apps einblenden darf.\n\nDie App nutzt das nur für Aufgabenlisten.\n\nOhne diese Berechtigung öffnet sich die Aufgabenliste über ihre Benachrichtigung oder auf dem Sperrbildschirm.</string>
+    <string name="tasker_permission_title">TASKER-AUFGABEN AUSFÜHREN</string>
+    <string name="tasker_permission_requirement">Nur für Profile mit Tasker-Aufgabe</string>
+    <string name="tasker_permission_dialog_title">Tasker-Aufgaben ausführen</string>
+    <string name="tasker_permission_dialog_text">Tasker führt Aufgaben nur für Apps aus, die das dürfen. Android kennt diese Berechtigung nur, wenn Tasker installiert ist.\n\nDie App nutzt sie nur, um die Tasker-Aufgabe zu starten, die du in einem Profil gewählt hast.\n\nOhne sie läuft keine Tasker-Aufgabe.</string>
     <string name="location_permission_dialog_text">Ein Profil kann nur klingeln, wenn dein Handy in der Nähe eines gewählten WLANs ist. Android verrät Apps nur dann, welche WLANs in der Nähe sind, wenn sie den Standort nutzen dürfen, und die Prüfung läuft kurz vor dem Klingeln, wenn die App im Hintergrund ist. Darum braucht sie „Immer zulassen“.\n\nDie App liest nur WLAN-Namen und MAC-Adressen. Sie verfolgt nicht, wo du bist, und nichts verlässt dein Handy.\n\nOhne diese Berechtigung klingeln Profile mit WLAN-Bedingung nicht.</string>
     <string name="notifications_dialog_title">Benachrichtigungen</string>
     <string name="permission_dialog_revoke_title">Berechtigung aufheben</string>
@@ -296,11 +304,13 @@
         ► Vollbild-Wecker mit großem Beenden-Button und drei Schlummerzeiten; &lt;br&gt; &lt;br&gt;
         ► Optionaler Wecker am Ende eines Termins und Termin verlängern beim Schlummern; &lt;br&gt; &lt;br&gt;
         ► Optionale WLAN-Bedingung: klingelt nur in der Nähe eines gewählten Netzwerks; &lt;br&gt; &lt;br&gt;
+        ► Optionale Aufgabenliste pro Profil: Beim Klingeln erscheint eine Checkliste (zum Beispiel eine Checkliste vor dem Flug oder eine Einkaufsliste); &lt;br&gt; &lt;br&gt;
+        ► Optionale Tasker-Aufgabe pro Profil: startet beim Klingeln deine eigene Tasker-Aufgabe; &lt;br&gt; &lt;br&gt;
         ► Kippen, Schütteln, Power- oder Lautstärketasten zum Schlummern oder Beenden; &lt;br&gt; &lt;br&gt;
         ► Timer, Stoppuhr, Weltuhr und Widgets; &lt;br&gt; &lt;br&gt;
         ► Alles sichern und wiederherstellen: Profile, Einstellungen, Alarm-Protokoll und eigene Wecktöne, auch automatisch; &lt;br&gt; &lt;br&gt;
         ► %s</string>
-    <string name="first_launch_important_info_message">Um sicherzustellen, dass die Anwendung ordnungsgemäß funktioniert, &lt;b&gt;müssen einige Einstellungen deines Handys geändert werden:&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;AKKU-OPTIMIERUNG;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;BENACHRICHTIGUNGEN;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;KALENDERZUGRIFF;&lt;/b&gt; &lt;br&gt; &lt;br&gt; %s &lt;i&gt;Abhängig von der Android-Version deines Handys sind einige dieser Einstellungen bereits optimiert (z. B. Benachrichtigungen).&lt;/i&gt; &lt;br&gt; &lt;br&gt; Du kannst sie jetzt oder später in den Einstellungen zur Berechtigungsverwaltung ändern:</string>
+    <string name="first_launch_important_info_message">Um sicherzustellen, dass die Anwendung ordnungsgemäß funktioniert, &lt;b&gt;müssen einige Einstellungen deines Handys geändert werden:&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;AKKU-OPTIMIERUNG;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;BENACHRICHTIGUNGEN;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;KALENDERZUGRIFF;&lt;/b&gt; &lt;br&gt; &lt;br&gt; %s &lt;i&gt;Abhängig von der Android-Version deines Handys sind einige dieser Einstellungen bereits optimiert (z. B. Benachrichtigungen).&lt;/i&gt; &lt;br&gt; &lt;br&gt; &lt;b&gt;Nur wenn du sie nutzt:&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;STANDORT IMMER ERLAUBEN;&lt;/b&gt; nur für die WLAN-Bedingung &lt;br&gt; &lt;br&gt; • &lt;b&gt;ÜBER ANDEREN APPS EINBLENDEN;&lt;/b&gt; nur für Aufgabenlisten &lt;br&gt; &lt;br&gt; • &lt;b&gt;TASKER-AUFGABEN AUSFÜHREN;&lt;/b&gt; nur für Tasker &lt;br&gt; &lt;br&gt; Du kannst sie jetzt oder später in den Einstellungen zur Berechtigungsverwaltung ändern:</string>
     <string name="dismiss_button_color">Farbe des „Verwerfen“-Buttons</string>
     <string name="clock_font_size">Schriftgröße der Uhr</string>
     <string name="alarm_title_font_size">Schriftgröße des Weckernamens</string>
