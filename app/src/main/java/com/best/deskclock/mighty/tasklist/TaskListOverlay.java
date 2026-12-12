@@ -69,7 +69,12 @@ final class TaskListOverlay {
         };
         holder[0] = frame;
         LayoutInflater.from(themed).inflate(R.layout.task_list_popup, frame, true);
-        new TaskListPopup(frame, run, close, close);
+        // A link or file opens in its app: the window steps aside, the notification brings it back.
+        new TaskListPopup(frame, run, close, close, intent -> {
+            if (TaskListLinks.start(context, intent)) {
+                close.run();
+            }
+        });
         final WindowManager.LayoutParams params = new WindowManager.LayoutParams(
             WindowManager.LayoutParams.MATCH_PARENT, WindowManager.LayoutParams.MATCH_PARENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,

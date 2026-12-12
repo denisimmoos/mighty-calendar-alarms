@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<!-- Drag handle of a list in Settings > Task lists: only the handle moves a list, as in the Calendar tab. -->
+<ImageView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/task_list_drag_handle"
+    android:layout_width="48dp"
+    android:layout_height="48dp"
+    android:contentDescription="@string/task_list_drag"
+    android:scaleType="center"
+    android:src="@drawable/ic_drag_handle"
+    app:tint="?attr/colorOnSurfaceVariant" />

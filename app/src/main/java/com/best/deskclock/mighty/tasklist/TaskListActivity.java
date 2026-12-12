@@ -2,8 +2,10 @@
 
 package com.best.deskclock.mighty.tasklist;
 
+import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 
@@ -28,7 +30,7 @@ public class TaskListActivity extends AppCompatActivity {
     public static Intent createIntent(Context context, long alarmId) {
         return new Intent(context, TaskListActivity.class)
             .putExtra(EXTRA_ALARM_ID, alarmId)
-            .setData(android.net.Uri.parse("mca://task-list/" + alarmId))
+            .setData(Uri.parse("mca://task-list/" + alarmId))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
     }
 
@@ -64,9 +66,31 @@ public class TaskListActivity extends AppCompatActivity {
                     finish();
                     return;
                 }
-                new TaskListPopup(root, run, this::finish, this::finish);
+                new TaskListPopup(root, run, this::finish, this::finish, this::open);
                 root.setVisibility(View.VISIBLE);
             });
+        });
+    }
+
+    /**
+     * Opens a link or file of the list. Over the lock screen the phone is unlocked first, so the
+     * other app shows; the list closes with its ticks kept, the notification brings it back.
+     */
+    private void open(Intent intent) {
+        final KeyguardManager keyguard = getSystemService(KeyguardManager.class);
+        if (keyguard == null || !keyguard.isKeyguardLocked()) {
+            if (TaskListLinks.start(this, intent)) {
+                finish();
+            }
+            return;
+        }
+        keyguard.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+            @Override
+            public void onDismissSucceeded() {
+                if (TaskListLinks.start(TaskListActivity.this, intent)) {
+                    finish();
+                }
+            }
         });
     }
 

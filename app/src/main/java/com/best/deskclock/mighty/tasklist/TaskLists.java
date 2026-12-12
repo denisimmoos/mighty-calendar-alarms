@@ -9,6 +9,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.best.deskclock.DeskClockApplication;
+import com.best.deskclock.R;
 import com.best.deskclock.utils.LogUtils;
 
 import org.json.JSONArray;
@@ -16,6 +17,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -31,15 +33,65 @@ public final class TaskLists {
     /** The lists as a JSON array of {"id", "name", "tasks": [..]}. In the backup. */
     public static final String KEY_TASK_LISTS = "key_task_lists";
 
-    /** Most tasks a list can have: the pop-up stays easy to tick. */
-    public static final int MAX_TASKS = 30;
+    /** Most tasks a list can ever have: the pop-up stays easy to tick. */
+    public static final int MAX_TASKS = 25;
 
-    /** One list. {@code tasks} never contains empty texts. */
-    public record TaskList(long id, @NonNull String name, @NonNull List<String> tasks) {
+    /** The user's limit of tasks per list, for the editor and the import (1 to 25). In the backup. */
+    public static final String KEY_MAX_TASKS = "key_task_list_max_tasks";
+    public static final int MIN_MAX_TASKS = 1;
+    public static final int DEFAULT_MAX_TASKS = 10;
+
+    /**
+     * A file on this phone linked to a task (picked with the file button), opened from the pop-up.
+     * {@code uri} is a content link the app may keep reading; {@code name} is shown.
+     */
+    public record TaskFile(@NonNull String uri, @NonNull String name) {
+
+        /** No file. */
+        public static final TaskFile NONE = new TaskFile("", "");
+
+        public TaskFile {
+            uri = uri == null ? "" : uri.trim();
+            name = name == null ? "" : name.trim();
+        }
+
+        public boolean isEmpty() {
+            return uri.isEmpty();
+        }
+    }
+
+    /**
+     * One list. {@code tasks} never contains empty texts; {@code files} has one entry per task,
+     * {@link TaskFile#NONE} where no file is linked.
+     */
+    public record TaskList(long id, @NonNull String name, @NonNull List<String> tasks, @NonNull List<TaskFile> files) {
 
         public TaskList {
             tasks = Collections.unmodifiableList(new ArrayList<>(tasks));
+            files = Collections.unmodifiableList(alignFiles(files, tasks.size()));
         }
+
+        /** A list without files. */
+        public TaskList(long id, @NonNull String name, @NonNull List<String> tasks) {
+            this(id, name, tasks, List.of());
+        }
+
+        /** @return the file of task {@code index}, or {@link TaskFile#NONE} */
+        @NonNull
+        public TaskFile file(int index) {
+            return index >= 0 && index < files.size() ? files.get(index) : TaskFile.NONE;
+        }
+    }
+
+    /** @return {@code files} with exactly {@code size} entries, missing ones {@link TaskFile#NONE} */
+    @NonNull
+    static List<TaskFile> alignFiles(@Nullable List<TaskFile> files, int size) {
+        final List<TaskFile> aligned = new ArrayList<>(size);
+        for (int i = 0; i < size; i++) {
+            final TaskFile file = files != null && i < files.size() ? files.get(i) : null;
+            aligned.add(file == null ? TaskFile.NONE : file);
+        }
+        return aligned;
     }
 
     private TaskLists() {
@@ -47,6 +99,19 @@ public final class TaskLists {
 
     private static SharedPreferences prefs(Context context) {
         return DeskClockApplication.getDefaultSharedPreferences(context);
+    }
+
+    /** @return the limit of tasks per list set in Settings > Task lists */
+    public static int getMaxTasks(Context context) {
+        return clampMaxTasks(prefs(context).getInt(KEY_MAX_TASKS, DEFAULT_MAX_TASKS));
+    }
+
+    public static void setMaxTasks(Context context, int value) {
+        prefs(context).edit().putInt(KEY_MAX_TASKS, clampMaxTasks(value)).apply();
+    }
+
+    static int clampMaxTasks(int value) {
+        return Math.max(MIN_MAX_TASKS, Math.min(MAX_TASKS, value));
     }
 
     /** @return all lists, in the order they were made */
@@ -67,12 +132,12 @@ public final class TaskLists {
     @NonNull
     static List<TaskList> presets(Context context) {
         return List.of(
-            new TaskList(1, context.getString(com.best.deskclock.R.string.task_list_preset_flight),
-                java.util.Arrays.asList(context.getResources().getStringArray(
-                    com.best.deskclock.R.array.task_list_preset_flight_tasks))),
-            new TaskList(2, context.getString(com.best.deskclock.R.string.task_list_preset_grocery),
-                java.util.Arrays.asList(context.getResources().getStringArray(
-                    com.best.deskclock.R.array.task_list_preset_grocery_tasks))));
+            new TaskList(1, context.getString(R.string.task_list_preset_flight),
+                Arrays.asList(context.getResources().getStringArray(
+                    R.array.task_list_preset_flight_tasks))),
+            new TaskList(2, context.getString(R.string.task_list_preset_grocery),
+                Arrays.asList(context.getResources().getStringArray(
+                    R.array.task_list_preset_grocery_tasks))));
     }
 
     /** @return the list with this id, or {@code null} if there is none (deleted, or 0) */
@@ -98,8 +163,8 @@ public final class TaskLists {
     @NonNull
     public static TaskList save(Context context, TaskList list) {
         final List<TaskList> all = new ArrayList<>(getAll(context));
-        final TaskList clean = new TaskList(list.id() > 0 ? list.id() : nextId(all),
-            list.name().trim(), cleanTasks(list.tasks()));
+        final TaskList clean = clean(list.id() > 0 ? list.id() : nextId(all), list.name(), list.tasks(),
+            list.files());
         boolean replaced = false;
         for (int i = 0; i < all.size(); i++) {
             if (all.get(i).id() == clean.id()) {
@@ -122,23 +187,56 @@ public final class TaskLists {
         write(context, all);
     }
 
+    /**
+     * Puts the lists in this order (Settings > Task lists, by the drag handle). Lists missing from
+     * {@code ids} keep their place after the others.
+     */
+    public static void reorder(Context context, List<Long> ids) {
+        final List<TaskList> all = new ArrayList<>(getAll(context));
+        final List<TaskList> sorted = new ArrayList<>();
+        for (long id : ids) {
+            for (TaskList list : all) {
+                if (list.id() == id && !sorted.contains(list)) {
+                    sorted.add(list);
+                }
+            }
+        }
+        for (TaskList list : all) {
+            if (!sorted.contains(list)) {
+                sorted.add(list);
+            }
+        }
+        write(context, sorted);
+    }
+
     /** @return a copy of the list under a new id, named "{@code name}", after the others */
     @NonNull
     public static TaskList copy(Context context, TaskList list, String name) {
-        return save(context, new TaskList(0, name, list.tasks()));
+        return save(context, new TaskList(0, name, list.tasks(), list.files()));
+    }
+
+    /**
+     * @return the list without empty tasks and spaces around texts, at most {@link #MAX_TASKS}
+     * tasks; each file stays with its task
+     */
+    @NonNull
+    static TaskList clean(long id, String name, List<String> tasks, List<TaskFile> files) {
+        final List<String> cleanTasks = new ArrayList<>();
+        final List<TaskFile> cleanFiles = new ArrayList<>();
+        for (int i = 0; i < tasks.size(); i++) {
+            final String text = tasks.get(i) == null ? "" : tasks.get(i).trim();
+            if (!text.isEmpty() && cleanTasks.size() < MAX_TASKS) {
+                cleanTasks.add(text);
+                cleanFiles.add(files != null && i < files.size() && files.get(i) != null ? files.get(i) : TaskFile.NONE);
+            }
+        }
+        return new TaskList(id, name == null ? "" : name.trim(), cleanTasks, cleanFiles);
     }
 
     /** @return the tasks without empty ones and spaces around them, at most {@link #MAX_TASKS} */
     @NonNull
     static List<String> cleanTasks(List<String> tasks) {
-        final List<String> clean = new ArrayList<>();
-        for (String task : tasks) {
-            final String text = task == null ? "" : task.trim();
-            if (!text.isEmpty() && clean.size() < MAX_TASKS) {
-                clean.add(text);
-            }
-        }
-        return clean;
+        return clean(0, "", tasks, null).tasks();
     }
 
     private static long nextId(List<TaskList> all) {
@@ -165,13 +263,16 @@ public final class TaskLists {
             for (int i = 0; i < array.length(); i++) {
                 final JSONObject item = array.getJSONObject(i);
                 final JSONArray tasks = item.optJSONArray("tasks");
+                final JSONArray fileArray = item.optJSONArray("files");
                 final List<String> texts = new ArrayList<>();
+                final List<TaskFile> files = new ArrayList<>();
                 for (int t = 0; tasks != null && t < tasks.length(); t++) {
                     texts.add(tasks.optString(t, ""));
+                    files.add(fileFromJson(fileArray == null ? null : fileArray.optJSONObject(t)));
                 }
                 final long id = item.optLong("id", 0);
                 if (id > 0) {
-                    lists.add(new TaskList(id, item.optString("name", ""), cleanTasks(texts)));
+                    lists.add(clean(id, item.optString("name", ""), texts, files));
                 }
             }
         } catch (JSONException e) {
@@ -185,15 +286,36 @@ public final class TaskLists {
         final JSONArray array = new JSONArray();
         try {
             for (TaskList list : lists) {
+                // Texts stay a plain array, so older versions still read the lists of a backup.
                 final JSONArray tasks = new JSONArray();
-                for (String task : list.tasks()) {
-                    tasks.put(task);
+                final JSONArray files = new JSONArray();
+                boolean anyFile = false;
+                for (int i = 0; i < list.tasks().size(); i++) {
+                    tasks.put(list.tasks().get(i));
+                    files.put(fileToJson(list.file(i)));
+                    anyFile |= !list.file(i).isEmpty();
                 }
-                array.put(new JSONObject().put("id", list.id()).put("name", list.name()).put("tasks", tasks));
+                final JSONObject item = new JSONObject().put("id", list.id()).put("name", list.name())
+                    .put("tasks", tasks);
+                if (anyFile) {
+                    item.put("files", files);
+                }
+                array.put(item);
             }
         } catch (JSONException e) {
             LogUtils.e("TaskLists: could not write the lists", e);
         }
         return array.toString();
+    }
+
+    /** @return the file of a stored entry, {@link TaskFile#NONE} for none */
+    @NonNull
+    static TaskFile fileFromJson(@Nullable JSONObject json) {
+        return json == null ? TaskFile.NONE : new TaskFile(json.optString("uri", ""), json.optString("name", ""));
+    }
+
+    /** @return the stored entry of a file, {@link JSONObject#NULL} for none */
+    static Object fileToJson(TaskFile file) throws JSONException {
+        return file.isEmpty() ? JSONObject.NULL : new JSONObject().put("uri", file.uri()).put("name", file.name());
     }
 }

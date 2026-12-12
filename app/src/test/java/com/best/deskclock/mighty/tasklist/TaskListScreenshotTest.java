@@ -117,7 +117,15 @@ public class TaskListScreenshotTest {
     }
 
     private void lists() throws Exception {
-        TaskLists.getAll(mContext);
+        // The pre-flight list with a check-in link and the boarding pass as a linked file.
+        final TaskLists.TaskList flight = TaskLists.getAll(mContext).get(0);
+        final java.util.List<String> tasks = new java.util.ArrayList<>(flight.tasks());
+        tasks.add(mContext.getString(R.string.task_lists_title).startsWith("Task")
+            ? "Check in online: www.example.com/checkin" : "Online einchecken: www.example.com/checkin");
+        final java.util.List<TaskLists.TaskFile> files = new java.util.ArrayList<>(flight.files());
+        files.set(1, new TaskLists.TaskFile("content://demo/boarding-pass.pdf", "boarding-pass.pdf"));
+        files.add(TaskLists.TaskFile.NONE);
+        TaskLists.save(mContext, new TaskLists.TaskList(flight.id(), flight.name(), tasks, files));
         final CalendarProfile profile = new CalendarProfile();
         profile.name = "Flights";
         profile.calendarId = 1;
@@ -154,8 +162,9 @@ public class TaskListScreenshotTest {
         shoot(TaskListActivity.class, TaskListActivity.createIntent(mContext, 5), "5-popup-done" + suffix + ".png", 0, 0,
             a -> {
                 final ViewGroup rows = a.findViewById(R.id.taskListRows);
-                ((CheckBox) rows.getChildAt(3)).setChecked(true);
-                ((CheckBox) rows.getChildAt(4)).setChecked(true);
+                for (int i = 3; i < rows.getChildCount(); i++) {
+                    ((CheckBox) ((ViewGroup) rows.getChildAt(i)).getChildAt(0)).setChecked(true);
+                }
             });
     }
 

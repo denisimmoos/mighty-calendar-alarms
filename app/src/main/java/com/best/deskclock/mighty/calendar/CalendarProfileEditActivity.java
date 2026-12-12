@@ -25,8 +25,11 @@ import com.best.deskclock.data.DataModel;
 import com.best.deskclock.databinding.CalendarProfileEditActivityBinding;
 import com.best.deskclock.mighty.tasker.CalendarTasker;
 import com.best.deskclock.mighty.tasker.TaskerBridge;
+import com.best.deskclock.mighty.tasklist.CalendarTaskList;
+import com.best.deskclock.mighty.tasklist.TaskLists;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.ringtone.RingtonePickerActivity;
+import com.best.deskclock.settings.SettingsActivity;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.best.deskclock.utils.RingtoneUtils;
@@ -1267,7 +1270,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             return;
         }
 
-        if (mBinding.taskListSwitch.isChecked() && com.best.deskclock.mighty.tasklist.TaskLists.get(this, mTaskListId) == null) {
+        if (mBinding.taskListSwitch.isChecked() && TaskLists.get(this, mTaskListId) == null) {
             CustomToast.showLong(this, getString(R.string.task_list_error_no_list));
             mBinding.taskListButton.requestFocus();
             return;
@@ -1602,7 +1605,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         });
         mBinding.taskListButton.setOnClickListener(v -> pickTaskList());
         mBinding.taskListOverlayButton.setOnClickListener(v -> startSafely(
-            com.best.deskclock.mighty.tasklist.CalendarTaskList.createOverlaySettingsIntent(this)));
+            CalendarTaskList.createOverlaySettingsIntent(this)));
         mBinding.taskListSwitch.setEnabled(!mDeletedView);
         bindTaskListName();
         updateTaskListFields();
@@ -1612,16 +1615,16 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         if (mBinding == null) {
             return;
         }
-        final com.best.deskclock.mighty.tasklist.TaskLists.TaskList list =
-            com.best.deskclock.mighty.tasklist.TaskLists.get(this, mTaskListId);
+        final TaskLists.TaskList list =
+            TaskLists.get(this, mTaskListId);
         mBinding.taskListButton.setText(list == null
             ? getString(R.string.task_list_pick) : getString(R.string.task_list_button, list.name()));
     }
 
     /** The lists of Settings > Task lists to pick from, and a way there to make or change one. */
     private void pickTaskList() {
-        final List<com.best.deskclock.mighty.tasklist.TaskLists.TaskList> lists =
-            com.best.deskclock.mighty.tasklist.TaskLists.getAll(this);
+        final List<TaskLists.TaskList> lists =
+            TaskLists.getAll(this);
         final String[] names = new String[lists.size()];
         int checked = -1;
         for (int i = 0; i < lists.size(); i++) {
@@ -1630,7 +1633,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                 checked = i;
             }
         }
-        new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+        new MaterialAlertDialogBuilder(this)
             .setTitle(R.string.task_list_pick_title)
             .setSingleChoiceItems(names, checked, (dialog, which) -> {
                 mTaskListId = lists.get(which).id();
@@ -1638,8 +1641,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                 dialog.dismiss();
             })
             .setNeutralButton(R.string.task_list_manage, (dialog, which) -> startActivity(
-                new Intent(this, com.best.deskclock.settings.SettingsActivity.class)
-                    .putExtra(com.best.deskclock.settings.SettingsActivity.EXTRA_OPEN_TASK_LISTS, true)))
+                new Intent(this, SettingsActivity.class)
+                    .putExtra(SettingsActivity.EXTRA_OPEN_TASK_LISTS, true)))
             .setNegativeButton(android.R.string.cancel, null)
             .show();
     }

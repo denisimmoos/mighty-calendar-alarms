@@ -10,6 +10,7 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
 import android.provider.Settings;
 
 import androidx.annotation.Nullable;
@@ -31,6 +32,8 @@ import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.SdkUtils;
 
 import java.util.ArrayList;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Shows a profile's task list when one of its alarms rings: at the alarms chosen under "When",
@@ -49,7 +52,7 @@ public final class CalendarTaskList {
     private static final int NOTIFICATION_BASE = 0x7A5C0000;
 
     /** Alarm ids whose list shows right now, in this process. */
-    private static final java.util.Set<Long> SHOWING = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    private static final Set<Long> SHOWING = ConcurrentHashMap.newKeySet();
 
     private CalendarTaskList() {
     }
@@ -122,6 +125,7 @@ public final class CalendarTaskList {
         run.eventTitle = event.title == null ? "" : event.title;
         run.listName = list.name();
         run.tasks = new ArrayList<>(list.tasks());
+        run.files = new ArrayList<>(list.files());
         run.ticks = new boolean[run.tasks.size()];
         run.created = now;
         return run;
@@ -162,7 +166,7 @@ public final class CalendarTaskList {
                 AppExecutors.getMainThread().post(() -> {
                     if (!SHOWING.contains(alarmId)) {
                         try {
-                            context.startActivity(TaskListActivity.createIntent(context, alarmId));
+                            appContext.startActivity(TaskListActivity.createIntent(appContext, alarmId));
                         } catch (RuntimeException e) {
                             LogUtils.w("CalendarTaskList: could not open the list: " + e);
                         }
@@ -236,7 +240,7 @@ public final class CalendarTaskList {
     /** @return an intent to Android's "Display over other apps" page of this app */
     public static Intent createOverlaySettingsIntent(Context context) {
         return new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-            android.net.Uri.parse("package:" + context.getPackageName()))
+            Uri.parse("package:" + context.getPackageName()))
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 }

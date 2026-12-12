@@ -7,16 +7,21 @@ import androidx.annotation.Nullable;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Reads a task list from a text file, checked before anything is imported:
  * <pre>
  * Pre-flight checklist      (optional first line: the name; without it the file's name)
  * - Passport
- * - Tickets
+ * · Tickets
+ * 3. Charger
  * </pre>
- * Every other non-empty line is a task: "-" (or "*"), then its text. Spaces before the dash
- * are fine, empty lines are skipped. A file with any other line is refused as a whole.
+ * Every other non-empty line is a task: a mark ("-", "*", "#", "·", "•", "–") or a number
+ * ("1." or "1)"), then its text. Spaces before the mark are fine, empty lines are skipped. A file
+ * with any other line, or a mark without text, is refused as a whole.
  */
 public final class TaskListImport {
 
@@ -31,7 +36,7 @@ public final class TaskListImport {
         EMPTY_TASK,
         /** No task at all. */
         NO_TASKS,
-        /** More than {@link TaskLists#MAX_TASKS} tasks. */
+        /** More tasks than the limit: {@link Result#line} holds the limit. */
         TOO_MANY
     }
 
@@ -49,9 +54,10 @@ public final class TaskListImport {
     /**
      * @param fileName the file's name, for a list without a name line; ".txt" is left out
      * @param text     the file's text
+     * @param maxTasks the most tasks a list may have (Settings > Task lists)
      */
     @NonNull
-    public static Result parse(@Nullable String fileName, @NonNull String text) {
+    public static Result parse(@Nullable String fileName, @NonNull String text, int maxTasks) {
         final String[] lines = text.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
         String name = null;
         final List<String> tasks = new ArrayList<>();
@@ -64,8 +70,8 @@ public final class TaskListImport {
             if (line.isEmpty()) {
                 continue;
             }
-            if (line.startsWith("-") || line.startsWith("*")) {
-                final String task = line.substring(1).trim();
+            final String task = taskOf(line);
+            if (task != null) {
                 if (task.isEmpty()) {
                     return new Result(null, List.of(), Problem.EMPTY_TASK, i + 1);
                 }
@@ -80,13 +86,27 @@ public final class TaskListImport {
         if (tasks.isEmpty()) {
             return new Result(null, List.of(), Problem.NO_TASKS, 0);
         }
-        if (tasks.size() > TaskLists.MAX_TASKS) {
-            return new Result(null, List.of(), Problem.TOO_MANY, 0);
+        if (tasks.size() > maxTasks) {
+            return new Result(null, List.of(), Problem.TOO_MANY, maxTasks);
         }
         if (name == null) {
             name = nameOf(fileName);
         }
         return new Result(name, tasks, null, 0);
+    }
+
+    /** Marks a task line can start with. */
+    private static final String MARKS = "-*#·•–";
+    private static final Pattern NUMBER = Pattern.compile("^\\d{1,3}[.)](.*)$");
+
+    /** @return the task of a line with a mark or number ("" if nothing follows), or {@code null} for no task line */
+    @Nullable
+    static String taskOf(String line) {
+        if (MARKS.indexOf(line.charAt(0)) >= 0) {
+            return line.substring(1).trim();
+        }
+        final Matcher number = NUMBER.matcher(line);
+        return number.matches() ? number.group(1).trim() : null;
     }
 
     /** @return the file's name without ".txt", or "" */
@@ -96,7 +116,7 @@ public final class TaskListImport {
             return "";
         }
         final String trimmed = fileName.trim();
-        return trimmed.toLowerCase(java.util.Locale.ROOT).endsWith(".txt")
+        return trimmed.toLowerCase(Locale.ROOT).endsWith(".txt")
             ? trimmed.substring(0, trimmed.length() - 4).trim() : trimmed;
     }
 }

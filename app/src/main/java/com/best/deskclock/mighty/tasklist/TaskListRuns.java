@@ -42,6 +42,8 @@ public final class TaskListRuns {
         public String eventTitle = "";
         public String listName = "";
         public List<String> tasks = new ArrayList<>();
+        /** One per task, {@link TaskLists.TaskFile#NONE} where the task has no file. */
+        public List<TaskLists.TaskFile> files = new ArrayList<>();
         public boolean[] ticks = new boolean[0];
         public boolean done;
         public long created;
@@ -56,6 +58,12 @@ public final class TaskListRuns {
             return n;
         }
 
+        /** @return the file of task {@code index}, or {@link TaskLists.TaskFile#NONE} */
+        public TaskLists.TaskFile file(int index) {
+            return files != null && index >= 0 && index < files.size() && files.get(index) != null
+                ? files.get(index) : TaskLists.TaskFile.NONE;
+        }
+
         public boolean allTicked() {
             return tickedCount() == tasks.size();
         }
@@ -63,13 +71,15 @@ public final class TaskListRuns {
         JSONObject toJson() throws JSONException {
             final JSONArray taskArray = new JSONArray();
             final JSONArray tickArray = new JSONArray();
+            final JSONArray fileArray = new JSONArray();
             for (int i = 0; i < tasks.size(); i++) {
                 taskArray.put(tasks.get(i));
                 tickArray.put(i < ticks.length && ticks[i]);
+                fileArray.put(TaskLists.fileToJson(file(i)));
             }
             return new JSONObject().put("alarmId", alarmId).put("profileId", profileId)
                 .put("profileName", profileName).put("eventKey", eventKey).put("eventTitle", eventTitle)
-                .put("listName", listName).put("tasks", taskArray).put("ticks", tickArray)
+                .put("listName", listName).put("tasks", taskArray).put("ticks", tickArray).put("files", fileArray)
                 .put("done", done).put("created", created);
         }
 
@@ -83,11 +93,13 @@ public final class TaskListRuns {
             run.listName = json.optString("listName", "");
             final JSONArray taskArray = json.optJSONArray("tasks");
             final JSONArray tickArray = json.optJSONArray("ticks");
+            final JSONArray fileArray = json.optJSONArray("files");
             final int count = taskArray == null ? 0 : taskArray.length();
             run.ticks = new boolean[count];
             for (int i = 0; i < count; i++) {
                 run.tasks.add(taskArray.optString(i, ""));
                 run.ticks[i] = tickArray != null && tickArray.optBoolean(i, false);
+                run.files.add(TaskLists.fileFromJson(fileArray == null ? null : fileArray.optJSONObject(i)));
             }
             run.done = json.optBoolean("done");
             run.created = json.optLong("created");

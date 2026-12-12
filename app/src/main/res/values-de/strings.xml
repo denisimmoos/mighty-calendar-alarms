@@ -1415,7 +1415,7 @@
     <string name="task_lists_summary">Checklisten, die erscheinen, wenn ein Alarm klingelt</string>
     <string name="task_lists_list_category_title">Deine Aufgabenlisten</string>
     <string name="task_lists_info_title">So funktionieren Aufgabenlisten</string>
-    <string name="task_lists_info">Eine Aufgabenliste erscheint, wenn ein Alarm eines Profils klingelt, das sie verwendet. Sie bleibt, bis jede Aufgabe abgehakt ist und du auf OK tippst; X schließt sie jederzeit, und eine Benachrichtigung bringt sie mit deinen Haken zurück. Wähle eine Liste im Profil unter Aufgabenliste. Tippe hier auf eine Liste, um sie zu bearbeiten, drücke lange darauf, um sie zu klonen oder zu löschen. Aufgabenlisten sind in jeder Sicherung und kommen mit einer Wiederherstellung zurück.</string>
+    <string name="task_lists_info">Eine Aufgabenliste erscheint, wenn ein Alarm eines Profils klingelt, das sie verwendet. Sie bleibt, bis jede Aufgabe abgehakt ist und du auf OK tippst; X schließt sie jederzeit, und eine Benachrichtigung bringt sie mit deinen Haken zurück. Wähle eine Liste im Profil unter Aufgabenliste. Tippe hier auf eine Liste, um sie zu bearbeiten, drücke lange darauf, um sie zu klonen oder zu löschen, ziehe ≡, um die Listen zu sortieren: Profile zeigen sie in dieser Reihenfolge. Im Pop-up lassen sich Weblinks, E-Mail-Adressen und Telefonnummern in einer Aufgabe antippen: Ein Link öffnet sich im Browser, eine Adresse in deiner Mail-App, eine Nummer bietet Anrufen oder den Kontakt an. Dabei schließt sich das Pop-up; deine Haken bleiben, und die Benachrichtigung bringt es zurück. Aufgabenlisten sind in jeder Sicherung und kommen mit einer Wiederherstellung zurück. Eine verknüpfte Datei bleibt auf dem Handy: Nach einer Wiederherstellung auf einem anderen Handy verknüpfe sie neu.</string>
     <string name="task_lists_new">Neue Aufgabenliste</string>
     <string name="task_lists_empty_title">Keine Aufgabenlisten</string>
     <string name="task_lists_empty">Tippe auf Neue Aufgabenliste, um eine anzulegen, zum Beispiel alles, was auf einen Flug mit muss.</string>
@@ -1431,16 +1431,16 @@
     <string name="task_lists_delete_confirm">Aufgabenliste „%1$s“ löschen?</string>
     <string name="task_lists_delete_confirm_used">Aufgabenliste „%1$s“ löschen? Sie wird von %2$s verwendet: Bis du dort eine andere Liste wählst, erscheint keine Liste.</string>
     <string name="task_lists_import_category_title">Importieren</string>
-    <string name="task_lists_import_title">Textliste importieren</string>
-    <string name="task_lists_import_summary">Eine .txt-Datei mit einer Aufgabe pro Zeile, jede beginnt mit „- “. Sie wird geprüft, bevor etwas importiert wird.</string>
+    <string name="task_lists_import_title">Hier klicken zum Importieren</string>
+    <string name="task_lists_import_summary">Eine .txt-Datei mit einer Aufgabe pro Zeile, jede beginnt mit -, *, #, · oder einer Zahl (1.). Sie wird geprüft, bevor etwas importiert wird.</string>
     <string name="task_lists_import_no_picker">Keine App zum Wählen einer Datei</string>
     <string name="task_lists_import_invalid_title">Nicht importiert</string>
-    <string name="task_lists_import_format">Erwartet: optional ein Name in der ersten Zeile, dann eine Aufgabe pro Zeile, jede beginnt mit „- “, zum Beispiel:\n\nCheckliste vor dem Flug\n- Reisepass\n- Tickets</string>
+    <string name="task_lists_import_format">Erwartet: optional ein Name in der ersten Zeile, dann eine Aufgabe pro Zeile, jede beginnt mit -, *, #, · oder einer Zahl (1.), zum Beispiel:\n\nCheckliste vor dem Flug\n- Reisepass\n· Tickets\n3. Ladegerät</string>
     <string name="task_lists_import_unreadable">Die Datei kann nicht gelesen werden oder ist größer als 64 KB.</string>
-    <string name="task_lists_import_not_a_task">Zeile %1$d ist keine Aufgabe: Sie beginnt nicht mit „- “.</string>
-    <string name="task_lists_import_empty_task">Zeile %1$d hat einen Strich, aber keine Aufgabe danach.</string>
+    <string name="task_lists_import_not_a_task">Zeile %1$d ist keine Aufgabe: Sie beginnt nicht mit -, *, #, · oder einer Zahl (1.).</string>
+    <string name="task_lists_import_empty_task">Zeile %1$d hat ein Zeichen, aber keine Aufgabe danach.</string>
     <string name="task_lists_import_no_tasks">Die Datei enthält keine Aufgaben.</string>
-    <string name="task_lists_import_too_many">Die Datei hat mehr als %1$d Aufgaben.</string>
+    <string name="task_lists_import_too_many">Die Datei hat mehr Aufgaben als erlaubt: höchstens %1$d (Höchstens Aufgaben pro Liste).</string>
     <string name="task_lists_import_default_name">Importierte Liste</string>
     <plurals name="task_lists_import_confirm">
         <item quantity="one">„%1$s“ mit %2$d Aufgabe importieren?</item>
@@ -1448,6 +1448,11 @@
     </plurals>
     <string name="task_lists_import_button">Importieren</string>
     <string name="task_lists_imported">„%1$s“ importiert</string>
+    <string name="task_lists_size_category">Listengröße</string>
+    <string name="task_lists_max_title">Höchstens Aufgaben pro Liste</string>
+    <string name="task_lists_max_fewer">Weniger</string>
+    <string name="task_lists_max_more">Mehr</string>
+    <string name="task_lists_max_info">Gilt für neue Aufgaben im Editor und für importierte Listen: Eine Liste, auch eine importierte, kann höchstens 25 Einträge aufnehmen. Listen, die schon mehr haben, behalten sie.</string>
     <string name="task_lists_deleted">Aufgabenliste gelöscht</string>
     <string name="task_list_preset_flight">Checkliste vor dem Flug</string>
     <string-array name="task_list_preset_flight_tasks">
@@ -1476,8 +1481,8 @@
     <string name="task_list_add_task">Aufgabe hinzufügen</string>
     <string name="task_list_drag">Ziehen zum Sortieren</string>
     <string name="task_list_remove_task">Aufgabe entfernen</string>
-    <string name="task_list_edit_hint">Ziehe ≡, um die Aufgaben zu sortieren, X entfernt eine. Leere Aufgaben fallen weg. Höchstens 30 Aufgaben.</string>
-    <string name="task_list_too_many">Höchstens %d Aufgaben</string>
+    <string name="task_list_edit_hint">Ziehe ≡, um die Aufgaben zu sortieren, X entfernt eine. Die Büroklammer verknüpft eine Datei auf dem Handy mit einer Aufgabe; im Pop-up öffnet ein Tipp sie. Links, E-Mail-Adressen und Telefonnummern in einer Aufgabe lassen sich im Pop-up antippen. Leere Aufgaben fallen weg. Wie viele Aufgaben eine Liste haben kann, stellst du unter Einstellungen › Aufgabenlisten ein.</string>
+    <string name="task_list_too_many">Höchstens %d Aufgaben: änderbar unter Einstellungen › Aufgabenlisten</string>
     <string name="task_list_error_no_name">Gib der Liste einen Namen.</string>
     <string name="task_list_error_no_task">Füge mindestens eine Aufgabe hinzu.</string>
     <string name="task_list_saved">Aufgabenliste gespeichert</string>
@@ -1504,4 +1509,13 @@
     <string name="task_list_channel">Aufgabenlisten</string>
     <string name="task_list_notification_text">%1$d von %2$d erledigt · zum Öffnen tippen</string>
     <string name="alarm_log_task_list_done">Aufgabenliste „%1$s“ erledigt</string>
+    <string name="task_list_file">Datei</string>
+    <string name="task_list_file_add">Datei verknüpfen</string>
+    <string name="task_list_file_open">Datei öffnen</string>
+    <string name="task_list_file_change">Andere Datei wählen</string>
+    <string name="task_list_file_remove">Dateiverknüpfung entfernen</string>
+    <string name="task_list_file_missing">Die Datei lässt sich nicht mehr öffnen: Verknüpfe sie in Einstellungen › Aufgabenlisten neu.</string>
+    <string name="task_list_no_app">Keine App kann das öffnen.</string>
+    <string name="task_list_call">%1$s anrufen</string>
+    <string name="task_list_contact">Kontakt öffnen</string>
 </resources>

@@ -80,7 +80,12 @@ public class TaskListsTest {
     }
 
     @Test
-    public void atMostThirtyTasksAndUnreadableValuesGiveNoLists() {
+    public void atMost25TasksAndUnreadableValuesGiveNoLists() {
+        assertEquals(10, TaskLists.getMaxTasks(mContext));
+        TaskLists.setMaxTasks(mContext, 99);
+        assertEquals(25, TaskLists.getMaxTasks(mContext));
+        TaskLists.setMaxTasks(mContext, 0);
+        assertEquals(1, TaskLists.getMaxTasks(mContext));
         final String[] many = new String[40];
         Arrays.fill(many, "x");
         assertEquals(TaskLists.MAX_TASKS, TaskLists.cleanTasks(Arrays.asList(many)).size());
@@ -112,5 +117,51 @@ public class TaskListsTest {
         profile.taskListOffUntil = now + 1;
         assertFalse(CalendarTaskList.shouldShow(profile, list, start, false, now));
         assertTrue(CalendarTaskList.shouldShow(profile, list, start, false, now + 1));
+    }
+
+    @Test
+    public void filesStayWithTheirTasksAndOldListsStillRead() {
+        final TaskLists.TaskFile ticket = new TaskLists.TaskFile("content://docs/ticket.pdf", "ticket.pdf");
+        final TaskLists.TaskList saved = TaskLists.save(mContext, new TaskLists.TaskList(0, "Trip",
+            Arrays.asList("", "Passport", "Ticket"), Arrays.asList(ticket, TaskLists.TaskFile.NONE, ticket)));
+        // The empty task goes with its file; the ticket stays with "Ticket".
+        assertEquals(Arrays.asList("Passport", "Ticket"), saved.tasks());
+        assertTrue(saved.file(0).isEmpty());
+        assertEquals(ticket, saved.file(1));
+        assertEquals(ticket, TaskLists.get(mContext, saved.id()).file(1));
+        assertEquals(ticket, TaskLists.copy(mContext, saved, "Copy").file(1));
+        // Lists stored before files existed, and lists without files, have no "files".
+        final TaskLists.TaskList old = TaskLists.parse("[{\"id\":3,\"name\":\"A\",\"tasks\":[\"b\",\"c\"]}]").get(0);
+        assertEquals(2, old.files().size());
+        assertTrue(old.file(1).isEmpty());
+        assertFalse(TaskLists.toJson(List.of(old)).contains("files"));
+    }
+
+    @Test
+    public void reorderPutsTheListsInTheDraggedOrder() {
+        final List<TaskLists.TaskList> preset = TaskLists.getAll(mContext);
+        final long c = TaskLists.save(mContext, new TaskLists.TaskList(0, "C", List.of("x"))).id();
+        TaskLists.reorder(mContext, List.of(c, preset.get(1).id()));
+        final List<TaskLists.TaskList> all = TaskLists.getAll(mContext);
+        assertEquals(c, all.get(0).id());
+        assertEquals(preset.get(1).id(), all.get(1).id());
+        // A list missing from the order keeps its place after the others.
+        assertEquals(preset.get(0).id(), all.get(2).id());
+    }
+
+    @Test
+    public void aRunKeepsTheFilesOfItsList() throws Exception {
+        final TaskListRuns.Run run = new TaskListRuns.Run();
+        run.alarmId = 5;
+        run.tasks = new java.util.ArrayList<>(List.of("a", "b"));
+        run.files = new java.util.ArrayList<>(List.of(TaskLists.TaskFile.NONE,
+            new TaskLists.TaskFile("content://docs/b.pdf", "b.pdf")));
+        run.ticks = new boolean[2];
+        run.created = System.currentTimeMillis();
+        TaskListRuns.put(mContext, run);
+        final TaskListRuns.Run read = TaskListRuns.get(mContext, 5);
+        assertTrue(read.file(0).isEmpty());
+        assertEquals("b.pdf", read.file(1).name());
+        assertTrue(read.file(7).isEmpty());
     }
 }

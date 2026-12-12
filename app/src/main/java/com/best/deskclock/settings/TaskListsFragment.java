@@ -2,14 +2,20 @@
 
 package com.best.deskclock.settings;
 
+import android.content.ActivityNotFoundException;
 import android.content.Context;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.Gravity;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.PopupWindow;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
@@ -19,20 +25,28 @@ import androidx.core.view.WindowInsetsCompat;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceViewHolder;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.mighty.calendar.ProfileActionBubbles;
 import com.best.deskclock.mighty.tasklist.TaskListEditActivity;
 import com.best.deskclock.mighty.tasklist.TaskListImport;
+import com.best.deskclock.mighty.tasklist.TaskListLinks;
 import com.best.deskclock.mighty.tasklist.TaskLists;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * Settings > Task lists: the named lists a profile can show when its alarm rings. A tap edits a
@@ -49,17 +63,23 @@ public class TaskListsFragment extends ScreenFragment {
 
     private static final String KEY_IMPORT = "key_task_lists_import";
 
-    private MaterialButton mNewButton;
+    /** A list row's key: "task_list_" and its id. */
+    private static final String ROW_KEY = "task_list_";
 
-    /** Picks the text file of "Import a text list". */
-    private final androidx.activity.result.ActivityResultLauncher<String[]> mImportLauncher =
-        registerForActivityResult(new androidx.activity.result.contract.ActivityResultContracts.OpenDocument(),
+    /** Ids of the lists in the order shown; a drag changes it, the drop saves it. */
+    private final List<Long> mOrder = new ArrayList<>();
+    private ItemTouchHelper mTouchHelper;
+    private MaterialButton mNewButton;
+    private PopupWindow mBubbles;
+
+    /** Picks the text file of "Click here to import". */
+    private final ActivityResultLauncher<String[]> mImportLauncher =
+        registerForActivityResult(new ActivityResultContracts.OpenDocument(),
             uri -> {
                 if (uri != null) {
                     readImport(uri);
                 }
             });
-    private PopupWindow mBubbles;
 
     @Override
     protected String getFragmentTitle() {
@@ -75,7 +95,7 @@ public class TaskListsFragment extends ScreenFragment {
             importPref.setOnPreferenceClickListener(p -> {
                 try {
                     mImportLauncher.launch(new String[]{"text/plain"});
-                } catch (android.content.ActivityNotFoundException e) {
+                } catch (ActivityNotFoundException e) {
                     CustomToast.showLong(requireContext(), getString(R.string.task_lists_import_no_picker));
                 }
                 return true;
@@ -93,6 +113,83 @@ public class TaskListsFragment extends ScreenFragment {
     public void onResume() {
         super.onResume();
         reload();
+    }
+
+    @Override
+    public RecyclerView onCreateRecyclerView(
+            @NonNull LayoutInflater inflater, @NonNull ViewGroup parent, @Nullable Bundle savedInstanceState) {
+        final RecyclerView view = super.onCreateRecyclerView(inflater, parent, savedInstanceState);
+        mTouchHelper = new ItemTouchHelper(new DragCallback());
+        mTouchHelper.attachToRecyclerView(view);
+        return view;
+    }
+
+    /** @return the list id of a row (set when it is shown), or -1 if it is no list row */
+    private static long listIdAt(RecyclerView.ViewHolder holder) {
+        final Object id = holder.itemView.getTag(R.id.task_list_drag_handle);
+        return id instanceof Long value ? value : -1;
+    }
+
+    /** Moves list rows among themselves while dragged by the handle; the order is saved on drop. */
+    private final class DragCallback extends ItemTouchHelper.Callback {
+
+        private boolean mMoved;
+
+        @Override
+        public int getMovementFlags(@NonNull RecyclerView view,
+                                    @NonNull RecyclerView.ViewHolder holder) {
+            return listIdAt(holder) < 0 ? 0 : makeMovementFlags(
+                ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0);
+        }
+
+        @Override
+        public boolean isLongPressDragEnabled() {
+            return false;
+        }
+
+        @Override
+        public boolean onMove(@NonNull RecyclerView view,
+                              @NonNull RecyclerView.ViewHolder from,
+                              @NonNull RecyclerView.ViewHolder to) {
+            final long a = listIdAt(from);
+            final long b = listIdAt(to);
+            final int i = mOrder.indexOf(a);
+            final int j = mOrder.indexOf(b);
+            if (a < 0 || b < 0 || i < 0 || j < 0) {
+                return false;
+            }
+            // Only the rows move while dragging; the drop saves the order and shows the lists again.
+            Collections.swap(mOrder, i, j);
+            if (view.getAdapter() != null) {
+                view.getAdapter().notifyItemMoved(from.getBindingAdapterPosition(), to.getBindingAdapterPosition());
+            }
+            mMoved = true;
+            return true;
+        }
+
+        @Override
+        public void onSwiped(@NonNull RecyclerView.ViewHolder holder, int direction) {
+        }
+
+        @Override
+        public void clearView(@NonNull RecyclerView view,
+                              @NonNull RecyclerView.ViewHolder holder) {
+            super.clearView(view, holder);
+            if (!mMoved) {
+                return;
+            }
+            mMoved = false;
+            final List<Long> order = new ArrayList<>(mOrder);
+            final Context appContext = requireContext().getApplicationContext();
+            AppExecutors.getDiskIO().execute(() -> {
+                TaskLists.reorder(appContext, order);
+                AppExecutors.getMainThread().post(() -> {
+                    if (isAdded()) {
+                        reload();
+                    }
+                });
+            });
+        }
     }
 
     @Override
@@ -171,8 +268,9 @@ public class TaskListsFragment extends ScreenFragment {
         }
         final Context context = requireContext();
         category.removeAll();
+        mOrder.clear();
         if (lists.isEmpty()) {
-            final Preference empty = newRow(context, null, null);
+            final Preference empty = newRow(context, -1, null, null);
             empty.setTitle(R.string.task_lists_empty_title);
             empty.setSummary(R.string.task_lists_empty);
             empty.setSelectable(false);
@@ -180,13 +278,20 @@ public class TaskListsFragment extends ScreenFragment {
         }
         for (TaskLists.TaskList list : lists) {
             final List<String> users = usersOf(list, profiles);
-            final Preference row = newRow(context, anchor -> showBubbles(anchor, list, users),
+            final Preference row = newRow(context, list.id(), anchor -> showBubbles(anchor, list, users),
                 () -> startActivity(TaskListEditActivity.createIntent(context, list.id())));
+            row.setKey(ROW_KEY + list.id());
+            mOrder.add(list.id());
+            if (lists.size() > 1) {
+                // The order of the lists is the order of the profile's list picker.
+                row.setWidgetLayoutResource(R.layout.settings_task_list_drag_handle);
+            }
             row.setTitle(list.name());
             row.setSummary(describe(context, list, users));
             category.addPreference(row);
         }
-        // Room below the last list, so the New task list bubble never covers it.
+        // Room below the last list, so the New task list bubble never covers it. Rows keep the
+        // order they are added in: the lists' own order.
         final Preference space = new Preference(context);
         space.setLayoutResource(R.layout.settings_bubble_space);
         space.setSelectable(false);
@@ -220,7 +325,7 @@ public class TaskListsFragment extends ScreenFragment {
     @VisibleForTesting
     void showBubbles(View anchor, TaskLists.TaskList list, List<String> users) {
         dismissBubbles();
-        anchor.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+        anchor.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
         mBubbles = ProfileActionBubbles.show(anchor,
             R.string.task_lists_clone, R.drawable.ic_content_copy, () -> cloneList(list),
             R.string.task_lists_delete, R.drawable.ic_delete, () -> confirmDelete(list, users));
@@ -274,13 +379,14 @@ public class TaskListsFragment extends ScreenFragment {
     }
 
     /** Reads the picked file off the main thread, then checks it: see {@link TaskListImport}. */
-    private void readImport(android.net.Uri uri) {
+    private void readImport(Uri uri) {
         final Context appContext = requireContext().getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             TaskListImport.Result result;
             try {
-                result = TaskListImport.parse(displayName(appContext, uri), readText(appContext, uri));
-            } catch (java.io.IOException | SecurityException e) {
+                result = TaskListImport.parse(TaskListLinks.displayName(appContext, uri), readText(appContext, uri),
+                    TaskLists.getMaxTasks(appContext));
+            } catch (IOException | SecurityException e) {
                 result = null;
             }
             final TaskListImport.Result read = result;
@@ -292,30 +398,17 @@ public class TaskListsFragment extends ScreenFragment {
         });
     }
 
-    private static String readText(Context context, android.net.Uri uri) throws java.io.IOException {
-        try (java.io.InputStream in = context.getContentResolver().openInputStream(uri)) {
+    private static String readText(Context context, Uri uri) throws IOException {
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
             if (in == null) {
-                throw new java.io.IOException("no stream");
+                throw new IOException("no stream");
             }
             final byte[] bytes = in.readNBytes(TaskListImport.MAX_BYTES + 1);
             if (bytes.length > TaskListImport.MAX_BYTES) {
-                throw new java.io.IOException("too big");
+                throw new IOException("too big");
             }
-            return new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+            return new String(bytes, StandardCharsets.UTF_8);
         }
-    }
-
-    @Nullable
-    private static String displayName(Context context, android.net.Uri uri) {
-        try (android.database.Cursor c = context.getContentResolver().query(uri,
-                new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-            if (c != null && c.moveToFirst()) {
-                return c.getString(0);
-            }
-        } catch (RuntimeException e) {
-            // No name: the list is named "Imported list".
-        }
-        return uri.getLastPathSegment();
     }
 
     /** The check's result: what is wrong, or the list to import with Import / Cancel. */
@@ -365,17 +458,18 @@ public class TaskListsFragment extends ScreenFragment {
             case NOT_A_TASK -> context.getString(R.string.task_lists_import_not_a_task, result.line());
             case EMPTY_TASK -> context.getString(R.string.task_lists_import_empty_task, result.line());
             case NO_TASKS -> context.getString(R.string.task_lists_import_no_tasks);
-            case TOO_MANY -> context.getString(R.string.task_lists_import_too_many, TaskLists.MAX_TASKS);
+            case TOO_MANY -> context.getString(R.string.task_lists_import_too_many, result.line());
         };
     }
 
     /** A settings row; {@code onPress} gets the card to show the bubbles at, {@code onTap} edits the list. */
-    private static Preference newRow(Context context, @Nullable java.util.function.Consumer<View> onPress,
-                                     @Nullable Runnable onTap) {
+    private Preference newRow(Context context, long listId, @Nullable Consumer<View> onPress,
+                              @Nullable Runnable onTap) {
         final Preference row = new Preference(context) {
             @Override
             public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
                 super.onBindViewHolder(holder);
+                holder.itemView.setTag(R.id.task_list_drag_handle, listId >= 0 ? listId : null);
                 if (onPress == null) {
                     holder.itemView.setOnLongClickListener(null);
                     holder.itemView.setLongClickable(false);
@@ -389,6 +483,15 @@ public class TaskListsFragment extends ScreenFragment {
                 });
                 if (onTap != null) {
                     holder.itemView.setOnClickListener(v -> onTap.run());
+                }
+                final View handle = holder.itemView.findViewById(R.id.task_list_drag_handle);
+                if (handle != null) {
+                    handle.setOnTouchListener((v, event) -> {
+                        if (event.getActionMasked() == MotionEvent.ACTION_DOWN && mTouchHelper != null) {
+                            mTouchHelper.startDrag(holder);
+                        }
+                        return true;
+                    });
                 }
             }
         };

@@ -8,6 +8,30 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
+        android:title="@string/task_lists_size_category"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false">
+
+        <com.best.deskclock.mighty.tasklist.TaskListMaxTasksPreference
+            android:key="key_task_list_max_tasks"
+            android:layout="@layout/settings_preference_slider_layout"
+            android:title="@string/task_lists_max_title"
+            android:persistent="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <Preference
+            android:key="key_task_lists_max_info"
+            android:layout="@layout/settings_preference_layout"
+            android:summary="@string/task_lists_max_info"
+            android:persistent="false"
+            android:selectable="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
         android:title="@string/calendar_sync_good_to_know_category_title"
         app:allowDividerAbove="false"
         app:iconSpaceReserved="false">

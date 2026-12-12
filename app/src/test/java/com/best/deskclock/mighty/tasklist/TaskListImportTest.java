@@ -16,32 +16,45 @@ public class TaskListImportTest {
     @Test
     public void dashListWithAName() {
         final TaskListImport.Result r = TaskListImport.parse("trip.txt",
-            "﻿Pre-flight checklist\r\n - Passport\n\n-Tickets\n  * Charger  \n");
+            "﻿Pre-flight checklist\r\n - Passport\n\n-Tickets\n  * Charger  \n", 10);
         assertTrue(r.ok());
         assertEquals("Pre-flight checklist", r.name());
         assertEquals(List.of("Passport", "Tickets", "Charger"), r.tasks());
     }
 
     @Test
+    public void everyMarkAndNumbersAreTasks() {
+        final TaskListImport.Result r = TaskListImport.parse("x.txt",
+            "· Honey\n• Venus\n* lalalal\n# hhub\n– Wombat\n1. One\n2)Two\n10. Ten", 25);
+        assertTrue(r.ok());
+        assertEquals("x", r.name());
+        assertEquals(List.of("Honey", "Venus", "lalalal", "hhub", "Wombat", "One", "Two", "Ten"), r.tasks());
+    }
+
+    @Test
     public void withoutANameLineTheFileNameIsUsed() {
-        final TaskListImport.Result r = TaskListImport.parse("Leaving home.TXT", "- Keys\n- Stove off");
+        final TaskListImport.Result r = TaskListImport.parse("Leaving home.TXT", "- Keys\n- Stove off", 10);
         assertTrue(r.ok());
         assertEquals("Leaving home", r.name());
     }
 
     @Test
     public void anythingElseIsRefusedWithItsLine() {
-        TaskListImport.Result r = TaskListImport.parse("a.txt", "Name\n- one\ntwo\n- three");
+        TaskListImport.Result r = TaskListImport.parse("a.txt", "Name\n- one\ntwo\n- three", 10);
         assertFalse(r.ok());
         assertEquals(TaskListImport.Problem.NOT_A_TASK, r.problem());
         assertEquals(3, r.line());
-        r = TaskListImport.parse("a.txt", "- one\n-   \n");
-        assertEquals(TaskListImport.Problem.EMPTY_TASK, r.problem());
-        assertEquals(2, r.line());
-        assertEquals(TaskListImport.Problem.NO_TASKS, TaskListImport.parse("a.txt", "Only a name\n\n").problem());
-        assertEquals(TaskListImport.Problem.NO_TASKS, TaskListImport.parse("a.txt", "").problem());
-        assertEquals(TaskListImport.Problem.TOO_MANY,
-            TaskListImport.parse("a.txt", "- x\n".repeat(TaskLists.MAX_TASKS + 1)).problem());
-        assertTrue(TaskListImport.parse("a.txt", "- x\n".repeat(TaskLists.MAX_TASKS)).ok());
+        for (String empty : new String[]{"*", "#", "-", "·", "1.", "2)"}) {
+            r = TaskListImport.parse("a.txt", "- one\n" + empty + "  \n", 10);
+            assertEquals(empty, TaskListImport.Problem.EMPTY_TASK, r.problem());
+            assertEquals(2, r.line());
+        }
+        assertEquals(TaskListImport.Problem.NOT_A_TASK, TaskListImport.parse("a.txt", "- a\n1 b", 10).problem());
+        assertEquals(TaskListImport.Problem.NO_TASKS, TaskListImport.parse("a.txt", "Only a name\n\n", 10).problem());
+        assertEquals(TaskListImport.Problem.NO_TASKS, TaskListImport.parse("a.txt", "", 10).problem());
+        r = TaskListImport.parse("a.txt", "- x\n".repeat(11), 10);
+        assertEquals(TaskListImport.Problem.TOO_MANY, r.problem());
+        assertEquals(10, r.line());
+        assertTrue(TaskListImport.parse("a.txt", "- x\n".repeat(25), 25).ok());
     }
 }

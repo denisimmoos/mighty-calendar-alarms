@@ -3,15 +3,22 @@
 package com.best.deskclock.mighty.tasklist;
 
 import android.annotation.SuppressLint;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.res.ColorStateList;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.MotionEvent;
+import android.view.View;
 import android.view.ViewGroup;
+import android.widget.PopupMenu;
 
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -23,6 +30,7 @@ import com.best.deskclock.databinding.TaskListEditActivityBinding;
 import com.best.deskclock.databinding.TaskListEditRowBinding;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
 import com.best.deskclock.uicomponents.toast.CustomToast;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -30,16 +38,25 @@ import java.util.List;
 
 /**
  * Edits one task list of Settings > Task lists: its name and tasks. Only the drag handle moves a
- * task, as in the Calendar tab; X removes it. Save keeps the list; Back leaves it as it was.
+ * task, as in the Calendar tab; the clip links a file on this phone to a task; X removes it.
+ * Save keeps the list; Back leaves it as it was.
  */
 public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
 
     private static final String EXTRA_LIST_ID = "list_id";
     private static final String STATE_TASKS = "state_tasks";
+    private static final String STATE_FILE_URIS = "state_file_uris";
+    private static final String STATE_FILE_NAMES = "state_file_names";
+    private static final String STATE_PICKING = "state_picking";
 
     private TaskListEditActivityBinding mBinding;
     private long mListId;
     private final List<String> mTasks = new ArrayList<>();
+    /** One per task, {@link TaskLists.TaskFile#NONE} where no file is linked. */
+    private final List<TaskLists.TaskFile> mFiles = new ArrayList<>();
+    /** The task whose file is being picked, or -1. */
+    private int mPicking = -1;
+    private ActivityResultLauncher<String[]> mPickFile;
     private TaskAdapter mAdapter;
     private ItemTouchHelper mTouchHelper;
     /** Index of a task just added, to give it the keyboard once it is shown. */
@@ -60,6 +77,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mListId = getIntent().getLongExtra(EXTRA_LIST_ID, 0);
+        mPickFile = registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onFilePicked);
         mBinding = TaskListEditActivityBinding.inflate(getLayoutInflater(), mBaseBinding.contentFrame, true);
         mAdapter = new TaskAdapter();
         mBinding.taskListTasks.setLayoutManager(new LinearLayoutManager(this));
@@ -80,6 +98,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                     return false;
                 }
                 Collections.swap(mTasks, a, b);
+                Collections.swap(mFiles, a, b);
                 mAdapter.notifyItemMoved(a, b);
                 return true;
             }
@@ -94,6 +113,13 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
 
         if (savedInstanceState != null) {
             mTasks.addAll(savedInstanceState.getStringArrayList(STATE_TASKS));
+            final ArrayList<String> uris = savedInstanceState.getStringArrayList(STATE_FILE_URIS);
+            final ArrayList<String> names = savedInstanceState.getStringArrayList(STATE_FILE_NAMES);
+            for (int i = 0; i < mTasks.size(); i++) {
+                mFiles.add(uris == null || names == null || i >= uris.size() || i >= names.size()
+                    ? TaskLists.TaskFile.NONE : new TaskLists.TaskFile(uris.get(i), names.get(i)));
+            }
+            mPicking = savedInstanceState.getInt(STATE_PICKING, -1);
             mAdapter.notifyDataSetChanged();
             return;
         }
@@ -107,9 +133,11 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                 if (list != null) {
                     mBinding.taskListNameInput.setText(list.name());
                     mTasks.addAll(list.tasks());
+                    mFiles.addAll(list.files());
                 } else {
                     mListId = 0;
                     mTasks.add("");
+                    mFiles.add(TaskLists.TaskFile.NONE);
                 }
                 mAdapter.notifyDataSetChanged();
             });
@@ -120,14 +148,25 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putStringArrayList(STATE_TASKS, new ArrayList<>(mTasks));
+        final ArrayList<String> uris = new ArrayList<>();
+        final ArrayList<String> names = new ArrayList<>();
+        for (TaskLists.TaskFile file : mFiles) {
+            uris.add(file.uri());
+            names.add(file.name());
+        }
+        outState.putStringArrayList(STATE_FILE_URIS, uris);
+        outState.putStringArrayList(STATE_FILE_NAMES, names);
+        outState.putInt(STATE_PICKING, mPicking);
     }
 
     private void addTask() {
-        if (mTasks.size() >= TaskLists.MAX_TASKS) {
-            CustomToast.showLong(this, getString(R.string.task_list_too_many, TaskLists.MAX_TASKS));
+        final int max = TaskLists.getMaxTasks(this);
+        if (mTasks.size() >= max) {
+            CustomToast.showLong(this, getString(R.string.task_list_too_many, max));
             return;
         }
         mTasks.add("");
+        mFiles.add(TaskLists.TaskFile.NONE);
         mFocusIndex = mTasks.size() - 1;
         mAdapter.notifyItemInserted(mFocusIndex);
     }
@@ -140,19 +179,79 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             mBinding.taskListNameInput.requestFocus();
             return;
         }
-        final List<String> tasks = TaskLists.cleanTasks(mTasks);
-        if (tasks.isEmpty()) {
+        final TaskLists.TaskList list = TaskLists.clean(mListId, name, mTasks, mFiles);
+        if (list.tasks().isEmpty()) {
             CustomToast.showLong(this, getString(R.string.task_list_error_no_task));
             return;
         }
         final Context appContext = getApplicationContext();
-        final TaskLists.TaskList list = new TaskLists.TaskList(mListId, name, tasks);
         AppExecutors.getDiskIO().execute(() -> {
             TaskLists.save(appContext, list);
             AppExecutors.getMainThread().post(() ->
                 CustomToast.show(appContext, appContext.getString(R.string.task_list_saved)));
         });
         finish();
+    }
+
+    /** The clip of a task: link a file, or open, change or remove the linked one. */
+    private void onFileButton(View anchor, int position) {
+        if (position < 0 || position >= mFiles.size()) {
+            return;
+        }
+        final TaskLists.TaskFile file = mFiles.get(position);
+        if (file.isEmpty()) {
+            pickFile(position);
+            return;
+        }
+        final PopupMenu menu = new PopupMenu(this, anchor);
+        if (!file.name().isEmpty()) {
+            menu.getMenu().add(0, 0, 0, file.name()).setEnabled(false);
+        }
+        menu.getMenu().add(0, 1, 1, R.string.task_list_file_open);
+        menu.getMenu().add(0, 2, 2, R.string.task_list_file_change);
+        menu.getMenu().add(0, 3, 3, R.string.task_list_file_remove);
+        menu.setOnMenuItemClickListener(item -> {
+            switch (item.getItemId()) {
+                case 1 -> {
+                    if (TaskListLinks.canRead(this, file)) {
+                        TaskListLinks.start(this, TaskListLinks.fileIntent(this, file));
+                    } else {
+                        CustomToast.showLong(this, getString(R.string.task_list_file_missing));
+                    }
+                }
+                case 2 -> pickFile(position);
+                case 3 -> {
+                    mFiles.set(position, TaskLists.TaskFile.NONE);
+                    mAdapter.notifyItemChanged(position);
+                }
+                default -> {
+                }
+            }
+            return true;
+        });
+        menu.show();
+    }
+
+    private void pickFile(int position) {
+        mPicking = position;
+        try {
+            mPickFile.launch(new String[]{"*/*"});
+        } catch (ActivityNotFoundException e) {
+            mPicking = -1;
+            CustomToast.showLong(this, getString(R.string.task_lists_import_no_picker));
+        }
+    }
+
+    /** A file was picked for task {@link #mPicking}: kept readable after a restart, linked to the task. */
+    private void onFilePicked(Uri uri) {
+        final int position = mPicking;
+        mPicking = -1;
+        if (uri == null || position < 0 || position >= mFiles.size()) {
+            return;
+        }
+        TaskListLinks.keepAccess(this, uri);
+        mFiles.set(position, new TaskLists.TaskFile(uri.toString(), TaskListLinks.displayName(this, uri)));
+        mAdapter.notifyItemChanged(position);
     }
 
     private final class TaskAdapter extends RecyclerView.Adapter<TaskHolder> {
@@ -165,7 +264,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
 
         @Override
         public void onBindViewHolder(@NonNull TaskHolder holder, int position) {
-            holder.bind(mTasks.get(position));
+            holder.bind(mTasks.get(position), mFiles.get(position));
             if (position == mFocusIndex) {
                 mFocusIndex = -1;
                 holder.mBinding.taskText.post(holder.mBinding.taskText::requestFocus);
@@ -214,9 +313,11 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                 final int position = getBindingAdapterPosition();
                 if (position >= 0 && position < mTasks.size()) {
                     mTasks.remove(position);
+                    mFiles.remove(position);
                     mAdapter.notifyItemRemoved(position);
                 }
             });
+            binding.taskFile.setOnClickListener(v -> onFileButton(v, getBindingAdapterPosition()));
             binding.taskDragHandle.setOnTouchListener((v, event) -> {
                 if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
                     mTouchHelper.startDrag(this);
@@ -225,10 +326,18 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             });
         }
 
-        void bind(String text) {
+        void bind(String text, TaskLists.TaskFile file) {
             mSettingText = true;
             mBinding.taskText.setText(text);
             mSettingText = false;
+            // The clip is colored while a file is linked; its name is read out.
+            mBinding.taskFile.setSelected(!file.isEmpty());
+            mBinding.taskFile.setImageTintList(ColorStateList.valueOf(
+                MaterialColors.getColor(mBinding.taskFile, file.isEmpty()
+                    ? com.google.android.material.R.attr.colorOnSurfaceVariant
+                    : androidx.appcompat.R.attr.colorPrimary)));
+            mBinding.taskFile.setContentDescription(file.isEmpty() ? getString(R.string.task_list_file_add)
+                : getString(R.string.task_list_file) + ": " + file.name());
         }
     }
 }

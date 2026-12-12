@@ -58,6 +58,51 @@ public class TaskListPopupTest {
         return run;
     }
 
+    private static CheckBox box(ViewGroup rows, int index) {
+        return (CheckBox) ((ViewGroup) rows.getChildAt(index)).getChildAt(0);
+    }
+
+    private static ViewGroup column(ViewGroup rows, int index) {
+        return (ViewGroup) ((ViewGroup) rows.getChildAt(index)).getChildAt(1);
+    }
+
+    private static TextView text(ViewGroup rows, int index) {
+        return (TextView) column(rows, index).getChildAt(0);
+    }
+
+    @Test
+    public void aLinkOpensWithoutTickingAndAFileShowsItsName() throws Exception {
+        final TaskListRuns.Run run = run(14);
+        run.tasks = new java.util.ArrayList<>(List.of("Check in at https://example.org/checkin", "Tickets", "Charger"));
+        run.files = new java.util.ArrayList<>(List.of(TaskLists.TaskFile.NONE,
+            new TaskLists.TaskFile("content://docs/ticket.pdf", "ticket.pdf"), TaskLists.TaskFile.NONE));
+        run.ticks = new boolean[3];
+        TaskListRuns.put(mContext, run);
+        try (ActivityController<TaskListActivity> c = Robolectric.buildActivity(TaskListActivity.class,
+                TaskListActivity.createIntent(mContext, 14))) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.setup();
+            drain();
+            final ViewGroup rows = c.get().findViewById(R.id.taskListRows);
+            // The file of the second task, by name; the others have none.
+            assertEquals(1, column(rows, 0).getChildCount());
+            assertEquals("ticket.pdf", ((TextView) column(rows, 1).getChildAt(1)).getText().toString());
+            // A tap on the link: the browser opens, the list steps aside, the task stays open.
+            final android.text.Spanned linked = (android.text.Spanned) text(rows, 0).getText();
+            final android.text.style.ClickableSpan[] links =
+                linked.getSpans(0, linked.length(), android.text.style.ClickableSpan.class);
+            assertEquals(1, links.length);
+            links[0].onClick(text(rows, 0));
+            text(rows, 0).performClick();
+            assertFalse(box(rows, 0).isChecked());
+            final android.content.Intent opened = org.robolectric.Shadows.shadowOf(c.get()).getNextStartedActivity();
+            assertEquals(android.content.Intent.ACTION_VIEW, opened.getAction());
+            assertEquals("https://example.org/checkin", opened.getDataString());
+            assertTrue(c.get().isFinishing());
+        }
+        assertFalse(TaskListRuns.get(mContext, 14).done);
+    }
+
     @Test
     public void okWaitsForEveryTaskAndFinishesTheList() throws Exception {
         run(11);
@@ -73,9 +118,11 @@ public class TaskListPopupTest {
             assertEquals("LX 1234 · Flights", ((TextView) root.findViewById(R.id.taskListSubtitle)).getText().toString());
             assertEquals("1 of 3 done", ((TextView) root.findViewById(R.id.taskListProgressText)).getText().toString());
             assertFalse(ok.isEnabled());
-            ((CheckBox) rows.getChildAt(1)).setChecked(true);
+            box(rows, 1).setChecked(true);
             assertFalse(ok.isEnabled());
-            ((CheckBox) rows.getChildAt(2)).setChecked(true);
+            // A tap on the text ticks too.
+            text(rows, 2).performClick();
+            assertTrue(box(rows, 2).isChecked());
             assertTrue(ok.isEnabled());
             ok.performClick();
             drain();
@@ -96,7 +143,7 @@ public class TaskListPopupTest {
             c.setup();
             drain();
             final View root = c.get().findViewById(R.id.taskListScrim);
-            ((CheckBox) ((ViewGroup) root.findViewById(R.id.taskListRows)).getChildAt(1)).setChecked(true);
+            box(root.findViewById(R.id.taskListRows), 1).setChecked(true);
             root.findViewById(R.id.taskListClose).performClick();
             drain();
             assertTrue(c.get().isFinishing());

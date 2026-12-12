@@ -2,7 +2,7 @@
 <!--
     SPDX-License-Identifier: GPL-3.0-only
 -->
-<!-- One task in the task list editor: drag handle, text, remove. -->
+<!-- One task in the task list editor: drag handle, text, linked file, remove. -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
@@ -29,6 +29,15 @@
         android:imeOptions="actionNext"
         android:inputType="textCapSentences|textMultiLine"
         android:maxLines="4" />
+
+    <ImageButton
+        android:id="@+id/task_file"
+        android:layout_width="40dp"
+        android:layout_height="48dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/task_list_file_add"
+        android:src="@drawable/ic_attach_file"
+        app:tint="?attr/colorOnSurfaceVariant" />
 
     <ImageButton
         android:id="@+id/task_remove"

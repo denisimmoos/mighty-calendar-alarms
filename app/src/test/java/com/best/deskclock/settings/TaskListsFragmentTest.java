@@ -75,7 +75,7 @@ public class TaskListsFragmentTest {
     @Test
     public void aBadFileSaysWhichLineAndImportsNothing() throws Exception {
         final TaskListsFragment fragment = open();
-        fragment.showImport(TaskListImport.parse("a.txt", "- one\ntwo"));
+        fragment.showImport(TaskListImport.parse("a.txt", "- one\ntwo", 10));
         final AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
         final String message = ((TextView) dialog.findViewById(android.R.id.message)).getText().toString();
         assertTrue(message, message.startsWith("Line 2 is no task"));
@@ -85,7 +85,7 @@ public class TaskListsFragmentTest {
     @Test
     public void aGoodFileIsImportedAfterThePreview() throws Exception {
         final TaskListsFragment fragment = open();
-        fragment.showImport(TaskListImport.parse("Leaving home.txt", "- Keys\n- Stove off"));
+        fragment.showImport(TaskListImport.parse("Leaving home.txt", "- Keys\n- Stove off", 10));
         final AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
         dialog.getButton(DialogInterface.BUTTON_POSITIVE).performClick();
         settle();
