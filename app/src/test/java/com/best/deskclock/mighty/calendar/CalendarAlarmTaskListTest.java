@@ -187,7 +187,16 @@ public class CalendarAlarmTaskListTest {
             final AlertDialog lists = (AlertDialog) ShadowDialog.getLatestDialog();
             // Like the profile, none, then the two preset lists.
             assertEquals(4, lists.getListView().getAdapter().getCount());
-            lists.getListView().performItemClick(null, 3, 3);
+            // Manage lists opens Settings > Task lists, like the profile's picker.
+            final android.widget.Button manage = lists.getButton(AlertDialog.BUTTON_NEUTRAL);
+            assertEquals(mContext.getString(R.string.task_list_manage), manage.getText().toString());
+            assertTrue(manage.performClick());
+            ShadowLooper.idleMainLooper();
+            final android.content.Intent settings = org.robolectric.Shadows.shadowOf(controller.get()).getNextStartedActivity();
+            assertTrue(settings.getBooleanExtra(com.best.deskclock.settings.SettingsActivity.EXTRA_OPEN_TASK_LISTS, false));
+            assertTrue(row.performLongClick());
+            final AlertDialog again = (AlertDialog) ShadowDialog.getLatestDialog();
+            again.getListView().performItemClick(null, 3, 3);
             ShadowLooper.idleMainLooper();
             final AlertDialog when = (AlertDialog) ShadowDialog.getLatestDialog();
             assertTrue(when.isShowing());

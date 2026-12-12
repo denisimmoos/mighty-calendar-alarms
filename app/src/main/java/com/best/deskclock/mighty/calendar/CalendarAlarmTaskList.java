@@ -67,6 +67,10 @@ public final class CalendarAlarmTaskList {
                     pickWhen(context, profile, event, lists.get(which - 2), left);
                 }
             })
+            // Like the profile's picker: new or changed lists are offered on the next long press.
+            .setNeutralButton(R.string.task_list_manage, (dialog, which) -> context.startActivity(
+                new android.content.Intent(context, com.best.deskclock.settings.SettingsActivity.class)
+                    .putExtra(com.best.deskclock.settings.SettingsActivity.EXTRA_OPEN_TASK_LISTS, true)))
             .setNegativeButton(android.R.string.cancel, null)
             .show();
     }
