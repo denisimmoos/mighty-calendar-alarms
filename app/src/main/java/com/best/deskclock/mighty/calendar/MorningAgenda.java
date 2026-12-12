@@ -65,6 +65,9 @@ public final class MorningAgenda extends BroadcastReceiver {
             try {
                 if (agenda && isOn(appContext, System.currentTimeMillis())) {
                     show(appContext);
+                } else {
+                    // Paused, or a new day: the last agenda lists another day's alarms.
+                    cancel(appContext);
                 }
                 TodayAppWidgetProvider.refresh(appContext);
             } catch (Throwable e) {
@@ -154,7 +157,10 @@ public final class MorningAgenda extends BroadcastReceiver {
                 PermissionUtils.setWakeUp(context, am, next, agenda);
             } else {
                 am.cancel(agenda);
-                NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID);
+            }
+            if (!isOn(context, now)) {
+                // Switched off or "Off until": no agenda on screen while it lasts.
+                cancel(context);
             }
             // A new day: the Today widget shows the new day's alarms. On time, as the Quiet time
             // widget's end: an alarm that doesn't wake the phone can come hours late in Doze.
@@ -163,6 +169,10 @@ public final class MorningAgenda extends BroadcastReceiver {
         } catch (Exception e) {
             LogUtils.e("MorningAgenda: could not schedule", e);
         }
+    }
+
+    private static void cancel(Context context) {
+        NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID);
     }
 
     private static PendingIntent pendingIntent(Context context, String action) {
@@ -197,7 +207,7 @@ public final class MorningAgenda extends BroadcastReceiver {
 
     /**
      * Updates today's agenda while it is shown, for example when an alarm rang or was switched
-     * off. Yesterday's agenda stays as it was until the next one replaces it.
+     * off. Yesterday's agenda is gone: the new day removes it.
      */
     public static void refreshIfShown(Context context) {
         final Context appContext = context.getApplicationContext();
