@@ -2762,4 +2762,106 @@ public class CalendarAlarmSyncTest {
         CalendarAlarmSync.syncAll(mContext);
         assertTrue(events().get(0).isDismissed());
     }
+
+    /** Midnight UTC, {@code days} from today: the start of an all-day event in the calendar. */
+    private static long utcDayIn(int days) {
+        final Calendar day = Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        day.add(Calendar.DAY_OF_MONTH, days);
+        day.set(Calendar.HOUR_OF_DAY, 0);
+        day.set(Calendar.MINUTE, 0);
+        day.set(Calendar.SECOND, 0);
+        day.set(Calendar.MILLISECOND, 0);
+        return day.getTimeInMillis();
+    }
+
+    /** #75: a dismissed all-day alarm stays dismissed when the all-day time changes. */
+    @Test
+    public void dismissedAllDayAlarmStaysDismissedAfterTheAllDayTimeChanges() {
+        addAllDayEvent(1, CALENDAR_ID, utcDayIn(2), "Alarm: holiday");
+        mProfile.allDayMinutes = 7 * 60;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        Alarm.deleteAlarm(mCr, events().get(0).alarmId);
+
+        mProfile.allDayMinutes = 9 * 60;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+
+        assertEquals(1, events().size());
+        assertEquals(CalendarAlarmEvent.ALARM_CONSUMED, events().get(0).alarmId);
+        assertTrue(Alarm.getAlarms(mCr, null).isEmpty());
+    }
+
+    /** #75: an all-day alarm that is still to come moves to the new all-day time. */
+    @Test
+    public void allDayAlarmMovesWithTheAllDayTime() {
+        addAllDayEvent(1, CALENDAR_ID, utcDayIn(2), "Alarm: holiday");
+        mProfile.allDayMinutes = 7 * 60;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent before = events().get(0);
+
+        mProfile.allDayMinutes = 9 * 60;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+
+        final CalendarAlarmEvent after = events().get(0);
+        assertEquals(1, events().size());
+        assertEquals(before.id, after.id);
+        assertEquals(before.begin + TimeUnit.HOURS.toMillis(2), after.begin);
+        final AlarmInstance instance = AlarmInstance.getInstancesByAlarmId(mCr, after.alarmId).get(0);
+        assertEquals(after.begin, instance.getAlarmTime().getTimeInMillis());
+    }
+
+    /** #75: a row stored with the old key (the alarm time) keeps its state after the update. */
+    @Test
+    public void allDayRowWithTheOldKeyKeepsItsState() {
+        addAllDayEvent(1, CALENDAR_ID, utcDayIn(2), "Alarm: holiday");
+        mProfile.allDayMinutes = 7 * 60;
+        mProfile.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        row.eventKey = CalendarAlarmEvent.buildKey(row.eventId, row.begin);
+        row.save(mCr);
+        Alarm.deleteAlarm(mCr, row.alarmId);
+
+        CalendarAlarmSync.syncAll(mContext);
+
+        assertEquals(1, events().size());
+        assertEquals(CalendarAlarmEvent.buildKey(1, utcDayIn(2)), events().get(0).eventKey);
+        assertEquals(CalendarAlarmEvent.ALARM_CONSUMED, events().get(0).alarmId);
+        assertTrue(Alarm.getAlarms(mCr, null).isEmpty());
+    }
+
+    /** #75: two profiles with other all-day times: only the higher one rings, once. */
+    @Test
+    public void allDayEventRingsOnceWithTwoProfilesAtOtherAllDayTimes() {
+        addAllDayEvent(1, CALENDAR_ID, utcDayIn(2), "Alarm: Important day");
+        mProfile.allDayMinutes = 7 * 60;
+        mProfile.updateProfile(mCr);
+        final CalendarProfile important = secondProfile("Important", "Important");
+        important.allDayMinutes = 8 * 60;
+        important.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+
+        assertEquals(1, Alarm.getAlarms(mCr, null).size());
+        assertEquals(1, events().size());
+        assertTrue(CalendarAlarmEvent.getEventsForProfile(mCr, important.id).isEmpty());
+    }
+
+    /** #75: an all-day alarm is handed over to a profile with another all-day time. */
+    @Test
+    public void allDayAlarmIsHandedOverToAProfileWithAnotherAllDayTime() {
+        addAllDayEvent(1, CALENDAR_ID, utcDayIn(2), "Alarm: Important day");
+        mProfile.allDayMinutes = 7 * 60;
+        mProfile.updateProfile(mCr);
+        final CalendarProfile important = secondProfile("Important", "Important");
+        important.allDayMinutes = 8 * 60;
+        important.updateProfile(mCr);
+        CalendarAlarmSync.syncAll(mContext);
+
+        final CalendarProfile found = CalendarAlarmFallback.find(mContext, events().get(0));
+        assertNotNull(found);
+        assertEquals(important.id, found.id);
+    }
 }
