@@ -169,6 +169,22 @@ public class TaskListScreenshotTest {
     }
 
     @Test
+    public void longList() throws Exception {
+        lists();
+        final TaskListRuns.Run run = new TaskListRuns.Run();
+        run.alarmId = 6;
+        run.listName = "Packing list";
+        run.eventTitle = "Holiday";
+        for (int i = 1; i <= TaskLists.MAX_TASKS; i++) {
+            run.tasks.add("Task number " + i);
+        }
+        run.ticks = new boolean[run.tasks.size()];
+        run.created = System.currentTimeMillis();
+        TaskListRuns.put(mContext, run);
+        shoot(TaskListActivity.class, TaskListActivity.createIntent(mContext, 6), "6-popup-long.png", 0, 0, null);
+    }
+
+    @Test
     public void english() throws Exception {
         all("");
     }

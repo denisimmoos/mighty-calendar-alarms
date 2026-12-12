@@ -194,4 +194,33 @@ public class TaskListPopupTest {
         drain();
         assertTrue(CalendarAlarmLog.getEntries(mContext, 0).isEmpty());
     }
+
+    @Test
+    public void okStaysOnScreenWithALongList() throws Exception {
+        final TaskListRuns.Run run = run(15);
+        run.tasks = new java.util.ArrayList<>();
+        for (int i = 1; i <= TaskLists.MAX_TASKS; i++) {
+            run.tasks.add("Task number " + i);
+        }
+        run.ticks = new boolean[run.tasks.size()];
+        TaskListRuns.put(mContext, run);
+        try (ActivityController<TaskListActivity> c = Robolectric.buildActivity(TaskListActivity.class,
+                TaskListActivity.createIntent(mContext, 15))) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.setup();
+            drain();
+            final View root = c.get().findViewById(R.id.taskListScrim);
+            final int height = c.get().getResources().getDisplayMetrics().heightPixels;
+            root.measure(View.MeasureSpec.makeMeasureSpec(c.get().getResources().getDisplayMetrics().widthPixels,
+                View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+            root.layout(0, 0, root.getMeasuredWidth(), root.getMeasuredHeight());
+            final View ok = root.findViewById(R.id.taskListOk);
+            final int[] at = new int[2];
+            ok.getLocationInWindow(at);
+            final int[] rootAt = new int[2];
+            root.getLocationInWindow(rootAt);
+            assertTrue(ok.getHeight() > 0);
+            assertTrue("OK below the screen", at[1] - rootAt[1] + ok.getHeight() <= height);
+        }
+    }
 }
