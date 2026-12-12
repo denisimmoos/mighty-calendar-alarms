@@ -4,7 +4,8 @@ F-Droid ships **only full releases** (tags without a dash, `v1.0.2`, `v1.2.0`), 
 
 `redpantyhose.claude.mightycalendaralarm.yml` is a copy of the metadata file in
 [fdroiddata](https://gitlab.com/fdroid/fdroiddata) (`metadata/redpantyhose.claude.mightycalendaralarm.yml`).
-F-Droid keeps its own copy; this one is for reference.
+F-Droid keeps its own copy; this one is for reference and names the latest full release
+(`Builds` with the full commit hash of its tag, as fdroiddata requires; `CurrentVersion`).
 
 - `UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$`: only tags without a dash count, so
   `v1.1.1-beta` is ignored and `v1.2.0` is picked up. With even minor = stable on `main`

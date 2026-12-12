@@ -13,9 +13,10 @@ Die App funktioniert mit jedem Kalender, der mit deinem Handy synchronisiert wir
   <li>Ruhezeit für alle Wecker: Globaler Stummmodus (kein Ton) oder Global aus (kein Wecker klingelt), bis zum Ausschalten oder bis zu einem Zeitpunkt;</li>
   <li>Abgelehnte oder mit „vielleicht“ beantwortete Termine überspringen, optional bei ganztägigen Terminen klingeln;</li>
   <li>Vorausschau von 7 bis 30 Tagen; Tippen auf ein Profil zeigt die kommenden Wecker, einzelne lassen sich ausschalten;</li>
-  <li>Ein Profil bis zu einem Zeitpunkt ausschalten (1 Stunde, bis morgen, bis Sonntag, 1 oder 2 Wochen, bis Monatsende, 1 bis 5 Arbeitswochen oder ein beliebiges Datum mit Uhrzeit); es schaltet sich von selbst wieder ein;</li>
+  <li>Ein Profil bis zu einem Zeitpunkt ausschalten (Schnellwahl, Arbeitswochen oder Datum mit Uhrzeit); es schaltet sich von selbst wieder ein;</li>
   <li>Profil testen, Alarmserien anlegen (zum Beispiel jeden 27. im Monat) und gelöschte Profile wiederherstellen;</li>
   <li>Einstellbares Kalender-Sync-Intervall, ein Sync-Knopf, ein Wecker-Protokoll und ein Verlauf pro Profil;</li>
+  <li>Aufgabenlisten, die beim Klingeln erscheinen: zum Abhaken, mit antippbaren Links, Kontakten und Dateien; optional startet auch ein Tasker-Task;</li>
   <li>Morgen-Agenda: eine leise Benachrichtigung mit den Kalender-Weckern des Tages und ein Fenster mit derselben Liste;</li>
   <li>Widgets: der nächste Kalender-Wecker mit einem Menü zum Bearbeiten, Auslassen oder Löschen, die Wecker des Tages mit ihrem Status und die Ruhezeit;</li>
   <li>Sicherung und Wiederherstellung aller Profile und Einstellungen, auch zeitgesteuert.</li>

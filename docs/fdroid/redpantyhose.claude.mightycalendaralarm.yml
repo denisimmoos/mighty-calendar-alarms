@@ -13,9 +13,9 @@ Repo: https://github.com/denisimmoos/mighty-calendar-alarms.git
 Binaries: https://github.com/denisimmoos/mighty-calendar-alarms/releases/download/v%v/MightyCalendarAlarms-v%v.apk
 
 Builds:
-  - versionName: 1.0.2
-    versionCode: 1000290
-    commit: v1.0.2
+  - versionName: 1.4.1
+    versionCode: 1040190
+    commit: 189b4cf15b51dddee71ee4f1dd8b82b0be5cd56c
     subdir: app
     gradle:
       - yes
@@ -24,5 +24,5 @@ AllowedAPKSigningKeys: b04cb42c70e388c31818970dc86d284840233c6e1dff4c27234dba2a2
 
 AutoUpdateMode: Version
 UpdateCheckMode: Tags ^v[0-9]+\.[0-9]+\.[0-9]+$
-CurrentVersion: 1.0.2
-CurrentVersionCode: 1000290
+CurrentVersion: 1.4.1
+CurrentVersionCode: 1040190
