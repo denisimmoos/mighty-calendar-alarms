@@ -1,0 +1,2 @@
+• New: a profile can start a Tasker task when its alarm rings (before start, at start, before end, at end, optionally on snooze), with the event's details as %mca_* variables. Off by default; grayed out without Tasker.
+• Ready-made tasks: MCA Tasker Test, MCA Daily Quote, MCA Spruch des Tages.

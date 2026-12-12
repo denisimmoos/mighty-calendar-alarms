@@ -1,0 +1,2 @@
+• Neu: Ein Profil kann beim Klingeln einen Tasker-Task starten (vor Beginn, bei Beginn, vor Ende, bei Ende, wahlweise beim Schlummern), mit den Termindaten als %mca_*-Variablen. Standardmässig aus; ohne Tasker ausgegraut.
+• Fertige Tasks: MCA Tasker Test, MCA Daily Quote, MCA Spruch des Tages.
