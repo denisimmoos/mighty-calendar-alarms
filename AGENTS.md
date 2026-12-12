@@ -20,7 +20,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - `docs/`: `release-notes/` (one file per version), `test-plans/` (one per debug build), `screenshots/` (README images), `fdroid/`.
 - `fastlane/metadata/android/{en-US,de-DE}/`: store texts and changelogs per `versionCode`.
 - `.github/`: `workflows/` (`tests.yml`, `release.yml`), `scripts/`, issue templates, `dependabot.yml`.
-- `.agents/skills/`: the skills listed below. `tools/tasker/`: Tasker tasks (MCA Issues, and the MCA Tasker Test example for the profile option "Run a Tasker task").
+- `.agents/skills/`: the skills listed below. `tools/tasker/`: Tasker tasks (MCA Issues; MCA Tasker Test, MCA Daily Quote, MCA Spruch des Tages for the profile option "Run a Tasker task"), each `<name>.tsk.xml` with its own `<name>.md`, listed in `tools/tasker/README.md`.
 
 ## Rules
 

@@ -245,7 +245,7 @@ Shows the next calendar alarm that will really ring, with its place. Tap it for 
 Set it up in the profile's **Tasker** section, the last one:
 
 1. Install Tasker and, in Tasker, turn on **Preferences > Misc > Allow External Access**.
-2. Create a task in Tasker (only tasks can be started, not Tasker profiles). To try it first, import the example task [`tools/tasker/MCA_Tasker_Test.tsk.xml`](tools/tasker/README.md#mca-tasker-test-check-the-tasker-setup): it shows every value MCA hands over in a pop-up with an **OK** button. Two more ready-made tasks show a quote of the day when the alarm rings: **MCA Daily Quote** (English, needs a free API key) and **MCA Spruch des Tages** (German); see [tools/tasker](tools/tasker/README.md#mca-daily-quote-and-mca-spruch-des-tages-a-quote-with-the-alarm).
+2. Create a task in Tasker (only tasks can be started, not Tasker profiles). To try it first, import the example task [`tools/tasker/MCA_Tasker_Test.tsk.xml`](tools/tasker/MCA_Tasker_Test.md): it shows every value MCA hands over in a pop-up with an **OK** button. Two more ready-made tasks show a quote of the day when the alarm rings: **MCA Daily Quote** (English, needs a free API key) and **MCA Spruch des Tages** (German); see [tools/tasker](tools/tasker/README.md).
 3. In the profile, switch on **Run a Tasker task** and allow MCA to start Tasker tasks when Android asks.
 4. Tap **Pick a Tasker task** and choose the task from Tasker's list.
 5. Under **When**, pick the alarms that start it: **Before start**, **At start**, **Before end**, **At end**. Only the alarms switched on under Timing can be picked.
