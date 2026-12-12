@@ -57,6 +57,31 @@ public class TaskListsTest {
     }
 
     @Test
+    public void aDeletedPresetsIdIsNeverGivenAgain() {
+        // #79: a profile still pointing to the deleted Grocery list must not get the next new list.
+        final long grocery = TaskLists.getAll(mContext).get(1).id();
+        TaskLists.delete(mContext, grocery);
+        final TaskLists.TaskList created = TaskLists.save(mContext,
+            new TaskLists.TaskList(0, "Leaving home", List.of("Keys")));
+        assertTrue(created.id() > grocery);
+        assertNull(TaskLists.get(mContext, grocery));
+    }
+
+    @Test
+    public void aDeletedListsIdIsNeverGivenAgain() {
+        final TaskLists.TaskList home = TaskLists.save(mContext,
+            new TaskLists.TaskList(0, "Leaving home", List.of("Keys")));
+        TaskLists.delete(mContext, home.id());
+        DeskClockApplication.getDefaultSharedPreferences(mContext).edit()
+            .remove(TaskLists.KEY_TASK_LISTS_LAST_ID).commit();
+        TaskLists.delete(mContext, TaskLists.getAll(mContext).get(1).id());
+        final TaskLists.TaskList next = TaskLists.save(mContext,
+            new TaskLists.TaskList(0, "Gym", List.of("Towel")));
+        assertTrue(next.id() > TaskLists.getAll(mContext).get(0).id());
+        assertTrue(next.id() > 2);
+    }
+
+    @Test
     public void saveEditCopyAndDelete() {
         final TaskLists.TaskList preset = TaskLists.getAll(mContext).get(0);
         final TaskLists.TaskList home = TaskLists.save(mContext,
