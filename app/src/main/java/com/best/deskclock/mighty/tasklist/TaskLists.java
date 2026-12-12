@@ -162,7 +162,10 @@ public final class TaskLists {
             // First use: the ready-made lists, editable, clonable and deletable like any other.
             // Once saved they are the user's: a deleted one never comes back.
             final List<TaskList> preset = presets(context);
-            prefs.edit().putString(KEY_TASK_LISTS, toJson(preset)).apply();
+            prefs.edit().putString(KEY_TASK_LISTS, toJson(preset))
+                .putLong(KEY_TASK_LISTS_LAST_ID, Math.max(prefs.getLong(KEY_TASK_LISTS_LAST_ID, 0),
+                    nextId(preset, 0) - 1))
+                .apply();
             return preset;
         }
         return parse(prefs.getString(KEY_TASK_LISTS, ""));
@@ -227,10 +230,16 @@ public final class TaskLists {
         return clean;
     }
 
-    /** Deletes the list; profiles that use it show nothing until another list is picked. */
+    /**
+     * Deletes the list; profiles that use it show nothing until another list is picked. Its id is
+     * never given to a new list, so such a profile never shows another list by chance (#79).
+     */
     public static void delete(Context context, long id) {
         final List<TaskList> all = new ArrayList<>(getAll(context));
         all.removeIf(list -> list.id() == id);
+        if (id > prefs(context).getLong(KEY_TASK_LISTS_LAST_ID, 0)) {
+            prefs(context).edit().putLong(KEY_TASK_LISTS_LAST_ID, id).apply();
+        }
         write(context, all);
         // Alarms that had this list of their own follow their profile again.
         CalendarAlarmSync.clearEventTaskList(context, id);
