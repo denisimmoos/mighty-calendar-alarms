@@ -1,0 +1,4 @@
+• Vibrationsmuster pro Profil (Standard: wie in den Einstellungen); kein Extra-Summen beim Schlummern oder Beenden.
+• Aufgabenlisten: Eine neue Liste bekommt nie die Nummer einer gelöschten, ein Profil zeigt also keine Liste, die es nicht bekommen hat.
+• Aufgabenlisten: Eine unfertige Liste kommt nur bei ihrem eigenen Wecker wieder, nicht bei einem anderen am selben Tag.
+• README und Store-Texte aktualisiert, ungenutzter Code entfernt.

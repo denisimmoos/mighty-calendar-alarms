@@ -93,7 +93,7 @@ The profile editor, from top to bottom:
 | Which events | Skip declined events (on), skip "maybe" events, ring for all-day events at a set time |
 | Timing | Ring when the event starts (on by default), ring before it starts (1 min to 30 days), ring a few minutes before it ends (1 to 15 min, for example before the train arrives), also ring when it ends, extend the event when the end alarm is snoozed (not together with ringing before the end), move the event's start when the start alarm is snoozed (only events you organize; not together with ringing before the end) |
 | Wi‑Fi | Ring only near a chosen Wi‑Fi (SSID and/or MAC), optionally also when Wi‑Fi is off; **vibrate only and/or flash only near chosen Wi‑Fi networks** (both off by default; near both it vibrates and flashes, see [Quiet near a Wi‑Fi](#quiet-near-a-wifi)) |
-| Sound and vibration | Sound, volume as a share of the app's alarm volume, escalation (start quietly), vibration and its strength, flashlight; vibrate-only or flash-only |
+| Sound and vibration | Sound, volume as a share of the app's alarm volume, escalation (start quietly), vibration with its pattern (as in Settings > Alarms, or its own) and strength, flashlight; vibrate-only or flash-only |
 | Ringing and snooze | Maximum ring time (20 min by default, empty = until dismissed), three snooze lengths (5/10/20 min), maximum snoozes |
 | Lock screen | Show title, description and place on the lock screen |
 | Task list | A [checklist that pops up](#task-lists) at the chosen alarms (off by default) |

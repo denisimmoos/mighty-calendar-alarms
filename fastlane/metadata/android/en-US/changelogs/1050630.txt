@@ -1,0 +1,4 @@
+• Vibration pattern per profile (default: as in Settings); no extra buzz on snooze or dismiss.
+• Task lists: a new list never takes the number of a deleted list, so a profile can't show a list it wasn't given.
+• Task lists: an unfinished list only comes back for its own alarm, not for another one the same day.
+• README and store texts updated, unused code removed.
