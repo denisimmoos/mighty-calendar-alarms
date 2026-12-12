@@ -57,6 +57,12 @@ public class CalendarVibrationTest {
     }
 
     @Test
+    public void patternsPauseFirstThenVibrate() {
+        org.junit.Assert.assertArrayEquals(new int[]{0, 128, 0, 128, 0},
+            CalendarVibration.amplitudes(new long[]{100, 100, 300, 100, 600}, 128));
+    }
+
+    @Test
     public void patternFeedbackVibratesOnce() {
         final Context context = ApplicationProvider.getApplicationContext();
         CalendarVibration.previewPattern(context, "heartbeat", 50);

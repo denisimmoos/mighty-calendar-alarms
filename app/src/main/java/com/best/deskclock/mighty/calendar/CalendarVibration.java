@@ -11,6 +11,7 @@ import android.os.Vibrator;
 import androidx.annotation.Nullable;
 
 import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.utils.Utils;
 import com.best.deskclock.utils.LogUtils;
 
 /**
@@ -50,13 +51,19 @@ public final class CalendarVibration {
         if (!hasAmplitudeControl(context)) {
             return null;
         }
-        final int amplitude = toAmplitude(percent);
+        return VibrationEffect.createWaveform(pattern, amplitudes(pattern, toAmplitude(percent)), 0);
+    }
+
+    /**
+     * @return the amplitudes of a pattern: patterns start with a pause, then alternate between
+     * vibrating at {@code amplitude} and pausing.
+     */
+    static int[] amplitudes(long[] pattern, int amplitude) {
         final int[] amplitudes = new int[pattern.length];
         for (int i = 0; i < pattern.length; i++) {
-            // Patterns start with a pause, then alternate between vibrating and pausing.
             amplitudes[i] = i % 2 == 0 ? 0 : amplitude;
         }
-        return VibrationEffect.createWaveform(pattern, amplitudes, 0);
+        return amplitudes;
     }
 
     /**
@@ -79,17 +86,12 @@ public final class CalendarVibration {
             return;
         }
         vibrator.cancel();
-        final long[] pattern = com.best.deskclock.utils.Utils.getVibrationPatternForKey(patternKey);
+        final long[] pattern = Utils.getVibrationPatternForKey(patternKey);
         // Skip the leading pause so the feedback comes right away.
         final long[] once = pattern.clone();
         once[0] = 0;
         if (vibrator.hasAmplitudeControl()) {
-            final int amplitude = toAmplitude(percent);
-            final int[] amplitudes = new int[once.length];
-            for (int i = 0; i < once.length; i++) {
-                amplitudes[i] = i % 2 == 0 ? 0 : amplitude;
-            }
-            vibrator.vibrate(VibrationEffect.createWaveform(once, amplitudes, -1));
+            vibrator.vibrate(VibrationEffect.createWaveform(once, amplitudes(once, toAmplitude(percent)), -1));
         } else {
             vibrator.vibrate(VibrationEffect.createWaveform(once, -1));
         }

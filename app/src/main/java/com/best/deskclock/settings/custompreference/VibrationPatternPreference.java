@@ -9,7 +9,7 @@ import android.util.AttributeSet;
 
 import androidx.preference.DialogPreference;
 
-import com.best.deskclock.R;
+import com.best.deskclock.dialogfragment.VibrationPatternDialogFragment;
 
 /**
  * A custom {@link DialogPreference} that allows users to select a vibration pattern.
@@ -32,18 +32,7 @@ public class VibrationPatternPreference extends DialogPreference {
 
     @Override
     public CharSequence getSummary() {
-        String patternKey = getPattern();
-
-        String[] entries = getContext().getResources().getStringArray(R.array.vibration_pattern_entries);
-        String[] values = getContext().getResources().getStringArray(R.array.vibration_pattern_values);
-
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].equals(patternKey)) {
-                return entries[i];
-            }
-        }
-
-        return super.getSummary();
+        return VibrationPatternDialogFragment.patternName(getContext(), getPattern());
     }
 
     /**

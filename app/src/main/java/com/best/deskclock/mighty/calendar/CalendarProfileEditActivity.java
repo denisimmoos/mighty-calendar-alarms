@@ -19,12 +19,11 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 
-import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.DataModel;
-import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.CalendarProfileEditActivityBinding;
+import com.best.deskclock.dialogfragment.VibrationPatternDialogFragment;
 import com.best.deskclock.mighty.tasker.CalendarTasker;
 import com.best.deskclock.mighty.tasker.TaskerBridge;
 import com.best.deskclock.mighty.tasklist.CalendarTaskList;
@@ -682,73 +681,26 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         // Vibration pattern: the one of Settings > Alarms unless the profile picks its own.
         bindVibrationPattern();
         mBinding.vibrationPatternButton.setOnClickListener(v -> pickVibrationPattern());
+        getSupportFragmentManager().setFragmentResultListener(VibrationPatternDialogFragment.REQUEST_KEY, this,
+            (requestKey, result) -> {
+                final String pattern = result.getString(VibrationPatternDialogFragment.RESULT_PATTERN_KEY);
+                mVibrationPattern = pattern == null ? "" : pattern;
+                bindVibrationPattern();
+            });
     }
 
     /** Shows the profile's vibration pattern on its button. */
     private void bindVibrationPattern() {
         mBinding.vibrationPatternButton.setText(getString(R.string.calendar_alarm_vibration_pattern,
-            vibrationPatternName(mVibrationPattern)));
+            mVibrationPattern.isEmpty()
+                ? VibrationPatternDialogFragment.appPatternName(this)
+                : VibrationPatternDialogFragment.patternName(this, mVibrationPattern)));
     }
 
-    /** @return the pattern of Settings > Alarms > Vibration pattern. */
-    private String appVibrationPattern() {
-        return SettingsDAO.getVibrationPattern(DeskClockApplication.getDefaultSharedPreferences(this));
-    }
-
-    /** @return the name of a pattern key; empty is "As in Settings (name of that pattern)". */
-    private String vibrationPatternName(String key) {
-        if (key == null || key.isEmpty()) {
-            return getString(R.string.calendar_alarm_vibration_pattern_app,
-                vibrationPatternName(appVibrationPattern()));
-        }
-        final String[] values = getResources().getStringArray(R.array.vibration_pattern_values);
-        final String[] names = getResources().getStringArray(R.array.vibration_pattern_entries);
-        for (int i = 0; i < values.length; i++) {
-            if (values[i].equals(key)) {
-                return names[i];
-            }
-        }
-        return names[0];
-    }
-
-    /**
-     * Lets the user pick the profile's vibration pattern. Each tap vibrates the pattern once as
-     * feedback; OK keeps the choice.
-     */
+    /** Opens the app's vibration pattern picker; each tap vibrates at the profile's strength. */
     private void pickVibrationPattern() {
-        final String[] values = getResources().getStringArray(R.array.vibration_pattern_values);
-        final String[] keys = new String[values.length + 1];
-        final String[] names = new String[keys.length];
-        keys[0] = "";
-        names[0] = vibrationPatternName("");
-        int checked = 0;
-        for (int i = 0; i < values.length; i++) {
-            keys[i + 1] = values[i];
-            names[i + 1] = vibrationPatternName(values[i]);
-            if (values[i].equals(mVibrationPattern)) {
-                checked = i + 1;
-            }
-        }
-        final String[] picked = {keys[checked]};
-        final android.os.Vibrator vibrator = getSystemService(android.os.Vibrator.class);
-        new MaterialAlertDialogBuilder(this)
-            .setTitle(R.string.vibration_pattern_title)
-            .setSingleChoiceItems(names, checked, (dialog, which) -> {
-                picked[0] = keys[which];
-                CalendarVibration.previewPattern(this, which == 0 ? appVibrationPattern() : keys[which],
-                    (int) mBinding.vibrationStrengthSlider.getValue());
-            })
-            .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                mVibrationPattern = picked[0];
-                bindVibrationPattern();
-            })
-            .setNegativeButton(android.R.string.cancel, null)
-            .setOnDismissListener(dialog -> {
-                if (vibrator != null) {
-                    vibrator.cancel();
-                }
-            })
-            .show();
+        VibrationPatternDialogFragment.show(getSupportFragmentManager(), VibrationPatternDialogFragment
+            .newProfileInstance(mVibrationPattern, (int) mBinding.vibrationStrengthSlider.getValue()));
     }
 
     /** The three snooze lengths and the number of snoozes. */
