@@ -2,6 +2,8 @@
 
 When the alarm of a flight in your calendar rings, Tasker shows a checklist pop-up: passport, boarding pass, phone and charger, medications, wallet. **OK** only works once every item is ticked; it closes the checklist.
 
+<img src="flight-checklist-open.jpg" width="240" alt="The checklist over MCA's alarm notification, three of five items ticked, OK still grayed out" /> <img src="flight-checklist-done.jpg" width="240" alt="All five items ticked, OK can be tapped" />
+
 It is made of a Tasker scene and two tasks:
 
 | File | What it is |
