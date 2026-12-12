@@ -270,6 +270,10 @@ public final class MorningAgenda extends BroadcastReceiver {
         return b.build();
     }
 
+    private static String join(String first, String rest) {
+        return rest.isEmpty() ? first : first + " · " + rest;
+    }
+
     private static RemoteViews bigView(Context context, String title, List<TodayAlarms.Item> items) {
         final RemoteViews big = new RemoteViews(context.getPackageName(), R.layout.notification_agenda);
         big.setTextViewText(R.id.agendaTitle, title);
@@ -283,7 +287,10 @@ public final class MorningAgenda extends BroadcastReceiver {
                 row.setTextColor(R.id.agendaRowColor, item.state() == TodayAlarms.STATE_OFF ? gray : item.color());
                 row.setViewVisibility(R.id.agendaRowColor, android.view.View.VISIBLE);
             }
-            final String details = TodayAlarms.details(context, item);
+            // The row has no line under the time: an all-day event says so after its title.
+            final String details = item.allDay()
+                ? join(context.getString(R.string.calendar_info_all_day), TodayAlarms.details(context, item))
+                : TodayAlarms.details(context, item);
             row.setTextViewText(R.id.agendaRowText, details.isEmpty() ? item.title() : item.title() + " · " + details);
             if (item.state() == TodayAlarms.STATE_OFF) {
                 // A disabled alarm: grayed out.
