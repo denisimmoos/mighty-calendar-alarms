@@ -799,6 +799,14 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/vibration_pattern_button"
+                style="@style/Widget.Material3.Button.OutlinedButton"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="start|center_vertical"
+                app:icon="@drawable/ic_vibration" />
+
             <com.google.android.material.textview.MaterialTextView
                 android:id="@+id/vibration_strength_label"
                 android:layout_width="match_parent"

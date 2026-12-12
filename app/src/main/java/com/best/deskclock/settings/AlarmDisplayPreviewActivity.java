@@ -30,8 +30,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
 import android.util.TypedValue;
 import android.view.View;
 import android.widget.ImageView;
@@ -67,8 +65,6 @@ public class AlarmDisplayPreviewActivity extends BaseActivity {
     private float mAlarmTitleFontSize;
     private int mAlarmTitleColor;
 
-    private Vibrator mVibrator;
-    private boolean mAreSnoozedOrDismissedAlarmVibrationsEnabled;
     private boolean mIsFadeTransitionsEnabled;
     private boolean mIsTextShadowDisplayed;
     private int mShadowColor;
@@ -83,8 +79,6 @@ public class AlarmDisplayPreviewActivity extends BaseActivity {
 
         mPrefs = getDefaultSharedPreferences(this);
         mGeneralBoldTypeface = ThemeUtils.boldTypeface(SettingsDAO.getGeneralFont(mPrefs));
-        mVibrator = getSystemService(Vibrator.class);
-        mAreSnoozedOrDismissedAlarmVibrationsEnabled = SettingsDAO.areSnoozedOrDismissedAlarmVibrationsEnabled(mPrefs);
 
         // Honor rotation on tablets; fix the orientation on phones.
         if (ThemeUtils.isPortrait()) {
@@ -129,8 +123,6 @@ public class AlarmDisplayPreviewActivity extends BaseActivity {
         if (mHandler != null) {
             mHandler.removeCallbacksAndMessages(null);
         }
-
-        mVibrator = null;
 
         mGeneralBoldTypeface = null;
 
@@ -291,10 +283,6 @@ public class AlarmDisplayPreviewActivity extends BaseActivity {
      * Perform snooze animation.
      */
     private void snooze(int minutes) {
-        if (mAreSnoozedOrDismissedAlarmVibrationsEnabled) {
-            performDoubleVibration();
-        }
-
         displayAlarmActionMessage(R.string.alarm_alert_snoozed_text, buildTimeString(minutes));
     }
 
@@ -302,25 +290,7 @@ public class AlarmDisplayPreviewActivity extends BaseActivity {
      * Perform dismiss animation.
      */
     private void dismiss() {
-        if (mAreSnoozedOrDismissedAlarmVibrationsEnabled) {
-            performSingleVibration();
-        }
-
         displayAlarmActionMessage(R.string.alarm_alert_off_text, null);
-    }
-
-    /**
-     * Perform single vibration if alarm is dismissed.
-     */
-    private void performSingleVibration() {
-        mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{700, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
-    }
-
-    /**
-     * Perform double vibration if alarm is snoozed.
-     */
-    private void performDoubleVibration() {
-        mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{700, 200, 100, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
     }
 
     /**

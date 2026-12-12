@@ -135,7 +135,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         TASK_LIST_ENABLED,
         TASK_LIST_ID,
         TASK_LIST_WHEN,
-        TASK_LIST_OFF_UNTIL
+        TASK_LIST_OFF_UNTIL,
+        VIBRATION_PATTERN
     };
 
     // These must be kept in sync with QUERY_COLUMNS above.
@@ -200,6 +201,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     private static final int TASK_LIST_ID_INDEX = 58;
     private static final int TASK_LIST_WHEN_INDEX = 59;
     private static final int TASK_LIST_OFF_UNTIL_INDEX = 60;
+    private static final int VIBRATION_PATTERN_INDEX = 61;
 
     /** Default of {@link #taskerWhen}: no alarm chosen; every Tasker option starts off. */
     public static final int DEFAULT_TASKER_WHEN = 0;
@@ -326,6 +328,11 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     /** While {@link #taskListEnabled} is off: when it is on again by itself, 0 for never. */
     public long taskListOffUntil;
     /**
+     * Vibration pattern key (see Settings &gt; Alarms &gt; Vibration pattern), or empty to use that
+     * setting. New and existing profiles start empty.
+     */
+    public String vibrationPattern = "";
+    /**
      * When the profile was deleted (milliseconds since the epoch), 0 if it is not. A deleted
      * profile stays in Settings > Deleted profiles until it is restored or deleted permanently.
      */
@@ -447,6 +454,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         taskListId = c.getLong(TASK_LIST_ID_INDEX);
         taskListWhen = c.getInt(TASK_LIST_WHEN_INDEX);
         taskListOffUntil = taskListEnabled ? 0 : Math.max(0, c.getLong(TASK_LIST_OFF_UNTIL_INDEX));
+        vibrationPattern = c.isNull(VIBRATION_PATTERN_INDEX) ? "" : c.getString(VIBRATION_PATTERN_INDEX);
     }
 
     /**
@@ -559,6 +567,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(TASK_LIST_ID, Math.max(0, taskListId));
         values.put(TASK_LIST_WHEN, taskListWhen);
         values.put(TASK_LIST_OFF_UNTIL, taskListEnabled ? 0 : Math.max(0, taskListOffUntil));
+        values.put(VIBRATION_PATTERN, vibrationPattern == null ? "" : vibrationPattern);
         values.put(DELETED_AT, Math.max(0, deletedAt));
         values.put(LOCATION_REGEX, locationRegex == null ? "" : locationRegex);
         values.put(DESCRIPTION_REGEX, descriptionRegex == null ? "" : descriptionRegex);

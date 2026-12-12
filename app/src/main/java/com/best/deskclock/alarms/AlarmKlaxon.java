@@ -190,7 +190,8 @@ public final class AlarmKlaxon {
                     .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
                     .build();
 
-                String patternKey = SettingsDAO.getVibrationPattern(prefs);
+                String patternKey = CalendarVibration.patternKey(calendarProfile,
+                    SettingsDAO.getVibrationPattern(prefs));
                 long[] pattern = Utils.getVibrationPatternForKey(patternKey);
 
                 VibrationEffect strengthEffect = null;

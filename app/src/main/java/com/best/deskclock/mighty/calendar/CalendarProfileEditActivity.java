@@ -19,9 +19,11 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 
+import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.DataModel;
+import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.CalendarProfileEditActivityBinding;
 import com.best.deskclock.mighty.tasker.CalendarTasker;
 import com.best.deskclock.mighty.tasker.TaskerBridge;
@@ -62,6 +64,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private static final String STATE_TASKER_OFF_UNTIL = "state_tasker_off_until";
     private static final String STATE_TASK_LIST_ID = "state_task_list_id";
     private static final String STATE_TASK_LIST_OFF_UNTIL = "state_task_list_off_until";
+    private static final String STATE_VIBRATION_PATTERN = "state_vibration_pattern";
 
     /** Default time for all-day events when they are first switched on: 8:00. */
     private static final int DEFAULT_ALL_DAY_MINUTES = 8 * 60;
@@ -103,6 +106,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private long mTaskListId;
     /** While the task list switch is off: when it is on again by itself, 0 for never. */
     private long mTaskListOffUntil;
+    /** The profile's vibration pattern key, empty for the one in Settings > Alarms. */
+    private String mVibrationPattern = "";
     /** The "Off until" picker of the task list switch, while it shows. */
     @Nullable
     private CalendarPauseSheet mTaskListSheet;
@@ -328,6 +333,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mTaskerTask = mProfile.taskerTask == null ? "" : mProfile.taskerTask;
         mTaskerOffUntil = mProfile.taskerEnabled || mProfile.taskerOffUntil <= now ? 0 : mProfile.taskerOffUntil;
         mTaskListId = mProfile.taskListId;
+        mVibrationPattern = mProfile.vibrationPattern == null ? "" : mProfile.vibrationPattern;
+        if (savedInstanceState != null) {
+            mVibrationPattern = savedInstanceState.getString(STATE_VIBRATION_PATTERN, mVibrationPattern);
+        }
         mTaskListOffUntil = mProfile.taskListEnabled || mProfile.taskListOffUntil <= now ? 0 : mProfile.taskListOffUntil;
         if (savedInstanceState != null) {
             mTaskListId = savedInstanceState.getLong(STATE_TASK_LIST_ID, mTaskListId);
@@ -414,6 +423,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         outState.putString(STATE_FLASH_WIFI_NETWORKS, CalendarWifi.toJson(mFlashWifiNetworks));
         outState.putString(STATE_TASKER_TASK, mTaskerTask);
         outState.putLong(STATE_TASK_LIST_ID, mTaskListId);
+        outState.putString(STATE_VIBRATION_PATTERN, mVibrationPattern);
         outState.putLong(STATE_TASK_LIST_OFF_UNTIL, mTaskListOffUntil);
         outState.putLong(STATE_TASKER_OFF_UNTIL, mTaskerOffUntil);
         outState.putInt(STATE_WIFI_TARGET, mWifiTarget == mVibrateWifiNetworks ? 1 : mWifiTarget == mFlashWifiNetworks ? 2 : 0);
@@ -668,6 +678,77 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             }
         });
         mBinding.vibrationStrengthHelp.setVisibility(CalendarVibration.hasAmplitudeControl(this) ? GONE : VISIBLE);
+
+        // Vibration pattern: the one of Settings > Alarms unless the profile picks its own.
+        bindVibrationPattern();
+        mBinding.vibrationPatternButton.setOnClickListener(v -> pickVibrationPattern());
+    }
+
+    /** Shows the profile's vibration pattern on its button. */
+    private void bindVibrationPattern() {
+        mBinding.vibrationPatternButton.setText(getString(R.string.calendar_alarm_vibration_pattern,
+            vibrationPatternName(mVibrationPattern)));
+    }
+
+    /** @return the pattern of Settings > Alarms > Vibration pattern. */
+    private String appVibrationPattern() {
+        return SettingsDAO.getVibrationPattern(DeskClockApplication.getDefaultSharedPreferences(this));
+    }
+
+    /** @return the name of a pattern key; empty is "As in Settings (name of that pattern)". */
+    private String vibrationPatternName(String key) {
+        if (key == null || key.isEmpty()) {
+            return getString(R.string.calendar_alarm_vibration_pattern_app,
+                vibrationPatternName(appVibrationPattern()));
+        }
+        final String[] values = getResources().getStringArray(R.array.vibration_pattern_values);
+        final String[] names = getResources().getStringArray(R.array.vibration_pattern_entries);
+        for (int i = 0; i < values.length; i++) {
+            if (values[i].equals(key)) {
+                return names[i];
+            }
+        }
+        return names[0];
+    }
+
+    /**
+     * Lets the user pick the profile's vibration pattern. Each tap vibrates the pattern once as
+     * feedback; OK keeps the choice.
+     */
+    private void pickVibrationPattern() {
+        final String[] values = getResources().getStringArray(R.array.vibration_pattern_values);
+        final String[] keys = new String[values.length + 1];
+        final String[] names = new String[keys.length];
+        keys[0] = "";
+        names[0] = vibrationPatternName("");
+        int checked = 0;
+        for (int i = 0; i < values.length; i++) {
+            keys[i + 1] = values[i];
+            names[i + 1] = vibrationPatternName(values[i]);
+            if (values[i].equals(mVibrationPattern)) {
+                checked = i + 1;
+            }
+        }
+        final String[] picked = {keys[checked]};
+        final android.os.Vibrator vibrator = getSystemService(android.os.Vibrator.class);
+        new MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.vibration_pattern_title)
+            .setSingleChoiceItems(names, checked, (dialog, which) -> {
+                picked[0] = keys[which];
+                CalendarVibration.previewPattern(this, which == 0 ? appVibrationPattern() : keys[which],
+                    (int) mBinding.vibrationStrengthSlider.getValue());
+            })
+            .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                mVibrationPattern = picked[0];
+                bindVibrationPattern();
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .setOnDismissListener(dialog -> {
+                if (vibrator != null) {
+                    vibrator.cancel();
+                }
+            })
+            .show();
     }
 
     /** The three snooze lengths and the number of snoozes. */
@@ -1385,6 +1466,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mProfile.vibrateOnly = mBinding.vibrateOnlySwitch.isChecked();
         mProfile.flashOnly = mBinding.flashOnlySwitch.isChecked();
         mProfile.vibrationStrength = (int) mBinding.vibrationStrengthSlider.getValue();
+        mProfile.vibrationPattern = mVibrationPattern;
         mProfile.autoSilenceDuration = maxDurationMinutes > 0
             ? maxDurationMinutes * 60
             : CalendarProfile.RING_UNTIL_DISMISSED;

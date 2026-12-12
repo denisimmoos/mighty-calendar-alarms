@@ -234,6 +234,7 @@ public class MainBackupRestoreTest {
         profile.flash = true;
         profile.vibrateOnly = false;
         profile.vibrationStrength = 40;
+        profile.vibrationPattern = "heartbeat";
         profile.flashOnly = false;
         profile.ignoreCase = true;
         profile.skipDeclined = false;

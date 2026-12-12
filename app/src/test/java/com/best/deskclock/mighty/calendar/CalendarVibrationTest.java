@@ -42,6 +42,28 @@ public class CalendarVibrationTest {
     }
 
     @Test
+    public void profilePatternWinsOverTheAppsPattern() {
+        final Context context = ApplicationProvider.getApplicationContext();
+        final CalendarProfile profile = new CalendarProfile();
+        // New profiles follow Settings > Alarms > Vibration pattern.
+        assertEquals("", profile.vibrationPattern);
+        assertEquals("soft", CalendarVibration.patternKey(profile, "soft"));
+        assertEquals("soft", CalendarVibration.patternKey(null, "soft"));
+        profile.vibrationPattern = "heartbeat";
+        profile.addProfile(context.getContentResolver());
+        final CalendarProfile saved = CalendarProfile.getProfile(context.getContentResolver(), profile.id);
+        assertEquals("heartbeat", saved.vibrationPattern);
+        assertEquals("heartbeat", CalendarVibration.patternKey(saved, "soft"));
+    }
+
+    @Test
+    public void patternFeedbackVibratesOnce() {
+        final Context context = ApplicationProvider.getApplicationContext();
+        CalendarVibration.previewPattern(context, "heartbeat", 50);
+        assertEquals(true, Shadows.shadowOf(context.getSystemService(Vibrator.class)).isVibrating());
+    }
+
+    @Test
     public void waveformOnlyWhenThePhoneCanChangeStrength() {
         final Context context = ApplicationProvider.getApplicationContext();
         final Vibrator vibrator = context.getSystemService(Vibrator.class);

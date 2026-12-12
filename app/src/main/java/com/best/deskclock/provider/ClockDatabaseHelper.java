@@ -38,7 +38,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
     // Every new version comes with a test of its upgrade step in CalendarProfileUpgradeTest.
     // 53: silent_until (#36). 54: Wi-Fi sound options (#35); a separate step because debug builds
     // already created version 53 without them. 56: Tasker task per profile (#77). 57: task list per profile.
-    private static final int DATABASE_VERSION = 58;
+    private static final int DATABASE_VERSION = 59;
     private static final int MINIMUM_SUPPORTED_VERSION = 15;
 
     /** Steps of the alarm stream on this phone, to turn old profile volumes into percent. */
@@ -231,6 +231,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             ClockContract.CalendarProfilesColumns.TASK_LIST_ID + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.TASK_LIST_WHEN + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.TASK_LIST_OFF_UNTIL + " INTEGER NOT NULL DEFAULT 0, " +
+            ClockContract.CalendarProfilesColumns.VIBRATION_PATTERN + " TEXT NOT NULL DEFAULT '', " +
             ClockContract.CalendarProfilesColumns.CREATED_AT + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarProfilesColumns.UPDATED_AT + " INTEGER NOT NULL DEFAULT 0);");
 
@@ -691,6 +692,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             {ClockContract.CalendarProfilesColumns.TASK_LIST_ID, "INTEGER NOT NULL DEFAULT 0"},
             {ClockContract.CalendarProfilesColumns.TASK_LIST_WHEN, "INTEGER NOT NULL DEFAULT 0"},
             {ClockContract.CalendarProfilesColumns.TASK_LIST_OFF_UNTIL, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.CalendarProfilesColumns.VIBRATION_PATTERN, "TEXT NOT NULL DEFAULT ''"},
         };
         for (String[] column : added) {
             if (!columns.contains(column[0])) {

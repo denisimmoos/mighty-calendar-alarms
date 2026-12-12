@@ -744,13 +744,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         Calendar newAlarmTime = Calendar.getInstance();
 
-        // Stop alarm if this instance is firing it; a double vibration will be performed if enabled in settings
-        // to indicate that the alarm is correctly snoozed.
-        if (SettingsDAO.areSnoozedOrDismissedAlarmVibrationsEnabled(prefs)) {
-            AlarmService.stopAlarmWithDoubleVibration(context, instance);
-        } else {
-            AlarmService.stopAlarm(context, instance);
-        }
+        // Stop alarm if this instance is firing it
+        AlarmService.stopAlarm(context, instance);
 
         // Calculate the new snooze alarm time
         newAlarmTime.add(Calendar.MINUTE, snoozeMinutes);
@@ -947,13 +942,6 @@ public final class AlarmStateManager extends BroadcastReceiver {
             CalendarAlarmLog.record(context, instance, CalendarAlarmLog.DISMISSED_EARLY, 0, null);
         }
 
-        // Stop alarm if this instance is firing it; a single vibration will be performed if enabled in settings
-        // to indicate that the alarm is correctly dismissed.
-        if (!alreadyPreDismissed
-            && SettingsDAO.areSnoozedOrDismissedAlarmVibrationsEnabled(getDefaultSharedPreferences(context))) {
-            AlarmService.stopAlarmWithSingleVibration(context, instance);
-        }
-
         // Update alarm in database
         final ContentResolver contentResolver = context.getContentResolver();
         instance.mMissedAlarmCurrentCount = 0;
@@ -1034,14 +1022,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
         LogUtils.i("Deleting instance " + instance.mId
             + (wasPreDismissed ? " without updating parent alarm." : " and updating parent alarm."));
 
-        // Stop alarm if this instance is firing it; a single vibration will be performed if enabled in settings
-        // to indicate that the alarm is correctly dismissed.
-        if (SettingsDAO.areSnoozedOrDismissedAlarmVibrationsEnabled(getDefaultSharedPreferences(context))) {
-            AlarmService.stopAlarmWithSingleVibration(context, instance);
-        } else {
-            // Stop alarm if this instance is firing it
-            AlarmService.stopAlarm(context, instance);
-        }
+        // Stop alarm if this instance is firing it
+        AlarmService.stopAlarm(context, instance);
 
         // Remove all other timers and notifications associated to it
         unregisterInstance(context, instance);
@@ -1111,14 +1093,8 @@ public final class AlarmStateManager extends BroadcastReceiver {
     public static void unregisterInstance(Context context, AlarmInstance instance) {
         LogUtils.i("Unregistering instance " + instance.mId);
 
-        if (SettingsDAO.areSnoozedOrDismissedAlarmVibrationsEnabled(getDefaultSharedPreferences(context))) {
-            // Stop alarm if this instance is firing it; a single vibration will be performed
-            // if enabled in settings to indicate that the alarm is correctly dismissed.
-            AlarmService.stopAlarmWithSingleVibration(context, instance);
-        } else {
-            // Otherwise, stop alarm if this instance is firing it without vibration.
-            AlarmService.stopAlarm(context, instance);
-        }
+        // Stop alarm if this instance is firing it
+        AlarmService.stopAlarm(context, instance);
 
         AlarmNotifications.clearNotification(context, instance);
         cancelScheduledInstanceStateChange(context, instance);

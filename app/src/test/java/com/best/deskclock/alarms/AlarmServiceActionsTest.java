@@ -13,7 +13,6 @@ import android.content.Intent;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.os.Looper;
-import android.os.Vibrator;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -148,33 +147,10 @@ public class AlarmServiceActionsTest {
     }
 
     @Test
-    public void stopWithAVibrationStopsTheServiceAndVibrates() throws Exception {
-        final AlarmService service = ring();
-        clearStartedServices();
-        AlarmService.stopAlarmWithSingleVibration(mContext, mInstance);
-        service.onStartCommand(nextStartedService(), 0, 2);
-        assertTrue(Shadows.shadowOf(mContext.getSystemService(Vibrator.class)).isVibrating());
-        assertTrue(Shadows.shadowOf(service).isStoppedBySelf());
-    }
-
-    @Test
-    public void stopWithADoubleVibrationStopsTheService() throws Exception {
-        final AlarmService service = ring();
-        clearStartedServices();
-        AlarmService.stopAlarmWithDoubleVibration(mContext, mInstance);
-        service.onStartCommand(nextStartedService(), 0, 2);
-        assertTrue(Shadows.shadowOf(service).isStoppedBySelf());
-    }
-
-    @Test
     public void aStopForAnotherAlarmKeepsThisOneRinging() throws Exception {
         final AlarmService service = ring();
         final AlarmInstance other = dueInstance();
         clearStartedServices();
-        AlarmService.stopAlarmWithSingleVibration(mContext, other);
-        service.onStartCommand(nextStartedService(), 0, 2);
-        AlarmService.stopAlarmWithDoubleVibration(mContext, other);
-        service.onStartCommand(nextStartedService(), 0, 3);
         service.onStartCommand(new Intent(mContext, AlarmService.class)
             .setAction(AlarmService.STOP_ALARM_ACTION)
             .setData(AlarmInstance.getContentUri(other.mId)), 0, 4);

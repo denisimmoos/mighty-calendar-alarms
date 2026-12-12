@@ -399,8 +399,6 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="settings_language_system">Systemsprache</string>
     <string name="settings_language_german">Deutsch</string>
     <string name="settings_language_english_us">Englisch (US)</string>
-    <string name="enable_snoozed_or_dismissed_alarm_vibrations_title">Vibration aktivieren, wenn der Wecker schlummert oder verworfen wird</string>
-    <string name="enable_snoozed_or_dismissed_alarm_vibrations_summary">Doppelte Vibration beim Schlummern des Weckers und einfache Vibration beim Verwerfen des Weckers</string>
     <string name="permission_info_title">Nur für Xiaomi-Handys</string>
     <string name="show_lockscreen_dialog_title">Auf dem Sperrbildschirm anzeigen</string>
     <string name="show_lockscreen_permission_title">AUF DEM SPERRBILDSCHIRM ANZEIGEN</string>
@@ -790,6 +788,8 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="calendar_alarm_all_day_once">Sie klingeln einmal, zu dieser Zeit. Die Einstellungen für Beginn und Ende gelten nur für Termine mit Uhrzeit.</string>
     <string name="calendar_alarm_not_for_all_day">Nur für Termine mit Uhrzeit, nicht für ganztägige</string>
     <string name="calendar_alarm_vibration_strength">Vibrationsstärke: %d%%</string>
+    <string name="calendar_alarm_vibration_pattern">Vibrationsmuster: %s</string>
+    <string name="calendar_alarm_vibration_pattern_app">Wie in Einstellungen (%s)</string>
     <string name="calendar_alarm_vibration_strength_unsupported">Dieses Handy kann die Vibrationsstärke nicht ändern und vibriert immer gleich stark.</string>
     <string name="calendar_alarm_no_calendar_app">Keine Kalender-App zum Öffnen dieses Termins gefunden</string>
     <string name="calendar_alarm_max_duration">Maximale Klingeldauer (Minuten)</string>

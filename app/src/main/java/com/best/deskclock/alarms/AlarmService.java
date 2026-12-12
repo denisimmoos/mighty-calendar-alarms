@@ -27,8 +27,6 @@ import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.os.VibrationEffect;
-import android.os.Vibrator;
 
 import androidx.annotation.NonNull;
 
@@ -92,15 +90,6 @@ public class AlarmService extends Service {
      */
     static final String STOP_ALARM_ACTION = "com.best.deskclock.STOP_ALARM";
 
-    /**
-     * Private action used to stop an alarm with a double vibrations when the alarm is snoozed with this service.
-     */
-    private static final String STOP_ALARM_WITH_DOUBLE_VIBRATION_ACTION = "com.best.deskclock.STOP_ALARM_WITH_DOUBLE_VIBRATION";
-
-    /**
-     * Private action used to stop an alarm with a single vibration when the alarm is dismissed with this service.
-     */
-    private static final String STOP_ALARM_WITH_SINGLE_VIBRATION_ACTION = "com.best.deskclock.STOP_ALARM_WITH_SINGLE_VIBRATION";
 
     /**
      * Constant for No action
@@ -138,7 +127,6 @@ public class AlarmService extends Service {
     private boolean mIsRegistered = false;
 
     private SharedPreferences mPrefs;
-    private Vibrator mVibrator;
     private CameraManager mCameraManager;
     private String mCameraId;
     private boolean mFlashState = false;
@@ -368,7 +356,6 @@ public class AlarmService extends Service {
         mFlipAction = SettingsDAO.getFlipAction(mPrefs);
         mShakeAction = SettingsDAO.getShakeAction(mPrefs);
 
-        mVibrator = getApplicationContext().getSystemService(Vibrator.class);
         mCameraManager = getApplicationContext().getSystemService(CameraManager.class);
         mHandler = new Handler(Looper.getMainLooper());
 
@@ -458,28 +445,6 @@ public class AlarmService extends Service {
                     break;
                 }
                 stopCurrentAlarm();
-                if (!startNextQueuedAlarmIfAny()) {
-                    stopSelfIfIdle();
-                }
-            }
-            case STOP_ALARM_WITH_DOUBLE_VIBRATION_ACTION -> {
-                if (mCurrentAlarm != null && mCurrentAlarm.mId != instanceId) {
-                    LogUtils.e("Can't perform double vibration and stop alarm for instance: %d because current alarm is: %d",
-                        instanceId, mCurrentAlarm.mId);
-                    break;
-                }
-                performDoubleVibration();
-                if (!startNextQueuedAlarmIfAny()) {
-                    stopSelfIfIdle();
-                }
-            }
-            case STOP_ALARM_WITH_SINGLE_VIBRATION_ACTION -> {
-                if (mCurrentAlarm != null && mCurrentAlarm.mId != instanceId) {
-                    LogUtils.e("Can't perform single vibration and stop alarm for instance: %d because current alarm is: %d",
-                        instanceId, mCurrentAlarm.mId);
-                    break;
-                }
-                performSingleVibration();
                 if (!startNextQueuedAlarmIfAny()) {
                     stopSelfIfIdle();
                 }
@@ -737,38 +702,6 @@ public class AlarmService extends Service {
         });
     }
 
-    private void performSingleVibration() {
-        if (mCurrentAlarm == null) {
-            LogUtils.v("There is no current alarm to stop");
-            return;
-        }
-
-        final long instanceId = mCurrentAlarm.mId;
-        LogUtils.v("AlarmService.stop with single vibration with instance: %s", instanceId);
-
-        cleanupAndStop();
-
-        if (mVibrator != null) {
-            mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{300, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
-        }
-    }
-
-    private void performDoubleVibration() {
-        if (mCurrentAlarm == null) {
-            LogUtils.v("There is no current alarm to stop");
-            return;
-        }
-
-        final long instanceId = mCurrentAlarm.mId;
-        LogUtils.v("AlarmService.stop with double vibration with instance: %s", instanceId);
-
-        cleanupAndStop();
-
-        if (mVibrator != null) {
-            mVibrator.vibrate(VibrationEffect.createWaveform(new long[]{300, 200, 100, 500}, VibrationEffect.DEFAULT_AMPLITUDE));
-        }
-    }
-
     private void cleanupAndStop() {
         stopFlash();
 
@@ -838,35 +771,6 @@ public class AlarmService extends Service {
         context.startService(intent);
     }
 
-    /**
-     * Utility method to help stop an alarm properly and perform a double vibration when the alarm is snoozed.
-     * Nothing will happen, if alarm is not firing or using a different instance.
-     *
-     * @param context  application context
-     * @param instance you are trying to stop
-     */
-    public static void stopAlarmWithDoubleVibration(Context context, AlarmInstance instance) {
-        final Intent intent = AlarmInstance.createIntent(context, AlarmService.class, instance.mId);
-        intent.setAction(STOP_ALARM_WITH_DOUBLE_VIBRATION_ACTION);
-
-        // We don't need a wake lock here, since we are trying to kill an alarm
-        context.startService(intent);
-    }
-
-    /**
-     * Utility method to help stop an alarm properly and perform a single vibration when the alarm is dismissed.
-     * Nothing will happen, if alarm is not firing or using a different instance.
-     *
-     * @param context  application context
-     * @param instance you are trying to stop
-     */
-    public static void stopAlarmWithSingleVibration(Context context, AlarmInstance instance) {
-        final Intent intent = AlarmInstance.createIntent(context, AlarmService.class, instance.mId);
-        intent.setAction(STOP_ALARM_WITH_SINGLE_VIBRATION_ACTION);
-
-        // We don't need a wake lock here, since we are trying to kill an alarm
-        context.startService(intent);
-    }
 
     private void attachListeners() {
         // Read at every ring, not only when the service starts: a setting changed after the

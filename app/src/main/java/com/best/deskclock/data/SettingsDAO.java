@@ -897,15 +897,6 @@ public final class SettingsDAO {
     }
 
     /**
-     * @return {@code true} if vibrations are enabled to indicate whether the alarm is snoozed or dismissed.
-     * {@code false} otherwise.
-     */
-    public static boolean areSnoozedOrDismissedAlarmVibrationsEnabled(SharedPreferences pref) {
-        // Default value must match the one in res/xml/settings_alarm.xml
-        return pref.getBoolean(KEY_ENABLE_SNOOZED_OR_DISMISSED_ALARM_VIBRATIONS, DEFAULT_ENABLE_SNOOZED_OR_DISMISSED_ALARM_VIBRATIONS);
-    }
-
-    /**
      * @return {@code true} true if a warning is displayed when the volume is set to the minimum. {@code false} otherwise.
      */
     public static boolean isLowAlarmVolumeWarningDisplayed(SharedPreferences pref) {

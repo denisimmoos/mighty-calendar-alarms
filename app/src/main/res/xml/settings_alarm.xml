@@ -100,15 +100,6 @@
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
-        <SwitchPreferenceCompat
-            android:key="key_enable_snoozed_or_dismissed_alarm_vibrations"
-            android:layout="@layout/settings_preference_layout"
-            android:title="@string/enable_snoozed_or_dismissed_alarm_vibrations_title"
-            android:summary="@string/enable_snoozed_or_dismissed_alarm_vibrations_summary"
-            android:defaultValue="false"
-            app:iconSpaceReserved="false"
-            app:singleLineTitle="false" />
-
     </PreferenceCategory>
 
     <PreferenceCategory

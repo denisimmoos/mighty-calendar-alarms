@@ -60,6 +60,42 @@ public final class CalendarVibration {
     }
 
     /**
+     * @param profile       the profile of the alarm, {@code null} if none
+     * @param appPatternKey the pattern of Settings &gt; Alarms &gt; Vibration pattern
+     * @return the profile's own vibration pattern, or the app's when the profile has none.
+     */
+    public static String patternKey(@Nullable CalendarProfile profile, String appPatternKey) {
+        return profile == null || profile.vibrationPattern == null || profile.vibrationPattern.isEmpty()
+            ? appPatternKey : profile.vibrationPattern;
+    }
+
+    /**
+     * Vibrates the pattern once (no repeat) as feedback when it is picked, at the given strength.
+     */
+    @SuppressLint("NewApi")
+    public static void previewPattern(Context context, String patternKey, int percent) {
+        final Vibrator vibrator = context.getSystemService(Vibrator.class);
+        if (vibrator == null || !vibrator.hasVibrator()) {
+            return;
+        }
+        vibrator.cancel();
+        final long[] pattern = com.best.deskclock.utils.Utils.getVibrationPatternForKey(patternKey);
+        // Skip the leading pause so the feedback comes right away.
+        final long[] once = pattern.clone();
+        once[0] = 0;
+        if (vibrator.hasAmplitudeControl()) {
+            final int amplitude = toAmplitude(percent);
+            final int[] amplitudes = new int[once.length];
+            for (int i = 0; i < once.length; i++) {
+                amplitudes[i] = i % 2 == 0 ? 0 : amplitude;
+            }
+            vibrator.vibrate(VibrationEffect.createWaveform(once, amplitudes, -1));
+        } else {
+            vibrator.vibrate(VibrationEffect.createWaveform(once, -1));
+        }
+    }
+
+    /**
      * @return the calendar profile that created the alarm, or {@code null} for an alarm the
      * user created.
      */

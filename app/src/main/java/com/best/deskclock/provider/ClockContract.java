@@ -856,6 +856,12 @@ public final class ClockContract {
         String TASK_LIST_OFF_UNTIL = "task_list_off_until";
 
         /**
+         * Vibration pattern of the profile's alarms, one of the keys of Settings &gt; Alarms &gt;
+         * Vibration pattern, or empty to use that setting. <p>Type: TEXT</p>
+         */
+        String VIBRATION_PATTERN = "vibration_pattern";
+
+        /**
          * When the profile was deleted, in milliseconds since the epoch. A deleted profile waits in
          * Settings > Deleted profiles until it is restored or deleted permanently, and rings no
          * alarms meanwhile. 0 for a profile that is not deleted.

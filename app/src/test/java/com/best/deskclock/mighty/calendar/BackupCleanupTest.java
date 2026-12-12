@@ -67,7 +67,9 @@ public class BackupCleanupTest {
             .put("Boolean settings", new JSONObject()
                 .put("key_calendar_alert_permission_notified", true)
                 .put("last_created_alarm_vibrate", false)
-                .put("key_display_clock_seconds", true))
+                .put("key_display_clock_seconds", true)
+                // Removed setting: vibration on snooze and dismiss is up to each profile.
+                .put("key_enable_snoozed_or_dismissed_alarm_vibrations", true))
             .put("String settings", new JSONObject()
                 .put("city_id_0", "C87").put("city_id_1", "C202").put("city_id_2", "C202")
                 .put("last_created_alarm_alert", "content://settings/system/alarm_alert"))
@@ -109,6 +111,7 @@ public class BackupCleanupTest {
         assertEquals("C202", prefs.getString("city_id_1", null));
         assertFalse(prefs.contains("city_id_2"));
         assertFalse(prefs.contains("key_vibration_start_delay"));
+        assertFalse(prefs.contains("key_enable_snoozed_or_dismissed_alarm_vibrations"));
         for (String key : prefs.getAll().keySet()) {
             assertFalse(key, key.startsWith("last_created_alarm_"));
             assertFalse(key, key.contains("calendar_alert_"));

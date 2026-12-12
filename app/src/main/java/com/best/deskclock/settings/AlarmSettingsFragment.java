@@ -67,7 +67,6 @@ public class AlarmSettingsFragment extends ScreenFragment
     CustomSliderPreference mExternalAudioDeviceVolumePref;
     PreferenceCategory mAlarmVibrationCategory;
     VibrationPatternPreference mVibrationPatternPref;
-    SwitchPreferenceCompat mEnableSnoozedOrDismissedAlarmVibrationsPref;
     ListPreference mVolumeButtonsPref;
     ListPreference mPowerButtonPref;
     ListPreference mFlipActionPref;
@@ -153,7 +152,6 @@ public class AlarmSettingsFragment extends ScreenFragment
         mExternalAudioDeviceVolumePref = findPreference(KEY_EXTERNAL_AUDIO_DEVICE_VOLUME);
         mAlarmVibrationCategory = findPreference(KEY_ALARM_VIBRATION_CATEGORY);
         mVibrationPatternPref = findPreference(KEY_VIBRATION_PATTERN);
-        mEnableSnoozedOrDismissedAlarmVibrationsPref = findPreference(KEY_ENABLE_SNOOZED_OR_DISMISSED_ALARM_VIBRATIONS);
         mVolumeButtonsPref = findPreference(KEY_VOLUME_BUTTONS);
         mPowerButtonPref = findPreference(KEY_POWER_BUTTON);
         mFlipActionPref = findPreference(KEY_FLIP_ACTION);
@@ -207,7 +205,7 @@ public class AlarmSettingsFragment extends ScreenFragment
     public void onDestroy() {
         nullifyPreferenceListeners(mAlarmDisplayCustomizationPref, mAlarmFontPref, mAlarmRingtonePref, mAlarmVolumePref,
             mAdvancedAudioPlaybackPref, mAutoRoutingToExternalAudioDevicePref, mSystemMediaVolume, mExternalAudioDeviceVolumePref,
-            mAlarmVibrationCategory, mVibrationPatternPref, mEnableSnoozedOrDismissedAlarmVibrationsPref, mVolumeButtonsPref,
+            mAlarmVibrationCategory, mVibrationPatternPref, mVolumeButtonsPref,
             mPowerButtonPref, mFlipActionPref, mShakeActionPref, mShakeIntensityPref);
 
         mAudioManager = null;
@@ -220,9 +218,6 @@ public class AlarmSettingsFragment extends ScreenFragment
     @Override
     public boolean onPreferenceChange(Preference pref, Object newValue) {
         switch (pref.getKey()) {
-            case KEY_ENABLE_SNOOZED_OR_DISMISSED_ALARM_VIBRATIONS ->
-                Utils.performHapticFeedback(getView(), HapticFeedbackConstantsCompat.VIRTUAL_KEY);
-
             case KEY_ADVANCED_AUDIO_PLAYBACK -> {
                 stopRingtonePreview();
                 mAutoRoutingToExternalAudioDevicePref.setVisible((boolean) newValue);
@@ -340,8 +335,6 @@ public class AlarmSettingsFragment extends ScreenFragment
         mAlarmVibrationCategory.setVisible(DeviceUtils.hasVibrator(requireContext()));
 
 
-
-        mEnableSnoozedOrDismissedAlarmVibrationsPref.setOnPreferenceChangeListener(this);
 
         mVolumeButtonsPref.setOnPreferenceChangeListener(this);
         mVolumeButtonsPref.setSummary(mVolumeButtonsPref.getEntry());
@@ -476,7 +469,6 @@ public class AlarmSettingsFragment extends ScreenFragment
         mExternalAudioDeviceVolumePref = null;
         mAlarmVibrationCategory = null;
         mVibrationPatternPref = null;
-        mEnableSnoozedOrDismissedAlarmVibrationsPref = null;
         mVolumeButtonsPref = null;
         mPowerButtonPref = null;
         mFlipActionPref = null;

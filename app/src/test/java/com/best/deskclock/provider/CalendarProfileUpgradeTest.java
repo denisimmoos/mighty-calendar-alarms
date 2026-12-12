@@ -614,4 +614,21 @@ public class CalendarProfileUpgradeTest {
         }
         db.close();
     }
+
+    /** Version 59 adds the profile's vibration pattern: empty, so every profile keeps the app's pattern. */
+    @Test
+    public void upgradeFromVersion58KeepsTheAppsVibrationPattern() {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        db.execSQL("CREATE TABLE calendar_profiles (_id INTEGER PRIMARY KEY, vibrate INTEGER NOT NULL DEFAULT 1);");
+        db.execSQL("INSERT INTO calendar_profiles (_id, vibrate) VALUES (1, 1);");
+        db.execSQL("CREATE TABLE calendar_alert_events (_id INTEGER PRIMARY KEY, alarm_id INTEGER NOT NULL DEFAULT -1);");
+        final ClockDatabaseHelper helper = new ClockDatabaseHelper(ApplicationProvider.getApplicationContext());
+        helper.onUpgrade(db, 58, 59);
+        try (Cursor c = db.rawQuery("SELECT vibrate, vibration_pattern FROM calendar_profiles", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals(1, c.getInt(0));
+            assertEquals("", c.getString(1));
+        }
+        db.close();
+    }
 }
