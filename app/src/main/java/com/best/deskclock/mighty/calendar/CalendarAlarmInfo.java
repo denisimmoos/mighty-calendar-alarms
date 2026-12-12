@@ -10,6 +10,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.best.deskclock.R;
+import com.best.deskclock.mighty.tasker.CalendarTasker;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
 
@@ -199,6 +200,41 @@ public final class CalendarAlarmInfo {
         }
         final String text = rings(context, parts);
         return started ? context.getString(R.string.calendar_info_running, text) : text;
+    }
+
+    /**
+     * @return the "When" bits ({@link com.best.deskclock.mighty.tasker.CalendarTasker#WHEN_START}
+     * and so on) of the event's alarms that are still to ring, the same ones {@link #ringText}
+     * names; 0 when nothing is left. An all-day event rings once, which counts as its start.
+     */
+    public static int ringsLeft(CalendarProfile profile, CalendarAlarmEvent event, long now) {
+        final boolean firstLeft = event.alarmId != CalendarAlarmEvent.ALARM_CONSUMED;
+        if (isAllDay(event)) {
+            return firstLeft || event.startAlarmId >= 0 ? CalendarTasker.WHEN_START : 0;
+        }
+        int bits = 0;
+        final boolean started = event.begin <= now;
+        if (!started) {
+            if (profile.offsetEnabled) {
+                if (firstLeft) {
+                    bits |= CalendarTasker.WHEN_BEFORE_START;
+                }
+                if (profile.ringAtStart && (firstLeft || event.startAlarmId >= 0)) {
+                    bits |= CalendarTasker.WHEN_START;
+                }
+            } else if (firstLeft && profile.ringAtStart) {
+                bits |= CalendarTasker.WHEN_START;
+            }
+        }
+        if (event.beforeEndAlarmId != CalendarAlarmEvent.ALARM_CONSUMED
+            && (event.beforeEndAlarmId >= 0 || !started) && CalendarAlarmSync.ringsBeforeEnd(profile, event)) {
+            bits |= CalendarTasker.WHEN_BEFORE_END;
+        }
+        if (event.endAlarmId != CalendarAlarmEvent.ALARM_CONSUMED
+            && (event.endAlarmId >= 0 || !started) && CalendarAlarmSync.ringsAtEnd(profile, event)) {
+            bits |= CalendarTasker.WHEN_END;
+        }
+        return bits;
     }
 
     /**

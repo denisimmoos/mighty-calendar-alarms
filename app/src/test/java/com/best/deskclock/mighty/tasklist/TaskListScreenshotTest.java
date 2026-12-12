@@ -201,6 +201,43 @@ public class TaskListScreenshotTest {
             "8-permissions" + suffix + ".png", 0, 0, null);
     }
 
+    /** Upcoming alarms with the hint, one alarm with its own list, one with none. */
+    private void alarmLists(String suffix) throws Exception {
+        lists();
+        final CalendarProfile profile = CalendarProfile.getProfiles(mContext.getContentResolver()).get(0);
+        // No calendar sync in a picture: the rows are written directly.
+        Shadows.shadowOf(mContext).denyPermissions(Manifest.permission.READ_CALENDAR);
+        final long hour = 3_600_000L;
+        final long now = System.currentTimeMillis();
+        final String[] titles = {"LX 1234 Zurich – Lisbon", "LX 1235 Lisbon – Zurich", "LH 2400 Munich – Rome"};
+        for (int i = 0; i < titles.length; i++) {
+            final com.best.deskclock.provider.CalendarAlarmEvent event = new com.best.deskclock.provider.CalendarAlarmEvent(
+                profile.id, 50 + i, now + (i + 1) * 30 * hour, titles[i]);
+            event.end = event.begin + 2 * hour;
+            if (i == 1) {
+                event.taskListId = 2;
+                event.taskListWhen = CalendarTasker.WHEN_BEFORE_START;
+            } else if (i == 2) {
+                event.taskListId = com.best.deskclock.provider.CalendarAlarmEvent.TASK_LIST_NONE;
+            }
+            event.save(mContext.getContentResolver());
+        }
+        shoot(com.best.deskclock.mighty.calendar.CalendarProfileEventsActivity.class,
+            com.best.deskclock.mighty.calendar.CalendarProfileEventsActivity.createIntent(mContext, profile.id),
+            "9-alarm-lists" + suffix + ".png", 0, 0, null);
+    }
+
+    @Test
+    public void alarmListsEnglish() throws Exception {
+        alarmLists("");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w360dp-h800dp-night-xhdpi")
+    public void alarmListsGerman() throws Exception {
+        alarmLists("-de");
+    }
+
     @Test
     @Config(qualifiers = "en-rUS-w360dp-h2400dp-night-xhdpi")
     public void welcomeEnglish() throws Exception {

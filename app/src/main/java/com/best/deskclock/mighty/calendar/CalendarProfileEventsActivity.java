@@ -42,6 +42,8 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
     private CalendarProfileEventsActivityBinding mBinding;
     private EventAdapter mAdapter;
     private long mProfileId;
+    /** All task lists, for the task list an alarm may have of its own. */
+    private List<com.best.deskclock.mighty.tasklist.TaskLists.TaskList> mTaskLists = new ArrayList<>();
     /** Shows the profile's history instead of its upcoming alarms. */
     private boolean mHistory;
     private String mTitle = "";
@@ -277,6 +279,8 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                 eventIds.add(eventOf(item).eventId);
             }
             final java.util.Map<Long, String> locations = DeviceCalendars.getEventLocations(appContext, eventIds);
+            final List<com.best.deskclock.mighty.tasklist.TaskLists.TaskList> taskLists =
+                com.best.deskclock.mighty.tasklist.TaskLists.getAll(appContext);
 
             AppExecutors.getMainThread().post(() -> {
                 if (mBinding == null) {
@@ -309,7 +313,9 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                     R.plurals.alarm_log_history_button, history.size(), history.size()));
                 setHistoryButtonEnabled(!history.isEmpty());
                 mAdapter.setLocations(locations);
+                mTaskLists = taskLists;
                 mAdapter.setItems(events, profile);
+                mBinding.eventsHint.setVisibility(events.isEmpty() ? GONE : VISIBLE);
                 final int days = CalendarProfile.clampLookaheadDays(profile.lookaheadDays);
                 mBinding.eventsEmpty.setText(getResources().getQuantityString(
                     R.plurals.calendar_alarm_no_events, days, days));
@@ -571,6 +577,10 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
             mItem.eventSwitch.setVisibility(android.view.View.INVISIBLE);
             itemView.setAlpha(0.6f);
             itemView.setOnClickListener(v -> openInCalendar(context, event));
+            // It rings with the other profile: only that profile's task list counts for it.
+            itemView.setOnLongClickListener(null);
+            itemView.setLongClickable(false);
+            mItem.eventTaskList.setVisibility(GONE);
         }
 
         void bind(CalendarAlarmEvent event, CalendarProfile profile) {
@@ -609,6 +619,14 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
 
             itemView.setAlpha(profileEnabled && event.userEnabled && !consumed && !inGlobalOff ? 1f : 0.6f);
             itemView.setOnClickListener(v -> openInCalendar(context, event));
+            // Long press: a task list for this alarm alone.
+            itemView.setOnLongClickListener(v -> {
+                CalendarAlarmTaskList.pick(context, profile, event, mTaskLists);
+                return true;
+            });
+            final String taskList = CalendarAlarmTaskList.rowText(context, event, mTaskLists);
+            mItem.eventTaskList.setText(taskList);
+            mItem.eventTaskList.setVisibility(taskList == null ? GONE : VISIBLE);
         }
     }
 }

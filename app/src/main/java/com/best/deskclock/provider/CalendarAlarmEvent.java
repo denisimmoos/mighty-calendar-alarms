@@ -47,7 +47,9 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
         START_ALARM_ID,
         END,
         END_ALARM_ID,
-        BEFORE_END_ALARM_ID
+        BEFORE_END_ALARM_ID,
+        TASK_LIST_ID,
+        TASK_LIST_WHEN
     };
 
     private static final int ID_INDEX = 0;
@@ -62,6 +64,13 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
     private static final int END_INDEX = 9;
     private static final int END_ALARM_ID_INDEX = 10;
     private static final int BEFORE_END_ALARM_ID_INDEX = 11;
+    private static final int TASK_LIST_ID_INDEX = 12;
+    private static final int TASK_LIST_WHEN_INDEX = 13;
+
+    /** {@link #taskListId}: the alarm shows the profile's task list, if the profile has one. */
+    public static final long TASK_LIST_OF_PROFILE = 0;
+    /** {@link #taskListId}: no task list for this alarm, not even the profile's. */
+    public static final long TASK_LIST_NONE = -1;
 
     public long id;
     public long profileId;
@@ -86,6 +95,13 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
      * {@link #alarmId}.
      */
     public long beforeEndAlarmId;
+    /**
+     * The task list of this alarm alone: {@link #TASK_LIST_OF_PROFILE}, {@link #TASK_LIST_NONE}
+     * or the id of a list, which then replaces the profile's list for this alarm.
+     */
+    public long taskListId;
+    /** The "When" bits of {@link #taskListId}, like the profile's. */
+    public int taskListWhen;
 
     public CalendarAlarmEvent(long profileId, long eventId, long begin, String title) {
         this.id = INVALID_ID;
@@ -114,6 +130,13 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
         end = c.getLong(END_INDEX);
         endAlarmId = c.getLong(END_ALARM_ID_INDEX);
         beforeEndAlarmId = c.getLong(BEFORE_END_ALARM_ID_INDEX);
+        taskListId = c.getLong(TASK_LIST_ID_INDEX);
+        taskListWhen = c.getInt(TASK_LIST_WHEN_INDEX);
+    }
+
+    /** @return {@code true} if the user gave this alarm its own task list, or none */
+    public boolean hasOwnTaskList() {
+        return taskListId != TASK_LIST_OF_PROFILE;
     }
 
     /** @return the ids of the event's alarms: early, at the start, at the end and before the end */
@@ -177,6 +200,8 @@ public final class CalendarAlarmEvent implements ClockContract.CalendarAlarmEven
         values.put(END, end);
         values.put(END_ALARM_ID, endAlarmId);
         values.put(BEFORE_END_ALARM_ID, beforeEndAlarmId);
+        values.put(TASK_LIST_ID, taskListId);
+        values.put(TASK_LIST_WHEN, taskListWhen);
         return values;
     }
 

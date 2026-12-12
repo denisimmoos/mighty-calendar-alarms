@@ -1446,6 +1446,15 @@
         <item quantity="other">Look ahead: %d days</item>
     </plurals>
     <string name="calendar_alarm_lookahead_help">The app checks your calendar every 15 minutes and after every change. Events further ahead are picked up once they come within this window. It always looks 12 hours further, so nothing right at the edge is missed.</string>
+    <string name="calendar_alarm_events_hint">Tap an alarm to open its event in the calendar.\nLong press it to give it its own task list.</string>
+    <string name="task_list_for_alarm_title">Task list for this alarm</string>
+    <string name="task_list_for_alarm_profile">Like the profile: %s</string>
+    <string name="task_list_for_alarm_profile_none">Like the profile: no list</string>
+    <string name="task_list_for_alarm_none">No task list for this alarm</string>
+    <string name="task_list_for_alarm_when_title">When does %s pop up?</string>
+    <string name="task_list_for_alarm_row">Task list: %1$s · %2$s</string>
+    <string name="task_list_for_alarm_deleted">Its task list was deleted: the profile’s list counts</string>
+    <string name="task_list_for_alarm_no_ring">This alarm doesn’t ring anymore.</string>
     <string name="calendar_alarm_events_subtitle">Events from %1$s whose title matches %2$s</string>
     <string name="calendar_alarm_event_dismissed">Already dismissed</string>
     <string name="calendar_alarm_profile_name">Profile name</string>
@@ -2239,6 +2248,8 @@
     <string name="task_lists_info">A list pops up when an alarm of a profile that uses it rings.\nIt stays until every task is ticked and you tap OK.\nX closes it at any time: a notification brings it back with your ticks.</string>
     <string name="task_lists_info_lists_title">Your lists</string>
     <string name="task_lists_info_lists">Tap a list to edit it.\nLong press it to clone or delete it.\nDrag ≡ to sort the lists: profiles show them in this order.</string>
+    <string name="task_lists_info_alarm_title">One alarm, its own list</string>
+    <string name="task_lists_info_alarm">Long press an alarm in a profile’s upcoming alarms to give it its own list.\nIt replaces the profile’s list for that alarm only, even when the profile shows no list.\n“No task list for this alarm” skips the profile’s list once.\nNothing pops up when the alarm or its profile is off.</string>
     <string name="task_lists_info_links_title">Links and files</string>
     <string name="task_lists_info_links">Web links, email addresses and phone numbers in a task can be tapped in the pop-up.\nA number offers Call or Open contact.\nThe clip links a file (up to 25 MB): it is copied into the app and opens with a tap, every time.\nWhat you open comes on top of the list; Back brings you back to it.</string>
     <string name="task_lists_info_limits_title">Limits</string>
@@ -2322,7 +2333,7 @@
     <string name="task_list_pick_hint">Lists are made and changed in Settings › Task lists.</string>
     <string name="task_list_when">When</string>
     <string name="task_list_when_hint">Only the alarms switched on under Timing can be picked.</string>
-    <string name="task_list_help">The list pops up when one of these alarms really rings.\nNever when the profile is off or paused, Global off is on, or a Wi-Fi rule keeps the alarm quiet.\nOK only works once every task is ticked; X closes it and keeps your ticks.\nWhen a snoozed alarm rings again, an unfinished list comes back.\nLong press the switch to turn it off until a set time.</string>
+    <string name="task_list_help">The list pops up when one of these alarms really rings.\nNever when the profile is off or paused, Global off is on, or a Wi-Fi rule keeps the alarm quiet.\nOK only works once every task is ticked; X closes it and keeps your ticks.\nWhen a snoozed alarm rings again, an unfinished list comes back.\nLong press the switch to turn it off until a set time.\nOne alarm can get its own list: long press it in the profile’s upcoming alarms.</string>
     <string name="task_list_overlay_missing">Over the lock screen the list pops up by itself.\nOn an unlocked phone Android needs “Display over other apps” for that; without it the list waits in a notification.</string>
     <string name="task_list_overlay_allow">Allow display over other apps</string>
     <string name="task_list_error_no_list">Pick a task list, or switch Show a task list off.</string>

@@ -38,7 +38,7 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
     // Every new version comes with a test of its upgrade step in CalendarProfileUpgradeTest.
     // 53: silent_until (#36). 54: Wi-Fi sound options (#35); a separate step because debug builds
     // already created version 53 without them. 56: Tasker task per profile (#77). 57: task list per profile.
-    private static final int DATABASE_VERSION = 57;
+    private static final int DATABASE_VERSION = 58;
     private static final int MINIMUM_SUPPORTED_VERSION = 15;
 
     /** Steps of the alarm stream on this phone, to turn old profile volumes into percent. */
@@ -251,6 +251,8 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             ClockContract.CalendarAlarmEventsColumns.END + " INTEGER NOT NULL DEFAULT 0, " +
             ClockContract.CalendarAlarmEventsColumns.END_ALARM_ID + " INTEGER NOT NULL DEFAULT -1, " +
             ClockContract.CalendarAlarmEventsColumns.BEFORE_END_ALARM_ID + " INTEGER NOT NULL DEFAULT -1, " +
+            ClockContract.CalendarAlarmEventsColumns.TASK_LIST_ID + " INTEGER NOT NULL DEFAULT 0, " +
+            ClockContract.CalendarAlarmEventsColumns.TASK_LIST_WHEN + " INTEGER NOT NULL DEFAULT 0, " +
             "UNIQUE(" + ClockContract.CalendarAlarmEventsColumns.PROFILE_ID + ", " +
                 ClockContract.CalendarAlarmEventsColumns.EVENT_KEY + "));");
 
@@ -709,6 +711,9 @@ class ClockDatabaseHelper extends SQLiteOpenHelper {
             {ClockContract.CalendarAlarmEventsColumns.END, "INTEGER NOT NULL DEFAULT 0"},
             {ClockContract.CalendarAlarmEventsColumns.END_ALARM_ID, "INTEGER NOT NULL DEFAULT -1"},
             {ClockContract.CalendarAlarmEventsColumns.BEFORE_END_ALARM_ID, "INTEGER NOT NULL DEFAULT -1"},
+            // Version 58: a task list for a single alarm; 0 follows the profile.
+            {ClockContract.CalendarAlarmEventsColumns.TASK_LIST_ID, "INTEGER NOT NULL DEFAULT 0"},
+            {ClockContract.CalendarAlarmEventsColumns.TASK_LIST_WHEN, "INTEGER NOT NULL DEFAULT 0"},
         };
         for (String[] column : added) {
             if (!columns.contains(column[0])) {

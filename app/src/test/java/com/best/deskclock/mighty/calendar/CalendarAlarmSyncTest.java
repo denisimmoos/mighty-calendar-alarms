@@ -24,6 +24,7 @@ import androidx.test.core.app.ApplicationProvider;
 
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
+import com.best.deskclock.mighty.tasker.CalendarTasker;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
 
@@ -440,6 +441,141 @@ public class CalendarAlarmSyncTest {
         CalendarAlarmSync.syncAll(mContext);
         assertTrue(events().isEmpty());
         assertTrue(Alarm.getAlarms(mCr, null).isEmpty());
+    }
+
+    /** A task list given to one alarm survives later checks and can be set back to the profile's. */
+    @Test
+    public void ownTaskListOfAnAlarmStays() {
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Dentist"));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent row = events().get(0);
+        assertEquals(CalendarAlarmEvent.TASK_LIST_OF_PROFILE, row.taskListId);
+
+        CalendarAlarmSync.setEventTaskList(mContext, row.id, 2, CalendarTasker.WHEN_START);
+        CalendarAlarmSync.syncAll(mContext);
+        assertEquals(2, events().get(0).taskListId);
+        assertEquals(CalendarTasker.WHEN_START, events().get(0).taskListWhen);
+        // The alarm itself is untouched.
+        assertEquals(row.alarmId, events().get(0).alarmId);
+
+        // "No task list" keeps no "When"; the profile's list again clears it.
+        CalendarAlarmSync.setEventTaskList(mContext, row.id, CalendarAlarmEvent.TASK_LIST_NONE, CalendarTasker.WHEN_START);
+        assertEquals(CalendarAlarmEvent.TASK_LIST_NONE, events().get(0).taskListId);
+        assertEquals(0, events().get(0).taskListWhen);
+        CalendarAlarmSync.setEventTaskList(mContext, row.id, CalendarAlarmEvent.TASK_LIST_OF_PROFILE, 0);
+        assertFalse(events().get(0).hasOwnTaskList());
+    }
+
+    /** The task list of one alarm is in the backup and comes back with a restore. */
+    @Test
+    public void ownTaskListOfAnAlarmIsInTheBackup() throws Exception {
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Dentist"));
+        EVENTS.add(new FakeEvent(2, CALENDAR_ID, inHours(5), "Alarm: Doctor"));
+        CalendarAlarmSync.syncAll(mContext);
+        CalendarAlarmSync.setEventTaskList(mContext, events().get(0).id, 2, CalendarTasker.WHEN_START);
+        CalendarAlarmSync.setEventTaskList(mContext, events().get(1).id, CalendarAlarmEvent.TASK_LIST_NONE, 0);
+
+        final org.json.JSONArray backup = CalendarProfileRestore.exportProfiles(mCr);
+        CalendarProfileRestore.replaceAll(mContext, backup);
+        CalendarAlarmSync.syncAll(mContext);
+
+        final List<CalendarAlarmEvent> rows = CalendarAlarmEvent.getEventsForProfile(mCr,
+            CalendarProfile.getProfiles(mCr).get(0).id);
+        assertEquals(2, rows.size());
+        assertEquals(2, rows.get(0).taskListId);
+        assertEquals(CalendarTasker.WHEN_START, rows.get(0).taskListWhen);
+        assertEquals(CalendarAlarmEvent.TASK_LIST_NONE, rows.get(1).taskListId);
+    }
+
+    /**
+     * When the alarm rings, its own list pops up instead of the profile's, also with the
+     * profile's task list off; "No task list" shows nothing; without its own list the profile's.
+     */
+    @Test
+    public void ringingAlarmShowsItsOwnTaskList() throws Exception {
+        final List<com.best.deskclock.mighty.tasklist.TaskLists.TaskList> lists =
+            com.best.deskclock.mighty.tasklist.TaskLists.getAll(mContext);
+        mProfile.taskListEnabled = true;
+        mProfile.taskListId = lists.get(0).id();
+        mProfile.taskListWhen = CalendarTasker.WHEN_START;
+        mProfile.updateProfile(mCr);
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Dentist"));
+        EVENTS.add(new FakeEvent(2, CALENDAR_ID, inHours(4), "Alarm: Shop"));
+        EVENTS.add(new FakeEvent(3, CALENDAR_ID, inHours(5), "Alarm: Plain"));
+        CalendarAlarmSync.syncAll(mContext);
+        final List<CalendarAlarmEvent> rows = events();
+        CalendarAlarmSync.setEventTaskList(mContext, rows.get(1).id, lists.get(1).id(), CalendarTasker.WHEN_START);
+        CalendarAlarmSync.setEventTaskList(mContext, rows.get(0).id, CalendarAlarmEvent.TASK_LIST_NONE, 0);
+
+        assertNull(ring(rows.get(0).alarmId));
+        assertEquals(lists.get(1).name(), ring(rows.get(1).alarmId).listName);
+        assertEquals(lists.get(0).name(), ring(rows.get(2).alarmId).listName);
+
+        // The profile shows no list any more: only the alarm with its own list has one.
+        mProfile.taskListEnabled = false;
+        mProfile.updateProfile(mCr);
+        com.best.deskclock.mighty.tasklist.TaskListRuns.put(mContext, emptyRun(rows.get(1).alarmId));
+        com.best.deskclock.mighty.tasklist.TaskListRuns.put(mContext, emptyRun(rows.get(2).alarmId));
+        assertEquals(lists.get(1).name(), ring(rows.get(1).alarmId).listName);
+        assertEquals("", ring(rows.get(2).alarmId).listName);
+    }
+
+    /** A run that marks "nothing new popped up" for {@link #ring}. */
+    private static com.best.deskclock.mighty.tasklist.TaskListRuns.Run emptyRun(long alarmId) {
+        final com.best.deskclock.mighty.tasklist.TaskListRuns.Run run = new com.best.deskclock.mighty.tasklist.TaskListRuns.Run();
+        run.alarmId = alarmId;
+        run.listName = "";
+        run.created = System.currentTimeMillis();
+        return run;
+    }
+
+    /** Rings the alarm for the task list and returns the list that popped up, if any. */
+    private com.best.deskclock.mighty.tasklist.TaskListRuns.Run ring(long alarmId) throws Exception {
+        final AlarmInstance instance = AlarmInstance.getInstancesByAlarmId(mCr, alarmId).get(0);
+        com.best.deskclock.mighty.tasklist.CalendarTaskList.onRang(mContext, instance, false);
+        com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+        org.robolectric.shadows.ShadowLooper.idleMainLooper();
+        return com.best.deskclock.mighty.tasklist.TaskListRuns.get(mContext, alarmId);
+    }
+
+    /** Moving a single event keeps its own task list, like a switched off alarm stays off. */
+    @Test
+    public void ownTaskListFollowsAMovedEvent() {
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Dentist"));
+        CalendarAlarmSync.syncAll(mContext);
+        CalendarAlarmSync.setEventTaskList(mContext, events().get(0).id, 3, CalendarTasker.WHEN_END);
+
+        EVENTS.clear();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(6), "Alarm: Dentist"));
+        CalendarAlarmSync.syncAll(mContext);
+        final List<CalendarAlarmEvent> rows = events();
+        assertEquals(1, rows.size());
+        assertEquals(inHours(6), rows.get(0).begin);
+        assertEquals(3, rows.get(0).taskListId);
+        assertEquals(CalendarTasker.WHEN_END, rows.get(0).taskListWhen);
+    }
+
+    /** In a repeating event the list belongs to one occurrence: a moved one doesn't pass it on. */
+    @Test
+    public void ownTaskListStaysWithOneOccurrence() {
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(3), "Alarm: Gym"));
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(27), "Alarm: Gym"));
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent first = events().get(0);
+        CalendarAlarmSync.setEventTaskList(mContext, first.id, 3, CalendarTasker.WHEN_START);
+        CalendarAlarmSync.syncAll(mContext);
+        final List<CalendarAlarmEvent> rows = events();
+        assertEquals(3, rows.get(0).taskListId);
+        assertEquals(CalendarAlarmEvent.TASK_LIST_OF_PROFILE, rows.get(1).taskListId);
+
+        // The first occurrence moves: with two occurrences nobody can tell which is which.
+        EVENTS.clear();
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(4), "Alarm: Gym"));
+        EVENTS.add(new FakeEvent(1, CALENDAR_ID, inHours(27), "Alarm: Gym"));
+        CalendarAlarmSync.syncAll(mContext);
+        for (CalendarAlarmEvent event : events()) {
+            assertFalse(event.hasOwnTaskList());
+        }
     }
 
     @Test

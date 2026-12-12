@@ -93,13 +93,41 @@ public final class CalendarTaskList {
         final CalendarProfile profile = CalendarAlarmRules.getProfileForAlarm(context.getContentResolver(), alarmId);
         final int alarmBit = CalendarTasker.whenBit(CalendarAlarmLog.slotOf(event, alarmId), profile,
             CalendarAlarmInfo.isAllDay(event));
-        final TaskLists.TaskList list = profile == null ? null : TaskLists.get(context, profile.taskListId);
-        if (!shouldShow(profile, list, alarmBit, event.isTest(), now)) {
+        final TaskLists.TaskList list = listFor(profile, event, alarmBit, now,
+            profile == null ? null : TaskLists.get(context, profile.taskListId),
+            event.taskListId > 0 ? TaskLists.get(context, event.taskListId) : null);
+        if (list == null) {
             return;
         }
         final TaskListRuns.Run run = newRun(alarmId, profile, event, list, now);
         TaskListRuns.put(context, run);
         show(context, run);
+    }
+
+    /**
+     * @return the list that pops up for this ring, or {@code null} for none. A list the user gave
+     * this one alarm (long press in the upcoming alarms) replaces the profile's, also when the
+     * profile's own task list is switched off, at the alarms chosen for it; "No task list" shows
+     * nothing. It counts only while the alarm rings with the profile it belongs to: an alarm that
+     * another profile took over (Wi-Fi hand-over) follows that profile. A deleted list falls back
+     * to the profile's. An alarm that is switched off, or of a profile that is off, never rings,
+     * so it shows nothing either.
+     */
+    @VisibleForTesting
+    @Nullable
+    static TaskLists.TaskList listFor(@Nullable CalendarProfile profile, CalendarAlarmEvent event, int alarmBit,
+                                      long now, @Nullable TaskLists.TaskList profileList,
+                                      @Nullable TaskLists.TaskList ownList) {
+        if (profile != null && profile.id == event.profileId && event.hasOwnTaskList()) {
+            if (event.taskListId == CalendarAlarmEvent.TASK_LIST_NONE) {
+                return null;
+            }
+            if (ownList != null) {
+                return !ownList.tasks().isEmpty() && (event.isTest() || (event.taskListWhen & alarmBit) != 0)
+                    ? ownList : null;
+            }
+        }
+        return shouldShow(profile, profileList, alarmBit, event.isTest(), now) ? profileList : null;
     }
 
     /**

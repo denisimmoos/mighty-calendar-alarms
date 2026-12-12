@@ -9,6 +9,7 @@ import android.net.Uri;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
@@ -36,6 +37,12 @@ public final class TaskLists {
 
     /** The lists as a JSON array of {"id", "name", "tasks": [..]}. In the backup. */
     public static final String KEY_TASK_LISTS = "key_task_lists";
+    /**
+     * The highest list id ever given out. A deleted list's id is never given again, so a profile
+     * or an alarm that still points to it never gets another list by chance. In the backup like
+     * every setting.
+     */
+    static final String KEY_TASK_LISTS_LAST_ID = "key_task_lists_last_id";
 
     /** Most tasks a list can have, in the editor and in an import. A fixed limit, no setting. */
     public static final int MAX_TASKS = 50;
@@ -156,8 +163,11 @@ public final class TaskLists {
         if (list.id() <= 0 && all.size() >= MAX_LISTS) {
             return null;
         }
-        final TaskList clean = clean(list.id() > 0 ? list.id() : nextId(all), list.name(), list.tasks(),
-            list.files());
+        final long id = list.id() > 0 ? list.id() : nextId(all, prefs(context).getLong(KEY_TASK_LISTS_LAST_ID, 0));
+        if (id > prefs(context).getLong(KEY_TASK_LISTS_LAST_ID, 0)) {
+            prefs(context).edit().putLong(KEY_TASK_LISTS_LAST_ID, id).apply();
+        }
+        final TaskList clean = clean(id, list.name(), list.tasks(), list.files());
         boolean replaced = false;
         for (int i = 0; i < all.size(); i++) {
             if (all.get(i).id() == clean.id()) {
@@ -178,6 +188,8 @@ public final class TaskLists {
         final List<TaskList> all = new ArrayList<>(getAll(context));
         all.removeIf(list -> list.id() == id);
         write(context, all);
+        // Alarms that had this list of their own follow their profile again.
+        com.best.deskclock.mighty.calendar.CalendarAlarmSync.clearEventTaskList(context, id);
     }
 
     /**
@@ -237,8 +249,9 @@ public final class TaskLists {
         return clean(0, "", tasks, null).tasks();
     }
 
-    private static long nextId(List<TaskList> all) {
-        long max = 0;
+    @VisibleForTesting
+    static long nextId(List<TaskList> all, long lastId) {
+        long max = Math.max(0, lastId);
         for (TaskList list : all) {
             max = Math.max(max, list.id());
         }

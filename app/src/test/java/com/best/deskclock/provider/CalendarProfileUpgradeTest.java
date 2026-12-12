@@ -278,6 +278,26 @@ public class CalendarProfileUpgradeTest {
         db.close();
     }
 
+    /** Version 58: an alarm may have a task list of its own; existing alarms follow their profile. */
+    @Test
+    public void upgradeFromVersion57LetsAlarmsFollowTheProfilesTaskList() {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        db.execSQL("CREATE TABLE calendar_profiles (_id INTEGER PRIMARY KEY, task_list_enabled INTEGER NOT NULL DEFAULT 0);");
+        db.execSQL("CREATE TABLE calendar_alert_events (_id INTEGER PRIMARY KEY, alarm_id INTEGER NOT NULL DEFAULT -1, "
+            + "user_enabled INTEGER NOT NULL DEFAULT 1);");
+        db.execSQL("INSERT INTO calendar_alert_events (_id, alarm_id, user_enabled) VALUES (1, 5, 0);");
+        final ClockDatabaseHelper helper = new ClockDatabaseHelper(ApplicationProvider.getApplicationContext());
+        helper.onUpgrade(db, 57, 58);
+        try (Cursor c = db.rawQuery("SELECT alarm_id, user_enabled, task_list_id, task_list_when FROM calendar_alert_events", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals(5, c.getLong(0));
+            assertEquals(0, c.getInt(1));
+            assertEquals(0, c.getLong(2));
+            assertEquals(0, c.getInt(3));
+        }
+        db.close();
+    }
+
     /** #35, #36: versions 53 and 54 add silent_until (0: with sound) and the Wi-Fi sound options (off). */
     @Test
     public void upgradeFromVersion52AddsSilentUntil() {

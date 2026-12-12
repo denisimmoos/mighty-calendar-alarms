@@ -93,7 +93,7 @@ public final class CalendarProfileRestore {
             final boolean endDismissed = event.endAlarmId == CalendarAlarmEvent.ALARM_CONSUMED;
             final boolean beforeEndDismissed = event.beforeEndAlarmId == CalendarAlarmEvent.ALARM_CONSUMED;
             if (event.begin > now && (!event.userEnabled || dismissed || earlyDismissed || startDismissed
-                || endDismissed || beforeEndDismissed)) {
+                || endDismissed || beforeEndDismissed || event.hasOwnTaskList())) {
                 events.put(new JSONObject()
                     .put("event_id", event.eventId)
                     .put("begin", event.begin)
@@ -103,7 +103,10 @@ public final class CalendarProfileRestore {
                     .put("early_dismissed", earlyDismissed)
                     .put("start_dismissed", startDismissed)
                     .put("end_dismissed", endDismissed)
-                    .put("before_end_dismissed", beforeEndDismissed));
+                    .put("before_end_dismissed", beforeEndDismissed)
+                    // The task list given to this alarm alone; the lists keep their ids in a restore.
+                    .put("task_list_id", event.taskListId)
+                    .put("task_list_when", event.taskListWhen));
             }
         }
         return events;
@@ -122,6 +125,8 @@ public final class CalendarProfileRestore {
             final CalendarAlarmEvent event = new CalendarAlarmEvent(profileId, json.optLong("event_id"),
                 json.optLong("begin"), json.optString("title"));
             event.userEnabled = !json.optBoolean("switched_off");
+            event.taskListId = json.optLong("task_list_id", CalendarAlarmEvent.TASK_LIST_OF_PROFILE);
+            event.taskListWhen = json.optInt("task_list_when");
             final boolean all = json.optBoolean("dismissed");
             if (all || json.optBoolean("early_dismissed")) {
                 event.alarmId = CalendarAlarmEvent.ALARM_CONSUMED;

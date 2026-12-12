@@ -979,5 +979,19 @@ public final class ClockContract {
          * <p>Type: INTEGER (long)</p>
          */
         String BEFORE_END_ALARM_ID = "before_end_alarm_id";
+
+        /**
+         * The task list of this one alarm: 0 to follow the profile, -1 for none this time, or the
+         * id of a list, which then replaces the profile's list.
+         * <p>Type: INTEGER (long)</p>
+         */
+        String TASK_LIST_ID = "task_list_id";
+
+        /**
+         * At which of this alarm's rings its own task list pops up, the bits of the profile's
+         * "When" chips. Only used with a list in {@link #TASK_LIST_ID}.
+         * <p>Type: INTEGER</p>
+         */
+        String TASK_LIST_WHEN = "task_list_when";
     }
 }

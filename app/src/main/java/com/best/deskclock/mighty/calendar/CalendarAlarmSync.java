@@ -394,6 +394,40 @@ public final class CalendarAlarmSync {
     }
 
     /**
+     * A task list was deleted: alarms that had it as their own follow their profile again. Must
+     * not run on the main thread.
+     */
+    public static void clearEventTaskList(Context context, long taskListId) {
+        if (taskListId <= 0) {
+            return;
+        }
+        synchronized (LOCK) {
+            final ContentValues values = new ContentValues(2);
+            values.put(CalendarAlarmEvent.TASK_LIST_ID, CalendarAlarmEvent.TASK_LIST_OF_PROFILE);
+            values.put(CalendarAlarmEvent.TASK_LIST_WHEN, 0);
+            context.getContentResolver().update(CalendarAlarmEvent.CONTENT_URI, values,
+                CalendarAlarmEvent.TASK_LIST_ID + "=?", new String[]{String.valueOf(taskListId)});
+        }
+    }
+
+    /**
+     * Gives the alarm of a single event its own task list, none, or the profile's again
+     * ({@link CalendarAlarmEvent#TASK_LIST_OF_PROFILE}). Must not run on the main thread.
+     */
+    public static void setEventTaskList(Context context, long eventRowId, long taskListId, int when) {
+        synchronized (LOCK) {
+            final ContentResolver cr = context.getContentResolver();
+            final CalendarAlarmEvent event = CalendarAlarmEvent.getEvent(cr, eventRowId);
+            if (event == null) {
+                return;
+            }
+            event.taskListId = taskListId;
+            event.taskListWhen = taskListId > 0 ? when : 0;
+            event.save(cr);
+        }
+    }
+
+    /**
      * Switches the alarm of a single event on or off. Must not run on the main thread.
      */
     public static void setEventEnabled(Context context, long eventRowId, boolean enabled) {
@@ -518,9 +552,17 @@ public final class CalendarAlarmSync {
 
         // Remember alarms the user switched off, so they stay off if their event is moved.
         final Set<Long> switchedOffEvents = new HashSet<>();
+        // Same for a task list the user gave a single alarm.
+        final java.util.Map<Long, CalendarAlarmEvent> ownTaskLists = new java.util.HashMap<>();
         for (CalendarAlarmEvent event : existing) {
-            if (!event.userEnabled && !matchedKeys.contains(event.eventKey)) {
+            if (matchedKeys.contains(event.eventKey)) {
+                continue;
+            }
+            if (!event.userEnabled) {
                 switchedOffEvents.add(event.eventId);
+            }
+            if (event.hasOwnTaskList()) {
+                ownTaskLists.put(event.eventId, event);
             }
         }
 
@@ -582,10 +624,17 @@ public final class CalendarAlarmSync {
                 if (event == null) {
                     event = new CalendarAlarmEvent(profile.id, instance.eventId, instance.begin, instance.title);
                     event.eventKey = key;
-                    // A moved event that is not repeating keeps its switched off alarm.
-                    if (switchedOffEvents.contains(instance.eventId)
-                        && Integer.valueOf(1).equals(matchesPerEvent.get(instance.eventId))) {
-                        event.userEnabled = false;
+                    // A moved event that is not repeating keeps its switched off alarm and the
+                    // task list the user gave it.
+                    if (Integer.valueOf(1).equals(matchesPerEvent.get(instance.eventId))) {
+                        if (switchedOffEvents.contains(instance.eventId)) {
+                            event.userEnabled = false;
+                        }
+                        final CalendarAlarmEvent moved = ownTaskLists.get(instance.eventId);
+                        if (moved != null) {
+                            event.taskListId = moved.taskListId;
+                            event.taskListWhen = moved.taskListWhen;
+                        }
                     }
                 } else {
                     event.title = instance.title;

@@ -118,7 +118,7 @@ Each profile has a **title**, a **location** and a **description** filter, all [
 > A filter matches **anywhere** in the text unless anchored with `^` (start) or `$` (end). An invalid filter is shown as an error in the editor and never rings.
 
 ### Upcoming alarms and history
-Tapping a profile lists every alarm in the look-ahead window with time, title, date and place (📍). Switch single alarms off, for example to skip one day. The floating **History** button shows what the profile's alarms did: rang, snoozed, dismissed, not answered, missed or skipped (and why).
+Tapping a profile lists every alarm in the look-ahead window with time, title, date and place (📍). Switch single alarms off, for example to skip one day. **Tap** an alarm to open its event in your calendar app; **long press** it to give that one alarm its [own task list](#task-lists). The floating **History** button shows what the profile's alarms did: rang, snoozed, dismissed, not answered, missed or skipped (and why).
 
 <img src="docs/screenshots/upcoming-alarms.jpg" width="240" alt="Upcoming alarms of a profile, one switched off" /> <img src="docs/screenshots/history.jpg" width="240" alt="History of a profile" />
 
@@ -257,8 +257,9 @@ How it works:
 * **Limits:** at most 50 lists, each with at most 50 tasks, in the editor and in an import (fixed limits, no setting). With 50 lists, New task list, Clone and Import say so and make nothing.
 * **Import (Click here to import):** a `.txt` file with an optional name on the first line, then one task per line starting with `-`, `*`, `#`, `·`, `•` or a number (`1.` or `1)`). The file is checked first; a file with any other line, a mark without a task or more than 50 tasks is not imported, and the message says why.
 * **In a profile:** section **Task list**, switch **Show a task list** (off by default; long press for [Off until](#off-until)), pick the list and choose **When**: before start, at start, before end, at end (only the alarms switched on under Timing).
+* **One alarm, its own list:** long press an alarm in a profile's [upcoming alarms](#upcoming-alarms-and-history) and pick a list and when it pops up (only the alarms that event still has). It replaces the profile's list for that alarm only, also when the profile shows no list; the row then says *Task list: … · At start*. **No task list for this alarm** skips the profile's list once, **Like the profile** goes back. It stays with the event when the event is moved (not for repeating events, where it belongs to that one date). Nothing pops up when the alarm or its profile is off, and an alarm that another profile takes over (Wi‑Fi) follows that profile. If the list is deleted, the profile's list counts again.
 * **How it pops up:** over the lock screen on top of the alarm screen. On an unlocked phone Android lets an app pop up only with **Display over other apps**; without it the list waits in its notification. The profile shows a note with a button when that permission is missing.
-* Task lists and each profile's choice are in every backup.
+* Task lists, each profile's choice and each alarm's own list are in every backup.
 
 ```text
 Pre-flight checklist

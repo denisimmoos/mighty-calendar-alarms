@@ -30,6 +30,18 @@
         android:visibility="gone"
         app:drawableStartCompat="@drawable/ic_calendar_wifi" />
 
+    <!-- What a tap and a long press on an alarm do. Only with upcoming alarms. -->
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/events_hint"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="8dp"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="14sp"
+        android:text="@string/calendar_alarm_events_hint"
+        android:visibility="gone" />
+
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="0dp"

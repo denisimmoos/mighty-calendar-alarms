@@ -120,6 +120,25 @@
             app:layout_constraintTop_toBottomOf="@id/event_ring"
             tools:text="Today · 09:00–10:00 (1 h)" />
 
+        <!-- The task list given to this alarm alone (long press). Hidden when it follows the profile. -->
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/event_task_list"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:drawablePadding="4dp"
+            android:gravity="center_vertical"
+            android:textColor="?attr/colorOnSurface"
+            android:textSize="15sp"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_task_list_small"
+            app:drawableTint="?attr/colorOnSurfaceVariant"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/event_date"
+            tools:text="Task list: Grocery list · At start"
+            tools:visibility="visible" />
+
         <!-- The profile the alarm rings with, small and gray. -->
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/event_profile"
@@ -133,7 +152,7 @@
             android:visibility="gone"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/event_date"
+            app:layout_constraintTop_toBottomOf="@id/event_task_list"
             tools:text="Profile: Work"
             tools:visibility="visible" />
 

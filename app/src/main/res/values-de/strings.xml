@@ -639,6 +639,15 @@
         <item quantity="other">Vorausschau: %d Tage</item>
     </plurals>
     <string name="calendar_alarm_lookahead_help">Die App prüft deinen Kalender alle 15 Minuten und nach jeder Änderung. Spätere Termine werden aufgenommen, sobald sie in dieses Zeitfenster rücken. Sie schaut immer 12 Stunden weiter, damit am Rand nichts verpasst wird.</string>
+    <string name="calendar_alarm_events_hint">Tippe auf einen Alarm, um seinen Termin im Kalender zu öffnen.\nDrücke lange darauf, um ihm eine eigene Aufgabenliste zu geben.</string>
+    <string name="task_list_for_alarm_title">Aufgabenliste für diesen Alarm</string>
+    <string name="task_list_for_alarm_profile">Wie das Profil: %s</string>
+    <string name="task_list_for_alarm_profile_none">Wie das Profil: keine Liste</string>
+    <string name="task_list_for_alarm_none">Keine Aufgabenliste für diesen Alarm</string>
+    <string name="task_list_for_alarm_when_title">Wann erscheint %s?</string>
+    <string name="task_list_for_alarm_row">Aufgabenliste: %1$s · %2$s</string>
+    <string name="task_list_for_alarm_deleted">Ihre Aufgabenliste wurde gelöscht: Die Liste des Profils gilt</string>
+    <string name="task_list_for_alarm_no_ring">Dieser Alarm klingelt nicht mehr.</string>
     <string name="calendar_alarm_events_subtitle">Termine aus %1$s, deren Titel zu %2$s passt</string>
     <string name="calendar_alarm_event_dismissed">Bereits beendet</string>
     <string name="calendar_alarm_profile_name">Profilname</string>
@@ -1428,6 +1437,8 @@
     <string name="task_lists_info">Eine Liste erscheint, wenn ein Alarm eines Profils klingelt, das sie verwendet.\nSie bleibt, bis jede Aufgabe abgehakt ist und du auf OK tippst.\nX schließt sie jederzeit: Eine Benachrichtigung bringt sie mit deinen Haken zurück.</string>
     <string name="task_lists_info_lists_title">Deine Listen</string>
     <string name="task_lists_info_lists">Tippe auf eine Liste, um sie zu bearbeiten.\nDrücke lange darauf, um sie zu klonen oder zu löschen.\nZiehe ≡, um die Listen zu sortieren: Profile zeigen sie in dieser Reihenfolge.</string>
+    <string name="task_lists_info_alarm_title">Ein Alarm, eine eigene Liste</string>
+    <string name="task_lists_info_alarm">Drücke in den kommenden Alarmen eines Profils lange auf einen Alarm, um ihm eine eigene Liste zu geben.\nSie ersetzt die Liste des Profils nur für diesen Alarm, auch wenn das Profil keine Liste zeigt.\n„Keine Aufgabenliste für diesen Alarm“ lässt die Liste des Profils einmal aus.\nNichts erscheint, wenn der Alarm oder sein Profil aus ist.</string>
     <string name="task_lists_info_links_title">Links und Dateien</string>
     <string name="task_lists_info_links">Weblinks, E-Mail-Adressen und Telefonnummern in einer Aufgabe lassen sich im Pop-up antippen.\nEine Nummer bietet Anrufen oder Kontakt öffnen.\nDie Büroklammer verknüpft eine Datei (bis 25 MB): Sie wird in die App kopiert und öffnet sich mit einem Tipp, jedes Mal.\nWas du öffnest, liegt über der Liste; Zurück bringt dich zu ihr.</string>
     <string name="task_lists_info_limits_title">Grenzen</string>
@@ -1511,7 +1522,7 @@
     <string name="task_list_pick_hint">Listen werden unter Einstellungen › Aufgabenlisten angelegt und geändert.</string>
     <string name="task_list_when">Wann</string>
     <string name="task_list_when_hint">Nur die unter Zeitpunkt eingeschalteten Alarme können gewählt werden.</string>
-    <string name="task_list_help">Die Liste erscheint, wenn einer dieser Alarme wirklich klingelt.\nNie, wenn das Profil aus oder pausiert ist, Global aus an ist oder eine WLAN-Regel den Alarm stumm hält.\nOK geht erst, wenn jede Aufgabe abgehakt ist; X schließt sie und behält deine Haken.\nKlingelt ein geschlummerter Alarm wieder, kommt eine unfertige Liste zurück.\nDrücke lange auf den Schalter, um sie bis zu einer Zeit auszuschalten.</string>
+    <string name="task_list_help">Die Liste erscheint, wenn einer dieser Alarme wirklich klingelt.\nNie, wenn das Profil aus oder pausiert ist, Global aus an ist oder eine WLAN-Regel den Alarm stumm hält.\nOK geht erst, wenn jede Aufgabe abgehakt ist; X schließt sie und behält deine Haken.\nKlingelt ein geschlummerter Alarm wieder, kommt eine unfertige Liste zurück.\nDrücke lange auf den Schalter, um sie bis zu einer Zeit auszuschalten.\nEin einzelner Alarm kann eine eigene Liste bekommen: Drücke in den kommenden Alarmen des Profils lange darauf.</string>
     <string name="task_list_overlay_missing">Über dem Sperrbildschirm erscheint die Liste von selbst.\nBei entsperrtem Handy braucht Android dafür „Über anderen Apps einblenden“; ohne das wartet die Liste in einer Benachrichtigung.</string>
     <string name="task_list_overlay_allow">Über anderen Apps einblenden erlauben</string>
     <string name="task_list_error_no_list">Wähle eine Aufgabenliste oder schalte Aufgabenliste anzeigen aus.</string>
