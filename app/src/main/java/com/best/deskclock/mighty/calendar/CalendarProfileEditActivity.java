@@ -1649,12 +1649,12 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                 action = () -> startSafely(TaskerBridge.createWebsiteIntent());
             }
             case NO_PERMISSION -> {
-                text = R.string.tasker_status_no_permission;
+                text = TaskerBridge.describe(status);
                 button = R.string.tasker_button_allow;
                 action = () -> mTaskerPermissionLauncher.launch(TaskerBridge.PERMISSION_RUN_TASKS);
             }
             case TASKER_OFF -> {
-                text = R.string.tasker_status_off;
+                text = TaskerBridge.describe(status);
                 button = R.string.tasker_button_open;
                 action = () -> {
                     final String pkg = TaskerBridge.installedPackage(this);
@@ -1665,7 +1665,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                 };
             }
             default -> {
-                text = R.string.tasker_status_access_blocked;
+                text = TaskerBridge.describe(status);
                 button = R.string.tasker_button_settings;
                 action = () -> startSafely(TaskerBridge.createAccessSettingsIntent(this));
             }

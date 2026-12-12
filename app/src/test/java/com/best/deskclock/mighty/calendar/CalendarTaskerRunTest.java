@@ -149,6 +149,38 @@ public class CalendarTaskerRunTest {
     }
 
     @Test
+    public void onlyTheChosenAlarmOfTheEventStartsTheTask() throws Exception {
+        TaskerBridgeTest.installTasker(mContext, true);
+        mProfile.ringAtEnd = true;
+        mProfile.taskerWhen = CalendarTasker.WHEN_END;
+        saveProfile();
+        CalendarAlarmSync.syncAll(mContext);
+        final CalendarAlarmEvent event = CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).get(0);
+        AlarmStateManager.setFiredState(mContext, AlarmInstance.getInstancesByAlarmId(mCr, event.alarmId).get(0));
+        assertTrue(sentTriggers().isEmpty());
+        AlarmStateManager.setFiredState(mContext, AlarmInstance.getInstancesByAlarmId(mCr, event.endAlarmId).get(0));
+        assertEquals(List.of("end"), sentTriggers());
+    }
+
+    @Test
+    public void anOffUntilThatIsOverStartsTheTaskAgain() throws Exception {
+        TaskerBridgeTest.installTasker(mContext, true);
+        mProfile.taskerEnabled = false;
+        mProfile.taskerOffUntil = System.currentTimeMillis() - 60_000L;
+        saveProfile();
+        AlarmStateManager.setFiredState(mContext, instance());
+        assertEquals(List.of("start"), sentTriggers());
+    }
+
+    @Test
+    public void aProfileTestStartsTheTask() throws Exception {
+        TaskerBridgeTest.installTasker(mContext, true);
+        final AlarmInstance test = CalendarProfileTester.create(mContext, mProfile.id, System.currentTimeMillis());
+        AlarmStateManager.setFiredState(mContext, test);
+        assertEquals(List.of("test"), sentTriggers());
+    }
+
+    @Test
     public void anAlarmThatStaysQuietStartsNothing() throws Exception {
         TaskerBridgeTest.installTasker(mContext, true);
         GlobalMuteController.offUntil(mContext, System.currentTimeMillis() + 3_600_000L);

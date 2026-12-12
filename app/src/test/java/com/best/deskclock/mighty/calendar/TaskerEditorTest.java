@@ -152,6 +152,71 @@ public class TaskerEditorTest {
     }
 
     @Test
+    public void longPressTurnsTheTaskOffUntilASetTime() throws Exception {
+        TaskerBridgeTest.installTasker(mContext, true);
+        mProfile.taskerEnabled = true;
+        mProfile.taskerTask = "Lights on";
+        mProfile.taskerWhen = CalendarTasker.WHEN_START;
+        mProfile.updateProfile(mCr);
+        final long before = System.currentTimeMillis();
+        try (ActivityController<CalendarProfileEditActivity> c = open()) {
+            final MaterialSwitch taskerSwitch = c.get().findViewById(R.id.tasker_switch);
+            assertTrue(taskerSwitch.isChecked());
+            assertTrue(taskerSwitch.performLongClick());
+            settle();
+            // The same "Off until" sheet as every switch; its default is "Until tomorrow".
+            final View sheet = org.robolectric.shadows.ShadowDialog.getLatestDialog().getWindow().getDecorView();
+            assertEquals(mContext.getString(R.string.tasker_sheet_title),
+                ((TextView) sheet.findViewById(R.id.pause_title)).getText().toString());
+            sheet.findViewById(R.id.pause_confirm).performClick();
+            settle();
+            assertFalse(taskerSwitch.isChecked());
+            assertEquals(View.VISIBLE, c.get().findViewById(R.id.tasker_off_until).getVisibility());
+            assertEquals(View.GONE, c.get().findViewById(R.id.tasker_fields).getVisibility());
+            c.get().findViewById(R.id.save_button).performClick();
+            settle();
+        }
+        drain();
+        final CalendarProfile saved = CalendarProfile.getProfile(mCr, mProfile.id);
+        assertFalse(saved.taskerEnabled);
+        assertTrue(saved.taskerOffUntil > before);
+        assertFalse(saved.isTaskerOn(before));
+        // It is on again by itself once the time has come; the task and choices stay.
+        assertTrue(saved.isTaskerOn(saved.taskerOffUntil));
+        assertEquals("Lights on", saved.taskerTask);
+        assertEquals(CalendarTasker.WHEN_START, saved.taskerWhen);
+    }
+
+    @Test
+    public void switchingOnByHandEndsTheOffUntil() {
+        final CalendarProfile p = new CalendarProfile();
+        p.taskerEnabled = true;
+        p.taskerOffUntil = System.currentTimeMillis() + 3_600_000L;
+        p.addProfile(mCr);
+        assertEquals(0, CalendarProfile.getProfile(mCr, p.id).taskerOffUntil);
+    }
+
+    @Test
+    public void aDeletedProfileShowsItsTaskReadOnly() throws Exception {
+        TaskerBridgeTest.installTasker(mContext, true);
+        mProfile.taskerEnabled = true;
+        mProfile.taskerTask = "Lights on";
+        mProfile.taskerWhen = CalendarTasker.WHEN_START;
+        mProfile.updateProfile(mCr);
+        CalendarProfile.markDeleted(mCr, mProfile.id, System.currentTimeMillis());
+        try (ActivityController<CalendarProfileEditActivity> c = Robolectric.buildActivity(
+            CalendarProfileEditActivity.class, CalendarProfileEditActivity.createDeletedIntent(mContext, mProfile.id))
+            .setup()) {
+            ProfileEditTestUtil.awaitLoaded();
+            settle();
+            final MaterialSwitch taskerSwitch = c.get().findViewById(R.id.tasker_switch);
+            assertTrue(taskerSwitch.isChecked());
+            assertFalse(taskerSwitch.isEnabled());
+            assertFalse(taskerSwitch.performLongClick());
+        }
+    }
+
+    @Test
     public void withoutPermissionTheNoteAsksForIt() throws Exception {
         TaskerBridgeTest.installTasker(mContext, false);
         mProfile.taskerEnabled = true;

@@ -73,21 +73,23 @@ public final class CalendarTasker {
         if (instance.mAlarmId == null) {
             return;
         }
+        // Off the alarm's thread: the calendar and Tasker's settings are read. The instance is
+        // changed by the caller afterwards, so only its values of now go along.
         final Context appContext = context.getApplicationContext();
         final long alarmId = instance.mAlarmId;
         final int snoozeCount = Math.max(0, instance.mSnoozeCount);
         final long now = System.currentTimeMillis();
         AppExecutors.getDiskIO().execute(() -> {
             try {
-                startNow(appContext, instance, alarmId, kind, snoozeMinutes, snoozeCount, now);
+                startNow(appContext, alarmId, kind, snoozeMinutes, snoozeCount, now);
             } catch (RuntimeException e) {
                 LogUtils.e("CalendarTasker: could not start the task", e);
             }
         });
     }
 
-    private static void startNow(Context context, AlarmInstance instance, long alarmId, Kind kind,
-                                 int snoozeMinutes, int snoozeCount, long now) {
+    private static void startNow(Context context, long alarmId, Kind kind, int snoozeMinutes, int snoozeCount,
+                                 long now) {
         final CalendarAlarmEvent event = CalendarAlarmEvent.getEventForAlarm(context.getContentResolver(), alarmId);
         if (event == null) {
             return;
@@ -105,7 +107,7 @@ public final class CalendarTasker {
             details == null ? "" : details.location(), details == null ? "" : details.description(),
             snoozeCount, kind == Kind.SNOOZE ? snoozeMinutes : 0);
         final TaskerBridge.Status status = TaskerBridge.run(context, profile.taskerTask, variables);
-        CalendarAlarmLog.recordTasker(context, instance, event, profile, trigger, status.name(), profile.taskerTask);
+        CalendarAlarmLog.recordTasker(context, event, profile, trigger, status);
     }
 
     /**
@@ -188,8 +190,8 @@ public final class CalendarTasker {
         v.put("mca_end_text", allDay || event.end <= 0 ? "" : time(context, event.end));
         v.put("mca_all_day", String.valueOf(allDay));
         v.put("mca_calendar", profile.calendarName == null ? "" : profile.calendarName);
-        v.put("mca_profile", profile.name == null || profile.name.isEmpty()
-            ? (profile.calendarName == null ? "" : profile.calendarName) : profile.name);
+        final String profileName = CalendarAlarmLog.displayName(profile);
+        v.put("mca_profile", profileName == null ? "" : profileName);
         v.put("mca_snooze_count", String.valueOf(snoozeCount));
         v.put("mca_snooze_minutes", snoozeMinutes > 0 ? String.valueOf(snoozeMinutes) : "");
         v.put("mca_test", String.valueOf(event.isTest()));

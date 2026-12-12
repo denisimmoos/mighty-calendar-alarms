@@ -92,6 +92,26 @@ public class TodayAlarmsLogTest {
     }
 
     @Test
+    public void aTaskerTaskIsNoAlarmRowOfItsOwn() {
+        // Rang, the Tasker task started, then snoozed: one row for the alarm, never one for the task.
+        final long begin = day + 8 * HOUR;
+        final CalendarAlarmLog.Entry rang = entry(1, begin, CalendarAlarmLog.RANG, 42, begin);
+        rang.slot = 2;
+        final CalendarAlarmLog.Entry tasker = entry(2, begin + 1_000, CalendarAlarmLog.TASKER, 42, begin);
+        tasker.details = "OK;start;MCA Tasker Test";
+        final CalendarAlarmLog.Entry snoozed = entry(3, begin + 60_000, CalendarAlarmLog.SNOOZED, 42, begin);
+        snoozed.slot = 2;
+        final CalendarAlarmLog.Entry taskerLast = entry(4, begin + 61_000, CalendarAlarmLog.TASKER, 42, begin);
+        taskerLast.slot = 2;
+        taskerLast.details = "OK;snooze;MCA Tasker Test";
+        final List<TodayAlarms.Item> items = merge(List.of(), List.of(taskerLast, snoozed, tasker, rang), Map.of());
+        assertEquals(items.toString(), 1, items.size());
+        // Its status comes from the alarm, not from the task.
+        assertTrue(items.get(0).status(), items.get(0).status().startsWith(
+            CalendarAlarmLog.describeOutcome(context, snoozed)));
+    }
+
+    @Test
     public void plannedAlarmThatRangGetsItsStatusOnce() {
         final long begin = day + 9 * HOUR;
         final List<TodayAlarms.Item> items = merge(List.of(planned(begin, TodayAlarms.STATE_RANG, 42, begin)),

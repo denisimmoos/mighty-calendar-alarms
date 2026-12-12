@@ -84,6 +84,16 @@ public final class TaskerBridge {
     private TaskerBridge() {
     }
 
+    /** @return the text that says why a task can't start (not meant for {@link Status#OK}) */
+    public static int describe(Status status) {
+        return switch (status) {
+            case NO_PERMISSION -> com.best.deskclock.R.string.tasker_status_no_permission;
+            case TASKER_OFF -> com.best.deskclock.R.string.tasker_status_off;
+            case ACCESS_BLOCKED -> com.best.deskclock.R.string.tasker_status_access_blocked;
+            default -> com.best.deskclock.R.string.tasker_status_not_installed;
+        };
+    }
+
     /** @return the package of the installed Tasker, or {@code null} if it isn't installed */
     @Nullable
     public static String installedPackage(Context context) {
@@ -114,7 +124,12 @@ public final class TaskerBridge {
      */
     @NonNull
     public static Status status(Context context) {
-        if (!isInstalled(context)) {
+        return status(context, installedPackage(context));
+    }
+
+    @NonNull
+    private static Status status(Context context, @Nullable String pkg) {
+        if (pkg == null) {
             return Status.NOT_INSTALLED;
         }
         if (!hasPermission(context)) {
@@ -218,12 +233,13 @@ public final class TaskerBridge {
      */
     @NonNull
     public static Status run(Context context, String task, Map<String, String> variables) {
-        final Status status = status(context);
+        final String pkg = installedPackage(context);
+        final Status status = status(context, pkg);
         if (status != Status.OK) {
             LogUtils.i("TaskerBridge: task not started, " + status);
             return status;
         }
-        context.sendBroadcast(createRunIntent(installedPackage(context), task, variables));
+        context.sendBroadcast(createRunIntent(pkg, task, variables));
         LogUtils.i("TaskerBridge: task started");
         return Status.OK;
     }

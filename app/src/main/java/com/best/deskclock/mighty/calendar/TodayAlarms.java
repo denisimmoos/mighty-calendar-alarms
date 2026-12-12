@@ -45,7 +45,9 @@ public final class TodayAlarms {
      * else in History is an alarm of the day (#73).
      */
     private static final Set<String> NOT_ALARMS = Set.of(CalendarAlarmLog.CHECK, CalendarAlarmLog.PAUSED,
-        CalendarAlarmLog.RESUMED, CalendarAlarmLog.SILENCED, CalendarAlarmLog.SOUND_BACK);
+        CalendarAlarmLog.RESUMED, CalendarAlarmLog.SILENCED, CalendarAlarmLog.SOUND_BACK,
+        // A Tasker task belongs to an alarm that has its own entries; it is no alarm row of its own.
+        CalendarAlarmLog.TASKER);
 
     /**
      * One alarm of the day. {@code location} and {@code profile} may be empty; {@code color} is

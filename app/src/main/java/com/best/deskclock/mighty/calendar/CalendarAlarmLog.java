@@ -14,6 +14,8 @@ import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
+import com.best.deskclock.mighty.tasker.CalendarTasker;
+import com.best.deskclock.mighty.tasker.TaskerBridge;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
@@ -101,7 +103,6 @@ public final class CalendarAlarmLog {
      * the queries that look for the last entry of an alarm (how long it rang) never see it.
      */
     public static final String TASKER = "CAL_TASKER";
-    static final String TASKER_OK = "OK";
 
     /**
      * Leaves out the ring-mode note written right after "rang": it says how the alarm rang, not
@@ -384,16 +385,20 @@ public final class CalendarAlarmLog {
         }
     }
 
-    /** Writes that the profile's Tasker task was started, or why not. Never throws. */
-    public static void recordTasker(Context context, AlarmInstance instance, CalendarAlarmEvent event,
-                                    CalendarProfile profile, String trigger, String status, String task) {
+    /**
+     * Writes that the profile's Tasker task was started, or why not. Never throws.
+     *
+     * @param status  how it went: a {@link TaskerBridge.Status}
+     * @param trigger the task's %mca_trigger
+     */
+    public static void recordTasker(Context context, CalendarAlarmEvent event, CalendarProfile profile,
+                                    String trigger, TaskerBridge.Status status) {
         try {
             final Entry entry = new Entry();
             entry.time = System.currentTimeMillis();
             entry.type = TASKER;
-            entry.title = event.title == null || event.title.isEmpty()
-                ? (instance.mLabel == null ? "" : instance.mLabel) : event.title;
-            entry.details = status + ";" + trigger + ";" + task;
+            entry.title = event.title == null ? "" : event.title;
+            entry.details = status.name() + ";" + trigger + ";" + profile.taskerTask;
             entry.profileId = profile.id;
             entry.profileName = displayName(profile);
             entry.eventKey = event.eventKey;
@@ -410,32 +415,33 @@ public final class CalendarAlarmLog {
         final String status = parts.length > 0 ? parts[0] : "";
         final String trigger = parts.length > 1 ? parts[1] : "";
         final String task = parts.length > 2 ? parts[2] : "";
-        final String when = describeTaskerTrigger(context, trigger);
-        if (TASKER_OK.equals(status)) {
+        final String when = context.getString(switch (trigger) {
+            case CalendarTasker.TRIGGER_BEFORE_START -> R.string.tasker_when_before_start;
+            case CalendarTasker.TRIGGER_BEFORE_END -> R.string.tasker_when_before_end;
+            case CalendarTasker.TRIGGER_END -> R.string.tasker_when_end;
+            case CalendarTasker.TRIGGER_SNOOZE -> R.string.tasker_trigger_snooze;
+            case CalendarTasker.TRIGGER_SNOOZE_RING -> R.string.tasker_trigger_snooze_ring;
+            case CalendarTasker.TRIGGER_TEST -> R.string.tasker_trigger_test;
+            default -> R.string.tasker_when_start;
+        });
+        final TaskerBridge.Status parsed = taskerStatus(status);
+        if (parsed == TaskerBridge.Status.OK) {
             return context.getString(R.string.alarm_log_tasker_started, task, when);
         }
-        final int reason = switch (status) {
-            case "NOT_INSTALLED" -> R.string.tasker_status_not_installed;
-            case "NO_PERMISSION" -> R.string.tasker_status_no_permission;
-            case "TASKER_OFF" -> R.string.tasker_status_off;
-            case "ACCESS_BLOCKED" -> R.string.tasker_status_access_blocked;
-            default -> 0;
-        };
         return context.getString(R.string.alarm_log_tasker_not_started, task, when,
-            reason == 0 ? status : context.getString(reason));
+            parsed == null ? status : context.getString(TaskerBridge.describe(parsed)));
     }
 
-    private static String describeTaskerTrigger(Context context, String trigger) {
-        final int text = switch (trigger) {
-            case "before_start" -> R.string.tasker_when_before_start;
-            case "before_end" -> R.string.tasker_when_before_end;
-            case "end" -> R.string.tasker_when_end;
-            case "snooze" -> R.string.tasker_trigger_snooze;
-            case "snooze_ring" -> R.string.tasker_trigger_snooze_ring;
-            case "test" -> R.string.tasker_trigger_test;
-            default -> R.string.tasker_when_start;
-        };
-        return context.getString(text);
+    /** @return the status of a Tasker entry's details, or {@code null} if unknown */
+    @Nullable
+    private static TaskerBridge.Status taskerStatus(@Nullable String details) {
+        final String name = details == null ? "" : details.split(";", 2)[0];
+        for (TaskerBridge.Status status : TaskerBridge.Status.values()) {
+            if (status.name().equals(name)) {
+                return status;
+            }
+        }
+        return null;
     }
 
     /**
@@ -580,7 +586,8 @@ public final class CalendarAlarmLog {
         });
     }
 
-    private static void insert(Context context, Entry entry) {
+    @VisibleForTesting
+    static void insert(Context context, Entry entry) {
         context.getContentResolver().insert(EventLogStore.CONTENT_URI, entry.toValues());
         prune(context);
     }
@@ -757,7 +764,7 @@ public final class CalendarAlarmLog {
         return SLOT_UNKNOWN;
     }
 
-    static String displayName(CalendarProfile profile) {
+    public static String displayName(CalendarProfile profile) {
         return profile.name == null || profile.name.isEmpty() ? profile.calendarName : profile.name;
     }
 
@@ -1131,7 +1138,7 @@ public final class CalendarAlarmLog {
         }
         return SKIPPED.equals(entry.type) || MISSED.equals(entry.type) || NOT_ANSWERED.equals(entry.type)
             || (RANG.equals(entry.type) && entry.minutes > 0)
-            || (TASKER.equals(entry.type) && (entry.details == null || !entry.details.startsWith(TASKER_OK + ";")));
+            || (TASKER.equals(entry.type) && taskerStatus(entry.details) != TaskerBridge.Status.OK);
     }
 
     // ---------------------------------------------------------------------------------------
