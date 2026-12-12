@@ -33,13 +33,8 @@ public final class TaskLists {
     /** The lists as a JSON array of {"id", "name", "tasks": [..]}. In the backup. */
     public static final String KEY_TASK_LISTS = "key_task_lists";
 
-    /** Most tasks a list can ever have: the pop-up stays easy to tick. */
-    public static final int MAX_TASKS = 25;
-
-    /** The user's limit of tasks per list, for the editor and the import (1 to 25). In the backup. */
-    public static final String KEY_MAX_TASKS = "key_task_list_max_tasks";
-    public static final int MIN_MAX_TASKS = 1;
-    public static final int DEFAULT_MAX_TASKS = 10;
+    /** Most tasks a list can have, in the editor and in an import. A fixed limit, no setting. */
+    public static final int MAX_TASKS = 100;
 
     /**
      * A file on this phone linked to a task (picked with the file button), opened from the pop-up.
@@ -99,19 +94,6 @@ public final class TaskLists {
 
     private static SharedPreferences prefs(Context context) {
         return DeskClockApplication.getDefaultSharedPreferences(context);
-    }
-
-    /** @return the limit of tasks per list set in Settings > Task lists */
-    public static int getMaxTasks(Context context) {
-        return clampMaxTasks(prefs(context).getInt(KEY_MAX_TASKS, DEFAULT_MAX_TASKS));
-    }
-
-    public static void setMaxTasks(Context context, int value) {
-        prefs(context).edit().putInt(KEY_MAX_TASKS, clampMaxTasks(value)).apply();
-    }
-
-    static int clampMaxTasks(int value) {
-        return Math.max(MIN_MAX_TASKS, Math.min(MAX_TASKS, value));
     }
 
     /** @return all lists, in the order they were made */

@@ -160,9 +160,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     }
 
     private void addTask() {
-        final int max = TaskLists.getMaxTasks(this);
-        if (mTasks.size() >= max) {
-            CustomToast.showLong(this, getString(R.string.task_list_too_many, max));
+        if (mTasks.size() >= TaskLists.MAX_TASKS) {
+            CustomToast.showLong(this, getString(R.string.task_list_too_many, TaskLists.MAX_TASKS));
             return;
         }
         mTasks.add("");

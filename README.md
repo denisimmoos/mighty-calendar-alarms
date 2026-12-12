@@ -252,8 +252,8 @@ How it works:
 * **Settings > Task lists:** your lists, each with a name and its tasks. Tap a list to edit it (drag **≡** to sort, **X** removes a task), long press it to **Clone** or **Delete** it, **New task list** makes one. Drag a list's **≡** to sort the lists: the profile's list picker shows them in the same order.
 * **Links:** web links, email addresses and phone numbers in a task can be tapped in the pop-up. A link opens in the browser, an address in your mail app, a number offers **Call** (the dialer opens with it, nothing is called by itself) or **Open contact**. The pop-up steps aside for it; your ticks stay and the notification brings it back. Over the lock screen the phone asks to be unlocked first.
 * **Files:** the clip next to a task links a file on this phone (a boarding pass PDF, a ticket, a photo). In the pop-up the file's name is shown under the task; a tap opens it in the app Android picks for it. In the editor, the clip of a task with a file opens, changes or removes it. The file itself stays where it is and is not in the backup: after a restore on another phone, link it again.
-* **List size:** **Most tasks per list**, 1 to 25 (10 by default), for the editor and for imports; a list, also an imported one, takes at most 25 entries.
-* **Import (Click here to import):** a `.txt` file with an optional name on the first line, then one task per line starting with `-`, `*`, `#`, `·`, `•` or a number (`1.` or `1)`). The file is checked first; a file with any other line, a mark without a task or more tasks than allowed is not imported, and the message says why.
+* **List size:** a list can have at most 100 tasks, in the editor and in an import (a fixed limit, no setting).
+* **Import (Click here to import):** a `.txt` file with an optional name on the first line, then one task per line starting with `-`, `*`, `#`, `·`, `•` or a number (`1.` or `1)`). The file is checked first; a file with any other line, a mark without a task or more than 100 tasks is not imported, and the message says why.
 * **In a profile:** section **Task list**, switch **Show a task list** (off by default; long press for [Off until](#off-until)), pick the list and choose **When**: before start, at start, before end, at end (only the alarms switched on under Timing).
 * **How it pops up:** over the lock screen on top of the alarm screen. On an unlocked phone Android lets an app pop up only with **Display over other apps**; without it the list waits in its notification. The profile shows a note with a button when that permission is missing.
 * Task lists and each profile's choice are in every backup.
@@ -368,7 +368,7 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 | Interface | Light, dark or system theme, AMOLED, accent color, font, language (English, German) |
 | Permissions management | [Permissions](#-privacy-and-permissions) and their status |
 | Quiet time | [Global mute and Global off](#quiet-time-all-alarms-at-once) for all alarms, until switched off or until a set time |
-| Task lists | [Task lists](#task-lists) that pop up when an alarm rings, most tasks per list (1 to 25, 10), import from a text file |
+| Task lists | [Task lists](#task-lists) that pop up when an alarm rings, at most 100 tasks each, import from a text file |
 | Stopwatch, Timers | Stopwatch font and volume buttons; timer style, sound, sorting and [timer view](#-clock-timer-and-stopwatch) |
 | Wi‑Fi | How long a network seen in a scan counts as in range for the Wi‑Fi options of the profiles (30 minutes, 5 to 120) |
 | Widgets | Look of the analog, digital, vertical and next alarm widgets |

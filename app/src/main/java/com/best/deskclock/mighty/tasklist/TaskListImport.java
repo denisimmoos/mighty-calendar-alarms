@@ -54,7 +54,7 @@ public final class TaskListImport {
     /**
      * @param fileName the file's name, for a list without a name line; ".txt" is left out
      * @param text     the file's text
-     * @param maxTasks the most tasks a list may have (Settings > Task lists)
+     * @param maxTasks the most tasks a list may have ({@link TaskLists#MAX_TASKS})
      */
     @NonNull
     public static Result parse(@Nullable String fileName, @NonNull String text, int maxTasks) {

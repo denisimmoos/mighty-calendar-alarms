@@ -80,13 +80,9 @@ public class TaskListsTest {
     }
 
     @Test
-    public void atMost25TasksAndUnreadableValuesGiveNoLists() {
-        assertEquals(10, TaskLists.getMaxTasks(mContext));
-        TaskLists.setMaxTasks(mContext, 99);
-        assertEquals(25, TaskLists.getMaxTasks(mContext));
-        TaskLists.setMaxTasks(mContext, 0);
-        assertEquals(1, TaskLists.getMaxTasks(mContext));
-        final String[] many = new String[40];
+    public void atMost100TasksAndUnreadableValuesGiveNoLists() {
+        assertEquals(100, TaskLists.MAX_TASKS);
+        final String[] many = new String[120];
         Arrays.fill(many, "x");
         assertEquals(TaskLists.MAX_TASKS, TaskLists.cleanTasks(Arrays.asList(many)).size());
         assertTrue(TaskLists.parse("not json").isEmpty());

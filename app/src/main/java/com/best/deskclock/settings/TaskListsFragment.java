@@ -385,7 +385,7 @@ public class TaskListsFragment extends ScreenFragment {
             TaskListImport.Result result;
             try {
                 result = TaskListImport.parse(TaskListLinks.displayName(appContext, uri), readText(appContext, uri),
-                    TaskLists.getMaxTasks(appContext));
+                    TaskLists.MAX_TASKS);
             } catch (IOException | SecurityException e) {
                 result = null;
             }
