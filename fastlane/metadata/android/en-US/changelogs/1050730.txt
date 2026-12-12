@@ -1,0 +1,2 @@
+• Vibration pattern: Settings and profiles use the same picker; every pattern vibrates once as soon as you tap it (no Preview button any more).
+• A profile's picker offers "As in Settings" on top and vibrates at the profile's strength.

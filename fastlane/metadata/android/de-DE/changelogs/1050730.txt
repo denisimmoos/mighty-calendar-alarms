@@ -1,0 +1,2 @@
+• Vibrationsmuster: Einstellungen und Profile nutzen dieselbe Auswahl; jedes Muster vibriert einmal, sobald du es antippst (kein Vorschau-Knopf mehr).
+• Im Profil steht "Wie in Einstellungen" oben, und die Vibration kommt in der Stärke des Profils.
