@@ -158,8 +158,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             .registerContentObserver(CalendarProfile.CONTENT_URI, true, mObserver);
         requireContext().getContentResolver()
             .registerContentObserver(CalendarAlarmEvent.CONTENT_URI, true, mObserver);
-        androidx.core.content.ContextCompat.registerReceiver(requireContext(), mWifiReceiver, wifiFilter(),
-            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+        CalendarWifi.registerSystemReceiver(requireContext(), mWifiReceiver, wifiFilter());
     }
 
     @Override

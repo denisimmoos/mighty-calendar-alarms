@@ -213,8 +213,7 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
         getContentResolver().registerContentObserver(CalendarAlarmEvent.CONTENT_URI, true, mObserver);
         getContentResolver().registerContentObserver(
             com.best.deskclock.provider.EventLogStore.CONTENT_URI, true, mObserver);
-        androidx.core.content.ContextCompat.registerReceiver(this, mWifiReceiver, wifiFilter(),
-            androidx.core.content.ContextCompat.RECEIVER_NOT_EXPORTED);
+        CalendarWifi.registerSystemReceiver(this, mWifiReceiver, wifiFilter());
     }
 
     @Override

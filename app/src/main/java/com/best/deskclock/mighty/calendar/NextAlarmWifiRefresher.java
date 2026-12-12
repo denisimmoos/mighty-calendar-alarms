@@ -8,7 +8,6 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.wifi.WifiManager;
 
-import androidx.core.content.ContextCompat;
 
 import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.base.AppExecutors;
@@ -53,14 +52,14 @@ public final class NextAlarmWifiRefresher {
         filter.addAction(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION);
         filter.addAction(Intent.ACTION_SCREEN_ON);
         try {
-            ContextCompat.registerReceiver(appContext, new BroadcastReceiver() {
+            CalendarWifi.registerSystemReceiver(appContext, new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context c, Intent intent) {
                     sAppContext = appContext;
                     AppExecutors.getMainThread().removeCallbacks(CHECK);
                     AppExecutors.getMainThread().postDelayed(CHECK, SETTLE_MS);
                 }
-            }, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
+            }, filter);
         } catch (RuntimeException e) {
             LogUtils.e("NextAlarmWifiRefresher: could not listen for Wi-Fi changes", e);
         }

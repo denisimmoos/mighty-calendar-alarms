@@ -136,6 +136,21 @@ public final class CalendarWifi {
         }
     }
 
+    /**
+     * Listens to Wi-Fi (and screen) broadcasts, which only the system sends. Android 13 and newer
+     * want the receiver marked not exported; older versions have no such flag, and the extra
+     * permission that ContextCompat puts there instead is not needed for system broadcasts.
+     */
+    @SuppressLint("UnspecifiedRegisterReceiverFlag")
+    static void registerSystemReceiver(Context context, android.content.BroadcastReceiver receiver,
+            android.content.IntentFilter filter) {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
+        } else {
+            context.registerReceiver(receiver, filter);
+        }
+    }
+
     private CalendarWifi() {
     }
 
