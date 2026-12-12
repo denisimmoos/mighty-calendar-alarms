@@ -1,0 +1,4 @@
+• Fixed: a dismissed all-day alarm rang again after a new all-day time; two profiles rang the same all-day event; all-day events opened the calendar's list instead of the event.
+• Today widget, Today's alarms and agenda show "All day" under the time and list an event once.
+• Morning agenda disappears during "Off until" and at midnight.
+• Other apps can no longer dismiss or snooze an alarm.
