@@ -34,7 +34,9 @@ import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Edits one task list of Settings > Task lists: its name and tasks. Only the drag handle moves a
@@ -48,6 +50,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     private static final String STATE_FILE_URIS = "state_file_uris";
     private static final String STATE_FILE_NAMES = "state_file_names";
     private static final String STATE_PICKING = "state_picking";
+    private static final String STATE_PICKED = "state_picked";
 
     private TaskListEditActivityBinding mBinding;
     private long mListId;
@@ -57,6 +60,9 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     /** The task whose file is being picked, or -1. */
     private int mPicking = -1;
     private ActivityResultLauncher<String[]> mPickFile;
+    /** Files picked here: if the list isn't saved, their access goes back. */
+    private final Set<String> mPicked = new HashSet<>();
+    private boolean mSaved;
     private TaskAdapter mAdapter;
     private ItemTouchHelper mTouchHelper;
     /** Index of a task just added, to give it the keyboard once it is shown. */
@@ -121,7 +127,11 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                     ? TaskLists.TaskFile.NONE : new TaskLists.TaskFile(uris.get(i), names.get(i)));
             }
             mPicking = savedInstanceState.getInt(STATE_PICKING, -1);
-            mAdapter.notifyDataSetChanged();
+            final ArrayList<String> picked = savedInstanceState.getStringArrayList(STATE_PICKED);
+            if (picked != null) {
+                mPicked.addAll(picked);
+            }
+            mAdapter.notifyItemRangeInserted(0, mTasks.size());
             return;
         }
         final Context appContext = getApplicationContext();
@@ -140,7 +150,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                     mTasks.add("");
                     mFiles.add(TaskLists.TaskFile.NONE);
                 }
-                mAdapter.notifyDataSetChanged();
+                mAdapter.notifyItemRangeInserted(0, mTasks.size());
             });
         });
     }
@@ -158,6 +168,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         outState.putStringArrayList(STATE_FILE_URIS, uris);
         outState.putStringArrayList(STATE_FILE_NAMES, names);
         outState.putInt(STATE_PICKING, mPicking);
+        outState.putStringArrayList(STATE_PICKED, new ArrayList<>(mPicked));
     }
 
     private void addTask() {
@@ -184,6 +195,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             return;
         }
         final Context appContext = getApplicationContext();
+        mSaved = true;
         AppExecutors.getDiskIO().execute(() -> {
             final TaskLists.TaskList saved = TaskLists.save(appContext, list);
             AppExecutors.getMainThread().post(() -> CustomToast.showLong(appContext, saved != null
@@ -191,6 +203,16 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                 : appContext.getString(R.string.task_lists_full, TaskLists.MAX_LISTS)));
         });
         finish();
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (isFinishing() && !mSaved && !mPicked.isEmpty()) {
+            final Context appContext = getApplicationContext();
+            final Set<String> picked = new HashSet<>(mPicked);
+            AppExecutors.getDiskIO().execute(() -> TaskLists.releaseUnlinked(appContext, picked));
+        }
+        super.onDestroy();
     }
 
     /** Test task list: the pop-up with the tasks as they are here, saved or not. */
@@ -267,6 +289,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             return;
         }
         TaskListLinks.keepAccess(this, uri);
+        mPicked.add(uri.toString());
         mFiles.set(position, new TaskLists.TaskFile(uri.toString(), TaskListLinks.displayName(this, uri)));
         mAdapter.notifyItemChanged(position);
     }

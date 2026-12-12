@@ -8,6 +8,29 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
+        android:title="@string/task_lists_import_category_title"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false">
+
+        <Preference
+            android:key="key_task_lists_import"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/task_lists_import_title"
+            android:summary="@string/task_lists_import_summary"
+            app:iconSpaceReserved="false"
+            android:persistent="false"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:key="key_task_lists_list"
+        android:title="@string/task_lists_list_category_title"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false" />
+
+
+    <PreferenceCategory
         android:title="@string/calendar_sync_good_to_know_category_title"
         app:allowDividerAbove="false"
         app:iconSpaceReserved="false">
@@ -63,27 +86,5 @@
             app:singleLineTitle="false" />
 
     </PreferenceCategory>
-
-    <PreferenceCategory
-        android:title="@string/task_lists_import_category_title"
-        app:allowDividerAbove="false"
-        app:iconSpaceReserved="false">
-
-        <Preference
-            android:key="key_task_lists_import"
-            android:layout="@layout/settings_preference_layout"
-            android:title="@string/task_lists_import_title"
-            android:summary="@string/task_lists_import_summary"
-            app:iconSpaceReserved="false"
-            android:persistent="false"
-            app:singleLineTitle="false" />
-
-    </PreferenceCategory>
-
-    <PreferenceCategory
-        android:key="key_task_lists_list"
-        android:title="@string/task_lists_list_category_title"
-        app:allowDividerAbove="false"
-        app:iconSpaceReserved="false" />
 
 </PreferenceScreen>

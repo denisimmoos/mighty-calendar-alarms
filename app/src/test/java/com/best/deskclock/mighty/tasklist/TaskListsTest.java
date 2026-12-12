@@ -175,4 +175,13 @@ public class TaskListsTest {
         final TaskLists.TaskList first = TaskLists.getAll(mContext).get(0);
         assertEquals("Renamed", TaskLists.save(mContext, new TaskLists.TaskList(first.id(), "Renamed", first.tasks())).name());
     }
+
+    @Test
+    public void fileUrisAreThoseOfEveryList() {
+        final TaskLists.TaskFile a = new TaskLists.TaskFile("content://docs/a", "a");
+        final java.util.Set<String> uris = TaskLists.fileUris(List.of(
+            new TaskLists.TaskList(1, "A", List.of("x", "y"), List.of(a, TaskLists.TaskFile.NONE)),
+            new TaskLists.TaskList(2, "B", List.of("z"), List.of(a))));
+        assertEquals(java.util.Set.of("content://docs/a"), uris);
+    }
 }

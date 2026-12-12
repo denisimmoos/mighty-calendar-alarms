@@ -111,13 +111,18 @@ public final class TaskListLinks {
     }
 
     /**
-     * Starts another app for a link or file; says so if no app can open it.
+     * Starts another app for a link or file; says so if no app can open it. From an activity the
+     * other app opens on top of it, so Back comes back to it.
      *
      * @return {@code true} if an app was started
      */
     static boolean start(Context context, Intent intent) {
+        final Intent start = new Intent(intent);
+        if (!(context instanceof android.app.Activity)) {
+            start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        }
         try {
-            context.startActivity(new Intent(intent).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+            context.startActivity(start);
             return true;
         } catch (ActivityNotFoundException | SecurityException e) {
             LogUtils.w("TaskListLinks: nothing opens " + intent + ": " + e);

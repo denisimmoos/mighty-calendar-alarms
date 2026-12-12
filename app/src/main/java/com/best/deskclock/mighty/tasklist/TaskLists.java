@@ -3,7 +3,9 @@
 package com.best.deskclock.mighty.tasklist;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.SharedPreferences;
+import android.net.Uri;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -19,7 +21,9 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The task lists of Settings > Task lists: a name and its tasks, in the user's order. A profile
@@ -242,7 +246,49 @@ public final class TaskLists {
     }
 
     private static void write(Context context, List<TaskList> all) {
+        final Set<String> before = fileUris(parse(prefs(context).getString(KEY_TASK_LISTS, "")));
         prefs(context).edit().putString(KEY_TASK_LISTS, toJson(all)).apply();
+        before.removeAll(fileUris(all));
+        releaseFiles(context, before);
+    }
+
+    /** @return the links of every file linked in these lists */
+    @NonNull
+    static Set<String> fileUris(List<TaskList> lists) {
+        final Set<String> uris = new HashSet<>();
+        for (TaskList list : lists) {
+            for (TaskFile file : list.files()) {
+                if (!file.isEmpty()) {
+                    uris.add(file.uri());
+                }
+            }
+        }
+        return uris;
+    }
+
+    /**
+     * Files picked in the editor that was left without saving: their access goes back unless a
+     * list links them.
+     */
+    public static void releaseUnlinked(Context context, Set<String> picked) {
+        final Set<String> unused = new HashSet<>(picked);
+        unused.removeAll(fileUris(getAll(context)));
+        releaseFiles(context, unused);
+    }
+
+    /**
+     * Gives back the lasting read access to files no list links any more: Android keeps only a
+     * limited number of them per app.
+     */
+    private static void releaseFiles(Context context, Set<String> uris) {
+        for (String uri : uris) {
+            try {
+                context.getContentResolver().releasePersistableUriPermission(Uri.parse(uri),
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            } catch (RuntimeException e) {
+                // Never held, or already given back.
+            }
+        }
     }
 
     /** @return the lists of a stored value; an unreadable value gives no lists */

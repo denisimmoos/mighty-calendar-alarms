@@ -98,7 +98,9 @@ final class TaskListPopup {
         text.setTextSize(16);
         text.setTextColor(resolveColor(context, com.google.android.material.R.attr.colorOnSurface));
         text.setText(TaskListLinks.linkify(mRun.tasks.get(index), url -> {
+            // The click of this same tap comes after; if it doesn't, the next tap still ticks.
             mLinkTapped = true;
+            text.post(() -> mLinkTapped = false);
             openLink(text, url);
         }));
         text.setMovementMethod(LinkMovementMethod.getInstance());

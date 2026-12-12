@@ -59,4 +59,16 @@ public class TaskListImportTest {
         assertEquals(TaskListImport.Problem.TOO_MANY,
             TaskListImport.parse("a.txt", "- x\n".repeat(51), TaskLists.MAX_TASKS).problem());
     }
+
+    @Test
+    public void readsAFileUpTo64KB() throws Exception {
+        assertEquals("- a\n- b", TaskListImport.read(new java.io.ByteArrayInputStream(
+            "- a\n- b".getBytes(java.nio.charset.StandardCharsets.UTF_8))));
+        try {
+            TaskListImport.read(new java.io.ByteArrayInputStream(new byte[TaskListImport.MAX_BYTES + 1]));
+            org.junit.Assert.fail("too large");
+        } catch (java.io.IOException expected) {
+            // refused
+        }
+    }
 }

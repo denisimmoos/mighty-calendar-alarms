@@ -1446,16 +1446,16 @@
     <string name="task_lists_import_format">Erwartet: optional ein Name in der ersten Zeile, dann eine Aufgabe pro Zeile, jede beginnt mit -, *, #, · oder einer Zahl (1.), zum Beispiel:\n\nCheckliste vor dem Flug\n- Reisepass\n· Tickets\n3. Ladegerät</string>
     <string name="task_lists_import_unreadable">Die Datei kann nicht gelesen werden oder ist größer als 64 KB.</string>
     <string name="task_lists_import_not_a_task">Zeile %1$d ist keine Aufgabe: Sie beginnt nicht mit -, *, #, · oder einer Zahl (1.).</string>
-    <string name="task_lists_import_empty_task">Zeile %1$d hat ein Zeichen, aber keine Aufgabe danach.</string>
+    <string name="task_lists_import_empty_task">Zeile %1$d: ein Zeichen ohne Aufgabe danach.</string>
     <string name="task_lists_import_no_tasks">Die Datei enthält keine Aufgaben.</string>
-    <string name="task_lists_import_too_many">Die Datei hat mehr als %1$d Aufgaben: Eine Liste kann höchstens %1$d haben.</string>
+    <string name="task_lists_import_too_many">Die Datei hat zu viele Aufgaben. Höchstens möglich pro Liste: %1$d.</string>
     <string name="task_lists_import_default_name">Importierte Liste</string>
     <plurals name="task_lists_import_confirm">
         <item quantity="one">„%1$s“ mit %2$d Aufgabe importieren?</item>
         <item quantity="other">„%1$s“ mit %2$d Aufgaben importieren?</item>
     </plurals>
     <string name="task_lists_import_button">Importieren</string>
-    <string name="task_lists_full">Höchstens %1$d Aufgabenlisten: Lösche zuerst eine</string>
+    <string name="task_lists_full">Keine weiteren Aufgabenlisten, höchstens %1$d: Lösche zuerst eine</string>
     <string name="task_lists_imported">„%1$s“ importiert</string>
     <string name="task_lists_deleted">Aufgabenliste gelöscht</string>
     <string name="task_list_preset_flight">Checkliste vor dem Flug</string>
@@ -1486,7 +1486,7 @@
     <string name="task_list_drag">Ziehen zum Sortieren</string>
     <string name="task_list_remove_task">Aufgabe entfernen</string>
     <string name="task_list_edit_hint">Ziehe ≡, um die Aufgaben zu sortieren, X entfernt eine.\nDie Büroklammer verknüpft eine Datei auf dem Handy mit einer Aufgabe.\nLinks, E-Mail-Adressen und Telefonnummern lassen sich im Pop-up antippen.\nAufgabenliste testen zeigt das Pop-up sofort.\nLeere Aufgaben fallen weg. Höchstens 50 Aufgaben.</string>
-    <string name="task_list_too_many">Eine Liste kann höchstens %d Aufgaben haben</string>
+    <string name="task_list_too_many">Keine weiteren Aufgaben, höchstens %d pro Liste</string>
     <string name="task_list_error_no_name">Gib der Liste einen Namen.</string>
     <string name="task_list_error_no_task">Füge mindestens eine Aufgabe hinzu.</string>
     <string name="task_list_test">Aufgabenliste testen</string>
@@ -1501,8 +1501,8 @@
     <string name="task_list_pick_hint">Listen werden unter Einstellungen › Aufgabenlisten angelegt und geändert.</string>
     <string name="task_list_when">Wann</string>
     <string name="task_list_when_hint">Nur die unter Zeitpunkt eingeschalteten Alarme können gewählt werden.</string>
-    <string name="task_list_help">Die Liste erscheint, wenn einer dieser Alarme wirklich klingelt, nie wenn das Profil aus oder pausiert ist, Global aus an ist oder eine WLAN-Regel den Alarm stumm hält. OK geht erst, wenn jede Aufgabe abgehakt ist; X schließt sie und behält deine Haken. Klingelt ein geschlummerter Alarm wieder, kommt eine unfertige Liste zurück. Drücke lange auf den Schalter, um ihn bis zu einer Zeit auszuschalten.</string>
-    <string name="task_list_overlay_missing">Über dem Sperrbildschirm erscheint die Liste von selbst. Bei entsperrtem Handy braucht Android dafür „Über anderen Apps einblenden“; ohne das wartet die Liste in einer Benachrichtigung.</string>
+    <string name="task_list_help">Die Liste erscheint, wenn einer dieser Alarme wirklich klingelt.\nNie, wenn das Profil aus oder pausiert ist, Global aus an ist oder eine WLAN-Regel den Alarm stumm hält.\nOK geht erst, wenn jede Aufgabe abgehakt ist; X schließt sie und behält deine Haken.\nKlingelt ein geschlummerter Alarm wieder, kommt eine unfertige Liste zurück.\nDrücke lange auf den Schalter, um sie bis zu einer Zeit auszuschalten.</string>
+    <string name="task_list_overlay_missing">Über dem Sperrbildschirm erscheint die Liste von selbst.\nBei entsperrtem Handy braucht Android dafür „Über anderen Apps einblenden“; ohne das wartet die Liste in einer Benachrichtigung.</string>
     <string name="task_list_overlay_allow">Über anderen Apps einblenden erlauben</string>
     <string name="task_list_error_no_list">Wähle eine Aufgabenliste oder schalte Aufgabenliste anzeigen aus.</string>
     <string name="task_list_error_no_when">Wähle, wann die Aufgabenliste erscheint.</string>
@@ -1510,10 +1510,10 @@
     <string name="task_list_sheet_hint">Die Liste erscheint bis dahin nicht und ist danach von selbst wieder an. Wird mit dem Profil gespeichert.</string>
     <string name="task_list_close">Schließen; deine Haken bleiben</string>
     <string name="task_list_subtitle">%1$s · %2$s</string>
-    <string name="task_list_progress">%1$d von %2$d erledigt</string>
+    <string name="task_list_progress">Erledigt: %1$d von %2$d</string>
     <string name="task_list_all_done">Alles erledigt: tippe auf OK</string>
     <string name="task_list_channel">Aufgabenlisten</string>
-    <string name="task_list_notification_text">%1$d von %2$d erledigt · zum Öffnen tippen</string>
+    <string name="task_list_notification_text">Erledigt: %1$d von %2$d · zum Öffnen tippen</string>
     <string name="alarm_log_task_list_done">Aufgabenliste „%1$s“ erledigt</string>
     <string name="task_list_file">Datei</string>
     <string name="task_list_file_add">Datei verknüpfen</string>

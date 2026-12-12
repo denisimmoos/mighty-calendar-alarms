@@ -98,7 +98,16 @@ public class TaskListPopupTest {
             final android.content.Intent opened = org.robolectric.Shadows.shadowOf(c.get()).getNextStartedActivity();
             assertEquals(android.content.Intent.ACTION_VIEW, opened.getAction());
             assertEquals("https://example.org/checkin", opened.getDataString());
-            assertTrue(c.get().isFinishing());
+            // The list stays below the browser: Back comes back to it, every link opens again.
+            assertFalse(c.get().isFinishing());
+            assertEquals(0, opened.getFlags() & android.content.Intent.FLAG_ACTIVITY_NEW_TASK);
+            links[0].onClick(text(rows, 0));
+            text(rows, 0).performClick();
+            assertEquals("https://example.org/checkin",
+                org.robolectric.Shadows.shadowOf(c.get()).getNextStartedActivity().getDataString());
+            // A tap on the text again ticks it.
+            text(rows, 0).performClick();
+            assertTrue(box(rows, 0).isChecked());
         }
         assertFalse(TaskListRuns.get(mContext, 14).done);
     }
@@ -116,7 +125,7 @@ public class TaskListPopupTest {
             final ViewGroup rows = root.findViewById(R.id.taskListRows);
             assertEquals(3, rows.getChildCount());
             assertEquals("LX 1234 · Flights", ((TextView) root.findViewById(R.id.taskListSubtitle)).getText().toString());
-            assertEquals("1 of 3 done", ((TextView) root.findViewById(R.id.taskListProgressText)).getText().toString());
+            assertEquals("Done: 1 of 3", ((TextView) root.findViewById(R.id.taskListProgressText)).getText().toString());
             assertFalse(ok.isEnabled());
             box(rows, 1).setChecked(true);
             assertFalse(ok.isEnabled());
@@ -151,7 +160,6 @@ public class TaskListPopupTest {
         final TaskListRuns.Run kept = TaskListRuns.get(mContext, 12);
         assertFalse(kept.done);
         assertEquals(2, kept.tickedCount());
-        assertEquals(1, TaskListRuns.open(mContext, System.currentTimeMillis()).size());
     }
 
     @Test

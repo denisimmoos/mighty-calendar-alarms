@@ -116,7 +116,6 @@ public final class CalendarTasker {
      * ring time is the one before the start when the profile has an offset; an all-day event
      * rings once, at its all-day time, which counts as its start.
      */
-    @VisibleForTesting
     public static int whenBit(int slot, @Nullable CalendarProfile profile, boolean allDay) {
         return switch (slot) {
             case CalendarAlarmLog.SLOT_EARLY ->

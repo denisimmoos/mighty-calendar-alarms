@@ -2,6 +2,7 @@
 
 package com.best.deskclock.settings;
 
+import android.annotation.SuppressLint;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.net.Uri;
@@ -42,7 +43,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -90,6 +90,12 @@ public class TaskListsFragment extends ScreenFragment {
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         addPreferencesFromResource(R.xml.settings_task_lists);
+        // Room at the end of the screen, so the New task list bubble never covers the last row.
+        final Preference space = new Preference(requireContext());
+        space.setLayoutResource(R.layout.settings_bubble_space);
+        space.setSelectable(false);
+        space.setPersistent(false);
+        getPreferenceScreen().addPreference(space);
         final Preference importPref = findPreference(KEY_IMPORT);
         if (importPref != null) {
             importPref.setOnPreferenceClickListener(p -> {
@@ -296,13 +302,6 @@ public class TaskListsFragment extends ScreenFragment {
             row.setSummary(describe(context, list, users));
             category.addPreference(row);
         }
-        // Room below the last list, so the New task list bubble never covers it. Rows keep the
-        // order they are added in: the lists' own order.
-        final Preference space = new Preference(context);
-        space.setLayoutResource(R.layout.settings_bubble_space);
-        space.setSelectable(false);
-        space.setPersistent(false);
-        category.addPreference(space);
     }
 
     /** @return the names of the profiles that show this list, deleted profiles left out */
@@ -416,11 +415,7 @@ public class TaskListsFragment extends ScreenFragment {
             if (in == null) {
                 throw new IOException("no stream");
             }
-            final byte[] bytes = in.readNBytes(TaskListImport.MAX_BYTES + 1);
-            if (bytes.length > TaskListImport.MAX_BYTES) {
-                throw new IOException("too big");
-            }
-            return new String(bytes, StandardCharsets.UTF_8);
+            return TaskListImport.read(in);
         }
     }
 
@@ -484,6 +479,8 @@ public class TaskListsFragment extends ScreenFragment {
     private Preference newRow(Context context, long listId, @Nullable Consumer<View> onPress,
                               @Nullable Runnable onTap) {
         final Preference row = new Preference(context) {
+            // The drag handle only starts a drag; a tap on the row edits the list.
+            @SuppressLint("ClickableViewAccessibility")
             @Override
             public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
                 super.onBindViewHolder(holder);

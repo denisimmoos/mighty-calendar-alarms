@@ -8,12 +8,15 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.view.WindowManager;
 
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.IntentCompat;
 
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.utils.SdkUtils;
 
 /**
  * The task list pop-up as a window of its own: over the lock screen (on top of the alarm screen)
@@ -23,6 +26,8 @@ import com.best.deskclock.base.AppExecutors;
 public class TaskListActivity extends AppCompatActivity {
 
     private static final String EXTRA_ALARM_ID = "alarm_id";
+    /** A link or file to open on top of the list right away (from the window over other apps). */
+    private static final String EXTRA_OPEN = "open";
 
     private long mAlarmId;
     private boolean mOwnsShowing;
@@ -34,10 +39,19 @@ public class TaskListActivity extends AppCompatActivity {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
     }
 
+    /** The list as its own window, with a link or file opened on top of it: Back comes back to the list. */
+    static Intent createOpenIntent(Context context, long alarmId, Intent open) {
+        return createIntent(context, alarmId).putExtra(EXTRA_OPEN, open);
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setShowWhenLocked(true);
+        if (SdkUtils.isAtLeastAndroid81()) {
+            setShowWhenLocked(true);
+        } else {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+        }
         mAlarmId = getIntent().getLongExtra(EXTRA_ALARM_ID, -1);
         if (savedInstanceState == null && CalendarTaskList.isShowing(mAlarmId)) {
             // Already on screen (over other apps or in another window).
@@ -68,28 +82,29 @@ public class TaskListActivity extends AppCompatActivity {
                 }
                 new TaskListPopup(root, run, this::finish, this::finish, this::open);
                 root.setVisibility(View.VISIBLE);
+                final Intent open = savedInstanceState == null
+                    ? IntentCompat.getParcelableExtra(getIntent(), EXTRA_OPEN, Intent.class) : null;
+                if (open != null) {
+                    open(open);
+                }
             });
         });
     }
 
     /**
-     * Opens a link or file of the list. Over the lock screen the phone is unlocked first, so the
-     * other app shows; the list closes with its ticks kept, the notification brings it back.
+     * Opens a link or file of the list on top of it: Back comes back to the list, so every link
+     * and file can be opened again and again. Over the lock screen the phone is unlocked first.
      */
     private void open(Intent intent) {
         final KeyguardManager keyguard = getSystemService(KeyguardManager.class);
         if (keyguard == null || !keyguard.isKeyguardLocked()) {
-            if (TaskListLinks.start(this, intent)) {
-                finish();
-            }
+            TaskListLinks.start(this, intent);
             return;
         }
         keyguard.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
             @Override
             public void onDismissSucceeded() {
-                if (TaskListLinks.start(TaskListActivity.this, intent)) {
-                    finish();
-                }
+                TaskListLinks.start(TaskListActivity.this, intent);
             }
         });
     }

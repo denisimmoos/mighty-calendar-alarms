@@ -136,18 +136,6 @@ public final class TaskListRuns {
         store(context, runs, System.currentTimeMillis());
     }
 
-    /** @return the runs that are not done and not older than a day */
-    @NonNull
-    public static synchronized List<Run> open(Context context, long now) {
-        final List<Run> open = new ArrayList<>();
-        for (Run run : load(context)) {
-            if (!run.done && now - run.created < KEEP_MILLIS) {
-                open.add(run);
-            }
-        }
-        return open;
-    }
-
     @NonNull
     private static List<Run> load(Context context) {
         final List<Run> runs = new ArrayList<>();

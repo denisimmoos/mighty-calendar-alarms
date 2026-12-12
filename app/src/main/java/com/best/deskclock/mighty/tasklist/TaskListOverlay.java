@@ -69,10 +69,15 @@ final class TaskListOverlay {
         };
         holder[0] = frame;
         LayoutInflater.from(themed).inflate(R.layout.task_list_popup, frame, true);
-        // A link or file opens in its app: the window steps aside, the notification brings it back.
+        // A window over other apps would cover the app that opens a link or file: the list moves
+        // to a window of its own with the link opened on top, so Back comes back to the list.
         new TaskListPopup(frame, run, close, close, intent -> {
-            if (TaskListLinks.start(context, intent)) {
-                close.run();
+            close.run();
+            try {
+                context.startActivity(TaskListActivity.createOpenIntent(context, run.alarmId, intent));
+            } catch (RuntimeException e) {
+                LogUtils.w("TaskListOverlay: could not open the list window: " + e);
+                TaskListLinks.start(context, intent);
             }
         });
         final WindowManager.LayoutParams params = new WindowManager.LayoutParams(

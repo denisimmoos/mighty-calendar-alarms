@@ -5,6 +5,10 @@ package com.best.deskclock.mighty.tasklist;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
@@ -64,7 +68,7 @@ public final class TaskListImport {
         boolean first = true;
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i].trim();
-            if (i == 0 && line.startsWith("﻿")) {
+            if (i == 0 && line.startsWith("\uFEFF")) {
                 line = line.substring(1).trim();
             }
             if (line.isEmpty()) {
@@ -118,5 +122,24 @@ public final class TaskListImport {
         final String trimmed = fileName.trim();
         return trimmed.toLowerCase(Locale.ROOT).endsWith(".txt")
             ? trimmed.substring(0, trimmed.length() - 4).trim() : trimmed;
+    }
+
+    /**
+     * @return the text of a file of at most {@link #MAX_BYTES}, as UTF-8
+     * @throws IOException if it can't be read or is larger
+     */
+    @NonNull
+    public static String read(@NonNull InputStream in) throws IOException {
+        // Not InputStream.readNBytes: Android has it only from version 13.
+        final ByteArrayOutputStream out = new ByteArrayOutputStream();
+        final byte[] buffer = new byte[8192];
+        int read;
+        while ((read = in.read(buffer)) != -1) {
+            out.write(buffer, 0, read);
+            if (out.size() > MAX_BYTES) {
+                throw new IOException("larger than " + MAX_BYTES + " bytes");
+            }
+        }
+        return out.toString(StandardCharsets.UTF_8.name());
     }
 }

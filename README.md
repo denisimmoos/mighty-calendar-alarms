@@ -4,7 +4,7 @@
 [![Latest release](https://img.shields.io/github/v/release/denisimmoos/mighty-calendar-alarms?sort=semver&label=release)](https://github.com/denisimmoos/mighty-calendar-alarms/releases/latest) [![Latest beta](https://img.shields.io/github/v/tag/denisimmoos/mighty-calendar-alarms?include_prereleases&sort=semver&label=beta)](https://github.com/denisimmoos/mighty-calendar-alarms/tags)
 
 **Mighty Calendar Alarms** turns events in your calendar into real, fullscreen alarms. Profiles decide which events ring: each profile watches one calendar and rings for every event whose title (or place, or description) matches its pattern, for example every title that starts with `Alarm:`.
-It works with every calendar synced to your phone (Google, Outlook / Microsoft 365, Exchange, CalDAV, ICS links, local calendars). Clock, Timer and Stopwatch are included. The app has no internet permission.
+It works with every calendar synced to your phone (Google, Outlook / Microsoft 365, Exchange, CalDAV, ICS links, local calendars). When an alarm rings, a profile can also pop up a [task list](#task-lists) (a checklist with links and files, OK once everything is ticked) or start a [Tasker](#tasker) task. Clock, Timer and Stopwatch are included. The app has no internet permission.
 
 It is a fork of [mighty-alarm-clock](https://github.com/RapidAppCoder/mighty-alarm-clock) (AlarmClock Deluxe by HutterSoft), which itself is a fork of [Clock](https://github.com/BlackyHawky/Clock) by BlackyHawky, based on AOSP Clock.
 
@@ -95,6 +95,8 @@ The profile editor, from top to bottom:
 | Sound and vibration | Sound, volume as a share of the app's alarm volume, escalation (start quietly), vibration and its strength, flashlight; vibrate-only or flash-only |
 | Ringing and snooze | Maximum ring time (20 min by default, empty = until dismissed), three snooze lengths (5/10/20 min), maximum snoozes |
 | Lock screen | Show title, description and place on the lock screen |
+| Task list | A [checklist that pops up](#task-lists) at the chosen alarms (off by default) |
+| Tasker | Start a [Tasker task](#tasker) at the chosen alarms (off by default) |
 
 > [!TIP]
 > To hear a profile without waiting for an event, long press it on the Calendar tab and tap **Test profile**. The test ignores the Wi‑Fi options and the bell, so you hear the profile's sound, and never changes the calendar.
@@ -276,7 +278,7 @@ Some ideas:
 * **Leave on time:** before an event with a place, open the navigation to `%mca_location`.
 * **Focus time:** at the start of a "Deep work" block, mute the team chat and start a focus playlist.
 * **Quote of the day:** show a quote when the alarm rings, with the ready-made tasks **MCA Daily Quote** or **MCA Spruch des Tages**.
-* **Pre-flight checklist:** before a flight, a checklist pops up (passport, boarding pass, charger …) and OK only works when everything is ticked. Ready-made with a title regex for flight numbers in [tools/tasker/flight-checklist](tools/tasker/flight-checklist/README.md).
+* **Checklists:** no Tasker needed: [task lists](#task-lists) are built in.
 
 Set it up in the profile's **Tasker** section, the last one:
 
