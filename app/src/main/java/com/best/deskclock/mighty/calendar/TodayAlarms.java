@@ -365,10 +365,31 @@ public final class TodayAlarms {
                 }
             }
         }
+        keepOneProfilePerEvent(items);
         items.sort((x, y) -> Long.compare(x.time(), y.time()));
         return items;
     }
 
+
+    /**
+     * A profile that is off keeps the rows of its events, and the next profile that matches them
+     * rings them meanwhile. Keeps only the rows of the profile that rings: the first one, in the
+     * order of the profiles, whose rows are not all off; if all are off, the first one (#75).
+     *
+     * @param items in the order of the profiles
+     */
+    private static void keepOneProfilePerEvent(List<Item> items) {
+        final Map<String, Long> first = new HashMap<>();
+        final Map<String, Long> ringing = new HashMap<>();
+        for (Item item : items) {
+            first.putIfAbsent(item.eventKey(), item.profileId());
+            if (item.state() != STATE_OFF) {
+                ringing.putIfAbsent(item.eventKey(), item.profileId());
+            }
+        }
+        items.removeIf(item -> item.profileId()
+            != ringing.getOrDefault(item.eventKey(), first.get(item.eventKey())));
+    }
 
     /**
      * @return the ring time to show: the next one still to come, or the last one once all have
