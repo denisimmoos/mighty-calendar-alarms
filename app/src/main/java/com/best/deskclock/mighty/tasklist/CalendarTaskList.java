@@ -79,15 +79,18 @@ public final class CalendarTaskList {
     }
 
     private static void rangNow(Context context, long alarmId, boolean wasSnoozed, long now) {
+        final CalendarAlarmEvent event = CalendarAlarmEvent.getEventForAlarm(context.getContentResolver(), alarmId);
         if (wasSnoozed) {
             // Back after a snooze: an unfinished list comes back with its ticks.
             final TaskListRuns.Run run = TaskListRuns.get(context, alarmId);
-            if (run != null && !run.done && now - run.created < TaskListRuns.KEEP_MILLIS) {
+            if (isOpen(run, event, now)) {
                 show(context, run);
             }
             return;
         }
-        final CalendarAlarmEvent event = CalendarAlarmEvent.getEventForAlarm(context.getContentResolver(), alarmId);
+        // A new ring: a run kept under this alarm id belongs to an earlier alarm that had the
+        // same id (ids are given again, #80). The list of this ring, if any, replaces it.
+        TaskListRuns.remove(context, alarmId);
         if (event == null) {
             return;
         }
@@ -103,6 +106,16 @@ public final class CalendarTaskList {
         final TaskListRuns.Run run = newRun(alarmId, profile, event, list, now);
         TaskListRuns.put(context, run);
         show(context, run);
+    }
+
+    /**
+     * @return {@code true} if the run is an unfinished list of this alarm's event, from the last
+     * day: the run of an earlier alarm with the same id is not (#80)
+     */
+    @VisibleForTesting
+    static boolean isOpen(@Nullable TaskListRuns.Run run, @Nullable CalendarAlarmEvent event, long now) {
+        return run != null && !run.done && now - run.created < TaskListRuns.KEEP_MILLIS
+            && event != null && event.eventKey != null && event.eventKey.equals(run.eventKey);
     }
 
     /**
@@ -217,8 +230,9 @@ public final class CalendarTaskList {
         final Context appContext = context.getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             final TaskListRuns.Run run = TaskListRuns.get(appContext, alarmId);
-            if (run != null && !run.done && !SHOWING.contains(alarmId)
-                && System.currentTimeMillis() - run.created < TaskListRuns.KEEP_MILLIS) {
+            if (!SHOWING.contains(alarmId) && isOpen(run,
+                CalendarAlarmEvent.getEventForAlarm(appContext.getContentResolver(), alarmId),
+                System.currentTimeMillis())) {
                 AppExecutors.getMainThread().post(() -> {
                     if (!SHOWING.contains(alarmId)) {
                         try {

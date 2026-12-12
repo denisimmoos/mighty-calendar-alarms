@@ -23,7 +23,8 @@ import java.util.TreeMap;
 
 /**
  * The task lists that popped up for an alarm, with their ticks: a list closed with X keeps its
- * ticks, also when the snoozed alarm rings again, until OK. Kept by alarm id for a day.
+ * ticks, also when the snoozed alarm rings again, until OK. Kept by alarm id for a day, with
+ * the event it belongs to: alarm ids are given again to new alarms (#80).
  * <p>
  * This is the state of this phone, not a setting: it is in its own file, outside the backup.
  */
@@ -150,6 +151,14 @@ public final class TaskListRuns {
         runs.removeIf(old -> old.alarmId == run.alarmId);
         runs.add(run);
         store(context, runs, System.currentTimeMillis());
+    }
+
+    /** Forgets the run of this alarm, if there is one. */
+    public static synchronized void remove(Context context, long alarmId) {
+        final List<Run> runs = load(context);
+        if (runs.removeIf(old -> old.alarmId == alarmId)) {
+            store(context, runs, System.currentTimeMillis());
+        }
     }
 
     @NonNull
