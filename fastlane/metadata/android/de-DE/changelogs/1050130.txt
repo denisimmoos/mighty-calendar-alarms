@@ -1,0 +1,4 @@
+• Behoben: Ein abgestellter Ganztags-Wecker klingelte nach neuer Ganztags-Zeit nochmals; zwei Profile klingelten für denselben ganztägigen Termin; ganztägige Termine öffneten die Kalenderliste statt des Termins.
+• Widget und Fenster „Wecker von heute“ und die Agenda zeigen „Ganztägig“ unter der Zeit und jeden Termin nur einmal.
+• Die Morgen-Agenda verschwindet während „Aus bis“ und um Mitternacht.
+• Andere Apps können keinen Wecker mehr abstellen oder schlummern.
