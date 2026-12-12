@@ -217,7 +217,13 @@ public class TaskListsFragment extends ScreenFragment {
         params.gravity = Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL;
         params.bottomMargin = dp(BUBBLE_MARGIN_DP);
         mActivityBinding.coordinatorLayout.addView(mNewButton, params);
-        mNewButton.setOnClickListener(v -> startActivity(TaskListEditActivity.createIntent(context, 0)));
+        mNewButton.setOnClickListener(v -> {
+            if (TaskLists.isFull(context)) {
+                showFull(context);
+            } else {
+                startActivity(TaskListEditActivity.createIntent(context, 0));
+            }
+        });
         // Clear of Android's navigation bar (buttons or gesture line), which the app draws behind.
         ViewCompat.setOnApplyWindowInsetsListener(mNewButton, (v, insets) -> {
             applyNavigationBarInset(insets);
@@ -350,11 +356,18 @@ public class TaskListsFragment extends ScreenFragment {
             final TaskLists.TaskList copy = TaskLists.copy(appContext, list,
                 appContext.getString(R.string.task_lists_copy_name, list.name()));
             AppExecutors.getMainThread().post(() -> {
-                if (isAdded()) {
+                if (copy == null) {
+                    showFull(appContext);
+                } else if (isAdded()) {
                     startActivity(TaskListEditActivity.createIntent(requireContext(), copy.id()));
                 }
             });
         });
+    }
+
+    /** There are already {@link TaskLists#MAX_LISTS} lists: say so, nothing is made. */
+    private static void showFull(Context context) {
+        CustomToast.showLong(context, context.getString(R.string.task_lists_full, TaskLists.MAX_LISTS));
     }
 
     private void confirmDelete(TaskLists.TaskList list, List<String> users) {
@@ -436,9 +449,14 @@ public class TaskListsFragment extends ScreenFragment {
             .setMessage(preview.toString().trim())
             .setPositiveButton(R.string.task_lists_import_button, (dialog, which) ->
                 AppExecutors.getDiskIO().execute(() -> {
-                    TaskLists.save(appContext, new TaskLists.TaskList(0, name, result.tasks()));
+                    final TaskLists.TaskList saved =
+                        TaskLists.save(appContext, new TaskLists.TaskList(0, name, result.tasks()));
                     AppExecutors.getMainThread().post(() -> {
-                        CustomToast.show(appContext, appContext.getString(R.string.task_lists_imported, name));
+                        if (saved == null) {
+                            showFull(appContext);
+                        } else {
+                            CustomToast.show(appContext, appContext.getString(R.string.task_lists_imported, name));
+                        }
                         if (isAdded()) {
                             reload();
                         }

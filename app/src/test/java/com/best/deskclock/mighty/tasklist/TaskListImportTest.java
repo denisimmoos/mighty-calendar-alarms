@@ -55,8 +55,8 @@ public class TaskListImportTest {
         r = TaskListImport.parse("a.txt", "- x\n".repeat(11), 10);
         assertEquals(TaskListImport.Problem.TOO_MANY, r.problem());
         assertEquals(10, r.line());
-        assertTrue(TaskListImport.parse("a.txt", "- x\n".repeat(100), TaskLists.MAX_TASKS).ok());
+        assertTrue(TaskListImport.parse("a.txt", "- x\n".repeat(50), TaskLists.MAX_TASKS).ok());
         assertEquals(TaskListImport.Problem.TOO_MANY,
-            TaskListImport.parse("a.txt", "- x\n".repeat(101), TaskLists.MAX_TASKS).problem());
+            TaskListImport.parse("a.txt", "- x\n".repeat(51), TaskLists.MAX_TASKS).problem());
     }
 }

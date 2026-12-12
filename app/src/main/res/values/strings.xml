@@ -2222,7 +2222,7 @@
     <string name="task_lists_summary">Checklists that pop up when an alarm rings</string>
     <string name="task_lists_list_category_title">Your task lists</string>
     <string name="task_lists_info_title">How task lists work</string>
-    <string name="task_lists_info">A task list pops up when an alarm of a profile that uses it rings. It stays until every task is ticked and you tap OK; X closes it at any time and a notification brings it back with your ticks. Pick a list in a profile under Task list. Tap a list here to edit it, long press it to clone or delete it, drag ≡ to sort the lists: profiles show them in this order. In the pop-up, web links, email addresses and phone numbers in a task can be tapped: a link opens in the browser, an address in your mail app, a number offers to call it or open its contact. Opening one closes the pop-up; your ticks stay and the notification brings it back. A list can have at most 100 tasks, an imported one too: a file with more is not imported. Task lists are in every backup and come back with a restore. A linked file stays on the phone: after a restore on another phone, link it again.</string>
+    <string name="task_lists_info">A task list pops up when an alarm of a profile that uses it rings. It stays until every task is ticked and you tap OK; X closes it at any time and a notification brings it back with your ticks. Pick a list in a profile under Task list. Tap a list here to edit it, long press it to clone or delete it, drag ≡ to sort the lists: profiles show them in this order. In the pop-up, web links, email addresses and phone numbers in a task can be tapped: a link opens in the browser, an address in your mail app, a number offers to call it or open its contact. Opening one closes the pop-up; your ticks stay and the notification brings it back. There can be at most 50 lists, each with at most 50 tasks, an imported one too: a file with more tasks is not imported. Task lists are in every backup and come back with a restore. A linked file stays on the phone: after a restore on another phone, link it again.</string>
     <string name="task_lists_new">New task list</string>
     <string name="task_lists_empty_title">No task lists</string>
     <string name="task_lists_empty">Tap New task list to make one, for example everything to take along on a flight.</string>
@@ -2239,7 +2239,7 @@
     <string name="task_lists_delete_confirm_used">Delete the task list “%1$s”? It is used by %2$s: until you pick another list there, no list pops up.</string>
     <string name="task_lists_import_category_title">Import</string>
     <string name="task_lists_import_title">Click here to import</string>
-    <string name="task_lists_import_summary">A .txt file with one task per line, each starting with -, *, #, · or a number (1.). At most 100 tasks. It is checked before anything is imported.</string>
+    <string name="task_lists_import_summary">A .txt file with one task per line, each starting with -, *, #, · or a number (1.). At most 50 tasks. It is checked before anything is imported.</string>
     <string name="task_lists_import_no_picker">No app to pick a file</string>
     <string name="task_lists_import_invalid_title">Not imported</string>
     <string name="task_lists_import_format">Expected: an optional name on the first line, then one task per line, each starting with -, *, #, · or a number (1.), for example:\n\nPre-flight checklist\n- Passport\n· Tickets\n3. Charger</string>
@@ -2254,6 +2254,7 @@
         <item quantity="other">Import “%1$s” with %2$d tasks?</item>
     </plurals>
     <string name="task_lists_import_button">Import</string>
+    <string name="task_lists_full">At most %1$d task lists: delete one first</string>
     <string name="task_lists_imported">“%1$s” imported</string>
     <string name="task_lists_deleted">Task list deleted</string>
     <string name="task_list_preset_flight">Pre-flight checklist</string>
@@ -2283,7 +2284,7 @@
     <string name="task_list_add_task">Add task</string>
     <string name="task_list_drag">Drag to sort</string>
     <string name="task_list_remove_task">Remove task</string>
-    <string name="task_list_edit_hint">Drag ≡ to sort the tasks, X removes one. The clip links a file on this phone to a task; in the pop-up a tap opens it. Links, email addresses and phone numbers in a task can be tapped in the pop-up. Empty tasks are left out. A list can have at most 100 tasks.</string>
+    <string name="task_list_edit_hint">Drag ≡ to sort the tasks, X removes one. The clip links a file on this phone to a task; in the pop-up a tap opens it. Links, email addresses and phone numbers in a task can be tapped in the pop-up. Empty tasks are left out. A list can have at most 50 tasks.</string>
     <string name="task_list_too_many">A list can have at most %d tasks</string>
     <string name="task_list_error_no_name">Give the list a name.</string>
     <string name="task_list_error_no_task">Add at least one task.</string>

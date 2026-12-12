@@ -185,9 +185,10 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         }
         final Context appContext = getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
-            TaskLists.save(appContext, list);
-            AppExecutors.getMainThread().post(() ->
-                CustomToast.show(appContext, appContext.getString(R.string.task_list_saved)));
+            final TaskLists.TaskList saved = TaskLists.save(appContext, list);
+            AppExecutors.getMainThread().post(() -> CustomToast.showLong(appContext, saved != null
+                ? appContext.getString(R.string.task_list_saved)
+                : appContext.getString(R.string.task_lists_full, TaskLists.MAX_LISTS)));
         });
         finish();
     }

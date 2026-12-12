@@ -34,7 +34,10 @@ public final class TaskLists {
     public static final String KEY_TASK_LISTS = "key_task_lists";
 
     /** Most tasks a list can have, in the editor and in an import. A fixed limit, no setting. */
-    public static final int MAX_TASKS = 100;
+    public static final int MAX_TASKS = 50;
+
+    /** Most task lists: new, cloned and imported lists are refused beyond it. A fixed limit, no setting. */
+    public static final int MAX_LISTS = 50;
 
     /**
      * A file on this phone linked to a task (picked with the file button), opened from the pop-up.
@@ -140,11 +143,15 @@ public final class TaskLists {
      * Saves a list: a new one (id 0) gets the next free id and goes to the end, an existing one
      * keeps its place. Empty tasks are left out.
      *
-     * @return the saved list, with its id
+     * @return the saved list, with its id, or {@code null} if it is new and there are already
+     * {@link #MAX_LISTS} lists
      */
-    @NonNull
+    @Nullable
     public static TaskList save(Context context, TaskList list) {
         final List<TaskList> all = new ArrayList<>(getAll(context));
+        if (list.id() <= 0 && all.size() >= MAX_LISTS) {
+            return null;
+        }
         final TaskList clean = clean(list.id() > 0 ? list.id() : nextId(all), list.name(), list.tasks(),
             list.files());
         boolean replaced = false;
@@ -191,8 +198,13 @@ public final class TaskLists {
         write(context, sorted);
     }
 
-    /** @return a copy of the list under a new id, named "{@code name}", after the others */
-    @NonNull
+    /** @return {@code true} if there are {@link #MAX_LISTS} lists: no new one can be made */
+    public static boolean isFull(Context context) {
+        return getAll(context).size() >= MAX_LISTS;
+    }
+
+    /** @return a copy of the list under a new id, named "{@code name}", after the others, or {@code null} if full */
+    @Nullable
     public static TaskList copy(Context context, TaskList list, String name) {
         return save(context, new TaskList(0, name, list.tasks(), list.files()));
     }

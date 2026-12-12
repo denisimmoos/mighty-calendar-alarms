@@ -80,8 +80,8 @@ public class TaskListsTest {
     }
 
     @Test
-    public void atMost100TasksAndUnreadableValuesGiveNoLists() {
-        assertEquals(100, TaskLists.MAX_TASKS);
+    public void atMost50TasksAndUnreadableValuesGiveNoLists() {
+        assertEquals(50, TaskLists.MAX_TASKS);
         final String[] many = new String[120];
         Arrays.fill(many, "x");
         assertEquals(TaskLists.MAX_TASKS, TaskLists.cleanTasks(Arrays.asList(many)).size());
@@ -159,5 +159,20 @@ public class TaskListsTest {
         assertTrue(read.file(0).isEmpty());
         assertEquals("b.pdf", read.file(1).name());
         assertTrue(read.file(7).isEmpty());
+    }
+
+    @Test
+    public void atMost50Lists() {
+        final int start = TaskLists.getAll(mContext).size();
+        for (int i = start; i < TaskLists.MAX_LISTS; i++) {
+            assertTrue(TaskLists.save(mContext, new TaskLists.TaskList(0, "L" + i, List.of("x"))) != null);
+        }
+        assertTrue(TaskLists.isFull(mContext));
+        assertNull(TaskLists.save(mContext, new TaskLists.TaskList(0, "One more", List.of("x"))));
+        assertNull(TaskLists.copy(mContext, TaskLists.getAll(mContext).get(0), "Copy"));
+        assertEquals(TaskLists.MAX_LISTS, TaskLists.getAll(mContext).size());
+        // An existing list can still be changed.
+        final TaskLists.TaskList first = TaskLists.getAll(mContext).get(0);
+        assertEquals("Renamed", TaskLists.save(mContext, new TaskLists.TaskList(first.id(), "Renamed", first.tasks())).name());
     }
 }
