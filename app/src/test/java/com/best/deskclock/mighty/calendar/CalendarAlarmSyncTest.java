@@ -517,10 +517,11 @@ public class CalendarAlarmSyncTest {
         com.best.deskclock.mighty.tasklist.TaskListRuns.put(mContext, emptyRun(rows.get(1).alarmId));
         com.best.deskclock.mighty.tasklist.TaskListRuns.put(mContext, emptyRun(rows.get(2).alarmId));
         assertEquals(lists.get(1).name(), ring(rows.get(1).alarmId).listName);
-        assertEquals("", ring(rows.get(2).alarmId).listName);
+        // Nothing pops up, and the run kept under this alarm id is gone with the new ring (#80).
+        assertNull(ring(rows.get(2).alarmId));
     }
 
-    /** A run that marks "nothing new popped up" for {@link #ring}. */
+    /** A run of an earlier ring under this alarm id, for {@link #ring}. */
     private static com.best.deskclock.mighty.tasklist.TaskListRuns.Run emptyRun(long alarmId) {
         final com.best.deskclock.mighty.tasklist.TaskListRuns.Run run = new com.best.deskclock.mighty.tasklist.TaskListRuns.Run();
         run.alarmId = alarmId;
