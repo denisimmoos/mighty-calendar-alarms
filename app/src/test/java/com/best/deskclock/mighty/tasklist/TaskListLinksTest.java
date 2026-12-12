@@ -36,7 +36,7 @@ public class TaskListLinksTest {
         assertTrue(tapped.get(0).startsWith("http"));
         assertTrue(tapped.get(0).endsWith("example.org"));
         assertEquals("mailto:desk@example.org", tapped.get(1));
-        assertFalse(TaskListLinks.hasLinks("Passport"));
+        assertEquals(0, TaskListLinks.linkify("Passport", tapped::add).getSpans(0, 8, Object.class).length);
     }
 
     @Test

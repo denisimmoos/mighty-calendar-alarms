@@ -5,6 +5,7 @@ package com.best.deskclock.mighty.tasklist;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
@@ -15,6 +16,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.core.content.ContextCompat;
 
+import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.utils.LogUtils;
 
 /**
@@ -48,8 +50,8 @@ public final class TaskListContacts {
      * it as asked; later it opens the picker right away
      */
     static boolean askForPermission(Context context) {
-        final android.content.SharedPreferences prefs =
-            com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(context);
+        final SharedPreferences prefs =
+            DeskClockApplication.getDefaultSharedPreferences(context);
         if (hasPermission(context) || prefs.getBoolean(KEY_PERMISSION_ASKED, false)) {
             return false;
         }

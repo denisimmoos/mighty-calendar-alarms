@@ -28,8 +28,6 @@ import java.util.List;
  */
 public final class CalendarProfileRestore {
 
-    /** The JSON key the backup stores the profiles under. */
-    public static final String KEY_PROFILES = "calendar_profiles";
 
     /**
      * Upcoming events of a profile whose alarm the user switched off or already dismissed, so

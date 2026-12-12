@@ -8,6 +8,7 @@ import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.text.method.LinkMovementMethod;
 import android.util.TypedValue;
 import android.view.Gravity;
@@ -47,7 +48,6 @@ final class TaskListPopup {
     /** A link in a task text was tapped: that tap must not also tick the task. */
     private boolean mLinkTapped;
 
-    /** Opens a link or file in another app; the window steps aside for it, the ticks stay. */
     /** Colors of the round buttons below a task with a number or an email address. */
     private static final int CALL_COLOR = 0xFFE53935;
     private static final int SMS_COLOR = 0xFF1E88E5;
@@ -55,6 +55,7 @@ final class TaskListPopup {
     private static final int CONTACT_COLOR = 0xFF757575;
     private static final int MAIL_COLOR = 0xFFF57C00;
 
+    /** Opens a link or file in another app; the window steps aside for it, the ticks stay. */
     interface Opener {
         void open(Intent intent);
     }
@@ -239,7 +240,7 @@ final class TaskListPopup {
     private void composeTo(String contact) {
         final Context appContext = mContext.getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
-            final String email = TaskListContacts.email(appContext, android.net.Uri.parse(contact));
+            final String email = TaskListContacts.email(appContext, Uri.parse(contact));
             AppExecutors.getMainThread().post(() ->
                 mOpener.open(TaskListLinks.linkIntent("mailto:" + (email == null ? "" : email))));
         });

@@ -107,7 +107,6 @@ public class PreferencesDefaultValues {
     public static final String DEFAULT_FLIP_ACTION = "0";
     public static final String DEFAULT_SHAKE_ACTION = "0";
     public static final int DEFAULT_SHAKE_INTENSITY = 16;
-    public static final String SORT_ALARM_BY_NEXT_ALARM_TIME = "1";
     public static final int DEFAULT_ALARM_NOTIFICATION_REMINDER = 30;
     public static final String DEFAULT_VIBRATION_PATTERN = "default";
     public static final String VIBRATION_PATTERN_SOFT = "soft";

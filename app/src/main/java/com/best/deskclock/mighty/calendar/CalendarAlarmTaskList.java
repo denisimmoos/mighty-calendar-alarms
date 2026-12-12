@@ -46,7 +46,7 @@ public final class CalendarAlarmTaskList {
             return;
         }
         final List<String> items = new ArrayList<>(lists.size() + 2);
-        final TaskLists.TaskList profileList = profileList(profile, lists, now);
+        final TaskLists.TaskList profileList = profileList(profile, lists);
         items.add(profileList == null ? context.getString(R.string.task_list_for_alarm_profile_none)
             : context.getString(R.string.task_list_for_alarm_profile, profileList.name()));
         items.add(context.getString(R.string.task_list_for_alarm_none));
@@ -134,7 +134,7 @@ public final class CalendarAlarmTaskList {
 
     /** @return the profile's own list if it shows one, else {@code null} */
     @Nullable
-    static TaskLists.TaskList profileList(CalendarProfile profile, List<TaskLists.TaskList> lists, long now) {
+    static TaskLists.TaskList profileList(CalendarProfile profile, List<TaskLists.TaskList> lists) {
         if (!profile.taskListEnabled && profile.taskListOffUntil <= 0) {
             return null;
         }

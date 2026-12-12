@@ -2,11 +2,14 @@
 
 package com.best.deskclock.mighty.tasklist;
 
+import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.provider.ContactsContract;
+import android.telephony.PhoneNumberUtils;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.Spanned;
@@ -22,6 +25,7 @@ import com.best.deskclock.R;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.best.deskclock.utils.LogUtils;
 
+import java.util.Locale;
 import java.util.function.Consumer;
 
 /**
@@ -76,12 +80,6 @@ public final class TaskListLinks {
         return first;
     }
 
-    /** @return {@code true} if the text has a link, email address or phone number to tap */
-    static boolean hasLinks(@NonNull CharSequence text) {
-        final SpannableString spannable = new SpannableString(text);
-        return Linkify.addLinks(spannable, Linkify.WEB_URLS | Linkify.EMAIL_ADDRESSES | Linkify.PHONE_NUMBERS);
-    }
-
     static boolean isPhone(String url) {
         return url != null && url.regionMatches(true, 0, "tel:", 0, 4);
     }
@@ -131,7 +129,7 @@ public final class TaskListLinks {
     @Nullable
     static Intent whatsAppIntent(Context context, String url) {
         final String digits = internationalDigits(phoneNumber(url),
-            java.util.Locale.getDefault().getCountry());
+            Locale.getDefault().getCountry());
         if (digits == null) {
             return null;
         }
@@ -139,7 +137,7 @@ public final class TaskListLinks {
             try {
                 context.getPackageManager().getPackageInfo(pkg, 0);
                 return new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + digits)).setPackage(pkg);
-            } catch (android.content.pm.PackageManager.NameNotFoundException ignored) {
+            } catch (PackageManager.NameNotFoundException ignored) {
                 // Not installed: try the next one.
             }
         }
@@ -163,7 +161,7 @@ public final class TaskListLinks {
         } else if (trimmed.startsWith("00")) {
             e164 = "+" + trimmed.replaceAll("\\D", "").substring(2);
         } else if (country != null && !country.isEmpty()) {
-            e164 = android.telephony.PhoneNumberUtils.formatNumberToE164(trimmed, country);
+            e164 = PhoneNumberUtils.formatNumberToE164(trimmed, country);
         }
         if (e164 == null) {
             return null;
@@ -198,7 +196,7 @@ public final class TaskListLinks {
      */
     static boolean start(Context context, Intent intent) {
         final Intent start = new Intent(intent);
-        if (!(context instanceof android.app.Activity)) {
+        if (!(context instanceof Activity)) {
             start.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         }
         try {

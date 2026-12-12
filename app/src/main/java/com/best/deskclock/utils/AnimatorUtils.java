@@ -6,10 +6,8 @@
 
 package com.best.deskclock.utils;
 
-import android.animation.ArgbEvaluator;
 import android.animation.ObjectAnimator;
 import android.animation.PropertyValuesHolder;
-import android.animation.TypeEvaluator;
 import android.animation.ValueAnimator;
 import android.view.View;
 import android.view.animation.Interpolator;
@@ -19,9 +17,6 @@ import androidx.interpolator.view.animation.FastOutSlowInInterpolator;
 public class AnimatorUtils {
 
     public static final Interpolator INTERPOLATOR_FAST_OUT_SLOW_IN = new FastOutSlowInInterpolator();
-
-    @SuppressWarnings("unchecked")
-    public static final TypeEvaluator<Integer> ARGB_EVALUATOR = new ArgbEvaluator();
 
     public static ValueAnimator getScaleAnimator(View view, float... values) {
         return ObjectAnimator.ofPropertyValuesHolder(view,

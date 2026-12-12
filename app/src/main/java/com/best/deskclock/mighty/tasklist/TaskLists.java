@@ -13,6 +13,7 @@ import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
+import com.best.deskclock.mighty.calendar.CalendarAlarmSync;
 import com.best.deskclock.utils.LogUtils;
 
 import org.json.JSONArray;
@@ -23,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -231,7 +233,7 @@ public final class TaskLists {
         all.removeIf(list -> list.id() == id);
         write(context, all);
         // Alarms that had this list of their own follow their profile again.
-        com.best.deskclock.mighty.calendar.CalendarAlarmSync.clearEventTaskList(context, id);
+        CalendarAlarmSync.clearEventTaskList(context, id);
     }
 
     /**
@@ -423,7 +425,7 @@ public final class TaskLists {
     static Map<String, String> contactsFromJson(@Nullable JSONObject json) {
         final Map<String, String> contacts = new TreeMap<>();
         if (json != null) {
-            for (java.util.Iterator<String> keys = json.keys(); keys.hasNext(); ) {
+            for (Iterator<String> keys = json.keys(); keys.hasNext(); ) {
                 final String key = keys.next();
                 contacts.put(key, json.optString(key, ""));
             }

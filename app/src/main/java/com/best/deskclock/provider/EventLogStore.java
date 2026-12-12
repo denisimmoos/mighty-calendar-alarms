@@ -21,14 +21,6 @@ import java.util.List;
 public final class EventLogStore implements ClockContract.EventLogColumns {
 
     // Well-known event types. Callers may also use their own custom values.
-    public static final String EVENT_ALARM_CREATED = "ALARM_CREATED";
-    public static final String EVENT_ALARM_UPDATED = "ALARM_UPDATED";
-    public static final String EVENT_ALARM_DELETED = "ALARM_DELETED";
-    public static final String EVENT_ALARM_FIRED = "ALARM_FIRED";
-    public static final String EVENT_ALARM_DISMISSED = "ALARM_DISMISSED";
-    public static final String EVENT_ALARM_DISABLED = "ALARM_DISABLED";
-    public static final String EVENT_ALARM_SNOOZED = "ALARM_SNOOZED";
-    public static final String EVENT_ALARM_MISSED = "ALARM_MISSED";
     public static final String EVENT_STOPWATCH_STOPPED = "STOPWATCH_STOPPED";
 
     private static final String[] QUERY_COLUMNS = {

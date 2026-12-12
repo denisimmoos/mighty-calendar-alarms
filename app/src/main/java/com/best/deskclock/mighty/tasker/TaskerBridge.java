@@ -14,9 +14,11 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
+import com.best.deskclock.R;
 import com.best.deskclock.utils.LogUtils;
 
 import java.util.ArrayList;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 
@@ -64,9 +66,6 @@ public final class TaskerBridge {
     /** Tasker's website: linked when Tasker is missing. */
     public static final String WEBSITE = "https://tasker.joaoapps.com";
 
-    /** Prefix of every variable this app hands to a task. Tasker wants local variables in lower case. */
-    public static final String VARIABLE_PREFIX = "%mca_";
-
     /** Whether a task can be started now, in the order they are checked. */
     public enum Status {
         /** Tasker is not installed. */
@@ -87,10 +86,10 @@ public final class TaskerBridge {
     /** @return the text that says why a task can't start (not meant for {@link Status#OK}) */
     public static int describe(Status status) {
         return switch (status) {
-            case NO_PERMISSION -> com.best.deskclock.R.string.tasker_status_no_permission;
-            case TASKER_OFF -> com.best.deskclock.R.string.tasker_status_off;
-            case ACCESS_BLOCKED -> com.best.deskclock.R.string.tasker_status_access_blocked;
-            default -> com.best.deskclock.R.string.tasker_status_not_installed;
+            case NO_PERMISSION -> R.string.tasker_status_no_permission;
+            case TASKER_OFF -> R.string.tasker_status_off;
+            case ACCESS_BLOCKED -> R.string.tasker_status_access_blocked;
+            default -> R.string.tasker_status_not_installed;
         };
     }
 
@@ -218,7 +217,7 @@ public final class TaskerBridge {
         final ArrayList<String> names = new ArrayList<>();
         final ArrayList<String> values = new ArrayList<>();
         for (Map.Entry<String, String> variable : variables.entrySet()) {
-            names.add("%" + variable.getKey().toLowerCase(java.util.Locale.ROOT));
+            names.add("%" + variable.getKey().toLowerCase(Locale.ROOT));
             values.add(variable.getValue() == null ? "" : variable.getValue());
         }
         intent.putStringArrayListExtra(EXTRA_VAR_NAMES, names);
