@@ -184,4 +184,29 @@ public class TaskListsTest {
             new TaskLists.TaskList(2, "B", List.of("z"), List.of(a))));
         assertEquals(java.util.Set.of("content://docs/a"), uris);
     }
+
+    /** A picked contact stays with its number: saved, copied, dropped when no task has the number. */
+    @Test
+    public void aPickedContactStaysWithItsNumber() {
+        final String link = "content://com.android.contacts/contacts/lookup/0r42-MUM/42";
+        final TaskLists.TaskList list = TaskLists.clean(4, "Calls",
+            List.of("Mum: +41 44 777 77 77", "Passport"), null, java.util.Map.of("+41447777777", link));
+        assertEquals(link, list.contacts().get("+41447777777"));
+        // Stored and read back; a list without contacts writes none, so older versions read it.
+        final TaskLists.TaskList read = TaskLists.parse(TaskLists.toJson(List.of(list))).get(0);
+        assertEquals(list.contacts(), read.contacts());
+        assertFalse(TaskLists.toJson(List.of(new TaskLists.TaskList(5, "A", List.of("b")))).contains("contacts"));
+        // The tapped number finds it, written either way.
+        assertEquals("+41447777777", TaskLists.numberKey("+41 44 777-77 77"));
+        // The task with the number is removed or changed: the contact goes too.
+        assertTrue(TaskLists.clean(4, "Calls", List.of("Passport"), null, list.contacts()).contacts().isEmpty());
+        assertTrue(TaskLists.clean(4, "Calls", List.of("Mum: +41 44 777 77 00"), null, list.contacts())
+            .contacts().isEmpty());
+        // A test run carries it to the pop-up.
+        final TaskListRuns.Run run = new TaskListRuns.Run();
+        run.tasks.add("Mum: +41 44 777 77 77");
+        run.contacts.putAll(list.contacts());
+        assertEquals(link, run.contact("+41447777777"));
+        assertNull(run.contact("+41440000000"));
+    }
 }

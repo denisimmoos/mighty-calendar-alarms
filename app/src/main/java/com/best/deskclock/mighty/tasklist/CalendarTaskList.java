@@ -33,6 +33,7 @@ import com.best.deskclock.utils.SdkUtils;
 
 import java.util.ArrayList;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -157,6 +158,7 @@ public final class CalendarTaskList {
         run.listName = list.name();
         run.tasks = new ArrayList<>(list.tasks());
         run.files = new ArrayList<>(list.files());
+        run.contacts = new TreeMap<>(list.contacts());
         run.ticks = new boolean[run.tasks.size()];
         run.created = now;
         return run;
@@ -199,6 +201,7 @@ public final class CalendarTaskList {
         run.eventTitle = context.getString(R.string.task_list_test_subtitle);
         run.tasks = new ArrayList<>(list.tasks());
         run.files = new ArrayList<>(list.files());
+        run.contacts = new TreeMap<>(list.contacts());
         run.ticks = new boolean[run.tasks.size()];
         run.created = System.currentTimeMillis();
         final Context appContext = context.getApplicationContext();

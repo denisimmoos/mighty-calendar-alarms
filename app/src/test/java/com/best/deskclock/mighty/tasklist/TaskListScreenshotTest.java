@@ -173,7 +173,7 @@ public class TaskListScreenshotTest {
         final String tel = "tel:+41447777777";
         final android.content.pm.PackageManager pm = mContext.getPackageManager();
         for (android.content.Intent intent : new android.content.Intent[]{TaskListLinks.callIntent(tel),
-                TaskListLinks.smsIntent(tel), TaskListLinks.contactIntent(tel)}) {
+                TaskListLinks.smsIntent(tel), TaskListLinks.editContactIntent(null, tel)}) {
             final android.content.pm.ResolveInfo info = new android.content.pm.ResolveInfo();
             info.activityInfo = new android.content.pm.ActivityInfo();
             info.activityInfo.packageName = "app" + intent.getAction().length();

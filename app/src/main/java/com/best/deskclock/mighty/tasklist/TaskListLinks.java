@@ -114,7 +114,7 @@ public final class TaskListLinks {
 
     /**
      * @return {@code true} if an installed app opens the intent: no call or SMS bubble on a
-     * device without a phone app, no mail bubble without a mail app
+     * device without a phone app
      */
     static boolean canOpen(@NonNull Context context, @NonNull Intent intent) {
         return intent.resolveActivity(context.getPackageManager()) != null;
@@ -172,10 +172,22 @@ public final class TaskListLinks {
         return digits.length() < 7 ? null : digits;
     }
 
-    /** @return the intent that shows the contact with this number, or offers to add one */
+    /**
+     * @return the intent that opens the edit screen of the contact picked with Add contact; for a
+     * typed number, the contacts app's choice of the contact to add it to, or a new one
+     */
     @NonNull
-    static Intent contactIntent(String url) {
-        return new Intent(ContactsContract.Intents.SHOW_OR_CREATE_CONTACT, Uri.parse(url));
+    static Intent editContactIntent(@Nullable String contact, String url) {
+        if (contact != null && !contact.isEmpty()) {
+            return new Intent(Intent.ACTION_EDIT)
+                .setDataAndType(Uri.parse(contact), ContactsContract.Contacts.CONTENT_ITEM_TYPE)
+                // Saving closes the contacts app and comes back to the list.
+                .putExtra("finishActivityOnSaveCompleted", true);
+        }
+        return new Intent(Intent.ACTION_INSERT_OR_EDIT)
+            .setType(ContactsContract.Contacts.CONTENT_ITEM_TYPE)
+            .putExtra(ContactsContract.Intents.Insert.PHONE, phoneNumber(url))
+            .putExtra("finishActivityOnSaveCompleted", true);
     }
 
     /**

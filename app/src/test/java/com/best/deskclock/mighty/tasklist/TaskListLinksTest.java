@@ -50,8 +50,15 @@ public class TaskListLinksTest {
         assertFalse(TaskListLinks.isPhone("https://example.org"));
         assertEquals("+12025550143", TaskListLinks.phoneNumber("tel:%2B12025550143"));
         assertEquals(Intent.ACTION_DIAL, TaskListLinks.callIntent("tel:+12025550143").getAction());
-        assertEquals(ContactsContract.Intents.SHOW_OR_CREATE_CONTACT,
-            TaskListLinks.contactIntent("tel:+12025550143").getAction());
+        // The pencil: the picked contact's edit screen, else add the number to a contact.
+        final Intent edit = TaskListLinks.editContactIntent("content://com.android.contacts/contacts/lookup/k/7",
+            "tel:+12025550143");
+        assertEquals(Intent.ACTION_EDIT, edit.getAction());
+        assertEquals("content://com.android.contacts/contacts/lookup/k/7", edit.getDataString());
+        assertEquals(ContactsContract.Contacts.CONTENT_ITEM_TYPE, edit.getType());
+        final Intent add = TaskListLinks.editContactIntent(null, "tel:+12025550143");
+        assertEquals(Intent.ACTION_INSERT_OR_EDIT, add.getAction());
+        assertEquals("+12025550143", add.getStringExtra(ContactsContract.Intents.Insert.PHONE));
     }
 
     /** A number also offers an SMS (opens the messaging app, sends nothing) and a WhatsApp chat link. */

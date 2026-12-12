@@ -47,6 +47,13 @@ final class TaskListPopup {
     private boolean mLinkTapped;
 
     /** Opens a link or file in another app; the window steps aside for it, the ticks stay. */
+    /** Colors of the round buttons below a task with a number or an email address. */
+    private static final int CALL_COLOR = 0xFFE53935;
+    private static final int SMS_COLOR = 0xFF1E88E5;
+    private static final int WHATSAPP_COLOR = 0xFF25A244;
+    private static final int CONTACT_COLOR = 0xFF757575;
+    private static final int MAIL_COLOR = 0xFFF57C00;
+
     interface Opener {
         void open(Intent intent);
     }
@@ -185,9 +192,9 @@ final class TaskListPopup {
 
     /**
      * Round buttons below a task with a phone number or an email address: call (red), SMS
-     * (blue), WhatsApp (green, only when installed), the contact (pencil) and email; for the first
-     * number and the first address of the task. The mail bubble is always there and writes a new
-     * email. Call, SMS, WhatsApp and contact show only when an app opens them. Nothing is called
+     * (blue), WhatsApp (green, only when installed), email (orange) and last edit contact
+     * (pencil); for the first number and the first address of the task. The mail bubble is always
+     * there and writes a new email. The others show only when an app opens them. Nothing is called
      * or sent by itself.
      */
     @Nullable
@@ -211,21 +218,17 @@ final class TaskListPopup {
                 addBubble(actions, R.drawable.ic_chat, WHATSAPP_COLOR,
                     mContext.getString(R.string.task_list_whatsapp), whatsApp, true);
             }
-            addBubble(actions, R.drawable.ic_edit, CONTACT_COLOR,
-                mContext.getString(R.string.task_list_contact), TaskListLinks.contactIntent(phone));
         }
         // Always there: writes a new email, to the address of the task if it has one.
         final Intent compose = TaskListLinks.linkIntent(mail != null ? mail : "mailto:");
         addBubble(actions, R.drawable.ic_mail, MAIL_COLOR, mContext.getString(R.string.task_list_mail),
             compose, true);
+        if (phone != null) {
+            addBubble(actions, R.drawable.ic_edit, CONTACT_COLOR, mContext.getString(R.string.task_list_contact),
+                TaskListLinks.editContactIntent(mRun.contact(TaskListLinks.phoneNumber(phone)), phone));
+        }
         return actions;
     }
-
-    private static final int CALL_COLOR = 0xFFE53935;
-    private static final int SMS_COLOR = 0xFF1E88E5;
-    private static final int WHATSAPP_COLOR = 0xFF25A244;
-    private static final int CONTACT_COLOR = 0xFF757575;
-    private static final int MAIL_COLOR = 0xFFF57C00;
 
     private void addBubble(LinearLayout actions, int icon, int color, String label, Intent intent) {
         addBubble(actions, icon, color, label, intent, false);

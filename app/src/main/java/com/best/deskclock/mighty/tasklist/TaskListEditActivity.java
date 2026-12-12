@@ -36,7 +36,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * Edits one task list of Settings > Task lists: its name and tasks. Only the drag handle moves a
@@ -51,6 +53,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     private static final String STATE_FILE_NAMES = "state_file_names";
     private static final String STATE_PICKING = "state_picking";
     private static final String STATE_PICKED = "state_picked";
+    private static final String STATE_CONTACT_KEYS = "state_contact_keys";
+    private static final String STATE_CONTACT_LINKS = "state_contact_links";
 
     private TaskListEditActivityBinding mBinding;
     private long mListId;
@@ -63,6 +67,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     private ActivityResultLauncher<Intent> mPickContact;
     /** Files picked here: if the list isn't saved, their access goes back. */
     private final Set<String> mPicked = new HashSet<>();
+    /** Contacts picked with Add contact, see {@link TaskLists.TaskList#contacts()}. */
+    private final Map<String, String> mContacts = new TreeMap<>();
     private boolean mSaved;
     private TaskAdapter mAdapter;
     private ItemTouchHelper mTouchHelper;
@@ -135,6 +141,11 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             if (picked != null) {
                 mPicked.addAll(picked);
             }
+            final ArrayList<String> keys = savedInstanceState.getStringArrayList(STATE_CONTACT_KEYS);
+            final ArrayList<String> links = savedInstanceState.getStringArrayList(STATE_CONTACT_LINKS);
+            for (int i = 0; keys != null && links != null && i < keys.size() && i < links.size(); i++) {
+                mContacts.put(keys.get(i), links.get(i));
+            }
             mAdapter.notifyItemRangeInserted(0, mTasks.size());
             return;
         }
@@ -149,6 +160,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                     mBinding.taskListNameInput.setText(list.name());
                     mTasks.addAll(list.tasks());
                     mFiles.addAll(list.files());
+                    mContacts.putAll(list.contacts());
                 } else {
                     mListId = 0;
                     mTasks.add("");
@@ -173,6 +185,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         outState.putStringArrayList(STATE_FILE_NAMES, names);
         outState.putInt(STATE_PICKING, mPicking);
         outState.putStringArrayList(STATE_PICKED, new ArrayList<>(mPicked));
+        outState.putStringArrayList(STATE_CONTACT_KEYS, new ArrayList<>(mContacts.keySet()));
+        outState.putStringArrayList(STATE_CONTACT_LINKS, new ArrayList<>(mContacts.values()));
     }
 
     /** Adds a task at the end, empty or with a text, and puts the cursor in it. */
@@ -203,23 +217,29 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         }
     }
 
-    /** The picked contact becomes a task: "Name: number", which the pop-up lets you call. */
+    /**
+     * The picked contact becomes a task: "Name: number", which the pop-up lets you call. The
+     * contact is kept with the list, so the pop-up's edit button opens it.
+     */
     private void onContactPicked(Uri uri) {
         if (uri == null) {
             return;
         }
         final Context appContext = getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
-            final String text = TaskListContacts.read(appContext, uri);
+            final TaskListContacts.Picked picked = TaskListContacts.read(appContext, uri);
             AppExecutors.getMainThread().post(() -> {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
-                if (text == null) {
+                if (picked == null) {
                     CustomToast.show(this, getString(R.string.task_list_contact_unreadable));
                     return;
                 }
-                addTask(text);
+                if (picked.contact() != null && mTasks.size() < TaskLists.MAX_TASKS) {
+                    mContacts.put(TaskLists.numberKey(picked.number()), picked.contact());
+                }
+                addTask(picked.text());
             });
         });
     }
@@ -231,7 +251,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             mBinding.taskListNameInput.requestFocus();
             return;
         }
-        final TaskLists.TaskList list = TaskLists.clean(mListId, name, mTasks, mFiles);
+        final TaskLists.TaskList list = TaskLists.clean(mListId, name, mTasks, mFiles, mContacts);
         if (list.tasks().isEmpty()) {
             CustomToast.showLong(this, getString(R.string.task_list_error_no_task));
             return;
@@ -259,13 +279,14 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
 
     /** Test task list: the pop-up with the tasks as they are here, saved or not. */
     private void test() {
-        final TaskLists.TaskList list = TaskLists.clean(mListId, currentName(), mTasks, mFiles);
+        final TaskLists.TaskList list = TaskLists.clean(mListId, currentName(), mTasks, mFiles, mContacts);
         if (list.tasks().isEmpty()) {
             CustomToast.showLong(this, getString(R.string.task_list_error_no_task));
             return;
         }
         CalendarTaskList.showTest(this, list.name().isEmpty()
-            ? new TaskLists.TaskList(list.id(), getString(R.string.task_list_new_title), list.tasks(), list.files())
+            ? new TaskLists.TaskList(list.id(), getString(R.string.task_list_new_title), list.tasks(), list.files(),
+                list.contacts())
             : list);
     }
 

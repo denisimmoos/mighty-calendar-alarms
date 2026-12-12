@@ -24,7 +24,9 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 /**
  * The task lists of Settings > Task lists: a name and its tasks, in the user's order. A profile
@@ -71,13 +73,22 @@ public final class TaskLists {
 
     /**
      * One list. {@code tasks} never contains empty texts; {@code files} has one entry per task,
-     * {@link TaskFile#NONE} where no file is linked.
+     * {@link TaskFile#NONE} where no file is linked. {@code contacts}: the phone's contact of a
+     * number picked with Add contact, by {@link #numberKey}, as a contact lookup link; the edit
+     * button opens that contact.
      */
-    public record TaskList(long id, @NonNull String name, @NonNull List<String> tasks, @NonNull List<TaskFile> files) {
+    public record TaskList(long id, @NonNull String name, @NonNull List<String> tasks, @NonNull List<TaskFile> files,
+            @NonNull Map<String, String> contacts) {
 
         public TaskList {
             tasks = Collections.unmodifiableList(new ArrayList<>(tasks));
             files = Collections.unmodifiableList(alignFiles(files, tasks.size()));
+            contacts = contacts == null ? Map.of() : Collections.unmodifiableMap(new TreeMap<>(contacts));
+        }
+
+        /** A list without picked contacts. */
+        public TaskList(long id, @NonNull String name, @NonNull List<String> tasks, @NonNull List<TaskFile> files) {
+            this(id, name, tasks, files, Map.of());
         }
 
         /** A list without files. */
@@ -90,6 +101,37 @@ public final class TaskLists {
         public TaskFile file(int index) {
             return index >= 0 && index < files.size() ? files.get(index) : TaskFile.NONE;
         }
+    }
+
+    /**
+     * @return the number with only its digits and a leading +, the same for "+41 44 777 77 77"
+     * as typed and "+41447777777" as tapped
+     */
+    @NonNull
+    public static String numberKey(@Nullable String number) {
+        return number == null ? "" : number.replaceAll("[^+0-9]", "");
+    }
+
+    /** @return the contacts whose number is still in one of the tasks */
+    @NonNull
+    static Map<String, String> contactsInTasks(@Nullable Map<String, String> contacts, List<String> tasks) {
+        final Map<String, String> kept = new TreeMap<>();
+        if (contacts == null) {
+            return kept;
+        }
+        for (Map.Entry<String, String> contact : contacts.entrySet()) {
+            final String key = contact.getKey();
+            if (key == null || key.isEmpty() || contact.getValue() == null || contact.getValue().isEmpty()) {
+                continue;
+            }
+            for (String task : tasks) {
+                if (numberKey(task).contains(key)) {
+                    kept.put(key, contact.getValue());
+                    break;
+                }
+            }
+        }
+        return kept;
     }
 
     /** @return {@code files} with exactly {@code size} entries, missing ones {@link TaskFile#NONE} */
@@ -167,7 +209,7 @@ public final class TaskLists {
         if (id > prefs(context).getLong(KEY_TASK_LISTS_LAST_ID, 0)) {
             prefs(context).edit().putLong(KEY_TASK_LISTS_LAST_ID, id).apply();
         }
-        final TaskList clean = clean(id, list.name(), list.tasks(), list.files());
+        final TaskList clean = clean(id, list.name(), list.tasks(), list.files(), list.contacts());
         boolean replaced = false;
         for (int i = 0; i < all.size(); i++) {
             if (all.get(i).id() == clean.id()) {
@@ -222,15 +264,22 @@ public final class TaskLists {
     /** @return a copy of the list under a new id, named "{@code name}", after the others, or {@code null} if full */
     @Nullable
     public static TaskList copy(Context context, TaskList list, String name) {
-        return save(context, new TaskList(0, name, list.tasks(), list.files()));
+        return save(context, new TaskList(0, name, list.tasks(), list.files(), list.contacts()));
     }
 
     /**
      * @return the list without empty tasks and spaces around texts, at most {@link #MAX_TASKS}
-     * tasks; each file stays with its task
+     * tasks; each file stays with its task, a picked contact as long as a task has its number
      */
     @NonNull
     static TaskList clean(long id, String name, List<String> tasks, List<TaskFile> files) {
+        return clean(id, name, tasks, files, null);
+    }
+
+    /** @see #clean(long, String, List, List) */
+    @NonNull
+    static TaskList clean(long id, String name, List<String> tasks, List<TaskFile> files,
+            @Nullable Map<String, String> contacts) {
         final List<String> cleanTasks = new ArrayList<>();
         final List<TaskFile> cleanFiles = new ArrayList<>();
         for (int i = 0; i < tasks.size(); i++) {
@@ -240,7 +289,8 @@ public final class TaskLists {
                 cleanFiles.add(files != null && i < files.size() && files.get(i) != null ? files.get(i) : TaskFile.NONE);
             }
         }
-        return new TaskList(id, name == null ? "" : name.trim(), cleanTasks, cleanFiles);
+        return new TaskList(id, name == null ? "" : name.trim(), cleanTasks, cleanFiles,
+            contactsInTasks(contacts, cleanTasks));
     }
 
     /** @return the tasks without empty ones and spaces around them, at most {@link #MAX_TASKS} */
@@ -328,7 +378,8 @@ public final class TaskLists {
                 }
                 final long id = item.optLong("id", 0);
                 if (id > 0) {
-                    lists.add(clean(id, item.optString("name", ""), texts, files));
+                    lists.add(clean(id, item.optString("name", ""), texts, files,
+                        contactsFromJson(item.optJSONObject("contacts"))));
                 }
             }
         } catch (JSONException e) {
@@ -356,12 +407,37 @@ public final class TaskLists {
                 if (anyFile) {
                     item.put("files", files);
                 }
+                if (!list.contacts().isEmpty()) {
+                    item.put("contacts", contactsToJson(list.contacts()));
+                }
                 array.put(item);
             }
         } catch (JSONException e) {
             LogUtils.e("TaskLists: could not write the lists", e);
         }
         return array.toString();
+    }
+
+    /** @return the picked contacts of a stored entry; none without one */
+    @NonNull
+    static Map<String, String> contactsFromJson(@Nullable JSONObject json) {
+        final Map<String, String> contacts = new TreeMap<>();
+        if (json != null) {
+            for (java.util.Iterator<String> keys = json.keys(); keys.hasNext(); ) {
+                final String key = keys.next();
+                contacts.put(key, json.optString(key, ""));
+            }
+        }
+        return contacts;
+    }
+
+    @NonNull
+    static JSONObject contactsToJson(Map<String, String> contacts) throws JSONException {
+        final JSONObject json = new JSONObject();
+        for (Map.Entry<String, String> contact : contacts.entrySet()) {
+            json.put(contact.getKey(), contact.getValue());
+        }
+        return json;
     }
 
     /** @return the file of a stored entry, {@link TaskFile#NONE} for none */

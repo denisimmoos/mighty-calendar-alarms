@@ -18,6 +18,8 @@ import org.json.JSONObject;
 import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Map;
+import java.util.TreeMap;
 
 /**
  * The task lists that popped up for an alarm, with their ticks: a list closed with X keeps its
@@ -44,6 +46,8 @@ public final class TaskListRuns {
         public List<String> tasks = new ArrayList<>();
         /** One per task, {@link TaskLists.TaskFile#NONE} where the task has no file. */
         public List<TaskLists.TaskFile> files = new ArrayList<>();
+        /** The list's picked contacts, see {@link TaskLists.TaskList#contacts()}. */
+        public Map<String, String> contacts = new TreeMap<>();
         public boolean[] ticks = new boolean[0];
         public boolean done;
         /** A test from the list editor: no notification, nothing in the alarm log. */
@@ -66,6 +70,13 @@ public final class TaskListRuns {
                 ? files.get(index) : TaskLists.TaskFile.NONE;
         }
 
+        /** @return the contact lookup link of a number picked with Add contact, or {@code null} */
+        @Nullable
+        public String contact(String number) {
+            final String key = TaskLists.numberKey(number);
+            return contacts == null || key.isEmpty() ? null : contacts.get(key);
+        }
+
         public boolean allTicked() {
             return tickedCount() == tasks.size();
         }
@@ -79,10 +90,14 @@ public final class TaskListRuns {
                 tickArray.put(i < ticks.length && ticks[i]);
                 fileArray.put(TaskLists.fileToJson(file(i)));
             }
-            return new JSONObject().put("alarmId", alarmId).put("profileId", profileId)
+            final JSONObject json = new JSONObject().put("alarmId", alarmId).put("profileId", profileId)
                 .put("profileName", profileName).put("eventKey", eventKey).put("eventTitle", eventTitle)
                 .put("listName", listName).put("tasks", taskArray).put("ticks", tickArray).put("files", fileArray)
                 .put("done", done).put("test", test).put("created", created);
+            if (contacts != null && !contacts.isEmpty()) {
+                json.put("contacts", TaskLists.contactsToJson(contacts));
+            }
+            return json;
         }
 
         static Run fromJson(JSONObject json) {
@@ -103,6 +118,7 @@ public final class TaskListRuns {
                 run.ticks[i] = tickArray != null && tickArray.optBoolean(i, false);
                 run.files.add(TaskLists.fileFromJson(fileArray == null ? null : fileArray.optJSONObject(i)));
             }
+            run.contacts = TaskLists.contactsFromJson(json.optJSONObject("contacts"));
             run.done = json.optBoolean("done");
             run.test = json.optBoolean("test");
             run.created = json.optLong("created");

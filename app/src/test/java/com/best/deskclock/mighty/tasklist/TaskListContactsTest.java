@@ -56,7 +56,17 @@ public class TaskListContactsTest {
         @Override
         public Cursor query(@NonNull Uri uri, String[] projection, String selection, String[] args, String sort) {
             final MatrixCursor cursor = new MatrixCursor(projection);
-            cursor.addRow(new Object[]{sName, sNumber});
+            final Object[] row = new Object[projection.length];
+            for (int i = 0; i < projection.length; i++) {
+                switch (projection[i]) {
+                    case ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME -> row[i] = sName;
+                    case ContactsContract.CommonDataKinds.Phone.NUMBER -> row[i] = sNumber;
+                    case ContactsContract.CommonDataKinds.Phone.CONTACT_ID -> row[i] = 42L;
+                    case ContactsContract.CommonDataKinds.Phone.LOOKUP_KEY -> row[i] = "0r42-TAXI";
+                    default -> row[i] = null;
+                }
+            }
+            cursor.addRow(row);
             return cursor;
         }
 
@@ -138,6 +148,9 @@ public class TaskListContactsTest {
         }
         final List<String> saved = TaskLists.get(mContext, 2).tasks();
         assertEquals("Taxi Central: +41 44 777 77 77", saved.get(saved.size() - 1));
+        // The picked contact is kept with the list, so the pop-up's pencil opens its edit screen.
+        final String contact = TaskLists.get(mContext, 2).contacts().get("+41447777777");
+        assertEquals(ContactsContract.Contacts.getLookupUri(42, "0r42-TAXI").toString(), contact);
     }
 
     private static void drain() throws Exception {

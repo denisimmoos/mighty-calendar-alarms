@@ -3,6 +3,7 @@
 package com.best.deskclock.mighty.calendar;
 
 import android.content.Context;
+import android.content.Intent;
 import android.widget.Toast;
 
 import androidx.annotation.Nullable;
@@ -14,6 +15,7 @@ import com.best.deskclock.mighty.tasker.CalendarTasker;
 import com.best.deskclock.mighty.tasklist.TaskLists;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.settings.SettingsActivity;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
@@ -69,8 +71,7 @@ public final class CalendarAlarmTaskList {
             })
             // Like the profile's picker: new or changed lists are offered on the next long press.
             .setNeutralButton(R.string.task_list_manage, (dialog, which) -> context.startActivity(
-                new android.content.Intent(context, com.best.deskclock.settings.SettingsActivity.class)
-                    .putExtra(com.best.deskclock.settings.SettingsActivity.EXTRA_OPEN_TASK_LISTS, true)))
+                new Intent(context, SettingsActivity.class).putExtra(SettingsActivity.EXTRA_OPEN_TASK_LISTS, true)))
             .setNegativeButton(android.R.string.cancel, null)
             .show();
     }

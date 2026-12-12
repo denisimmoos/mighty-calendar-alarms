@@ -282,25 +282,29 @@ public class TaskListPopupTest {
         final String tel = "tel:+41447777777";
         canOpen(TaskListLinks.callIntent(tel), "dialer");
         canOpen(TaskListLinks.smsIntent(tel), "messages");
-        canOpen(TaskListLinks.contactIntent(tel), "contacts");
+        final String picked = "content://com.android.contacts/contacts/lookup/0r42-MUM/42";
+        canOpen(TaskListLinks.editContactIntent(picked, tel), "contacts");
         org.robolectric.Shadows.shadowOf(mContext.getPackageManager()).installPackage(
             new android.content.pm.PackageInfo() {{ packageName = "com.whatsapp"; }});
         showContacts(17);
+        final TaskListRuns.Run withContact = TaskListRuns.get(mContext, 17);
+        withContact.contacts.put("+41447777777", picked);
+        TaskListRuns.put(mContext, withContact);
         try (ActivityController<TaskListActivity> c = Robolectric.buildActivity(TaskListActivity.class,
                 TaskListActivity.createIntent(mContext, 17))) {
             c.get().setTheme(R.style.Theme_DeskClock);
             c.setup();
             drain();
             final ViewGroup rows = c.get().findViewById(R.id.taskListRows);
-            assertEquals(List.of("Call +41447777777", "Send SMS", "WhatsApp", "Open contact", "Send email"),
+            assertEquals(List.of("Call +41447777777", "Send SMS", "WhatsApp", "Send email", "Edit contact"),
                 bubbles(rows, 0));
             final ViewGroup actions = (ViewGroup) column(rows, 0).getChildAt(1);
             final String[] expected = {
                 android.content.Intent.ACTION_DIAL + " tel:+41447777777",
                 android.content.Intent.ACTION_SENDTO + " smsto:+41447777777",
                 android.content.Intent.ACTION_VIEW + " https://wa.me/41447777777",
-                android.provider.ContactsContract.Intents.SHOW_OR_CREATE_CONTACT + " tel:+41447777777",
-                android.content.Intent.ACTION_SENDTO + " mailto:"};
+                android.content.Intent.ACTION_SENDTO + " mailto:",
+                android.content.Intent.ACTION_EDIT + " " + picked};
             for (int i = 0; i < expected.length; i++) {
                 actions.getChildAt(i).performClick();
                 drain();

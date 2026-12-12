@@ -1440,7 +1440,7 @@
     <string name="task_lists_info_alarm_title">Ein Alarm, eine eigene Liste</string>
     <string name="task_lists_info_alarm">Drücke in den kommenden Alarmen eines Profils lange auf einen Alarm, um ihm eine eigene Liste zu geben.\nSie ersetzt die Liste des Profils nur für diesen Alarm, auch wenn das Profil keine Liste zeigt.\n„Keine Aufgabenliste für diesen Alarm“ lässt die Liste des Profils einmal aus.\nNichts erscheint, wenn der Alarm oder sein Profil aus ist.</string>
     <string name="task_lists_info_links_title">Links und Dateien</string>
-    <string name="task_lists_info_links">Weblinks, E-Mail-Adressen und Telefonnummern in einer Aufgabe lassen sich im Pop-up antippen.\nEine angetippte Adresse schreibt ihr eine E-Mail, eine angetippte Nummer öffnet die Telefon-App.\nRunde Knöpfe unter einer Aufgabe mit Nummer oder Adresse: rot Anrufen, blau SMS, grün WhatsApp (wenn installiert), Stift Kontakt öffnen, orange E-Mail (immer da, schreibt eine neue E-Mail). Ein Knopf erscheint nur, wenn eine App auf dem Handy es kann. Nichts wird von selbst angerufen oder gesendet.\nKontakt hinzufügen im Editor wählt einen Kontakt: Name und Nummer werden eine Aufgabe. Keine Kontakte-Berechtigung nötig.\nDie Büroklammer verknüpft eine Datei (bis 25 MB): Sie wird in die App kopiert und öffnet sich mit einem Tipp, jedes Mal.\nWas du öffnest, liegt über der Liste; Zurück bringt dich zu ihr.</string>
+    <string name="task_lists_info_links">Weblinks, E-Mail-Adressen und Telefonnummern in einer Aufgabe lassen sich im Pop-up antippen.\nEine angetippte Adresse schreibt ihr eine E-Mail, eine angetippte Nummer öffnet die Telefon-App.\nRunde Knöpfe unter einer Aufgabe mit Nummer oder Adresse: rot Anrufen, blau SMS, grün WhatsApp (wenn installiert), orange E-Mail (immer da, schreibt eine neue E-Mail) und zuletzt der Stift, Kontakt bearbeiten (der gewählte Kontakt, bei einer getippten Nummer: zu einem Kontakt hinzufügen). Ein Knopf erscheint nur, wenn eine App auf dem Handy es kann. Nichts wird von selbst angerufen oder gesendet.\nKontakt hinzufügen im Editor wählt einen Kontakt: Name und Nummer werden eine Aufgabe. Keine Kontakte-Berechtigung nötig.\nDie Büroklammer verknüpft eine Datei (bis 25 MB): Sie wird in die App kopiert und öffnet sich mit einem Tipp, jedes Mal.\nWas du öffnest, liegt über der Liste; Zurück bringt dich zu ihr.</string>
     <string name="task_lists_info_limits_title">Grenzen</string>
     <string name="task_lists_info_limits">Höchstens 50 Listen.\nHöchstens 50 Aufgaben pro Liste, auch bei einer importierten.</string>
     <string name="task_lists_info_backup_title">Sicherung</string>
@@ -1549,7 +1549,7 @@
     <string name="task_list_file_unreadable">Diese Datei lässt sich nicht lesen</string>
     <string name="task_list_no_app">Keine App kann das öffnen.</string>
     <string name="task_list_call">%1$s anrufen</string>
-    <string name="task_list_contact">Kontakt öffnen</string>
+    <string name="task_list_contact">Kontakt bearbeiten</string>
     <string name="task_list_sms">SMS schreiben</string>
     <string name="task_list_whatsapp">WhatsApp</string>
     <string name="task_list_mail">E-Mail schreiben</string>
