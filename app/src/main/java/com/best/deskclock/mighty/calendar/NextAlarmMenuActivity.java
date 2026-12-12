@@ -212,7 +212,10 @@ public class NextAlarmMenuActivity extends BaseActivity {
     }
 
     private void editEvent() {
-        CalendarEventLinks.edit(this, mTarget.event.eventId, mTarget.event.begin, mTarget.event.end);
+        final CalendarAlarmEvent event = mTarget.event;
+        final boolean allDay = CalendarAlarmInfo.isAllDay(event);
+        CalendarEventLinks.edit(this, event.eventId, CalendarEventLinks.calendarBegin(event.eventKey, event.begin, allDay),
+            event.end, allDay);
         finish();
     }
 

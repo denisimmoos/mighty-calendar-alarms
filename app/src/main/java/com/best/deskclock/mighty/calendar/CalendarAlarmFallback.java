@@ -91,8 +91,8 @@ public final class CalendarAlarmFallback {
     /**
      * @return {@code false} if the profile's filters don't match this occurrence (its title,
      * place or description), or its own options leave it out: it skips
-     * declined or tentative events and the user answered so, or it ignores all-day events (or
-     * rings for them at another time of day). The profile must not ring for an event it would
+     * declined or tentative events and the user answered so, or it ignores all-day events. The
+     * profile must not ring for an event it would
      * never have picked itself. {@code true} if the calendar can't be read right now: then it
      * rings rather than nothing.
      */
@@ -100,16 +100,19 @@ public final class CalendarAlarmFallback {
     static boolean ringsForOccurrence(Context context, CalendarProfile profile, CalendarAlarmEvent event) {
         final CalendarProfile.EventFilter filter = profile.compileFilter();
         // Without calendar permission the list is empty, not null: that is unknown too.
+        // The other profile rings for an all-day event at its own all-day time of that day (#75).
+        final boolean allDay = CalendarAlarmInfo.isAllDay(event);
+        final long from = allDay ? TodayAlarms.startOfDay(event.begin) - 1 : event.begin - 1;
+        final long to = allDay ? TodayAlarms.endOfDay(event.begin) : event.begin;
         final List<DeviceCalendars.EventInstance> instances = DeviceCalendars.hasPermission(context)
-            ? DeviceCalendars.getEventInstances(context, profile.calendarId, event.begin - 1, event.begin,
-                profile.allDayMinutes)
+            ? DeviceCalendars.getEventInstances(context, profile.calendarId, from, to, profile.allDayMinutes)
             : null;
         if (instances == null) {
             // Only the title is known; rings unless that alone rules the event out.
             return !Boolean.FALSE.equals(filter.match(event.title, null, null));
         }
         for (DeviceCalendars.EventInstance instance : instances) {
-            if (instance.eventId == event.eventId && instance.begin == event.begin) {
+            if (instance.key.equals(event.eventKey)) {
                 // A filter that can't decide (a regex that gave up, rooms that can't be read)
                 // rings rather than nothing.
                 return !Boolean.FALSE.equals(DeviceCalendars.matches(context, filter, instance))

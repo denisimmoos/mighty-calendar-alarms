@@ -1084,12 +1084,30 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private void updateAllDay() {
         mBinding.allDayTimeButton.setVisibility(mBinding.allDaySwitch.isChecked() ? VISIBLE : GONE);
         mBinding.allDayHelp.setVisibility(mBinding.allDaySwitch.isChecked() ? VISIBLE : GONE);
+        updateAllDayNotes();
         final java.util.Calendar time = java.util.Calendar.getInstance();
         time.set(java.util.Calendar.HOUR_OF_DAY, mAllDayMinutes / 60);
         time.set(java.util.Calendar.MINUTE, mAllDayMinutes % 60);
         mBinding.allDayTimeButton.setText(getString(R.string.calendar_alarm_all_day_time,
             android.text.format.DateFormat.getTimeFormat(this).format(time.getTime())));
         updateTaskerChips();
+    }
+
+    /**
+     * While all-day events ring, the choices that only apply to events with a time say so. They
+     * stay usable: the profile rings for events with a time too.
+     */
+    private void updateAllDayNotes() {
+        final boolean allDay = mBinding.allDaySwitch.isChecked();
+        final int note = allDay ? VISIBLE : GONE;
+        mBinding.ringAtStartAllDayNote.setVisibility(note);
+        mBinding.offsetAllDayNote.setVisibility(note);
+        mBinding.ringBeforeEndAllDayNote.setVisibility(note);
+        mBinding.ringAtEndAllDayNote.setVisibility(note);
+        mBinding.moveStartAllDayNote.setVisibility(
+            allDay && mBinding.moveStartOnSnoozeSwitch.getVisibility() == VISIBLE ? VISIBLE : GONE);
+        mBinding.extendOnSnoozeAllDayNote.setVisibility(
+            allDay && mBinding.extendOnSnoozeSwitch.getVisibility() == VISIBLE ? VISIBLE : GONE);
     }
 
     private void chooseAllDayTime() {
@@ -1475,11 +1493,13 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             ? R.string.calendar_alarm_extend_outlook : R.string.calendar_alarm_move_start_hint);
         mBinding.moveStartOnSnoozeHint.setVisibility(shown ? VISIBLE : GONE);
         updateTaskerChips();
+        updateAllDayNotes();
     }
 
     private void updateExtendOnSnoozeVisibility() {
         final boolean shown = mBinding.ringAtEndSwitch.isChecked() && mBinding.snoozeSwitch.isChecked();
         mBinding.extendOnSnoozeSwitch.setVisibility(shown ? VISIBLE : GONE);
+        updateAllDayNotes();
         // Outlook events are never changed: the option is grayed out and says why.
         if (mCalendarIsOutlook) {
             mBinding.extendOnSnoozeSwitch.setChecked(false);

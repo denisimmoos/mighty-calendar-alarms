@@ -15,6 +15,7 @@ import android.provider.CalendarContract;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 
+import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.LogUtils;
 
@@ -79,6 +80,13 @@ public final class DeviceCalendars {
         public final String location;
         /** The event's description, empty if not set. */
         public final String description;
+        /**
+         * The occurrence's key, see {@link CalendarAlarmEvent#buildKey}. An all-day event's key
+         * has its day (the calendar's start, midnight UTC), not the alarm time: it stays the same
+         * when the profile's all-day time or the time zone changes, and is the same for every
+         * profile (#75).
+         */
+        public final String key;
 
         EventInstance(long eventId, long begin, String title) {
             this(eventId, begin, title, CalendarContract.Attendees.ATTENDEE_STATUS_NONE, 0);
@@ -94,6 +102,13 @@ public final class DeviceCalendars {
 
         EventInstance(long eventId, long begin, String title, int selfAttendeeStatus, long end,
                       String location, String description) {
+            this(eventId, begin, title, selfAttendeeStatus, end, location, description, begin);
+        }
+
+        /** @param keyBegin the start the key is built from, see {@link #key} */
+        EventInstance(long eventId, long begin, String title, int selfAttendeeStatus, long end,
+                      String location, String description, long keyBegin) {
+            this.key = CalendarAlarmEvent.buildKey(eventId, keyBegin);
             this.eventId = eventId;
             this.begin = begin;
             this.title = title == null ? "" : title;
@@ -266,7 +281,7 @@ public final class DeviceCalendars {
                         final String description = descriptionIndex < 0 || c.isNull(descriptionIndex)
                             ? "" : c.getString(descriptionIndex);
                         result.add(new EventInstance(c.getLong(0), begin, c.getString(2), status, end,
-                            location, description));
+                            location, description, c.getLong(1)));
                     }
                 }
             }
@@ -344,13 +359,31 @@ public final class DeviceCalendars {
      * local time of day.
      */
     static long allDayAlarmTime(long utcMidnight, int minutesOfDay) {
-        final java.util.Calendar utc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        // Some calendars keep an all-day event at local midnight instead: its day is the local
+        // date then, not the UTC one, which can be the day before (#75).
+        final java.util.Calendar utc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(
+            Math.floorMod(utcMidnight, 86_400_000L) == 0 ? "UTC" : java.util.TimeZone.getDefault().getID()));
         utc.setTimeInMillis(utcMidnight);
         final java.util.Calendar local = java.util.Calendar.getInstance();
         local.clear();
         local.set(utc.get(java.util.Calendar.YEAR), utc.get(java.util.Calendar.MONTH),
             utc.get(java.util.Calendar.DAY_OF_MONTH), minutesOfDay / 60, minutesOfDay % 60, 0);
         return local.getTimeInMillis();
+    }
+
+    /**
+     * @return the day of an all-day alarm at {@code alarmTime}: midnight UTC of its local date,
+     * the reverse of {@link #allDayAlarmTime}. Keys of all-day events stored before #75 have
+     * the alarm time; this finds their day.
+     */
+    static long allDayOf(long alarmTime) {
+        final java.util.Calendar local = java.util.Calendar.getInstance();
+        local.setTimeInMillis(alarmTime);
+        final java.util.Calendar utc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        utc.clear();
+        utc.set(local.get(java.util.Calendar.YEAR), local.get(java.util.Calendar.MONTH),
+            local.get(java.util.Calendar.DAY_OF_MONTH));
+        return utc.getTimeInMillis();
     }
 
     /**

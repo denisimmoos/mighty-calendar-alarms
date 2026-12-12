@@ -2,11 +2,9 @@
 
 package com.best.deskclock.mighty.calendar;
 
-import android.content.ActivityNotFoundException;
 import android.content.ContentResolver;
 import android.content.ContentUris;
 import android.content.Context;
-import android.content.Intent;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Handler;
@@ -77,15 +75,31 @@ public final class CalendarLogEventOpener {
         final Context appContext = context.getApplicationContext();
         final Handler main = new Handler(Looper.getMainLooper());
         AppExecutors.getDiskIO().execute(() -> {
-            final long end = findEnd(appContext.getContentResolver(), target);
+            final ContentResolver cr = appContext.getContentResolver();
+            // An all-day event: its key may still have the alarm time instead of its day (#75).
+            final boolean allDay = isAllDay(cr, target.eventId);
+            final Target occurrence = allDay ? new Target(target.eventId,
+                CalendarEventLinks.calendarBegin(entry.eventKey, target.begin, true)) : target;
+            final long end = findEnd(cr, occurrence);
             main.post(() -> {
                 if (end == NOT_FOUND) {
                     CustomToast.showLong(context, context.getString(R.string.alarm_log_event_gone));
                     return;
                 }
-                start(context, target, end);
+                CalendarEventLinks.view(context, occurrence.eventId, occurrence.begin, end, allDay);
             });
         });
+    }
+
+    /** @return whether the event is an all-day event; {@code false} if that can't be read */
+    @VisibleForTesting
+    static boolean isAllDay(ContentResolver cr, long eventId) {
+        try (Cursor c = cr.query(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId),
+            new String[]{CalendarContract.Events.ALL_DAY}, null, null, null)) {
+            return c != null && c.moveToFirst() && c.getInt(0) != 0;
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     @VisibleForTesting
@@ -129,20 +143,6 @@ public final class CalendarLogEventOpener {
             return c != null && c.moveToFirst() ? c.getLong(0) : 0;
         } catch (Exception e) {
             return 0;
-        }
-    }
-
-    private static void start(Context context, Target target, long end) {
-        final Intent intent = new Intent(Intent.ACTION_VIEW)
-            .setData(ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, target.eventId))
-            .putExtra(CalendarContract.EXTRA_EVENT_BEGIN_TIME, target.begin);
-        if (end > 0) {
-            intent.putExtra(CalendarContract.EXTRA_EVENT_END_TIME, end);
-        }
-        try {
-            context.startActivity(intent);
-        } catch (ActivityNotFoundException e) {
-            CustomToast.showLong(context, context.getString(R.string.calendar_alarm_no_calendar_app));
         }
     }
 }

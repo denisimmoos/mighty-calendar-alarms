@@ -249,6 +249,17 @@
             android:minHeight="48dp"
             android:text="@string/calendar_alarm_ring_at_start"
             android:textSize="16sp" />
+        <!-- Shown while all-day events ring: this choice applies only to events with a time. -->
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/ring_at_start_all_day_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="@string/calendar_alarm_not_for_all_day"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/offset_switch"
@@ -257,6 +268,17 @@
             android:minHeight="48dp"
             android:text="@string/calendar_alarm_offset"
             android:textSize="16sp" />
+        <!-- Shown while all-day events ring: this choice applies only to events with a time. -->
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/offset_all_day_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="@string/calendar_alarm_not_for_all_day"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
 
         <LinearLayout
             android:id="@+id/offset_fields"
@@ -340,6 +362,18 @@
             android:minHeight="48dp"
             android:text="@string/calendar_alarm_move_start_on_snooze"
             android:textSize="16sp" />
+        <!-- Shown while all-day events ring: this choice applies only to events with a time. -->
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/move_start_all_day_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginBottom="4dp"
+            android:text="@string/calendar_alarm_not_for_all_day"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/move_start_on_snooze_hint"
             android:layout_width="match_parent"
@@ -357,6 +391,17 @@
             android:minHeight="48dp"
             android:text="@string/calendar_alarm_ring_before_end"
             android:textSize="16sp" />
+        <!-- Shown while all-day events ring: this choice applies only to events with a time. -->
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/ring_before_end_all_day_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="@string/calendar_alarm_not_for_all_day"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
 
         <!-- Why the switch above is grayed out while extending on snooze is on. -->
         <com.google.android.material.textview.MaterialTextView
@@ -409,6 +454,17 @@
             android:minHeight="48dp"
             android:text="@string/calendar_alarm_ring_at_end"
             android:textSize="16sp" />
+        <!-- Shown while all-day events ring: this choice applies only to events with a time. -->
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/ring_at_end_all_day_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="4dp"
+            android:text="@string/calendar_alarm_not_for_all_day"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/extend_on_snooze_switch"
@@ -418,6 +474,18 @@
             android:minHeight="48dp"
             android:text="@string/calendar_alarm_extend_on_snooze"
             android:textSize="16sp" />
+        <!-- Shown while all-day events ring: this choice applies only to events with a time. -->
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/extend_on_snooze_all_day_note"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginBottom="4dp"
+            android:text="@string/calendar_alarm_not_for_all_day"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp"
+            android:visibility="gone" />
+
 
         <!-- Why the switch above is grayed out for an Outlook calendar. -->
         <com.google.android.material.textview.MaterialTextView
