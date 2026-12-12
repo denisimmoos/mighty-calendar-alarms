@@ -35,7 +35,8 @@ The video (about 4 minutes, demo data) shows the three functions of the **+** bu
     - [How an alarm rings: scenarios](#how-an-alarm-rings-scenarios)
     - [Alarm series](#alarm-series)
     - [Deleted profiles](#deleted-profiles)
-    - [Next alarm widget](#next-alarm-widget)
+    - [Morning agenda and today's alarms](#morning-agenda-and-todays-alarms)
+    - [Widgets](#widgets)
     - [Task lists](#task-lists)
     - [Tasker](#tasker)
   - [📆 Calendars](#-calendars)
@@ -90,7 +91,7 @@ The profile editor, from top to bottom:
 |---|---|
 | Calendar and matching | Calendar (grouped by account), [title, location and description filters](#filters), ignore case, look ahead 7 to 30 days |
 | Which events | Skip declined events (on), skip "maybe" events, ring for all-day events at a set time |
-| Timing | Ring when the event starts (on by default), ring before it starts (1 min to 30 days), ring a few minutes before it ends (1 to 15 min, for example before the train arrives), also ring when it ends, extend the event when the end alarm is snoozed (not together with ringing before the end) |
+| Timing | Ring when the event starts (on by default), ring before it starts (1 min to 30 days), ring a few minutes before it ends (1 to 15 min, for example before the train arrives), also ring when it ends, extend the event when the end alarm is snoozed (not together with ringing before the end), move the event's start when the start alarm is snoozed (only events you organize; not together with ringing before the end) |
 | Wi‑Fi | Ring only near a chosen Wi‑Fi (SSID and/or MAC), optionally also when Wi‑Fi is off; **vibrate only and/or flash only near chosen Wi‑Fi networks** (both off by default; near both it vibrates and flashes, see [Quiet near a Wi‑Fi](#quiet-near-a-wifi)) |
 | Sound and vibration | Sound, volume as a share of the app's alarm volume, escalation (start quietly), vibration and its strength, flashlight; vibrate-only or flash-only |
 | Ringing and snooze | Maximum ring time (20 min by default, empty = until dismissed), three snooze lengths (5/10/20 min), maximum snoozes |
@@ -130,7 +131,7 @@ A fullscreen alarm with the place, the title, a big **Dismiss** button and the t
 Before an alarm rings, the "Upcoming alarm" notification appears, 30 minutes before by default (Settings > Alarms > Notification reminder). Its **Dismiss** button ends all alarms of that event early (before, at the start, before the end and at the end): they don't ring, and the alarm log records it as dismissed early.
 
 > [!NOTE]
-> Without a reaction the alarm stops after the profile's maximum ring time; the editor explains each case with examples. Volume and power buttons, flip and shake can snooze or dismiss (Settings > Alarms). With **Snoozing the end alarm extends the event**, the event's end in the calendar moves by the snooze time (never for Outlook, Microsoft 365 or Exchange calendars).
+> Without a reaction the alarm stops after the profile's maximum ring time; the editor explains each case with examples. Volume and power buttons, flip and shake can snooze or dismiss (Settings > Alarms). With **Snoozing the end alarm extends the event**, the event's end in the calendar moves by the snooze time (never for Outlook, Microsoft 365 or Exchange calendars). With **Snoozing the start alarm moves the event's start**, a snooze past the start moves the event's start to the moment the alarm rings again; the end stays unless the new start passes it, then the event keeps its length (only events you organize, never all-day events, invitations or Outlook calendars).
 
 ### One event, several profiles
 An event rings only once, with the **first matching profile** in the list. The other profiles show it grayed out with **Rings with profile X**, and a red note on their card says how many events go elsewhere. Drag the profile higher with **≡** or change its filter. If the winning profile stays quiet because of its Wi‑Fi condition, the next matching profile rings instead.
@@ -237,8 +238,15 @@ Deleting a profile moves it to **Settings > Deleted profiles**. There it rings n
 
 <img src="docs/screenshots/deleted-profiles.jpg" width="240" alt="Deleted profiles: long press shows Delete and Restore" />
 
-### Next alarm widget
-Shows the next calendar alarm that will really ring, with its place. Tap it for a menu: edit the event, disable this alarm, delete the event (only this occurrence of a series), edit or disable the profile, or open the app.
+### Morning agenda and today's alarms
+Every morning (07:00 by default) a quiet notification lists the day's calendar alarms: time, event, room and profile. It comes without sound or vibration, stays until midnight and updates when an alarm rings or is switched off. Alarms that won't ring (profile off, Off until, Global off) are marked, silent ones too; on a day without alarms it says so. **Settings > Morning agenda** sets the time and switches it off; long press the switch to turn it off until a set time.
+
+Tap the notification, or long press the app icon > **Today's alarms**, to see the day's alarms in a window, also the ones that already rang, each with its status (Ringing, Snoozed until …, Dismissed, Missed, Skipped). **Profiles** opens the profile list.
+
+### Widgets
+* **Next alarm:** the next calendar alarm that will really ring, with its place. Tap it for a menu: edit the event, disable this alarm, delete the event (only this occurrence of a series), edit or disable the profile, or open the app.
+* **Today's alarms:** all calendar alarms of today with their status, past ones in gray. The bell switches between the whole day and only the alarms still to come. Tap an alarm's time for its profile's upcoming alarms (the History for one that has passed), its event to open it in your calendar app; the rest of the widget opens the profile list.
+* **Quiet time** (2×1): Global mute and Global off side by side. A tap switches one on or off, **Until… ›** below it opens the same choices as Off until. It follows [Settings > Quiet time](#quiet-time-all-alarms-at-once) and turns back by itself at the end time.
 
 <img src="docs/screenshots/widget-menu.jpg" width="240" alt="Menu after tapping the next alarm widget" />
 
@@ -256,7 +264,7 @@ How it works:
 * **Contacts:** **Add contact** in the editor opens your phone's contact picker; the picked name and number become a task, for example *Taxi Central: +41 44 777 77 77, office@example.org*, which you can still edit. The email address comes only with the optional contacts permission, asked once the first time you tap Add contact. In the pop-up the round buttons below it call, text, open WhatsApp, write an email or edit the contact. Without that permission only the picked number is handed over; the task is plain text either way: in the backup and fine on another phone.
 * **Files:** the clip next to a task links a file from your phone (a boarding pass PDF, a ticket, a photo; up to 25 MB). The file is copied into the app, so it opens every time, also when the app it came from only lent it. In the pop-up its name is shown under the task; a tap opens it, and Back comes back to the list. In the editor, the clip of a task with a file opens, changes or removes it. Copies are deleted when no list links them any more. They are in the backup (inside the backup file) and come back with a restore, also on another phone. If a file is gone, the link stays: the pop-up shows *file missing* in red and the editor's clip turns red; pick the file again there.
 * **Limits:** at most 50 lists, each with at most 50 tasks, in the editor and in an import (fixed limits, no setting). With 50 lists, New task list, Clone and Import say so and make nothing.
-* **Import (Click here to import):** a `.txt` file with an optional name on the first line, then one task per line starting with `-`, `*`, `#`, `·`, `•` or a number (`1.` or `1)`). The file is checked first; a file with any other line, a mark without a task or more than 50 tasks is not imported, and the message says why.
+* **Import (Click here to import):** a `.txt` file with an optional name on the first line, then one task per line starting with `-`, `–`, `*`, `#`, `·`, `•` or a number (`1.` or `1)`). The file is checked first; a file with any other line, a mark without a task or more than 50 tasks is not imported, and the message says why.
 * **In a profile:** section **Task list**, switch **Show a task list** (off by default; long press for [Off until](#off-until)), pick the list and choose **When**: before start, at start, before end, at end (only the alarms switched on under Timing).
 * **One alarm, its own list:** long press an alarm in a profile's [upcoming alarms](#upcoming-alarms-and-history) and pick a list and when it pops up (only the alarms that event still has). It replaces the profile's list for that alarm only, also when the profile shows no list; the row then says *Task list: … · At start*. **No task list for this alarm** skips the profile's list once, **Like the profile** goes back. It stays with the event when the event is moved (not for repeating events, where it belongs to that one date). Nothing pops up when the alarm or its profile is off, and an alarm that another profile takes over (Wi‑Fi) follows that profile. If the list is deleted, the profile's list counts again.
 * **How it pops up:** over the lock screen on top of the alarm screen. On an unlocked phone Android lets an app pop up only with **Display over other apps**; without it the list waits in its notification. The profile shows a note with a button when that permission is missing.
@@ -290,7 +298,7 @@ Set it up in the profile's **Tasker** section, the last one:
 4. Tap **Pick a Tasker task** and choose the task from Tasker's list.
 5. Under **When**, pick the alarms that start it: **Before start**, **At start**, **Before end**, **At end**. Only the alarms switched on under Timing can be picked.
 6. If you like, also **Also run when I snooze** and **Also run when a snoozed alarm rings again**. Both are off, like every Tasker option.
-7. Save, then long press the profile and tap **Test**: a test alarm starts the task right away.
+7. Save, then long press the profile and tap **Test profile**: a test alarm starts the task right away.
 
 The task only starts when the alarm really rings: never when the profile is off or paused, Global off is on, or a Wi‑Fi rule keeps the alarm quiet. A long press on the switch turns the task off until a set time, like every switch. The alarm log says when a task was started, or why not (Tasker missing, no permission, Tasker switched off, external access off); the section shows the same and a button that helps.
 
@@ -321,13 +329,13 @@ The app reads Android's calendar storage, so every calendar that an account or a
 | Calendar | How it gets onto the phone | App may change events? |
 |---|---|---|
 | Google | Google account in Android settings | Yes |
-| Outlook / Microsoft 365 / Outlook.com | Outlook app with **Sync calendars** on | Only **Delete event**, never extended |
-| Exchange (company server) | Exchange account or the phone's mail app | Only **Delete event**, never extended |
+| Outlook / Microsoft 365 / Outlook.com | Outlook app with **Sync calendars** on | Only **Delete event**, never extended or moved |
+| Exchange (company server) | Exchange account or the phone's mail app | Only **Delete event**, never extended or moved |
 | CalDAV (Nextcloud, iCloud, Fastmail …) | [DAVx⁵](https://www.davx5.com/) | Yes |
 | ICS link | [ICSx⁵](https://icsx5.bitfire.at/) | No, read-only |
 | On this phone | Your calendar app | Yes |
 
-Changing events is needed only for **Snoozing the end alarm extends the event** and **Delete event** in the widget menu.
+Changing events is needed only for **Snoozing the end alarm extends the event**, **Snoozing the start alarm moves the event's start** and **Delete event** in the widget menu.
 
 <details>
 <summary><b>Using Outlook / Microsoft 365 calendars</b></summary>
@@ -370,12 +378,13 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 | Clock | Clock style, time zone, globe on or off |
 | Deleted profiles | [Deleted profiles](#deleted-profiles) and how many are kept |
 | Interface | Light, dark or system theme, AMOLED, accent color, font, language (English, German) |
+| Morning agenda | The [morning notification](#morning-agenda-and-todays-alarms) with today's alarms: on or off (also until a set time) and its time (07:00 by default) |
 | Permissions management | [Permissions](#-privacy-and-permissions) and their status |
 | Quiet time | [Global mute and Global off](#quiet-time-all-alarms-at-once) for all alarms, until switched off or until a set time |
-| Task lists | [Task lists](#task-lists) that pop up when an alarm rings, at most 50 lists of 50 tasks, import from a text file |
 | Stopwatch, Timers | Stopwatch font and volume buttons; timer style, sound, sorting and [timer view](#-clock-timer-and-stopwatch) |
+| Task lists | [Task lists](#task-lists) that pop up when an alarm rings, at most 50 lists of 50 tasks, import from a text file |
 | Wi‑Fi | How long a network seen in a scan counts as in range for the Wi‑Fi options of the profiles (30 minutes, 5 to 120) |
-| Widgets | Look of the analog, digital, vertical and next alarm widgets |
+| Widgets | Look of the analog, digital, vertical and next alarm [widgets](#widgets) |
 
 > [!IMPORTANT]
 > Every backup holds **everything**: profiles (also deleted and paused ones), their order, all settings, the alarm log, custom sounds, stopwatches and statistics. Older backups still import.
@@ -394,8 +403,11 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 | Red Quiet time note, Calendar tab | Tap | Opens Settings > Quiet time |
 | **≡** handle | Drag | Order of the profiles |
 | Deleted profile | Long press | **Delete** or **Restore** |
-| Next alarm widget | Tap | [Widget menu](#next-alarm-widget) |
-| App icon | Long press | Create new profile, New timer, Start stopwatch |
+| Next alarm widget | Tap | [Widget menu](#widgets) |
+| Today's alarms widget, bell | Tap | Whole day or only the alarms still to come |
+| Quiet time widget | Tap / **Until… ›** | Global mute or Global off on or off, or until a set time |
+| Settings > Morning agenda, switch | Long press | Morning agenda off until a set time |
+| App icon | Long press | New profile, Today's alarms, New series, New timer, Start stopwatch |
 | Clock tab, a city | Long press | Add a note to the city |
 | Timer, **+1:00** | Long press | Change how much time it adds |
 | Timer disk | Drag the handle / long press | Set the time / reset |
@@ -412,7 +424,7 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 | Permission | Used for |
 |---|---|
 | Calendar (read) | Finding the events that match your profiles |
-| Calendar (write) | Only **extend on snooze** and **Delete event**; asked when you first use one. Guests are notified by your calendar, as when you edit the event yourself |
+| Calendar (write) | Only **extend on snooze**, **move start on snooze** and **Delete event**; asked when you first use one. Guests are notified by your calendar, as when you edit the event yourself |
 | Location, all the time | Only the **Wi‑Fi condition** and vibrate / flash only near a Wi‑Fi (Android shows Wi‑Fi names only to apps with location access); no location is stored. Listed once a profile uses it |
 | Display over other apps | Only **task lists**: lets a list pop up on an unlocked phone; optional, without it the list waits in its notification |
 | Read contacts | Only **Add contact** in task lists: adds the picked contact's email address to the task; optional, asked once the first time you tap Add contact |

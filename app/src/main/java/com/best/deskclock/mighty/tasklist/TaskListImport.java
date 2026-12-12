@@ -29,14 +29,14 @@ import java.util.regex.Pattern;
  */
 public final class TaskListImport {
 
-    /** Largest file read: a list of 30 tasks is far smaller. */
+    /** Largest file read: a list of {@link TaskLists#MAX_TASKS} tasks is far smaller. */
     public static final int MAX_BYTES = 64 * 1024;
 
     /** Why a file can't be imported. */
     public enum Problem {
         /** A line that is no task: {@link Result#line} tells which. */
         NOT_A_TASK,
-        /** A dash with no text after it. */
+        /** A mark or number with no text after it. */
         EMPTY_TASK,
         /** No task at all. */
         NO_TASKS,
