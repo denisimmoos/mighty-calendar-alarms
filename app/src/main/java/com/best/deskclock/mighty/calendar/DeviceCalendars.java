@@ -359,7 +359,10 @@ public final class DeviceCalendars {
      * local time of day.
      */
     static long allDayAlarmTime(long utcMidnight, int minutesOfDay) {
-        final java.util.Calendar utc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone("UTC"));
+        // Some calendars keep an all-day event at local midnight instead: its day is the local
+        // date then, not the UTC one, which can be the day before (#75).
+        final java.util.Calendar utc = java.util.Calendar.getInstance(java.util.TimeZone.getTimeZone(
+            Math.floorMod(utcMidnight, 86_400_000L) == 0 ? "UTC" : java.util.TimeZone.getDefault().getID()));
         utc.setTimeInMillis(utcMidnight);
         final java.util.Calendar local = java.util.Calendar.getInstance();
         local.clear();
