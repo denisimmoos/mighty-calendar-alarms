@@ -32,8 +32,8 @@ import java.util.List;
 
 /**
  * Settings > Morning agenda: once a day at the chosen time, a quiet notification lists the
- * calendar alarms of the day, also when there are none. It stays until the next agenda replaces
- * it; a tap opens the agenda window ({@link MorningAgendaActivity}). Also refreshes the Today
+ * calendar alarms of the day, also when there are none. It stays until midnight, or until the
+ * agenda is switched off; a tap opens the agenda window ({@link MorningAgendaActivity}). Also refreshes the Today
  * widget at midnight, when a new day starts.
  */
 public final class MorningAgenda extends BroadcastReceiver {
@@ -242,7 +242,7 @@ public final class MorningAgenda extends BroadcastReceiver {
             .setSubText(context.getString(R.string.morning_agenda_title))
             .setSilent(true)
             .setShowWhen(false)
-            // Stays until the next agenda replaces it, also after a tap.
+            // Stays until midnight, also after a tap.
             .setOngoing(true)
             .setAutoCancel(false)
             .setOnlyAlertOnce(true)
