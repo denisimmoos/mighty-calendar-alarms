@@ -101,7 +101,7 @@ public class FakeDocumentsProvider extends ContentProvider {
 
     @Override
     public Bundle call(String method, String arg, Bundle extras) {
-        final Uri target = extras.getParcelable(EXTRA_URI);
+        final Uri target = androidx.core.os.BundleCompat.getParcelable(extras, EXTRA_URI, Uri.class);
         final String id = DocumentsContract.getDocumentId(target);
         final Bundle out = new Bundle();
         switch (method) {

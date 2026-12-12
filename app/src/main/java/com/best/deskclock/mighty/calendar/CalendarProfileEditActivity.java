@@ -92,9 +92,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private final ActivityResultLauncher<Intent> mRingtonePickerLauncher = registerForActivityResult(
         new ActivityResultContracts.StartActivityForResult(), result -> {
             if (result.getResultCode() == RESULT_OK && result.getData() != null) {
-                final Uri uri = SdkUtils.isAtLeastAndroid13()
-                    ? result.getData().getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri.class)
-                    : result.getData().getParcelableExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI);
+                final Uri uri = androidx.core.content.IntentCompat.getParcelableExtra(result.getData(),
+                    RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri.class);
                 mProfile.ringtone = uri != null ? uri : RingtoneUtils.RINGTONE_SILENT;
                 bindRingtone();
             }

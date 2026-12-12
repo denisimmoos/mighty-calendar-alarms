@@ -172,13 +172,10 @@ public class TaskListScreenshotTest {
         lists();
         final String tel = "tel:+41447777777";
         final android.content.pm.PackageManager pm = mContext.getPackageManager();
+        int app = 0;
         for (android.content.Intent intent : new android.content.Intent[]{TaskListLinks.callIntent(tel),
                 TaskListLinks.smsIntent(tel), TaskListLinks.editContactIntent(null, tel)}) {
-            final android.content.pm.ResolveInfo info = new android.content.pm.ResolveInfo();
-            info.activityInfo = new android.content.pm.ActivityInfo();
-            info.activityInfo.packageName = "app" + intent.getAction().length();
-            info.activityInfo.name = "Main";
-            org.robolectric.Shadows.shadowOf(pm).addResolveInfoForIntent(intent, info);
+            FakeApps.canOpen(mContext, intent, "app" + app++);
         }
         final android.content.pm.PackageInfo whatsApp = new android.content.pm.PackageInfo();
         whatsApp.packageName = "com.whatsapp";

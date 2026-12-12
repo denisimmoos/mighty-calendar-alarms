@@ -1,0 +1,2 @@
+• Android 8 to 12: the Calendar tab and upcoming alarms listen for Wi-Fi changes the way these versions expect.
+• Cleanup: no outdated Android calls left in task lists, Wi-Fi and alarm info. Tested on Android 8, 15, 16 and 17.

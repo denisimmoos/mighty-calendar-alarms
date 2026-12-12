@@ -456,6 +456,8 @@ public final class CalendarWifi {
             return (name == null ? "" : name) + "\n" + normalizeBssid(bssid);
         }
 
+        // ScanResult.SSID: the network name on every Android version the app runs on.
+        @SuppressWarnings("deprecation")
         static void remember(Context context, List<ScanResult> results, long nowMicros, long maxAgeMs) {
             try {
                 final long now = System.currentTimeMillis();

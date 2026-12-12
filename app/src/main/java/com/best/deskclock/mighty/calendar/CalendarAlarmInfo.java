@@ -67,9 +67,11 @@ public final class CalendarAlarmInfo {
         final Calendar b = Calendar.getInstance();
         b.setTimeInMillis(to);
         // Count whole days by date, so the change to or from summer time does not matter.
-        final long dayA = Date.UTC(a.get(Calendar.YEAR) - 1900, a.get(Calendar.MONTH), a.get(Calendar.DAY_OF_MONTH), 0, 0, 0);
-        final long dayB = Date.UTC(b.get(Calendar.YEAR) - 1900, b.get(Calendar.MONTH), b.get(Calendar.DAY_OF_MONTH), 0, 0, 0);
-        return (int) Math.round((dayB - dayA) / (double) DateUtils.DAY_IN_MILLIS);
+        final long dayA = java.time.LocalDate.of(a.get(Calendar.YEAR), a.get(Calendar.MONTH) + 1,
+            a.get(Calendar.DAY_OF_MONTH)).toEpochDay();
+        final long dayB = java.time.LocalDate.of(b.get(Calendar.YEAR), b.get(Calendar.MONTH) + 1,
+            b.get(Calendar.DAY_OF_MONTH)).toEpochDay();
+        return (int) (dayB - dayA);
     }
 
     /** @return a length such as "45 min", "1 h", "1 h 30 min" or "2 d 3 h". */

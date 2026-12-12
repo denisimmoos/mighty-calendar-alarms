@@ -44,6 +44,8 @@ public class TaskListActivity extends AppCompatActivity {
         return createIntent(context, alarmId).putExtra(EXTRA_OPEN, open);
     }
 
+    // FLAG_SHOW_WHEN_LOCKED: Android 8.0 has no setShowWhenLocked yet.
+    @SuppressWarnings("deprecation")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);

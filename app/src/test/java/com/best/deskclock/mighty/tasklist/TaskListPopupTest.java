@@ -233,13 +233,8 @@ public class TaskListPopupTest {
         }
     }
 
-    private static void canOpen(android.content.Intent intent, String pkg) {
-        final android.content.pm.ResolveInfo info = new android.content.pm.ResolveInfo();
-        info.activityInfo = new android.content.pm.ActivityInfo();
-        info.activityInfo.packageName = pkg;
-        info.activityInfo.name = pkg + ".Main";
-        org.robolectric.Shadows.shadowOf(ApplicationProvider.<Application>getApplicationContext().getPackageManager())
-            .addResolveInfoForIntent(intent, info);
+    private void canOpen(android.content.Intent intent, String pkg) {
+        FakeApps.canOpen(mContext, intent, pkg);
     }
 
     private static List<String> bubbles(ViewGroup rows, int index) {

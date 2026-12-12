@@ -1,0 +1,2 @@
+• Android 8 bis 12: Kalender-Tab und anstehende Wecker hören auf WLAN-Änderungen so, wie diese Versionen es erwarten.
+• Aufgeräumt: keine veralteten Android-Aufrufe mehr in Aufgabenlisten, WLAN und Weckerinfos. Getestet auf Android 8, 15, 16 und 17.
