@@ -475,11 +475,13 @@ public final class CalendarAlarmSync {
             return;
         }
 
+        adoptOldAllDayKeys(context, instances, existingByKey);
+
         final Set<String> matchedKeys = new HashSet<>();
         final List<DeviceCalendars.EventInstance> matched = new java.util.ArrayList<>();
         final Map<Long, Integer> matchesPerEvent = new HashMap<>();
         for (DeviceCalendars.EventInstance instance : instances) {
-            final String key = CalendarAlarmEvent.buildKey(instance.eventId, instance.begin);
+            final String key = instance.key;
             if (claimedKeys.contains(key)) {
                 // An earlier profile already rings for this event; no need to read its rooms.
                 continue;
@@ -574,11 +576,12 @@ public final class CalendarAlarmSync {
 
         for (DeviceCalendars.EventInstance instance : matched) {
             try {
-                final String key = CalendarAlarmEvent.buildKey(instance.eventId, instance.begin);
+                final String key = instance.key;
                 CalendarAlarmEvent event = existingByKey.get(key);
                 final ContentValues before = event == null ? null : event.createContentValues();
                 if (event == null) {
                     event = new CalendarAlarmEvent(profile.id, instance.eventId, instance.begin, instance.title);
+                    event.eventKey = key;
                     // A moved event that is not repeating keeps its switched off alarm.
                     if (switchedOffEvents.contains(instance.eventId)
                         && Integer.valueOf(1).equals(matchesPerEvent.get(instance.eventId))) {
@@ -586,6 +589,10 @@ public final class CalendarAlarmSync {
                     }
                 } else {
                     event.title = instance.title;
+                    // Same key, other time: an all-day event after a change of the profile's
+                    // all-day time or of the time zone. Its alarm moves; one that was dismissed
+                    // stays dismissed (#75).
+                    event.begin = instance.begin;
                 }
                 event.end = instance.end;
                 if (CalendarEventExtender.keepsExtendedEnd(context, event, now)) {
@@ -623,6 +630,46 @@ public final class CalendarAlarmSync {
         }
         if (profile.enabled) {
             setProfileCheck(context, profile.id, now);
+        }
+    }
+
+    /**
+     * Rows of all-day events stored before #75 have the alarm time in their key. Gives each the
+     * key of its day, with its log entries, so it keeps its state (dismissed, switched off) and
+     * no second alarm comes for the same day.
+     */
+    private static void adoptOldAllDayKeys(Context context, List<DeviceCalendars.EventInstance> instances,
+                                           Map<String, CalendarAlarmEvent> existingByKey) {
+        Map<String, CalendarAlarmEvent> byDay = null;
+        for (DeviceCalendars.EventInstance instance : instances) {
+            if (instance.end > 0 || existingByKey.containsKey(instance.key)) {
+                continue;
+            }
+            if (byDay == null) {
+                byDay = new HashMap<>();
+                for (CalendarAlarmEvent event : existingByKey.values()) {
+                    if (CalendarAlarmInfo.isAllDay(event) && !event.isTest()
+                        && event.eventKey.equals(CalendarAlarmEvent.buildKey(event.eventId, event.begin))) {
+                        byDay.put(CalendarAlarmEvent.buildKey(event.eventId,
+                            DeviceCalendars.allDayOf(event.begin)), event);
+                    }
+                }
+            }
+            final CalendarAlarmEvent event = byDay.remove(instance.key);
+            if (event == null || existingByKey.containsKey(instance.key)) {
+                continue;
+            }
+            try {
+                final String oldKey = event.eventKey;
+                event.eventKey = instance.key;
+                event.save(context.getContentResolver());
+                existingByKey.remove(oldKey);
+                existingByKey.put(instance.key, event);
+                CalendarAlarmLog.renameEventKey(context.getContentResolver(), event.profileId, oldKey, instance.key);
+                CalendarAlarmFallback.renameEventKey(context, oldKey, instance.key);
+            } catch (Throwable e) {
+                LogUtils.e("CalendarAlarmSync: could not give " + event + " the key of its day", e);
+            }
         }
     }
 
