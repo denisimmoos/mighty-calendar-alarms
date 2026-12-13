@@ -55,7 +55,11 @@ public class BatteryReviewTest {
     private ShadowAlarmManager mAlarms;
 
     @Before
-    public void setUp() {
+    public void setUp() throws Exception {
+        // The app start sets the waiting alarms in the background (#88): let it finish, so its
+        // refresh doesn't count in the tests below.
+        AppExecutors.getDiskIO().submit(() -> { }).get();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
         mContext = ApplicationProvider.getApplicationContext();
         mCr = mContext.getContentResolver();
         mAlarms = Shadows.shadowOf(mContext.getSystemService(AlarmManager.class));
@@ -161,7 +165,10 @@ public class BatteryReviewTest {
     /** #88: the waiting alarms are set again only when Android deleted them. */
     @Test
     public void alarmsAreSetAgainOnlyAfterTheyWereLost() {
-        assertTrue("first start: not known", AlarmStateManager.wereAlarmsLost(mContext));
+        // The app's start already set the marker.
+        assertFalse(AlarmStateManager.wereAlarmsLost(mContext));
+        forceStop();
+        assertTrue(AlarmStateManager.wereAlarmsLost(mContext));
 
         AlarmStateManager.rescheduleWaitingInstances(mContext);
         assertFalse(AlarmStateManager.wereAlarmsLost(mContext));
@@ -176,12 +183,18 @@ public class BatteryReviewTest {
         }
         assertTrue(marker);
 
-        // "Force stop": Android deletes the app's alarms and pending intents.
+        forceStop();
+        assertTrue(AlarmStateManager.wereAlarmsLost(mContext));
+    }
+
+    /** What "Force stop" does to the marker: Android deletes the app's alarms and pending intents. */
+    private void forceStop() {
         final PendingIntent pi = PendingIntent.getBroadcast(mContext, 0, markerIntent(mContext),
             PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
-        mContext.getSystemService(AlarmManager.class).cancel(pi);
-        pi.cancel();
-        assertTrue(AlarmStateManager.wereAlarmsLost(mContext));
+        if (pi != null) {
+            mContext.getSystemService(AlarmManager.class).cancel(pi);
+            pi.cancel();
+        }
     }
 
     /** #89: the widgets are refreshed only when another alarm is shown than before. */
