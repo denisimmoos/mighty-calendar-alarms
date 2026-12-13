@@ -1476,10 +1476,10 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="task_lists_delete_confirm_used">Aufgabenliste „%1$s“ löschen? Sie wird von %2$s verwendet: Bis du dort eine andere Liste wählst, erscheint keine Liste.</string>
     <string name="task_lists_import_category_title">Importieren</string>
     <string name="task_lists_import_title">Hier klicken zum Importieren</string>
-    <string name="task_lists_import_summary">Eine .txt-Datei, eine Aufgabe pro Zeile.\nJede Zeile beginnt mit -, *, #, · oder einer Zahl (1.).\nOptional: der Name der Liste in der ersten Zeile und „Regex: …“ als letzte Zeile (ohne sie: .*).\nDie Regex-Kopplung ist nach einem Import immer aus.\nHöchstens 50 Aufgaben. Die Datei wird geprüft, bevor etwas importiert wird.</string>
+    <string name="task_lists_import_summary">Eine .txt-Datei, eine Aufgabe pro Zeile.\nJede Zeile beginnt mit -, *, #, · oder einer Zahl (1.).\nOptional: der Name der Liste in der ersten Zeile und „Regex: …“ als letzte Zeile (ohne sie: .*).\nEine Zeile „App: …“ oder „Shortcut: …“ unter einer Aufgabe verknüpft ihre App oder Verknüpfung, so wie der Export sie schreibt.\nDie Regex-Kopplung ist nach einem Import immer aus.\nHöchstens 50 Aufgaben. Die Datei wird geprüft, bevor etwas importiert wird.</string>
     <string name="task_lists_import_no_picker">Keine App zum Wählen einer Datei</string>
     <string name="task_lists_import_invalid_title">Nicht importiert</string>
-    <string name="task_lists_import_format">Erwartet: optional ein Name in der ersten Zeile, dann eine Aufgabe pro Zeile, jede beginnt mit -, *, #, · oder einer Zahl (1.), und optional „Regex: …“ als letzte Zeile, zum Beispiel:\n\nCheckliste vor dem Flug\n- Reisepass\n· Tickets\n3. Ladegerät\nRegex: Flug|Reise</string>
+    <string name="task_lists_import_format">Erwartet: optional ein Name in der ersten Zeile, dann eine Aufgabe pro Zeile, jede beginnt mit -, *, #, · oder einer Zahl (1.), eine Zeile „App: …“ oder „Shortcut: …“ unter einer Aufgabe verknüpft ihre App oder Verknüpfung, und optional „Regex: …“ als letzte Zeile, zum Beispiel:\n\nCheckliste vor dem Flug\n- Reisepass\n· Tickets\n- Wetter\n  App: org.example.weather\nRegex: Flug|Reise</string>
     <string name="task_lists_import_unreadable">Die Datei kann nicht gelesen werden oder ist größer als 64 KB.</string>
     <string name="task_lists_import_not_a_task">Zeile %1$d ist keine Aufgabe: Sie beginnt nicht mit -, *, #, · oder einer Zahl (1.).</string>
     <string name="task_lists_import_empty_task">Zeile %1$d: ein Zeichen ohne Aufgabe danach.</string>
@@ -1487,6 +1487,9 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="task_lists_import_too_many">Die Datei hat zu viele Aufgaben. Höchstens möglich pro Liste: %1$d.</string>
     <string name="task_lists_import_regex_not_last">Zeile %1$d: Die Regex-Zeile muss die letzte Zeile sein.</string>
     <string name="task_lists_import_invalid_regex">Zeile %1$d: Das ist keine gültige Regex.</string>
+    <string name="task_lists_import_link_without_task">Zeile %1$d: Eine Zeile App oder Shortcut muss direkt unter ihrer Aufgabe stehen, eine pro Aufgabe.</string>
+    <string name="task_lists_import_invalid_link">Zeile %1$d: Das ist kein App-Name (wie org.example.app) und keine Verknüpfung (intent:…).</string>
+    <string name="task_lists_import_link_preview">(App oder Verknüpfung)</string>
     <string name="task_lists_import_regex_preview">Regex: %s (Regex-Kopplung aus)</string>
     <string name="task_lists_import_default_name">Importierte Liste</string>
     <plurals name="task_lists_import_confirm">
@@ -1543,7 +1546,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="task_list_contact_unreadable">Dieser Kontakt hat keine Telefonnummer.</string>
     <string name="task_list_drag">Ziehen zum Sortieren</string>
     <string name="task_list_remove_task">Aufgabe entfernen</string>
-    <string name="task_list_edit_hint">Ziehe ≡, um die Aufgaben zu sortieren, X entfernt eine.\nDie Büroklammer verknüpft eine Datei auf dem Handy mit einer Aufgabe.\nKontakt hinzufügen macht aus Name und Nummer eines Kontakts eine Aufgabe.\nApp hinzufügen macht aus einer App eine Aufgabe: Symbol und Name. Im Pop-up öffnet sie sich nur, wenn du sie antippst.\nDer Reiter Verknüpfungen öffnet eine App an einer Stelle, zum Beispiel die WLAN-Seite.\nLinks, E-Mail-Adressen und Telefonnummern lassen sich im Pop-up antippen.\nAufgabenliste testen zeigt das Pop-up sofort.\nAls .txt exportieren schreibt Name, Aufgaben und zuletzt die Regex in eine Datei; importiere sie unter Einstellungen › Aufgabenlisten.\nLeere Aufgaben fallen weg. Höchstens 50 Aufgaben.</string>
+    <string name="task_list_edit_hint">Ziehe ≡, um die Aufgaben zu sortieren, X entfernt eine.\nDie Büroklammer verknüpft eine Datei auf dem Handy mit einer Aufgabe.\nKontakt hinzufügen macht aus Name und Nummer eines Kontakts eine Aufgabe.\nApp hinzufügen macht aus einer App eine Aufgabe: Symbol und Name. Im Pop-up öffnet sie sich nur, wenn du sie antippst.\nDer Reiter Verknüpfungen öffnet eine App an einer Stelle, zum Beispiel die WLAN-Seite.\nLinks, E-Mail-Adressen und Telefonnummern lassen sich im Pop-up antippen.\nAufgabenliste testen zeigt das Pop-up sofort.\nAls .txt exportieren schreibt Name, Aufgaben mit ihren Apps und Verknüpfungen und zuletzt die Regex in eine Datei (verknüpfte Dateien bleiben auf dem Handy); importiere sie unter Einstellungen › Aufgabenlisten.\nLeere Aufgaben fallen weg. Höchstens 50 Aufgaben.</string>
     <string name="task_list_export">Als .txt exportieren</string>
     <string name="task_list_exported">Aufgabenliste exportiert</string>
     <string name="task_list_export_failed">Die Datei kann nicht geschrieben werden</string>

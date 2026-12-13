@@ -22,13 +22,19 @@ import java.util.regex.Pattern;
  * - Passport
  * · Tickets
  * 3. Charger
+ * - Weather
+ *   App: org.example.weather          (optional, under its task: the linked app)
+ * - Wi-Fi
+ *   Shortcut: intent:#Intent;…;end    (optional, under its task: the linked app shortcut)
  * Regex: Flight|Trip        (optional last line: the regex of its regex coupling)
  * </pre>
  * Every other non-empty line is a task: a mark ("-", "*", "#", "·", "•", "–") or a number
  * ("1." or "1)"), then its text. Spaces before the mark are fine, empty lines are skipped. A file
  * with any other line, or a mark without text, is refused as a whole. The regex line comes last;
  * without it the list gets {@link TaskLists.Coupling#DEFAULT_REGEX}. An imported list's regex
- * coupling is always off. {@link #toText} writes a list in this form (export).
+ * coupling is always off. An "App:" or "Shortcut:" line links an app or app shortcut to the
+ * task above it, at most one per task; linked files are not in the text (they stay on the phone).
+ * {@link #toText} writes a list in this form (export).
  */
 public final class TaskListImport {
 
@@ -48,18 +54,42 @@ public final class TaskListImport {
         /** A regex line that is not the last line. */
         REGEX_NOT_LAST,
         /** The regex line holds no valid regex. */
-        INVALID_REGEX
+        INVALID_REGEX,
+        /** An "App:" or "Shortcut:" line with no task above it, or a second one for the same task. */
+        LINK_WITHOUT_TASK,
+        /** An "App:" line with no package name, or a "Shortcut:" line with no intent. */
+        INVALID_LINK
     }
 
     /** What the regex line starts with, any case. */
     public static final String REGEX_PREFIX = "Regex:";
+    /** What the line of a task's linked app starts with, any case. */
+    public static final String APP_PREFIX = "App:";
+    /** What the line of a task's linked app shortcut starts with, any case. */
+    public static final String SHORTCUT_PREFIX = "Shortcut:";
+    private static final Pattern PACKAGE = Pattern.compile("[A-Za-z][\\w]*(\\.[A-Za-z][\\w]*)+");
 
-    /** A list ready to import, or the problem and its line (from 1, 0 if none). */
-    public record Result(@Nullable String name, @NonNull List<String> tasks, @Nullable Problem problem, int line,
-                         @Nullable String regex) {
+    /**
+     * A list ready to import, or the problem and its line (from 1, 0 if none).
+     *
+     * @param files one per task: its app or shortcut, {@link TaskLists.TaskFile#NONE} for none
+     */
+    public record Result(@Nullable String name, @NonNull List<String> tasks, @NonNull List<TaskLists.TaskFile> files,
+                         @Nullable Problem problem, int line, @Nullable String regex) {
 
         Result(@Nullable String name, @NonNull List<String> tasks, @Nullable Problem problem, int line) {
-            this(name, tasks, problem, line, null);
+            this(name, tasks, List.of(), problem, line, null);
+        }
+
+        /** @return how many tasks link an app or app shortcut */
+        public int links() {
+            int links = 0;
+            for (TaskLists.TaskFile file : files) {
+                if (!file.isEmpty()) {
+                    links++;
+                }
+            }
+            return links;
         }
 
         public boolean ok() {
@@ -88,6 +118,7 @@ public final class TaskListImport {
         String regex = null;
         int regexLine = 0;
         final List<String> tasks = new ArrayList<>();
+        final List<TaskLists.TaskFile> files = new ArrayList<>();
         boolean first = true;
         for (int i = 0; i < lines.length; i++) {
             String line = lines[i].trim();
@@ -100,12 +131,29 @@ public final class TaskListImport {
             if (regexLine > 0) {
                 return new Result(null, List.of(), Problem.REGEX_NOT_LAST, regexLine);
             }
-            if (line.regionMatches(true, 0, REGEX_PREFIX, 0, REGEX_PREFIX.length())) {
+            if (startsWith(line, REGEX_PREFIX)) {
                 regex = line.substring(REGEX_PREFIX.length()).trim();
                 regexLine = i + 1;
                 if (new TaskLists.Coupling(false, regex, TaskLists.Coupling.OFF.when(), 0).pattern() == null) {
                     return new Result(null, List.of(), Problem.INVALID_REGEX, regexLine);
                 }
+                first = false;
+                continue;
+            }
+            final boolean app = startsWith(line, APP_PREFIX);
+            // Before the first task such a line can only be the list's name.
+            if ((app || startsWith(line, SHORTCUT_PREFIX)) && !(first && tasks.isEmpty())) {
+                if (tasks.isEmpty() || !files.get(files.size() - 1).isEmpty()) {
+                    return new Result(null, List.of(), Problem.LINK_WITHOUT_TASK, i + 1);
+                }
+                final String value = line.substring((app ? APP_PREFIX : SHORTCUT_PREFIX).length()).trim();
+                final String label = tasks.get(tasks.size() - 1);
+                if (app ? !PACKAGE.matcher(value).matches()
+                    : !value.startsWith("intent:") || value.chars().anyMatch(Character::isWhitespace)) {
+                    return new Result(null, List.of(), Problem.INVALID_LINK, i + 1);
+                }
+                files.set(files.size() - 1, new TaskLists.TaskFile(
+                    (app ? TaskListApps.SCHEME : TaskListApps.SHORTCUT_SCHEME) + value, label));
                 first = false;
                 continue;
             }
@@ -115,6 +163,7 @@ public final class TaskListImport {
                     return new Result(null, List.of(), Problem.EMPTY_TASK, i + 1);
                 }
                 tasks.add(task);
+                files.add(TaskLists.TaskFile.NONE);
             } else if (first) {
                 name = line;
             } else {
@@ -131,18 +180,30 @@ public final class TaskListImport {
         if (name == null) {
             name = nameOf(fileName);
         }
-        return new Result(name, tasks, null, 0, regex == null || regex.isEmpty() ? null : regex);
+        return new Result(name, tasks, files, null, 0, regex == null || regex.isEmpty() ? null : regex);
+    }
+
+    private static boolean startsWith(String line, String prefix) {
+        return line.regionMatches(true, 0, prefix, 0, prefix.length());
     }
 
     /**
      * @return the list as text for a .txt file, the way {@link #parse} reads it back: its name,
-     * one "- task" per line, then "Regex: …" with its regex
+     * one "- task" per line, each with its "App: …" or "Shortcut: …" line under it, then
+     * "Regex: …" with its regex. Linked files are left out: they stay on this phone.
      */
     @NonNull
     public static String toText(TaskLists.TaskList list) {
         final StringBuilder text = new StringBuilder(list.name()).append('\n');
-        for (String task : list.tasks()) {
-            text.append("- ").append(task).append('\n');
+        for (int i = 0; i < list.tasks().size(); i++) {
+            text.append("- ").append(list.tasks().get(i)).append('\n');
+            final String uri = list.file(i).uri();
+            if (uri.startsWith(TaskListApps.SCHEME) && uri.length() > TaskListApps.SCHEME.length()) {
+                text.append("  ").append(APP_PREFIX).append(' ').append(uri.substring(TaskListApps.SCHEME.length())).append('\n');
+            } else if (uri.startsWith(TaskListApps.SHORTCUT_SCHEME) && uri.length() > TaskListApps.SHORTCUT_SCHEME.length()) {
+                text.append("  ").append(SHORTCUT_PREFIX).append(' ')
+                    .append(uri.substring(TaskListApps.SHORTCUT_SCHEME.length())).append('\n');
+            }
         }
         return text.append(REGEX_PREFIX).append(' ').append(list.coupling().regex()).append('\n').toString();
     }

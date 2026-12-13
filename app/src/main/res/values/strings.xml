@@ -2288,10 +2288,10 @@ Without it, the task has the name and number; you can type an email address your
     <string name="task_lists_delete_confirm_used">Delete the task list “%1$s”? It is used by %2$s: until you pick another list there, no list pops up.</string>
     <string name="task_lists_import_category_title">Import</string>
     <string name="task_lists_import_title">Click here to import</string>
-    <string name="task_lists_import_summary">A .txt file, one task per line.\nEach line starts with -, *, #, · or a number (1.).\nOptional: the list\'s name on the first line, and “Regex: …” as the last line (without it: .*).\nRegex coupling is always off after an import.\nAt most 50 tasks. The file is checked before anything is imported.</string>
+    <string name="task_lists_import_summary">A .txt file, one task per line.\nEach line starts with -, *, #, · or a number (1.).\nOptional: the list\'s name on the first line, and “Regex: …” as the last line (without it: .*).\nAn “App: …” or “Shortcut: …” line under a task links its app or shortcut, as the export writes it.\nRegex coupling is always off after an import.\nAt most 50 tasks. The file is checked before anything is imported.</string>
     <string name="task_lists_import_no_picker">No app to pick a file</string>
     <string name="task_lists_import_invalid_title">Not imported</string>
-    <string name="task_lists_import_format">Expected: an optional name on the first line, then one task per line, each starting with -, *, #, · or a number (1.), and optionally “Regex: …” as the last line, for example:\n\nPre-flight checklist\n- Passport\n· Tickets\n3. Charger\nRegex: Flight|Trip</string>
+    <string name="task_lists_import_format">Expected: an optional name on the first line, then one task per line, each starting with -, *, #, · or a number (1.), an “App: …” or “Shortcut: …” line under a task links its app or shortcut, and optionally “Regex: …” as the last line, for example:\n\nPre-flight checklist\n- Passport\n· Tickets\n- Weather\n  App: org.example.weather\nRegex: Flight|Trip</string>
     <string name="task_lists_import_unreadable">The file can\'t be read, or it is larger than 64 KB.</string>
     <string name="task_lists_import_not_a_task">Line %1$d is no task: it doesn\'t start with -, *, #, · or a number (1.).</string>
     <string name="task_lists_import_empty_task">Line %1$d: a mark without a task after it.</string>
@@ -2299,6 +2299,9 @@ Without it, the task has the name and number; you can type an email address your
     <string name="task_lists_import_too_many">The file has too many tasks. A list can have at most: %1$d.</string>
     <string name="task_lists_import_regex_not_last">Line %1$d: the regex line must be the last line.</string>
     <string name="task_lists_import_invalid_regex">Line %1$d: this is not a valid regex.</string>
+    <string name="task_lists_import_link_without_task">Line %1$d: an App or Shortcut line must come right under its task, one per task.</string>
+    <string name="task_lists_import_invalid_link">Line %1$d: this is no app name (like org.example.app) or shortcut (intent:…).</string>
+    <string name="task_lists_import_link_preview">(app or shortcut)</string>
     <string name="task_lists_import_regex_preview">Regex: %s (regex coupling off)</string>
     <string name="task_lists_import_default_name">Imported list</string>
     <plurals name="task_lists_import_confirm">
@@ -2355,7 +2358,7 @@ Without it, the task has the name and number; you can type an email address your
     <string name="task_list_contact_unreadable">This contact has no phone number.</string>
     <string name="task_list_drag">Drag to sort</string>
     <string name="task_list_remove_task">Remove task</string>
-    <string name="task_list_edit_hint">Drag ≡ to sort the tasks, X removes one.\nThe clip links a file on this phone to a task.\nAdd contact makes a task of a contact’s name and number.\nAdd app makes a task of an app: its icon and name. In the pop-up it opens only when you tap it.\nIts Shortcuts tab opens an app at one spot, for example the Wi-Fi page.\nLinks, email addresses and phone numbers can be tapped in the pop-up.\nTest task list shows the pop-up right away.\nExport as .txt writes the name, the tasks and last the regex into a file; import it in Settings › Task lists.\nEmpty tasks are left out. At most 50 tasks.</string>
+    <string name="task_list_edit_hint">Drag ≡ to sort the tasks, X removes one.\nThe clip links a file on this phone to a task.\nAdd contact makes a task of a contact’s name and number.\nAdd app makes a task of an app: its icon and name. In the pop-up it opens only when you tap it.\nIts Shortcuts tab opens an app at one spot, for example the Wi-Fi page.\nLinks, email addresses and phone numbers can be tapped in the pop-up.\nTest task list shows the pop-up right away.\nExport as .txt writes the name, the tasks with their apps and shortcuts, and last the regex into a file (linked files stay on the phone); import it in Settings › Task lists.\nEmpty tasks are left out. At most 50 tasks.</string>
     <string name="task_list_export">Export as .txt</string>
     <string name="task_list_exported">Task list exported</string>
     <string name="task_list_export_failed">The file can\'t be written</string>

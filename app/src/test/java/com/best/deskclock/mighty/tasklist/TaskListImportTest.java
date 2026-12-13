@@ -110,4 +110,47 @@ public class TaskListImportTest {
         assertEquals("Flight|Trip", back.coupling().regex());
         assertEquals("a_b.txt", TaskListImport.fileName(new TaskLists.TaskList(1, "a/b", List.of("x"))));
     }
+    @Test
+    public void appsAndShortcutsGoOutAndComeBackWithTheirTasks() {
+        final String wifi = "intent:#Intent;action=android.settings.WIFI_SETTINGS;package=org.example.settings;end";
+        final TaskLists.TaskList list = new TaskLists.TaskList(3, "Before the flight",
+            List.of("Passport", "Weather", "Wi-Fi", "Ticket"), java.util.Arrays.asList(TaskLists.TaskFile.NONE,
+                new TaskLists.TaskFile("app:org.example.weather", "Weather app"),
+                new TaskLists.TaskFile("shortcut:" + wifi, "Wi-Fi"),
+                new TaskLists.TaskFile("taskfile:abc/ticket.pdf", "ticket.pdf")));
+        final String text = TaskListImport.toText(list);
+        assertEquals("Before the flight\n- Passport\n- Weather\n  App: org.example.weather\n- Wi-Fi\n  Shortcut: "
+            + wifi + "\n- Ticket\nRegex: .*\n", text);
+        final TaskListImport.Result r = TaskListImport.parse("x.txt", text, TaskLists.MAX_TASKS);
+        assertTrue(r.ok());
+        assertEquals(list.tasks(), r.tasks());
+        assertEquals(2, r.links());
+        assertEquals(TaskLists.TaskFile.NONE, r.files().get(0));
+        assertEquals(new TaskLists.TaskFile("app:org.example.weather", "Weather"), r.files().get(1));
+        assertEquals(new TaskLists.TaskFile("shortcut:" + wifi, "Wi-Fi"), r.files().get(2));
+        // A linked file stays on the phone: the text has none.
+        assertEquals(TaskLists.TaskFile.NONE, r.files().get(3));
+    }
+
+    @Test
+    public void linkLinesAreCheckedToo() {
+        TaskListImport.Result r = TaskListImport.parse("a.txt", "Name\n- a\n  app: org.x.y\n  App: org.x.z", 10);
+        assertEquals(TaskListImport.Problem.LINK_WITHOUT_TASK, r.problem());
+        assertEquals(4, r.line());
+        r = TaskListImport.parse("a.txt", "Name\nApp: org.x.y\n- a", 10);
+        assertEquals(TaskListImport.Problem.LINK_WITHOUT_TASK, r.problem());
+        assertEquals(2, r.line());
+        r = TaskListImport.parse("a.txt", "- a\nApp: not a package", 10);
+        assertEquals(TaskListImport.Problem.INVALID_LINK, r.problem());
+        assertEquals(2, r.line());
+        assertEquals(TaskListImport.Problem.INVALID_LINK,
+            TaskListImport.parse("a.txt", "- a\nShortcut: https://example.org", 10).problem());
+        assertEquals(TaskListImport.Problem.REGEX_NOT_LAST,
+            TaskListImport.parse("a.txt", "- a\nRegex: x\nApp: org.x.y", 10).problem());
+        // Before any task such a line is the list's name.
+        r = TaskListImport.parse("a.txt", "App: ideas\n- a\nSHORTCUT: intent:#Intent;end", 10);
+        assertTrue(r.ok());
+        assertEquals("App: ideas", r.name());
+        assertEquals(1, r.links());
+    }
 }

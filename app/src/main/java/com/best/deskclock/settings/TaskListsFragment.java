@@ -469,8 +469,12 @@ public class TaskListsFragment extends ScreenFragment {
         final String name = result.name() == null || result.name().isEmpty()
             ? getString(R.string.task_lists_import_default_name) : result.name();
         final StringBuilder preview = new StringBuilder();
-        for (String task : result.tasks()) {
-            preview.append("• ").append(task).append('\n');
+        for (int i = 0; i < result.tasks().size(); i++) {
+            preview.append("• ").append(result.tasks().get(i));
+            if (!result.files().get(i).isEmpty()) {
+                preview.append(' ').append(getString(R.string.task_lists_import_link_preview));
+            }
+            preview.append('\n');
         }
         // The regex comes along, its coupling stays off until switched on in the editor.
         preview.append('\n').append(getString(R.string.task_lists_import_regex_preview, result.coupling().regex()));
@@ -482,7 +486,7 @@ public class TaskListsFragment extends ScreenFragment {
             .setPositiveButton(R.string.task_lists_import_button, (dialog, which) ->
                 AppExecutors.getDiskIO().execute(() -> {
                     final TaskLists.TaskList saved =
-                        TaskLists.save(appContext, new TaskLists.TaskList(0, name, result.tasks(), List.of(),
+                        TaskLists.save(appContext, new TaskLists.TaskList(0, name, result.tasks(), result.files(),
                             Map.of(), result.coupling()));
                     AppExecutors.getMainThread().post(() -> {
                         if (saved == null) {
@@ -512,6 +516,8 @@ public class TaskListsFragment extends ScreenFragment {
             case TOO_MANY -> context.getString(R.string.task_lists_import_too_many, result.line());
             case REGEX_NOT_LAST -> context.getString(R.string.task_lists_import_regex_not_last, result.line());
             case INVALID_REGEX -> context.getString(R.string.task_lists_import_invalid_regex, result.line());
+            case LINK_WITHOUT_TASK -> context.getString(R.string.task_lists_import_link_without_task, result.line());
+            case INVALID_LINK -> context.getString(R.string.task_lists_import_invalid_link, result.line());
         };
     }
 
