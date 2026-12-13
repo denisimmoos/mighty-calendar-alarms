@@ -164,8 +164,14 @@ public final class MorningAgenda extends BroadcastReceiver {
             }
             // A new day: the Today widget shows the new day's alarms. On time, as the Quiet time
             // widget's end: an alarm that doesn't wake the phone can come hours late in Doze.
-            PermissionUtils.setWakeUp(context, am, TodayAlarms.endOfDay(now) + 1000,
-                pendingIntent(context, ACTION_NEW_DAY));
+            // Only while there is something to change at midnight: a Today widget, or an agenda
+            // on screen. Otherwise the phone would wake every night for nothing (#91).
+            final PendingIntent newDay = pendingIntent(context, ACTION_NEW_DAY);
+            if (needsNewDay(context)) {
+                PermissionUtils.setWakeUp(context, am, TodayAlarms.endOfDay(now) + 1000, newDay);
+            } else {
+                am.cancel(newDay);
+            }
         } catch (Exception e) {
             LogUtils.e("MorningAgenda: could not schedule", e);
         }
@@ -223,6 +229,22 @@ public final class MorningAgenda extends BroadcastReceiver {
                 LogUtils.e("MorningAgenda: could not update the agenda", e);
             }
         });
+    }
+
+    /** @return {@code true} if a Today widget is on the home screen or the agenda is shown */
+    @VisibleForTesting
+    static boolean needsNewDay(Context context) {
+        try {
+            final android.appwidget.AppWidgetManager wm = android.appwidget.AppWidgetManager.getInstance(context);
+            if (wm != null && wm.getAppWidgetIds(new android.content.ComponentName(context,
+                    TodayAppWidgetProvider.class)).length > 0) {
+                return true;
+            }
+            return isShowing(context);
+        } catch (RuntimeException e) {
+            // Not sure: rather wake once too often.
+            return true;
+        }
     }
 
     private static boolean isShowing(Context context) {
