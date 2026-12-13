@@ -39,7 +39,7 @@ Tap a feature to open it. Deep topics have their own page.
 A profile watches one calendar. It rings for events whose title matches a pattern.
 
 <details>
-<summary>$\color{#0969da}\textsf{Filters, order and testing}$</summary>
+<summary><img align="absmiddle" src="docs/images/titles/filters-order-and-testing.png" height="22" alt="Filters, order and testing" /></summary>
 
 **Title filter**\
 Decides which events ring. `^Alarm:` rings for every title that starts with "Alarm:". `⏰|Wecker` rings for titles with ⏰ or "Wecker". The place and description have their own filters.
@@ -63,7 +63,7 @@ Moves the profile to **Settings > Deleted profiles**. You can restore it from th
 Every profile can be paused or silenced. So can all profiles at once.
 
 <details>
-<summary>$\color{#0969da}\textsf{Switch, bell, Quiet time and Wi-Fi}$</summary>
+<summary><img align="absmiddle" src="docs/images/titles/switch-bell-quiet-time-and-wi-fi.png" height="22" alt="Switch, bell, Quiet time and Wi-Fi" /></summary>
 
 **Profile switch**\
 Tapping it turns the profile on or off. Long pressing it turns the profile off until a set time, for example until Monday. It turns back on by itself.
@@ -87,7 +87,7 @@ Examples with several networks: [Wi‑Fi and quiet rules](docs/guide/wifi-and-qu
 Repeating alarms without a calendar app.
 
 <details>
-<summary>$\color{#0969da}\textsf{The word board}$</summary>
+<summary><img align="absmiddle" src="docs/images/titles/the-word-board.png" height="22" alt="The word board" /></summary>
 
 **Long press on +**\
 Opens two choices. **Alarm series** opens the word board. **Calendar event** opens your calendar app with a new event.
@@ -108,7 +108,7 @@ At the top of the board. Lists your repeating events. A change starts today; the
 A checklist pops up when an alarm rings.
 
 <details>
-<summary>$\color{#0969da}\textsf{Lists, pop-up and what tasks can hold}$</summary>
+<summary><img align="absmiddle" src="docs/images/titles/lists-pop-up-and-what-tasks-can-hold.png" height="22" alt="Lists, pop-up and what tasks can hold" /></summary>
 
 **Settings > Task lists**\
 Holds your lists. Tapping a list opens it for editing. Long pressing it lets you clone or delete it.
@@ -134,7 +134,7 @@ Text format, regex coupling and limits: [Task lists in depth](docs/guide/task-li
 A profile can start a [Tasker](https://tasker.joaoapps.com) task when its alarm rings.
 
 <details>
-<summary>$\color{#0969da}\textsf{Set it up}$</summary>
+<summary><img align="absmiddle" src="docs/images/titles/set-it-up.png" height="22" alt="Set it up" /></summary>
 
 **Allow External Access**\
 In Tasker, under **Preferences > Misc**. Switch it on first, or the app can't start tasks.
@@ -155,7 +155,7 @@ Variables, ideas and example tasks: [Tasker in depth](docs/guide/tasker.md).
 Your alarms of the day, without opening the app.
 
 <details>
-<summary>$\color{#0969da}\textsf{Widgets and Today's alarms}$</summary>
+<summary><img align="absmiddle" src="docs/images/titles/widgets-and-today-s-alarms.png" height="22" alt="Widgets and Today's alarms" /></summary>
 
 **Next alarm widget**\
 Shows the next alarm that will really ring. Tapping it opens a menu. From there you can edit the event, switch this alarm off or pause the profile.
@@ -179,7 +179,7 @@ Offers **Today's alarms**, a new profile, a new series, a timer or a stopwatch.
 Every calendar synced to the phone works.
 
 <details>
-<summary>$\color{#0969da}\textsf{Outlook, CalDAV and ICS links}$</summary>
+<summary><img align="absmiddle" src="docs/images/titles/outlook-caldav-and-ics-links.png" height="22" alt="Outlook, CalDAV and ICS links" /></summary>
 
 **Outlook**\
 In the Outlook app, open your profile picture, then the gear, then **Calendar**. Switch on **Sync calendars**. The app can't extend or move Outlook events.
@@ -198,7 +198,7 @@ At the top of the Calendar tab. Tapping it asks Android to fetch changes now. It
 World clock with a globe, several timers, several stopwatches.
 
 <details>
-<summary>$\color{#0969da}\textsf{Timer views}$</summary>
+<summary><img align="absmiddle" src="docs/images/titles/timer-views.png" height="22" alt="Timer views" /></summary>
 
 **View button**\
 Next to the trash can. Tapping it switches all timers between ring, digits and disk.
@@ -215,7 +215,7 @@ Under the disk. While the Timer tab is open, the timer beeps or vibrates every m
 The app has no internet permission. Your accounts sync the calendars. A backup holds all profiles, settings and task lists. Files linked in task lists stay on the phone.
 
 <details>
-<summary>$\color{#0969da}\textsf{Optional permissions}$</summary>
+<summary><img align="absmiddle" src="docs/images/titles/optional-permissions.png" height="22" alt="Optional permissions" /></summary>
 
 | Permission | Only for |
 |---|---|
@@ -228,7 +228,7 @@ The app has no internet permission. Your accounts sync the calendars. A backup h
 ## 🐞 Common issues
 
 <details>
-<summary>$\color{#0969da}\textsf{Alarms late, calendar missing, no fullscreen alarm}$</summary>
+<summary><img align="absmiddle" src="docs/images/titles/alarms-late-calendar-missing-no-fullscreen-alarm.png" height="22" alt="Alarms late, calendar missing, no fullscreen alarm" /></summary>
 
 | Problem | Fix |
 |---|---|

@@ -19,7 +19,7 @@ Show what most people need first. Hide the rest one tap away. The reader decides
 | 3 | `docs/guide/<topic>.md` | Formats, variables, examples, edge cases |
 
 - Layer 1 must work alone. A reader who never clicks still gets started.
-- A layer 2 section has a `<summary>` that names what is inside, in blue after GitHub's own triangle: `<summary>$\color{#0969da}\textsf{Filters, order and testing}$</summary>`. GitHub drops CSS colors, but renders this math color. Keep the title plain text: no `{`, `}`, `$`, `\`, `%`, `&` or `#` in it, and no nested commands.
+- A layer 2 section has a `<summary>` that names what is inside, as a blue title image: `python3 tools/readme/make_titles.py <NotoSans-SemiBold.ttf> "Title"` writes `docs/images/titles/<slug>.png` and prints the `<summary>` line (with `alt` = the title). GitHub drops text colors, and math tricks (`$\color{…}$`) show as raw code in the GitHub app, so only an image is blue everywhere.
 - A topic gets a layer 3 page when layer 2 would need more than 5 points.
 - Every layer 3 page starts with a link back to its README section.
 
