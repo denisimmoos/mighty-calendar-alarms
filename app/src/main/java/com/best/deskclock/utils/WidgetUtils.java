@@ -493,9 +493,38 @@ public class WidgetUtils {
             VerticalAppWidgetProvider.class
         };
 
-        for (Class<?> provider : widgetProviders) {
-            updateWidget(context, provider);
+        // All digital widgets show the same next alarm: work it out once for all of them (#87).
+        // Only with widgets on the home screen, and only once the storage is unlocked.
+        if (!hasDigitalWidget(context, widgetProviders)) {
+            return;
         }
+        com.best.deskclock.alarms.AlarmStateManager.withNextRingingAlarm(context, () -> {
+            // What the widgets show now, so the Wi-Fi listener knows it too (#89).
+            final com.best.deskclock.provider.AlarmInstance next =
+                com.best.deskclock.alarms.AlarmStateManager.getNextRingingAlarm(context);
+            com.best.deskclock.mighty.calendar.NextAlarmWifiRefresher.noteShown(context, next == null ? -1 : next.mId);
+            for (Class<?> provider : widgetProviders) {
+                updateWidget(context, provider);
+            }
+        });
+    }
+
+    private static boolean hasDigitalWidget(Context context, Class<?>[] widgetProviders) {
+        try {
+            final AppWidgetManager wm = AppWidgetManager.getInstance(context);
+            if (wm == null) {
+                return false;
+            }
+            for (Class<?> provider : widgetProviders) {
+                if (wm.getAppWidgetIds(new ComponentName(context, provider)).length > 0) {
+                    return true;
+                }
+            }
+        } catch (RuntimeException e) {
+            // Locked storage (direct boot): nothing to show yet.
+            LogUtils.w("WidgetUtils: could not list the widgets: " + e);
+        }
+        return false;
     }
 
     /**

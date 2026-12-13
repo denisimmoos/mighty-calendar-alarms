@@ -27,6 +27,7 @@ import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.SdkUtils;
 import com.google.android.material.color.MaterialColors;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -137,6 +138,8 @@ public final class CalendarWifiGate {
     public static final class QuietCheck {
         private final Context mContext;
         private final Map<Long, CalendarProfile> mProfiles = new HashMap<>();
+        /** All profiles in their order, read once per check. */
+        private List<CalendarProfile> mProfileList = new ArrayList<>();
         private final Map<Long, Boolean> mSkipping = new HashMap<>();
         private Boolean mAnyCheck;
 
@@ -156,7 +159,8 @@ public final class CalendarWifiGate {
             try {
                 if (mAnyCheck == null) {
                     mAnyCheck = false;
-                    for (CalendarProfile profile : CalendarProfile.getProfiles(mContext.getContentResolver())) {
+                    mProfileList = CalendarProfile.getProfiles(mContext.getContentResolver());
+                    for (CalendarProfile profile : mProfileList) {
                         mProfiles.put(profile.id, profile);
                         mAnyCheck |= profile.wifiCheck;
                     }
@@ -181,7 +185,7 @@ public final class CalendarWifiGate {
                 // On the main thread (Clock tab) only the titles are compared, so the calendar is
                 // not read there; the widget and the alarm itself check the whole occurrence.
                 final boolean mainThread = Looper.myLooper() == Looper.getMainLooper();
-                return CalendarAlarmFallback.find(mContext, event, !mainThread) == null;
+                return CalendarAlarmFallback.find(mContext, event, !mainThread, mProfileList) == null;
             } catch (RuntimeException e) {
                 LogUtils.e("CalendarWifiGate: could not check alarm " + instance.mAlarmId, e);
                 return false;

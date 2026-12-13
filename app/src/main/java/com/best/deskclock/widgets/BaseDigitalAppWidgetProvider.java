@@ -238,6 +238,12 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
      * @param options  widget options bundle (can be {@code null}; the method will query the manager)
      */
     protected void relayoutWidget(Context context, AppWidgetManager wm, int widgetId, Bundle options) {
+        // Both orientations and all their lines show the same next alarm: work it out once (#87).
+        com.best.deskclock.alarms.AlarmStateManager.withNextRingingAlarm(context,
+            () -> relayoutWidgetNow(context, wm, widgetId, options));
+    }
+
+    private void relayoutWidgetNow(Context context, AppWidgetManager wm, int widgetId, Bundle options) {
         SharedPreferences prefs = getDefaultSharedPreferences(context);
         final List<City> cities = new ArrayList<>(DataModel.getDataModel().getSelectedCities());
         final City home = DataModel.getDataModel().getHomeCity();

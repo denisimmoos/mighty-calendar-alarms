@@ -55,8 +55,13 @@ public final class CalendarAlarmFallback {
      */
     @Nullable
     static CalendarProfile find(Context context, CalendarAlarmEvent event, boolean readCalendar) {
-        final ContentResolver cr = context.getContentResolver();
-        final List<CalendarProfile> profiles = CalendarProfile.getProfiles(cr);
+        return find(context, event, readCalendar, CalendarProfile.getProfiles(context.getContentResolver()));
+    }
+
+    /** @param profiles all profiles in their order, already read by the caller (#87) */
+    @Nullable
+    static CalendarProfile find(Context context, CalendarAlarmEvent event, boolean readCalendar,
+                                List<CalendarProfile> profiles) {
         CalendarProfile own = null;
         for (CalendarProfile profile : profiles) {
             if (own == null) {

@@ -11,6 +11,7 @@ import static com.best.deskclock.utils.WidgetUtils.METHOD_SET_IMAGE_ICON;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
+import android.os.Bundle;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -60,6 +61,8 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     private String mLocation = "";
     /** What is shown about the next calendar alarm, {@code null} for other alarms. */
     private CalendarAlarmInfo.Info mInfo;
+    /** The alarm instance {@link #mInfo} belongs to, -1 for none. */
+    private long mInfoFor = -1;
     private Context mContext;
 
     /**
@@ -255,16 +258,20 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     protected String getNextAlarmTime(Context context) {
         // A calendar alarm says when it rings relative to its event, like the alarm screen and
         // the upcoming alarms of the profile.
-        mInfo = null;
         try {
             final com.best.deskclock.provider.AlarmInstance instance =
                 com.best.deskclock.alarms.AlarmStateManager.getNextRingingAlarm(context);
-            if (instance != null) {
-                mInfo = CalendarAlarmInfo.forAlarm(context, instance,
-                    System.currentTimeMillis());
+            final long id = instance == null ? -1 : instance.mId;
+            // Portrait and landscape show the same alarm: read its calendar event once (#87).
+            if (id != mInfoFor || id == -1) {
+                mInfo = instance == null ? null
+                    : CalendarAlarmInfo.forAlarm(context, instance, System.currentTimeMillis());
+                mInfoFor = id;
             }
         } catch (RuntimeException e) {
             com.best.deskclock.utils.LogUtils.e("Next alarm widget: could not read the calendar alarm", e);
+            mInfo = null;
+            mInfoFor = -1;
         }
         return mInfo != null ? mInfo.ring() : AlarmUtils.getNextAlarm(context);
     }
@@ -793,6 +800,14 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
                 measuredSizes.mLabelBitmap = WidgetUtils.createBitmap(labelIconForCustomColor);
             }
         }
+    }
+
+    @Override
+    protected void relayoutWidget(Context context, AppWidgetManager wm, int widgetId, Bundle options) {
+        // A new update reads the event again: its text says how long until it rings.
+        mInfo = null;
+        mInfoFor = -1;
+        super.relayoutWidget(context, wm, widgetId, options);
     }
 
     @Keep

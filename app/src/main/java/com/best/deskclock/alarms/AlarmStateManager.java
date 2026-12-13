@@ -269,6 +269,11 @@ public final class AlarmStateManager extends BroadcastReceiver {
      * @return the next alarm that will ring, as far as is known now, or {@code null}
      */
     public static AlarmInstance getNextRingingAlarm(Context context) {
+        // Inside one widget update the answer is worked out once (#87).
+        final AlarmInstance[] pinned = sPinnedNext.get();
+        if (pinned != null) {
+            return pinned[0];
+        }
         final ContentResolver cr = context.getContentResolver();
         final String activeAlarmQuery = AlarmInstance.ALARM_STATE + "<" + AlarmInstance.FIRED_STATE;
         final List<AlarmInstance> alarmInstances = new java.util.ArrayList<>(AlarmInstance.getInstances(cr, activeAlarmQuery));
@@ -285,6 +290,29 @@ public final class AlarmStateManager extends BroadcastReceiver {
             }
         }
         return null;
+    }
+
+    /** Per thread: the next ringing alarm while {@link #withNextRingingAlarm} runs, else null. */
+    private static final ThreadLocal<AlarmInstance[]> sPinnedNext = new ThreadLocal<>();
+
+    /**
+     * Runs {@code work} with {@link #getNextRingingAlarm} worked out once: every call inside
+     * returns that same answer. A widget update asks for the next alarm many times (time, title,
+     * place, sizes, both orientations), and with Wi-Fi profiles each answer reads the database
+     * and the calendar (#87). Nested calls keep the outer answer.
+     */
+    public static void withNextRingingAlarm(Context context, Runnable work) {
+        if (sPinnedNext.get() != null) {
+            work.run();
+            return;
+        }
+        final AlarmInstance next = getNextRingingAlarm(context);
+        sPinnedNext.set(new AlarmInstance[]{next});
+        try {
+            work.run();
+        } finally {
+            sPinnedNext.remove();
+        }
     }
 
     /** @return {@code true} if Global off (Settings > Quiet time) lasts past the alarm's time */
