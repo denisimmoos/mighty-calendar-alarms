@@ -1,0 +1,2 @@
+• App shortcuts in task lists: the new Shortcuts tab of "Add app or shortcut" opens an app at one spot (the Wi-Fi page, directions, a chat), only when you tap it. .txt export keeps them.
+• Better battery life: fewer widget refreshes, no alarm re-setting at every app start, lighter calendar checks, no needless midnight wake-up.

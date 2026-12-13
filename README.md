@@ -276,6 +276,10 @@ How it works:
   * In a profile's upcoming alarms, a matching alarm says *Task list: Travel checklist · At start · regex Flight|Trip* (blue), or *… regex Flight|Trip overruled* (red). In the long-press picker, **Like the profile** becomes **Automatic: …** when a regex list applies. In **Settings > Task lists** the row shows the regex and how many upcoming alarms it pops up at.
 * Task lists (with their regex coupling), each profile's choice and each alarm's own list are in every backup.
 
+#### Task list .txt format (export and import)
+
+Export writes this form, and Import reads it, so an exported file always imports again:
+
 ```text
 Pre-flight checklist
 - Passport / ID & Documents
@@ -283,8 +287,22 @@ Pre-flight checklist
 - Phone, Charger & Power Bank
 - Weather at the destination
   App: org.example.weather
+- Wi-Fi off
+  Shortcut: intent:#Intent;action=android.settings.WIFI_SETTINGS;end
 Regex: Flight|Trip
 ```
+
+| Line | Meaning |
+|---|---|
+| First line | The list's name. Optional on import: without it the list gets the file's name. |
+| `- task` | One task per line. Import also takes `–`, `*`, `#`, `·`, `•` or a number (`1.`, `1)`) as the mark. Empty lines are skipped. |
+| `  App: <package>` | Under a task: the app it opens (package name, for example `org.example.weather`). At most one app or shortcut per task. Export indents it by two spaces. |
+| `  Shortcut: intent:…` | Under a task: the app shortcut it opens, as an `intent:` link. |
+| `Regex: …` | Always the last line: the regex of the list's regex coupling. Optional on import; without it the list gets `.*`. |
+
+* The whole file is checked before anything is imported. A line that is no task, a mark without text, no tasks or more than 50, a `Regex:` line that is not the last line, an invalid regex, or an `App:`/`Shortcut:` line without its task (or a second one, or one without a package name or `intent:` link) refuses the file, and the message names the line. Nothing is half imported.
+* Regex coupling is always off after an import: switch it on in the list editor.
+* Linked files and picked contacts are not in the text: they stay in the app (and in the backup).
 
 <img src="docs/screenshots/task-list-popup.jpg" width="240" alt="Task list pop-up: OK stays gray until every task is ticked" /> <img src="docs/screenshots/task-lists.jpg" width="240" alt="Settings: Task lists" /> <img src="docs/screenshots/task-list-profile.jpg" width="240" alt="Profile: Task list section" />
 

@@ -1,0 +1,2 @@
+• App-Verknüpfungen in Aufgabenlisten: Der neue Reiter Verknüpfungen von „App oder Verknüpfung hinzufügen“ öffnet eine App an einer Stelle (die WLAN-Seite, eine Route, ein Chat), nur wenn du sie antippst. .txt-Export behält sie.
+• Bessere Akkulaufzeit: weniger Widget-Aktualisierungen, kein erneutes Setzen aller Alarme bei jedem App-Start, leichtere Kalenderprüfungen, kein unnötiges Aufwecken um Mitternacht.
