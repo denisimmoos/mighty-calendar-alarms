@@ -8,6 +8,8 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.net.wifi.WifiManager;
 
+import androidx.annotation.VisibleForTesting;
+
 
 import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.base.AppExecutors;
@@ -31,8 +33,14 @@ public final class NextAlarmWifiRefresher {
     private static final long SETTLE_MS = 2_000;
 
     private static boolean sStarted;
-    /** The alarm instance the widgets were last told about, -2 before the first check. */
+    /** The alarm instance the widgets last showed, -2 if not known yet in this process. */
     private static long sLastShown = -2;
+    /** Which Wi-Fi profiles were quiet at the last check, {@code null} before the first one. */
+    private static String sLastWifiState;
+
+    /** Device prefs: the shown alarm survives the process, which starts many times a day (#89). */
+    private static final String PREFS = "next_alarm_wifi";
+    private static final String KEY_LAST_SHOWN = "last_shown";
 
     private static final Runnable CHECK = NextAlarmWifiRefresher::postCheck;
 
@@ -55,6 +63,10 @@ public final class NextAlarmWifiRefresher {
             CalendarWifi.registerSystemReceiver(appContext, new BroadcastReceiver() {
                 @Override
                 public void onReceive(Context c, Intent intent) {
+                    // Registering delivers the last Wi-Fi state at once: nothing has changed (#89).
+                    if (isInitialStickyBroadcast()) {
+                        return;
+                    }
                     sAppContext = appContext;
                     AppExecutors.getMainThread().removeCallbacks(CHECK);
                     AppExecutors.getMainThread().postDelayed(CHECK, SETTLE_MS);
@@ -80,16 +92,22 @@ public final class NextAlarmWifiRefresher {
      */
     public static void refreshIfChanged(Context context) {
         try {
-            if (!hasWifiProfile(context)) {
+            final String wifiState = wifiState(context);
+            if (wifiState.isEmpty()) {
                 return;
+            }
+            synchronized (NextAlarmWifiRefresher.class) {
+                // Scan results come every few minutes while the screen is on. Only a change of
+                // which profiles are near their networks can change the next alarm (#89).
+                if (wifiState.equals(sLastWifiState)) {
+                    return;
+                }
+                sLastWifiState = wifiState;
             }
             final AlarmInstance next = AlarmStateManager.getNextRingingAlarm(context);
             final long id = next == null ? -1 : next.mId;
-            synchronized (NextAlarmWifiRefresher.class) {
-                if (id == sLastShown) {
-                    return;
-                }
-                sLastShown = id;
+            if (!noteShown(context, id)) {
+                return;
             }
             LogUtils.i("NextAlarmWifiRefresher: next ringing alarm is now " + id);
             AppExecutors.getMainThread().post(() -> {
@@ -103,12 +121,53 @@ public final class NextAlarmWifiRefresher {
         }
     }
 
-    private static boolean hasWifiProfile(Context context) {
+    /**
+     * Remembers the alarm the widgets show now. The widget update calls it too, so a change of
+     * the next alarm by a calendar check is known here as well.
+     *
+     * @return {@code true} if it differs from the one shown before
+     */
+    public static boolean noteShown(Context context, long instanceId) {
+        synchronized (NextAlarmWifiRefresher.class) {
+            if (sLastShown == -2) {
+                sLastShown = prefs(context).getLong(KEY_LAST_SHOWN, -2);
+            }
+            if (instanceId == sLastShown) {
+                return false;
+            }
+            sLastShown = instanceId;
+        }
+        prefs(context).edit().putLong(KEY_LAST_SHOWN, instanceId).apply();
+        return true;
+    }
+
+    private static android.content.SharedPreferences prefs(Context context) {
+        return com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, PREFS);
+    }
+
+    /**
+     * @return for each switched-on profile with a Wi-Fi condition whether it stays quiet right
+     * now, as text to compare, empty if there is none. Reads the profiles and the last scan, no
+     * calendar.
+     */
+    @VisibleForTesting
+    static String wifiState(Context context) {
+        final StringBuilder state = new StringBuilder();
         for (CalendarProfile profile : CalendarProfile.getProfiles(context.getContentResolver())) {
             if (profile.enabled && profile.wifiCheck) {
-                return true;
+                state.append(profile.id)
+                    .append(CalendarWifiGate.isSkipping(CalendarWifiGate.status(context, profile, false)) ? 'q' : 'r')
+                    .append(',');
             }
         }
-        return false;
+        return state.toString();
+    }
+
+    @VisibleForTesting
+    static void resetForTest() {
+        synchronized (NextAlarmWifiRefresher.class) {
+            sLastShown = -2;
+            sLastWifiState = null;
+        }
     }
 }
