@@ -274,6 +274,7 @@ public final class AlarmStateManager extends BroadcastReceiver {
         if (pinned != null) {
             return pinned[0];
         }
+        sNextAlarmReadOnMainForTest |= android.os.Looper.myLooper() == android.os.Looper.getMainLooper();
         final ContentResolver cr = context.getContentResolver();
         final String activeAlarmQuery = AlarmInstance.ALARM_STATE + "<" + AlarmInstance.FIRED_STATE;
         final List<AlarmInstance> alarmInstances = new java.util.ArrayList<>(AlarmInstance.getInstances(cr, activeAlarmQuery));
@@ -292,6 +293,10 @@ public final class AlarmStateManager extends BroadcastReceiver {
         return null;
     }
 
+    /** Tests: whether the next alarm was read from the database on the main thread (#93). */
+    @androidx.annotation.VisibleForTesting
+    public static volatile boolean sNextAlarmReadOnMainForTest;
+
     /** Per thread: the next ringing alarm while {@link #withNextRingingAlarm} runs, else null. */
     private static final ThreadLocal<AlarmInstance[]> sPinnedNext = new ThreadLocal<>();
 
@@ -306,7 +311,18 @@ public final class AlarmStateManager extends BroadcastReceiver {
             work.run();
             return;
         }
-        final AlarmInstance next = getNextRingingAlarm(context);
+        withNextRingingAlarm(getNextRingingAlarm(context), work);
+    }
+
+    /**
+     * Runs {@code work} with {@link #getNextRingingAlarm} answering {@code next}, worked out
+     * before, for example off the main thread (#93). Nested calls keep the outer answer.
+     */
+    public static void withNextRingingAlarm(@androidx.annotation.Nullable AlarmInstance next, Runnable work) {
+        if (sPinnedNext.get() != null) {
+            work.run();
+            return;
+        }
         sPinnedNext.set(new AlarmInstance[]{next});
         try {
             work.run();

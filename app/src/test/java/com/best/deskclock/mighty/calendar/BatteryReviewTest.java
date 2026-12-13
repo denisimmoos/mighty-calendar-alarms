@@ -126,6 +126,27 @@ public class BatteryReviewTest {
         assertTrue(indicator);
     }
 
+    /** #93: a widget update reads the next alarm and its event off the main thread, then shows it. */
+    @Test
+    public void widgetUpdateReadsTheNextAlarmOffTheMainThread() throws Exception {
+        addProfile();
+        CalendarAlarmSyncTest.addEvent(1, 7, hoursFromNow(2), "Alarm: Dentist");
+        CalendarAlarmSync.syncAll(mContext);
+        drain();
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        final android.appwidget.AppWidgetManager wm = android.appwidget.AppWidgetManager.getInstance(mContext);
+        final int widget = Shadows.shadowOf(wm).createWidget(
+            com.best.deskclock.widgets.NextAlarmAppWidgetProvider.class, R.layout.appwidget_next_alarm);
+
+        AlarmStateManager.sNextAlarmReadOnMainForTest = false;
+        com.best.deskclock.utils.WidgetUtils.updateAllDigitalWidgets(mContext);
+        AppExecutors.getDiskIO().submit(() -> { }).get();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+        assertFalse(AlarmStateManager.sNextAlarmReadOnMainForTest);
+        assertNotNull(Shadows.shadowOf(wm).getViewFor(widget));
+    }
+
     /** #86: changes in a row outside a check share one refresh too. */
     @Test
     public void updatesInARowShareOneRefresh() {

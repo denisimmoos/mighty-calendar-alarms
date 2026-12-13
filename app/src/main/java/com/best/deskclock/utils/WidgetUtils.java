@@ -498,14 +498,22 @@ public class WidgetUtils {
         if (!hasDigitalWidget(context, widgetProviders)) {
             return;
         }
-        com.best.deskclock.alarms.AlarmStateManager.withNextRingingAlarm(context, () -> {
-            // What the widgets show now, so the Wi-Fi listener knows it too (#89).
+        // The next alarm and its calendar event are read off the main thread; the widgets are
+        // built on it, as their clock and city data need (#93).
+        final Context appContext = context.getApplicationContext();
+        AppExecutors.getDiskIO().execute(() -> {
             final com.best.deskclock.provider.AlarmInstance next =
-                com.best.deskclock.alarms.AlarmStateManager.getNextRingingAlarm(context);
-            com.best.deskclock.mighty.calendar.NextAlarmWifiRefresher.noteShown(context, next == null ? -1 : next.mId);
-            for (Class<?> provider : widgetProviders) {
-                updateWidget(context, provider);
-            }
+                com.best.deskclock.alarms.AlarmStateManager.getNextRingingAlarm(appContext);
+            NextAlarmAppWidgetProvider.prefetch(appContext, next);
+            AppExecutors.getMainThread().post(() ->
+                com.best.deskclock.alarms.AlarmStateManager.withNextRingingAlarm(next, () -> {
+                    // What the widgets show now, so the Wi-Fi listener knows it too (#89).
+                    com.best.deskclock.mighty.calendar.NextAlarmWifiRefresher.noteShown(appContext,
+                        next == null ? -1 : next.mId);
+                    for (Class<?> provider : widgetProviders) {
+                        updateWidget(appContext, provider);
+                    }
+                }));
         });
     }
 

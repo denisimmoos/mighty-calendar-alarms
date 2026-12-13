@@ -11,6 +11,7 @@ import static com.best.deskclock.utils.WidgetUtils.METHOD_SET_IMAGE_ICON;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.os.Bundle;
 import android.content.Context;
 import android.content.Intent;
@@ -262,9 +263,14 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             final com.best.deskclock.provider.AlarmInstance instance =
                 com.best.deskclock.alarms.AlarmStateManager.getNextRingingAlarm(context);
             final long id = instance == null ? -1 : instance.mId;
-            // Portrait and landscape show the same alarm: read its calendar event once (#87).
+            // Portrait and landscape show the same alarm: read its calendar event once (#87),
+            // ideally already off the main thread (#93).
             if (id != mInfoFor || id == -1) {
+                final Prefetched prefetched = sPrefetched;
                 mInfo = instance == null ? null
+                    : prefetched != null && prefetched.id == id
+                        && Math.abs(System.currentTimeMillis() - prefetched.at) < PREFETCH_FRESH_MS
+                    ? prefetched.info
                     : CalendarAlarmInfo.forAlarm(context, instance, System.currentTimeMillis());
                 mInfoFor = id;
             }
@@ -808,6 +814,36 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         mInfo = null;
         mInfoFor = -1;
         super.relayoutWidget(context, wm, widgetId, options);
+    }
+
+    /** The calendar info of the next alarm, read off the main thread just before an update (#93). */
+    private record Prefetched(long id, long at, @androidx.annotation.Nullable CalendarAlarmInfo.Info info) {
+    }
+
+    /** A prefetched info is used only this soon after: its text says how long until it rings. */
+    private static final long PREFETCH_FRESH_MS = 10_000;
+    private static volatile Prefetched sPrefetched;
+
+    /**
+     * Reads the calendar info of the next alarm for the coming widget update. Runs off the main
+     * thread, only when a Next alarm widget exists.
+     */
+    public static void prefetch(Context context, @androidx.annotation.Nullable com.best.deskclock.provider.AlarmInstance next) {
+        if (next == null) {
+            sPrefetched = null;
+            return;
+        }
+        try {
+            final AppWidgetManager wm = AppWidgetManager.getInstance(context);
+            if (wm == null || wm.getAppWidgetIds(new ComponentName(context, NextAlarmAppWidgetProvider.class)).length == 0) {
+                return;
+            }
+            final long now = System.currentTimeMillis();
+            sPrefetched = new Prefetched(next.mId, now, CalendarAlarmInfo.forAlarm(context, next, now));
+        } catch (RuntimeException e) {
+            sPrefetched = null;
+            com.best.deskclock.utils.LogUtils.w("Next alarm widget: could not read the calendar alarm ahead: " + e);
+        }
     }
 
     @Keep
