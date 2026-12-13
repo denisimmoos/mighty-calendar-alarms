@@ -134,6 +134,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         mTouchHelper.attachToRecyclerView(mBinding.taskListTasks);
         mBinding.taskListAdd.setOnClickListener(v -> addTask(""));
         mBinding.taskListAddContact.setOnClickListener(v -> pickContact());
+        mBinding.taskListAddApp.setOnClickListener(v -> pickApp());
         mBinding.taskListSave.setOnClickListener(v -> save());
         mBinding.taskListTest.setOnClickListener(v -> test());
         mExport = registerForActivityResult(new ActivityResultContracts.CreateDocument("text/plain"), this::onExport);
@@ -209,12 +210,17 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
 
     /** Adds a task at the end, empty or with a text, and puts the cursor in it. */
     private void addTask(String text) {
+        addTask(text, TaskLists.TaskFile.NONE);
+    }
+
+    /** Adds a task with a linked file or app. */
+    private void addTask(String text, TaskLists.TaskFile file) {
         if (mTasks.size() >= TaskLists.MAX_TASKS) {
             CustomToast.showLong(this, getString(R.string.task_list_too_many, TaskLists.MAX_TASKS));
             return;
         }
         mTasks.add(text);
-        mFiles.add(TaskLists.TaskFile.NONE);
+        mFiles.add(file);
         mFocusIndex = mTasks.size() - 1;
         mAdapter.notifyItemInserted(mFocusIndex);
     }
@@ -380,6 +386,27 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     }
 
     /** The clip of a task: link a file, or open, change or remove the linked one. */
+    /**
+     * Add app: the phone's apps with a launcher icon, A to Z, with a search field. The picked app
+     * becomes a task with its name; the pop-up opens it only on a tap.
+     */
+    private void pickApp() {
+        if (mTasks.size() >= TaskLists.MAX_TASKS) {
+            CustomToast.showLong(this, getString(R.string.task_list_too_many, TaskLists.MAX_TASKS));
+            return;
+        }
+        final Context appContext = getApplicationContext();
+        AppExecutors.getDiskIO().execute(() -> {
+            final List<TaskListApps.App> apps = TaskListApps.launcherApps(appContext);
+            AppExecutors.getMainThread().post(() -> {
+                if (!isFinishing() && !isDestroyed()) {
+                    TaskListAppPicker.show(this, apps,
+                        app -> addTask(app.label(), TaskListApps.link(app.packageName(), app.label())));
+                }
+            });
+        });
+    }
+
     private void onFileButton(View anchor, int position) {
         if (position < 0 || position >= mFiles.size()) {
             return;
@@ -387,6 +414,10 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         final TaskLists.TaskFile file = mFiles.get(position);
         if (file.isEmpty()) {
             pickFile(position);
+            return;
+        }
+        if (TaskListApps.isApp(file)) {
+            onAppButton(anchor, position, file);
             return;
         }
         final PopupMenu menu = new PopupMenu(this, anchor);
@@ -413,6 +444,29 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                 }
                 default -> {
                 }
+            }
+            return true;
+        });
+        menu.show();
+    }
+
+    /** The app of a task: its name, Open app, Remove the app link. */
+    private void onAppButton(View anchor, int position, TaskLists.TaskFile file) {
+        final PopupMenu menu = new PopupMenu(this, anchor);
+        final boolean installed = TaskListApps.launchIntent(this, file) != null;
+        menu.getMenu().add(0, 0, 0, installed ? file.name()
+            : getString(R.string.task_list_app_missing, file.name())).setEnabled(false);
+        menu.getMenu().add(0, 1, 1, R.string.task_list_app_open_menu).setEnabled(installed);
+        menu.getMenu().add(0, 2, 2, R.string.task_list_app_remove);
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == 1) {
+                final Intent launch = TaskListApps.launchIntent(this, file);
+                if (launch != null) {
+                    TaskListLinks.start(this, launch);
+                }
+            } else if (item.getItemId() == 2) {
+                mFiles.set(position, TaskLists.TaskFile.NONE);
+                mAdapter.notifyItemChanged(position);
             }
             return true;
         });
@@ -542,6 +596,27 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             // The clip is colored while a file is linked, red when the file is gone (the link
             // stays until it is changed or removed); its name is read out.
             final boolean missing = !file.isEmpty() && !TaskListFiles.canOpen(TaskListEditActivity.this, file);
+            // A linked app shows its own icon in place of the clip; a red app sign if it is not installed.
+            if (TaskListApps.isApp(file)) {
+                final boolean installed = TaskListApps.launchIntent(TaskListEditActivity.this, file) != null;
+                final android.graphics.drawable.Drawable icon = installed
+                    ? TaskListApps.icon(TaskListEditActivity.this, file) : null;
+                mBinding.taskFile.setSelected(true);
+                if (icon != null) {
+                    mBinding.taskFile.setImageDrawable(icon);
+                    mBinding.taskFile.setImageTintList(null);
+                } else {
+                    mBinding.taskFile.setImageResource(R.drawable.ic_apps);
+                    mBinding.taskFile.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(
+                        mBinding.taskFile, installed ? androidx.appcompat.R.attr.colorPrimary
+                            : androidx.appcompat.R.attr.colorError)));
+                }
+                mBinding.taskFile.setContentDescription(installed
+                    ? getString(R.string.task_list_app) + ": " + file.name()
+                    : getString(R.string.task_list_app_missing, file.name()));
+                return;
+            }
+            mBinding.taskFile.setImageResource(R.drawable.ic_attach_file);
             mBinding.taskFile.setSelected(!file.isEmpty());
             mBinding.taskFile.setImageTintList(ColorStateList.valueOf(
                 MaterialColors.getColor(mBinding.taskFile, file.isEmpty()

@@ -69,6 +69,11 @@
         <!-- Task lists: a number offers a WhatsApp chat only when WhatsApp is installed. -->
         <package android:name="com.whatsapp" />
         <package android:name="com.whatsapp.w4b" />
+        <!-- Task lists: "Add app" offers the apps with a launcher icon, and opens the picked one. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
         <!-- Task lists: the call, SMS and edit contact bubbles show only when an app opens them. -->
         <intent>
             <action android:name="android.intent.action.DIAL" />

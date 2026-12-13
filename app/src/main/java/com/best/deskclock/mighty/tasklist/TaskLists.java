@@ -418,7 +418,7 @@ public final class TaskLists {
     private static void dropFiles(Context context, Set<String> uris) {
         TaskListFiles.delete(context, uris);
         for (String uri : uris) {
-            if (uri.startsWith(TaskListFiles.SCHEME)) {
+            if (uri.startsWith(TaskListFiles.SCHEME) || uri.startsWith(TaskListApps.SCHEME)) {
                 continue;
             }
             try {

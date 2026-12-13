@@ -71,6 +71,15 @@
                 app:icon="@drawable/ic_contact" />
         </LinearLayout>
 
+        <!-- Add app: a task that opens an app, only when its button in the pop-up is tapped. -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/task_list_add_app"
+            style="@style/Widget.Material3.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="@string/task_list_add_app"
+            app:icon="@drawable/ic_apps" />
+
         <com.google.android.material.textview.MaterialTextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"

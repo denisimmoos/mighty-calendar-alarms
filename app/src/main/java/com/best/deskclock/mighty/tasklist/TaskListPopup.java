@@ -154,7 +154,9 @@ final class TaskListPopup {
         }
 
         final TaskLists.TaskFile file = mRun.file(index);
-        if (!file.isEmpty()) {
+        if (TaskListApps.isApp(file)) {
+            column.addView(newAppButton(context, file, density));
+        } else if (!file.isEmpty()) {
             final TextView fileView = new TextView(context);
             final String name = file.name().isEmpty() ? mContext.getString(R.string.task_list_file) : file.name();
             // The link always stays; a file that is gone says so, and a tap explains it.
@@ -283,6 +285,49 @@ final class TaskListPopup {
         params.topMargin = Math.round(6 * density);
         actions.addView(bubble, params);
         return bubble;
+    }
+
+    /**
+     * The linked app: a button with its icon, "Open News", that starts it only when tapped. On a
+     * phone without the app a red "News · app not installed".
+     */
+    private View newAppButton(Context context, TaskLists.TaskFile file, float density) {
+        final Intent launch = TaskListApps.launchIntent(mContext, file);
+        final com.google.android.material.button.MaterialButton button =
+            new com.google.android.material.button.MaterialButton(context, null,
+                com.google.android.material.R.attr.materialButtonTonalStyle);
+        final String name = file.name().isEmpty() ? TaskListApps.packageOf(file) : file.name();
+        if (launch == null) {
+            final TextView missing = new TextView(context);
+            missing.setText(mContext.getString(R.string.task_list_app_missing, name));
+            missing.setTextSize(14);
+            missing.setTextColor(resolveColor(context, androidx.appcompat.R.attr.colorError));
+            missing.setMinHeight(Math.round(32 * density));
+            missing.setGravity(Gravity.CENTER_VERTICAL);
+            return missing;
+        }
+        button.setText(mContext.getString(R.string.task_list_app_open, name));
+        button.setAllCaps(false);
+        final android.graphics.drawable.Drawable icon = TaskListApps.icon(mContext, file);
+        if (icon != null) {
+            button.setIcon(icon);
+            button.setIconTint(null);
+        } else {
+            button.setIconResource(R.drawable.ic_apps);
+        }
+        button.setIconSize(Math.round(22 * density));
+        button.setCornerRadius(Math.round(20 * density));
+        button.setLayoutParams(new LinearLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        button.setOnClickListener(v -> {
+            final Intent again = TaskListApps.launchIntent(mContext, file);
+            if (again == null) {
+                CustomToast.show(mContext, mContext.getString(R.string.task_list_app_missing, name));
+            } else {
+                mOpener.open(again);
+            }
+        });
+        return button;
     }
 
     private void openFile(TaskLists.TaskFile file) {

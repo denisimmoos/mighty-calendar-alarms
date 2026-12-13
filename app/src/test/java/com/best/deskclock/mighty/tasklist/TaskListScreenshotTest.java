@@ -194,6 +194,41 @@ public class TaskListScreenshotTest {
             0, 0, null);
     }
 
+    /** Apps linked to tasks: the editor shows their icon, the pop-up an "Open …" button; Transit is not installed. */
+    private void apps(String suffix, String name, String water, String bus) throws Exception {
+        TaskListAppsTest.installLauncherApp(mContext, "org.example.weather", "Weather");
+        TaskListAppsTest.installLauncherApp(mContext, "org.example.news", "News");
+        final TaskLists.TaskList list = TaskLists.save(mContext, new TaskLists.TaskList(0, name,
+            List.of(water, "Weather", "News", bus), java.util.Arrays.asList(TaskLists.TaskFile.NONE,
+                TaskListApps.link("org.example.weather", "Weather"), TaskListApps.link("org.example.news", "News"),
+                TaskListApps.link("org.example.transit", "Transit"))));
+        shoot(TaskListEditActivity.class, TaskListEditActivity.createIntent(mContext, list.id()),
+            "11-apps-editor" + suffix + ".png", 0, 0, null);
+        final TaskListRuns.Run run = new TaskListRuns.Run();
+        run.alarmId = 8;
+        run.listName = name;
+        run.eventTitle = "Stand-up";
+        run.tasks.addAll(list.tasks());
+        run.files = new java.util.ArrayList<>(list.files());
+        run.ticks = new boolean[run.tasks.size()];
+        run.ticks[0] = true;
+        run.created = System.currentTimeMillis();
+        TaskListRuns.put(mContext, run);
+        shoot(TaskListActivity.class, TaskListActivity.createIntent(mContext, 8), "12-apps-popup" + suffix + ".png",
+            0, 0, null);
+    }
+
+    @Test
+    public void appsEnglish() throws Exception {
+        apps("", "Morning routine", "Drink a glass of water", "Check the bus: Transit");
+    }
+
+    @Test
+    @Config(qualifiers = "de-rDE-w360dp-h800dp-night-xhdpi")
+    public void appsGerman() throws Exception {
+        apps("-de", "Morgenroutine", "Ein Glas Wasser trinken", "Bus prüfen: Transit");
+    }
+
     @Test
     public void contactsEnglish() throws Exception {
         contacts("", "Before the trip", "Office", "Taxi Central");
