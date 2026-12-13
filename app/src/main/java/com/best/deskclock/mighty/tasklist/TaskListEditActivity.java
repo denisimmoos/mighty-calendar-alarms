@@ -20,6 +20,7 @@ import android.widget.PopupMenu;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -68,6 +69,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     private ActivityResultLauncher<Intent> mPickContact;
     private ActivityResultLauncher<String> mContactsPermission;
     private ActivityResultLauncher<String> mExport;
+    private ActivityResultLauncher<Intent> mPickShortcut;
     /** The text being exported, while the file picker is open. */
     private String mExportText;
     /** Files picked here: if the list isn't saved, their access goes back. */
@@ -102,6 +104,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         // Allowed or not, the picker opens next: without the permission the task has no email.
         mContactsPermission = registerForActivityResult(new ActivityResultContracts.RequestPermission(),
             granted -> launchContactPicker());
+        mPickShortcut = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
+            result -> onShortcutPicked(result.getResultCode() == RESULT_OK ? result.getData() : null));
         mBinding = TaskListEditActivityBinding.inflate(getLayoutInflater(), mBaseBinding.contentFrame, true);
         mAdapter = new TaskAdapter();
         mBinding.taskListTasks.setLayoutManager(new LinearLayoutManager(this));
@@ -385,10 +389,10 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             ? "" : mBinding.taskListNameInput.getText().toString().trim();
     }
 
-    /** The clip of a task: link a file, or open, change or remove the linked one. */
     /**
-     * Add app: the phone's apps with a launcher icon, A to Z, with a search field. The picked app
-     * becomes a task with its name; the pop-up opens it only on a tap.
+     * Add app or shortcut: the phone's apps with a launcher icon, and the shortcuts apps offer,
+     * A to Z, with a search field. A picked app becomes a task with its name; a picked shortcut
+     * maker opens its app to choose the spot first. The pop-up opens them only on a tap.
      */
     private void pickApp() {
         if (mTasks.size() >= TaskLists.MAX_TASKS) {
@@ -398,13 +402,52 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         final Context appContext = getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             final List<TaskListApps.App> apps = TaskListApps.launcherApps(appContext);
+            final List<TaskListApps.App> makers = TaskListApps.shortcutMakers(appContext);
             AppExecutors.getMainThread().post(() -> {
                 if (!isFinishing() && !isDestroyed()) {
-                    TaskListAppPicker.show(this, apps,
-                        app -> addTask(app.label(), TaskListApps.link(app.packageName(), app.label())));
+                    TaskListAppPicker.show(this, apps, makers, this::onAppPicked);
                 }
             });
         });
+    }
+
+    private void onAppPicked(TaskListApps.App app) {
+        if (app.shortcut() == null) {
+            addTask(app.label(), TaskListApps.link(app.packageName(), app.label()));
+            return;
+        }
+        try {
+            mPickShortcut.launch(new Intent(Intent.ACTION_CREATE_SHORTCUT).setComponent(app.shortcut()));
+        } catch (ActivityNotFoundException | SecurityException e) {
+            CustomToast.show(this, getString(R.string.task_list_shortcut_unusable));
+        }
+    }
+
+    /** The other app's answer: its shortcut becomes a task named like the shortcut. */
+    @SuppressWarnings("deprecation") // EXTRA_SHORTCUT_*: what apps return to a picker that is no launcher
+    private void onShortcutPicked(@Nullable Intent data) {
+        if (data == null) {
+            return;
+        }
+        Intent shortcut;
+        try {
+            shortcut = data.getParcelableExtra(Intent.EXTRA_SHORTCUT_INTENT);
+        } catch (RuntimeException e) {
+            shortcut = null;
+        }
+        final String name = data.getStringExtra(Intent.EXTRA_SHORTCUT_NAME);
+        final String label = name == null || name.trim().isEmpty()
+            ? getString(R.string.task_list_shortcut) : name.trim();
+        final TaskLists.TaskFile link = TaskListApps.shortcutLink(shortcut, label);
+        if (link == null) {
+            CustomToast.showLong(this, getString(R.string.task_list_shortcut_unusable));
+            return;
+        }
+        if (mTasks.size() >= TaskLists.MAX_TASKS) {
+            CustomToast.showLong(this, getString(R.string.task_list_too_many, TaskLists.MAX_TASKS));
+            return;
+        }
+        addTask(label, link);
     }
 
     private void onFileButton(View anchor, int position) {
@@ -450,14 +493,16 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         menu.show();
     }
 
-    /** The app of a task: its name, Open app, Remove the app link. */
+    /** The app or shortcut of a task: its name, Open, Remove the link. */
     private void onAppButton(View anchor, int position, TaskLists.TaskFile file) {
         final PopupMenu menu = new PopupMenu(this, anchor);
         final boolean installed = TaskListApps.launchIntent(this, file) != null;
         menu.getMenu().add(0, 0, 0, installed ? file.name()
-            : getString(R.string.task_list_app_missing, file.name())).setEnabled(false);
-        menu.getMenu().add(0, 1, 1, R.string.task_list_app_open_menu).setEnabled(installed);
-        menu.getMenu().add(0, 2, 2, R.string.task_list_app_remove);
+            : TaskListApps.missingText(this, file, file.name())).setEnabled(false);
+        final boolean shortcut = TaskListApps.isShortcut(file);
+        menu.getMenu().add(0, 1, 1, shortcut ? R.string.task_list_shortcut_open_menu
+            : R.string.task_list_app_open_menu).setEnabled(installed);
+        menu.getMenu().add(0, 2, 2, shortcut ? R.string.task_list_shortcut_remove : R.string.task_list_app_remove);
         menu.setOnMenuItemClickListener(item -> {
             if (item.getItemId() == 1) {
                 final Intent launch = TaskListApps.launchIntent(this, file);
@@ -612,8 +657,9 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                             : androidx.appcompat.R.attr.colorError)));
                 }
                 mBinding.taskFile.setContentDescription(installed
-                    ? getString(R.string.task_list_app) + ": " + file.name()
-                    : getString(R.string.task_list_app_missing, file.name()));
+                    ? getString(TaskListApps.isShortcut(file) ? R.string.task_list_shortcut : R.string.task_list_app)
+                        + ": " + file.name()
+                    : TaskListApps.missingText(TaskListEditActivity.this, file, file.name()));
                 return;
             }
             mBinding.taskFile.setImageResource(R.drawable.ic_attach_file);

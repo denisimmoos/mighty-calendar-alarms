@@ -194,13 +194,19 @@ public class TaskListScreenshotTest {
             0, 0, null);
     }
 
-    /** Apps linked to tasks: the editor shows their icon, the pop-up an "Open …" button; Transit is not installed. */
+    /**
+     * Apps and an app shortcut (Wi-Fi) linked to tasks: the editor shows their icon, the pop-up an
+     * "Open …" button; Transit is not installed.
+     */
     private void apps(String suffix, String name, String water, String bus) throws Exception {
         TaskListAppsTest.installLauncherApp(mContext, "org.example.weather", "Weather");
         TaskListAppsTest.installLauncherApp(mContext, "org.example.news", "News");
+        TaskListAppsTest.installShortcutApp(mContext, "org.example.settings", "Settings");
         final TaskLists.TaskList list = TaskLists.save(mContext, new TaskLists.TaskList(0, name,
-            List.of(water, "Weather", "News", bus), java.util.Arrays.asList(TaskLists.TaskFile.NONE,
+            List.of(water, "Weather", "News", "Wi-Fi", bus), java.util.Arrays.asList(TaskLists.TaskFile.NONE,
                 TaskListApps.link("org.example.weather", "Weather"), TaskListApps.link("org.example.news", "News"),
+                TaskListApps.shortcutLink(new Intent("android.settings.WIFI_SETTINGS")
+                    .setPackage("org.example.settings"), "Wi-Fi"),
                 TaskListApps.link("org.example.transit", "Transit"))));
         shoot(TaskListEditActivity.class, TaskListEditActivity.createIntent(mContext, list.id()),
             "11-apps-editor" + suffix + ".png", 0, 0, null);

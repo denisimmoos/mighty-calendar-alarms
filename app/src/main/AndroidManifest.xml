@@ -74,6 +74,10 @@
             <action android:name="android.intent.action.MAIN" />
             <category android:name="android.intent.category.LAUNCHER" />
         </intent>
+        <!-- Task lists: "Add app or shortcut" offers the apps' shortcut makers (Shortcuts tab). -->
+        <intent>
+            <action android:name="android.intent.action.CREATE_SHORTCUT" />
+        </intent>
         <!-- Task lists: the call, SMS and edit contact bubbles show only when an app opens them. -->
         <intent>
             <action android:name="android.intent.action.DIAL" />

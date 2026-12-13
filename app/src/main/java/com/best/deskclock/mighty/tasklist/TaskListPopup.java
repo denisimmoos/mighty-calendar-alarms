@@ -299,7 +299,7 @@ final class TaskListPopup {
         final String name = file.name().isEmpty() ? TaskListApps.packageOf(file) : file.name();
         if (launch == null) {
             final TextView missing = new TextView(context);
-            missing.setText(mContext.getString(R.string.task_list_app_missing, name));
+            missing.setText(TaskListApps.missingText(mContext, file, name));
             missing.setTextSize(14);
             missing.setTextColor(resolveColor(context, androidx.appcompat.R.attr.colorError));
             missing.setMinHeight(Math.round(32 * density));
@@ -322,7 +322,7 @@ final class TaskListPopup {
         button.setOnClickListener(v -> {
             final Intent again = TaskListApps.launchIntent(mContext, file);
             if (again == null) {
-                CustomToast.show(mContext, mContext.getString(R.string.task_list_app_missing, name));
+                CustomToast.show(mContext, TaskListApps.missingText(mContext, file, name));
             } else {
                 mOpener.open(again);
             }
