@@ -55,7 +55,7 @@ public class TaskFileRepickActivityTest {
             c.setup();
             final Intent picker = Shadows.shadowOf(c.get()).getNextStartedActivityForResult().intent;
             assertEquals(Intent.ACTION_OPEN_DOCUMENT, picker.getAction());
-            assertEquals(source, picker.getParcelableExtra(DocumentsContract.EXTRA_INITIAL_URI, Uri.class));
+            assertEquals(source, androidx.core.content.IntentCompat.getParcelableExtra(picker, DocumentsContract.EXTRA_INITIAL_URI, Uri.class));
 
             final Uri picked = source("ticket-again.pdf", "new");
             Shadows.shadowOf(c.get()).receiveResult(picker, Activity.RESULT_OK, new Intent().setData(picked));
