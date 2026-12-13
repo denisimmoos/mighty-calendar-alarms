@@ -1381,8 +1381,22 @@ public final class AlarmStateManager extends BroadcastReceiver {
      */
     public static boolean wereAlarmsLost(Context context) {
         try {
-            return PendingIntent.getBroadcast(context, 0, alarmsKeptIntent(context),
-                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE) == null;
+            if (PendingIntent.getBroadcast(context, 0, alarmsKeptIntent(context),
+                    PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE) == null) {
+                return true;
+            }
+            // Some phone makers' battery savers may delete the alarms but keep the marker. The next
+            // alarm then is missing from Android's alarm clock: Android's next one is later or none.
+            final AlarmInstance next = getNextFiringAlarm(context);
+            if (next == null) {
+                return false;
+            }
+            final long ours = realAlarmTime(context, next).getTimeInMillis();
+            if (ours <= System.currentTimeMillis()) {
+                return false;
+            }
+            final AlarmClockInfo android = context.getSystemService(AlarmManager.class).getNextAlarmClock();
+            return android == null || android.getTriggerTime() > ours + 1000;
         } catch (RuntimeException e) {
             return true;
         }

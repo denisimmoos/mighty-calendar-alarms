@@ -197,6 +197,56 @@ public class BatteryReviewTest {
         }
     }
 
+    /**
+     * #86: a check runs as one batch, and the Wi-Fi scan 2 minutes before an alarm of a Wi-Fi
+     * profile is still planned as a wake-up that works in deep sleep.
+     */
+    @Test
+    public void wifiPrescanIsStillPlannedAfterABatchedCheck() {
+        final CalendarProfile profile = addProfile();
+        profile.wifiCheck = true;
+        profile.wifiNetworks = CalendarWifi.toJson(List.of(new CalendarWifi.Network("Home", "")));
+        profile.updateProfile(mCr);
+        final long begin = hoursFromNow(2);
+        CalendarAlarmSyncTest.addEvent(1, 7, begin, "Alarm: Meeting");
+
+        CalendarAlarmSync.syncAll(mContext);
+
+        boolean prescan = false;
+        for (ShadowAlarmManager.ScheduledAlarm alarm : mAlarms.getScheduledAlarms()) {
+            if (alarm.operation != null && Shadows.shadowOf(alarm.operation).getSavedIntent().getComponent() != null
+                    && CalendarWifiPrescan.class.getName().equals(
+                        Shadows.shadowOf(alarm.operation).getSavedIntent().getComponent().getClassName())) {
+                prescan = true;
+                assertEquals(begin - CalendarWifiPrescan.LEAD_MS, alarm.getTriggerAtMs());
+                assertEquals(AlarmManager.RTC_WAKEUP, alarm.type);
+                assertTrue("allowed while idle", alarm.allowWhileIdle);
+            }
+        }
+        assertTrue("Wi-Fi scan before the alarm planned", prescan);
+    }
+
+    /** #88: a battery saver that deletes the alarms but not the marker is noticed too. */
+    @Test
+    public void alarmsDeletedWithoutTheMarkerAreNoticed() {
+        addProfile();
+        CalendarAlarmSyncTest.addEvent(1, 7, hoursFromNow(2), "Alarm: Meeting");
+        CalendarAlarmSync.syncAll(mContext);
+        AlarmStateManager.rescheduleWaitingInstances(mContext);
+        assertFalse(AlarmStateManager.wereAlarmsLost(mContext));
+
+        final AlarmManager am = mContext.getSystemService(AlarmManager.class);
+        for (ShadowAlarmManager.ScheduledAlarm alarm : new java.util.ArrayList<>(mAlarms.getScheduledAlarms())) {
+            if (alarm.operation != null && !"com.best.deskclock.action.ALARMS_KEPT".equals(
+                    Shadows.shadowOf(alarm.operation).getSavedIntent().getAction())) {
+                am.cancel(alarm.operation);
+            }
+        }
+        assertTrue(AlarmStateManager.wereAlarmsLost(mContext));
+        AlarmStateManager.rescheduleWaitingInstances(mContext);
+        assertFalse(AlarmStateManager.wereAlarmsLost(mContext));
+    }
+
     /** #89: the widgets are refreshed only when another alarm is shown than before. */
     @Test
     public void wifiListenerRefreshesOnlyForAnotherAlarm() {
