@@ -268,11 +268,21 @@ public class TaskListsFragment extends ScreenFragment {
             // Back from an editor (or after a restore): copies no list links go.
             TaskListFiles.deleteUnlinked(appContext, TaskLists.fileUris(lists));
             final List<CalendarProfile> profiles = CalendarProfile.getProfiles(appContext.getContentResolver());
-            AppExecutors.getMainThread().post(() -> show(lists, profiles));
+            // How many upcoming alarms each list with regex coupling pops up at.
+            final long now = System.currentTimeMillis();
+            final java.util.Map<Long, Integer> upcoming = new java.util.HashMap<>();
+            for (TaskLists.TaskList list : lists) {
+                if (list.coupling().isOn(now)) {
+                    upcoming.put(list.id(), com.best.deskclock.mighty.tasklist.TaskListCoupling.countPopping(
+                        appContext.getContentResolver(), list, lists, now));
+                }
+            }
+            AppExecutors.getMainThread().post(() -> show(lists, profiles, upcoming));
         });
     }
 
-    private void show(List<TaskLists.TaskList> lists, List<CalendarProfile> profiles) {
+    private void show(List<TaskLists.TaskList> lists, List<CalendarProfile> profiles,
+                      java.util.Map<Long, Integer> upcoming) {
         if (!isAdded()) {
             return;
         }
@@ -301,7 +311,8 @@ public class TaskListsFragment extends ScreenFragment {
                 row.setWidgetLayoutResource(R.layout.settings_task_list_drag_handle);
             }
             row.setTitle(list.name());
-            row.setSummary(describe(context, list, users));
+            final Integer count = upcoming.get(list.id());
+            row.setSummary(describe(context, list, users, count == null ? -1 : count));
             category.addPreference(row);
         }
     }
@@ -321,11 +332,25 @@ public class TaskListsFragment extends ScreenFragment {
     /** @return "5 tasks · used by Flights" or "5 tasks · not used" */
     @VisibleForTesting
     static String describe(Context context, TaskLists.TaskList list, List<String> users) {
+        return describe(context, list, users, -1);
+    }
+
+    /**
+     * @param upcoming how many upcoming alarms its regex coupling pops it up at, -1 without coupling
+     * @return like {@link #describe(Context, TaskLists.TaskList, List)}, with "regex Flight|Trip · 3
+     * upcoming" for a list with regex coupling (then "not used" is left out)
+     */
+    @VisibleForTesting
+    static String describe(Context context, TaskLists.TaskList list, List<String> users, int upcoming) {
         final String tasks = context.getResources().getQuantityString(R.plurals.task_lists_task_count,
             list.tasks().size(), list.tasks().size());
-        return users.isEmpty()
-            ? context.getString(R.string.task_lists_row_unused, tasks)
-            : context.getString(R.string.task_lists_row_used, tasks, String.join(", ", users));
+        final String regex = upcoming < 0 ? null
+            : context.getString(R.string.task_lists_row_regex, list.coupling().regex(), upcoming);
+        if (users.isEmpty()) {
+            return regex == null ? context.getString(R.string.task_lists_row_unused, tasks) : tasks + " · " + regex;
+        }
+        final String used = context.getString(R.string.task_lists_row_used, tasks, String.join(", ", users));
+        return regex == null ? used : used + " · " + regex;
     }
 
     /** Clone on the left, Delete on the right, below the pressed list. */
@@ -439,6 +464,8 @@ public class TaskListsFragment extends ScreenFragment {
         for (String task : result.tasks()) {
             preview.append("• ").append(task).append('\n');
         }
+        // The regex comes along, its coupling stays off until switched on in the editor.
+        preview.append('\n').append(getString(R.string.task_lists_import_regex_preview, result.coupling().regex()));
         final Context appContext = context.getApplicationContext();
         new MaterialAlertDialogBuilder(context)
             .setTitle(getResources().getQuantityString(R.plurals.task_lists_import_confirm,
@@ -447,7 +474,8 @@ public class TaskListsFragment extends ScreenFragment {
             .setPositiveButton(R.string.task_lists_import_button, (dialog, which) ->
                 AppExecutors.getDiskIO().execute(() -> {
                     final TaskLists.TaskList saved =
-                        TaskLists.save(appContext, new TaskLists.TaskList(0, name, result.tasks()));
+                        TaskLists.save(appContext, new TaskLists.TaskList(0, name, result.tasks(), List.of(),
+                            java.util.Map.of(), result.coupling()));
                     AppExecutors.getMainThread().post(() -> {
                         if (saved == null) {
                             showFull(appContext);
@@ -474,6 +502,8 @@ public class TaskListsFragment extends ScreenFragment {
             case EMPTY_TASK -> context.getString(R.string.task_lists_import_empty_task, result.line());
             case NO_TASKS -> context.getString(R.string.task_lists_import_no_tasks);
             case TOO_MANY -> context.getString(R.string.task_lists_import_too_many, result.line());
+            case REGEX_NOT_LAST -> context.getString(R.string.task_lists_import_regex_not_last, result.line());
+            case INVALID_REGEX -> context.getString(R.string.task_lists_import_invalid_regex, result.line());
         };
     }
 

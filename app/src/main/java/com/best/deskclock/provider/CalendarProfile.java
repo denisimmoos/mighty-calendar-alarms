@@ -697,6 +697,14 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     }
 
 
+    /**
+     * @return {@code true} if the pattern finds a match in the event title, with the same length
+     * and time limits as a profile's title regex (a task list's regex coupling uses it)
+     */
+    public static boolean titleMatches(@NonNull Pattern pattern, @Nullable String title) {
+        return Boolean.TRUE.equals(matchText(pattern, title, MAX_MATCHED_TITLE_LENGTH));
+    }
+
     @Nullable
     private static Boolean matchText(@NonNull Pattern pattern, @Nullable String text, int maxLength) {
         if (text == null) {

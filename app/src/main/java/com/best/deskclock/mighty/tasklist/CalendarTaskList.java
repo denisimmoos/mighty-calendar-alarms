@@ -97,9 +97,11 @@ public final class CalendarTaskList {
         final CalendarProfile profile = CalendarAlarmRules.getProfileForAlarm(context.getContentResolver(), alarmId);
         final int alarmBit = CalendarTasker.whenBit(CalendarAlarmLog.slotOf(event, alarmId), profile,
             CalendarAlarmInfo.isAllDay(event));
+        final java.util.List<TaskLists.TaskList> lists = TaskLists.getAll(context);
         final TaskLists.TaskList list = listFor(profile, event, alarmBit, now,
-            profile == null ? null : TaskLists.get(context, profile.taskListId),
-            event.taskListId > 0 ? TaskLists.get(context, event.taskListId) : null);
+            profile == null ? null : TaskListCoupling.find(lists, profile.taskListId),
+            event.taskListId > 0 ? TaskListCoupling.find(lists, event.taskListId) : null,
+            new TaskListCoupling.Matcher(lists, now));
         if (list == null) {
             return;
         }
@@ -125,23 +127,33 @@ public final class CalendarTaskList {
      * nothing. It counts only while the alarm rings with the profile it belongs to: an alarm that
      * another profile took over (Wi-Fi hand-over) follows that profile. A deleted list falls back
      * to the profile's. An alarm that is switched off, or of a profile that is off, never rings,
-     * so it shows nothing either.
+     * so it shows nothing either. Without both, a list whose regex finds the event title pops
+     * up at the alarms chosen for its coupling (lowest priority, see {@link TaskListCoupling}).
      */
     @VisibleForTesting
     @Nullable
     static TaskLists.TaskList listFor(@Nullable CalendarProfile profile, CalendarAlarmEvent event, int alarmBit,
                                       long now, @Nullable TaskLists.TaskList profileList,
                                       @Nullable TaskLists.TaskList ownList) {
-        if (profile != null && profile.id == event.profileId && event.hasOwnTaskList()) {
-            if (event.taskListId == CalendarAlarmEvent.TASK_LIST_NONE) {
-                return null;
-            }
-            if (ownList != null) {
-                return !ownList.tasks().isEmpty() && (event.isTest() || (event.taskListWhen & alarmBit) != 0)
-                    ? ownList : null;
-            }
-        }
-        return shouldShow(profile, profileList, alarmBit, event.isTest(), now) ? profileList : null;
+        return listFor(profile, event, alarmBit, now, profileList, ownList, TaskListCoupling.Matcher.none());
+    }
+
+    /** @see #listFor(CalendarProfile, CalendarAlarmEvent, int, long, TaskLists.TaskList, TaskLists.TaskList) */
+    @VisibleForTesting
+    @Nullable
+    static TaskLists.TaskList listFor(@Nullable CalendarProfile profile, CalendarAlarmEvent event, int alarmBit,
+                                      long now, @Nullable TaskLists.TaskList profileList,
+                                      @Nullable TaskLists.TaskList ownList, TaskListCoupling.Matcher matcher) {
+        final TaskListCoupling.Choice choice =
+            TaskListCoupling.choose(profile, event, profileList, ownList, matcher, now);
+        final TaskLists.TaskList list = choice.list();
+        return switch (choice.source()) {
+            case OWN -> !list.tasks().isEmpty() && (event.isTest() || (event.taskListWhen & alarmBit) != 0)
+                ? list : null;
+            case PROFILE -> shouldShow(profile, list, alarmBit, event.isTest(), now) ? list : null;
+            case REGEX -> event.isTest() || (list.coupling().when() & alarmBit) != 0 ? list : null;
+            default -> null;
+        };
     }
 
     /**

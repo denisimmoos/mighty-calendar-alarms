@@ -22,10 +22,13 @@ import java.util.regex.Pattern;
  * - Passport
  * · Tickets
  * 3. Charger
+ * Regex: Flight|Trip        (optional last line: the regex of its regex coupling)
  * </pre>
  * Every other non-empty line is a task: a mark ("-", "*", "#", "·", "•", "–") or a number
  * ("1." or "1)"), then its text. Spaces before the mark are fine, empty lines are skipped. A file
- * with any other line, or a mark without text, is refused as a whole.
+ * with any other line, or a mark without text, is refused as a whole. The regex line comes last;
+ * without it the list gets {@link TaskLists.Coupling#DEFAULT_REGEX}. An imported list's regex
+ * coupling is always off. {@link #toText} writes a list in this form (export).
  */
 public final class TaskListImport {
 
@@ -41,14 +44,32 @@ public final class TaskListImport {
         /** No task at all. */
         NO_TASKS,
         /** More tasks than the limit: {@link Result#line} holds the limit. */
-        TOO_MANY
+        TOO_MANY,
+        /** A regex line that is not the last line. */
+        REGEX_NOT_LAST,
+        /** The regex line holds no valid regex. */
+        INVALID_REGEX
     }
 
+    /** What the regex line starts with, any case. */
+    public static final String REGEX_PREFIX = "Regex:";
+
     /** A list ready to import, or the problem and its line (from 1, 0 if none). */
-    public record Result(@Nullable String name, @NonNull List<String> tasks, @Nullable Problem problem, int line) {
+    public record Result(@Nullable String name, @NonNull List<String> tasks, @Nullable Problem problem, int line,
+                         @Nullable String regex) {
+
+        Result(@Nullable String name, @NonNull List<String> tasks, @Nullable Problem problem, int line) {
+            this(name, tasks, problem, line, null);
+        }
 
         public boolean ok() {
             return problem == null;
+        }
+
+        /** @return the regex coupling of the imported list: always off, its regex or the default */
+        @NonNull
+        public TaskLists.Coupling coupling() {
+            return new TaskLists.Coupling(false, regex, TaskLists.Coupling.OFF.when(), 0);
         }
     }
 
@@ -64,6 +85,8 @@ public final class TaskListImport {
     public static Result parse(@Nullable String fileName, @NonNull String text, int maxTasks) {
         final String[] lines = text.replace("\r\n", "\n").replace('\r', '\n').split("\n", -1);
         String name = null;
+        String regex = null;
+        int regexLine = 0;
         final List<String> tasks = new ArrayList<>();
         boolean first = true;
         for (int i = 0; i < lines.length; i++) {
@@ -72,6 +95,18 @@ public final class TaskListImport {
                 line = line.substring(1).trim();
             }
             if (line.isEmpty()) {
+                continue;
+            }
+            if (regexLine > 0) {
+                return new Result(null, List.of(), Problem.REGEX_NOT_LAST, regexLine);
+            }
+            if (line.regionMatches(true, 0, REGEX_PREFIX, 0, REGEX_PREFIX.length())) {
+                regex = line.substring(REGEX_PREFIX.length()).trim();
+                regexLine = i + 1;
+                if (new TaskLists.Coupling(false, regex, TaskLists.Coupling.OFF.when(), 0).pattern() == null) {
+                    return new Result(null, List.of(), Problem.INVALID_REGEX, regexLine);
+                }
+                first = false;
                 continue;
             }
             final String task = taskOf(line);
@@ -96,7 +131,27 @@ public final class TaskListImport {
         if (name == null) {
             name = nameOf(fileName);
         }
-        return new Result(name, tasks, null, 0);
+        return new Result(name, tasks, null, 0, regex == null || regex.isEmpty() ? null : regex);
+    }
+
+    /**
+     * @return the list as text for a .txt file, the way {@link #parse} reads it back: its name,
+     * one "- task" per line, then "Regex: …" with its regex
+     */
+    @NonNull
+    public static String toText(TaskLists.TaskList list) {
+        final StringBuilder text = new StringBuilder(list.name()).append('\n');
+        for (String task : list.tasks()) {
+            text.append("- ").append(task).append('\n');
+        }
+        return text.append(REGEX_PREFIX).append(' ').append(list.coupling().regex()).append('\n').toString();
+    }
+
+    /** @return a file name for the list: its name with characters files can't have replaced, ".txt" */
+    @NonNull
+    public static String fileName(TaskLists.TaskList list) {
+        final String name = list.name().replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "_").trim();
+        return (name.isEmpty() ? "task-list" : name) + ".txt";
     }
 
     /** Marks a task line can start with. */

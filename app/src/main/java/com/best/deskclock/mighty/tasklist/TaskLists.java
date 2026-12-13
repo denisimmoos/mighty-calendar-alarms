@@ -14,6 +14,7 @@ import androidx.annotation.VisibleForTesting;
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
 import com.best.deskclock.mighty.calendar.CalendarAlarmSync;
+import com.best.deskclock.mighty.tasker.CalendarTasker;
 import com.best.deskclock.utils.LogUtils;
 
 import org.json.JSONArray;
@@ -29,6 +30,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.regex.Pattern;
+import java.util.regex.PatternSyntaxException;
 
 /**
  * The task lists of Settings > Task lists: a name and its tasks, in the user's order. A profile
@@ -74,18 +77,70 @@ public final class TaskLists {
     }
 
     /**
+     * Regex coupling of a list: switched on, it pops up at every upcoming alarm whose event title
+     * the regex finds, in any profile, at the alarms chosen under "When". It has the lowest
+     * priority: the alarm's own choice and the profile's list come first (see
+     * {@link TaskListCoupling}). Off by default; "Off until" like every switch.
+     *
+     * @param regex    the title regex, case-insensitive like a profile's; never empty
+     * @param when     the {@code CalendarTasker.WHEN_*} bits; never 0
+     * @param offUntil while switched off: the time it turns on again by itself, else 0
+     */
+    public record Coupling(boolean enabled, @NonNull String regex, int when, long offUntil) {
+
+        /** The regex a new coupling starts with: every alarm. */
+        public static final String DEFAULT_REGEX = ".*";
+
+        /** No coupling: switched off, with the starting values. */
+        public static final Coupling OFF = new Coupling(false, DEFAULT_REGEX, CalendarTasker.WHEN_START, 0);
+
+        public Coupling {
+            regex = regex == null || regex.trim().isEmpty() ? DEFAULT_REGEX : regex;
+            when &= CalendarTasker.WHEN_BEFORE_START | CalendarTasker.WHEN_START
+                | CalendarTasker.WHEN_BEFORE_END | CalendarTasker.WHEN_END;
+            if (when == 0) {
+                when = CalendarTasker.WHEN_START;
+            }
+            offUntil = enabled ? 0 : Math.max(0, offUntil);
+        }
+
+        /** @return {@code true} if it couples now: switched on, or its "Off until" is over */
+        public boolean isOn(long now) {
+            return enabled || (offUntil > 0 && now >= offUntil);
+        }
+
+        /** @return the compiled regex, or {@code null} if it is not a valid regex */
+        @Nullable
+        public Pattern pattern() {
+            // Like a profile's title regex: upper and lower case alike.
+            try {
+                return Pattern.compile(regex, Pattern.CASE_INSENSITIVE | Pattern.UNICODE_CASE);
+            } catch (PatternSyntaxException e) {
+                return null;
+            }
+        }
+    }
+
+    /**
      * One list. {@code tasks} never contains empty texts; {@code files} has one entry per task,
      * {@link TaskFile#NONE} where no file is linked. {@code contacts}: the phone's contact of a
      * number picked with Add contact, by {@link #numberKey}, as a contact lookup link; the edit
      * button opens that contact.
      */
     public record TaskList(long id, @NonNull String name, @NonNull List<String> tasks, @NonNull List<TaskFile> files,
-            @NonNull Map<String, String> contacts) {
+            @NonNull Map<String, String> contacts, @NonNull Coupling coupling) {
 
         public TaskList {
             tasks = Collections.unmodifiableList(new ArrayList<>(tasks));
             files = Collections.unmodifiableList(alignFiles(files, tasks.size()));
             contacts = contacts == null ? Map.of() : Collections.unmodifiableMap(new TreeMap<>(contacts));
+            coupling = coupling == null ? Coupling.OFF : coupling;
+        }
+
+        /** A list without regex coupling. */
+        public TaskList(long id, @NonNull String name, @NonNull List<String> tasks, @NonNull List<TaskFile> files,
+                @NonNull Map<String, String> contacts) {
+            this(id, name, tasks, files, contacts, Coupling.OFF);
         }
 
         /** A list without picked contacts. */
@@ -214,7 +269,7 @@ public final class TaskLists {
         if (id > prefs(context).getLong(KEY_TASK_LISTS_LAST_ID, 0)) {
             prefs(context).edit().putLong(KEY_TASK_LISTS_LAST_ID, id).apply();
         }
-        final TaskList clean = clean(id, list.name(), list.tasks(), list.files(), list.contacts());
+        final TaskList clean = clean(id, list.name(), list.tasks(), list.files(), list.contacts(), list.coupling());
         boolean replaced = false;
         for (int i = 0; i < all.size(); i++) {
             if (all.get(i).id() == clean.id()) {
@@ -275,7 +330,7 @@ public final class TaskLists {
     /** @return a copy of the list under a new id, named "{@code name}", after the others, or {@code null} if full */
     @Nullable
     public static TaskList copy(Context context, TaskList list, String name) {
-        return save(context, new TaskList(0, name, list.tasks(), list.files(), list.contacts()));
+        return save(context, new TaskList(0, name, list.tasks(), list.files(), list.contacts(), list.coupling()));
     }
 
     /**
@@ -291,6 +346,13 @@ public final class TaskLists {
     @NonNull
     static TaskList clean(long id, String name, List<String> tasks, List<TaskFile> files,
             @Nullable Map<String, String> contacts) {
+        return clean(id, name, tasks, files, contacts, Coupling.OFF);
+    }
+
+    /** @see #clean(long, String, List, List) */
+    @NonNull
+    static TaskList clean(long id, String name, List<String> tasks, List<TaskFile> files,
+            @Nullable Map<String, String> contacts, @Nullable Coupling coupling) {
         final List<String> cleanTasks = new ArrayList<>();
         final List<TaskFile> cleanFiles = new ArrayList<>();
         for (int i = 0; i < tasks.size(); i++) {
@@ -301,7 +363,7 @@ public final class TaskLists {
             }
         }
         return new TaskList(id, name == null ? "" : name.trim(), cleanTasks, cleanFiles,
-            contactsInTasks(contacts, cleanTasks));
+            contactsInTasks(contacts, cleanTasks), coupling);
     }
 
     /** @return the tasks without empty ones and spaces around them, at most {@link #MAX_TASKS} */
@@ -390,7 +452,8 @@ public final class TaskLists {
                 final long id = item.optLong("id", 0);
                 if (id > 0) {
                     lists.add(clean(id, item.optString("name", ""), texts, files,
-                        contactsFromJson(item.optJSONObject("contacts"))));
+                        contactsFromJson(item.optJSONObject("contacts")),
+                        couplingFromJson(item.optJSONObject("coupling"))));
                 }
             }
         } catch (JSONException e) {
@@ -421,6 +484,9 @@ public final class TaskLists {
                 if (!list.contacts().isEmpty()) {
                     item.put("contacts", contactsToJson(list.contacts()));
                 }
+                if (!Coupling.OFF.equals(list.coupling())) {
+                    item.put("coupling", couplingToJson(list.coupling()));
+                }
                 array.put(item);
             }
         } catch (JSONException e) {
@@ -449,6 +515,20 @@ public final class TaskLists {
             json.put(contact.getKey(), contact.getValue());
         }
         return json;
+    }
+
+    /** @return the regex coupling of a stored entry; {@link Coupling#OFF} without one */
+    @NonNull
+    static Coupling couplingFromJson(@Nullable JSONObject json) {
+        return json == null ? Coupling.OFF : new Coupling(json.optBoolean("enabled", false),
+            json.optString("regex", Coupling.DEFAULT_REGEX), json.optInt("when", CalendarTasker.WHEN_START),
+            json.optLong("offUntil", 0));
+    }
+
+    @NonNull
+    static JSONObject couplingToJson(Coupling coupling) throws JSONException {
+        return new JSONObject().put("enabled", coupling.enabled()).put("regex", coupling.regex())
+            .put("when", coupling.when()).put("offUntil", coupling.offUntil());
     }
 
     /** @return the file of a stored entry, {@link TaskFile#NONE} for none */

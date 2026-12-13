@@ -71,4 +71,43 @@ public class TaskListImportTest {
             // refused
         }
     }
+
+    @Test
+    public void aRegexLastLineComesAlongSwitchedOff() {
+        final TaskListImport.Result result = TaskListImport.parse("x.txt",
+            "Travel\n- Passport\n- Tickets\nregex: Flight|Trip\n\n", 50);
+        assertTrue(result.ok());
+        assertEquals(List.of("Passport", "Tickets"), result.tasks());
+        assertEquals("Flight|Trip", result.coupling().regex());
+        assertFalse(result.coupling().enabled());
+    }
+
+    @Test
+    public void withoutARegexLineTheDefaultCounts() {
+        final TaskListImport.Result result = TaskListImport.parse("x.txt", "Travel\n- Passport", 50);
+        assertEquals(".*", result.coupling().regex());
+        assertFalse(result.coupling().enabled());
+    }
+
+    @Test
+    public void aRegexLineMustBeLastAndValid() {
+        assertEquals(TaskListImport.Problem.REGEX_NOT_LAST,
+            TaskListImport.parse("x", "A\nRegex: a\n- b", 50).problem());
+        assertEquals(TaskListImport.Problem.INVALID_REGEX,
+            TaskListImport.parse("x", "A\n- b\nRegex: (", 50).problem());
+        assertEquals(3, TaskListImport.parse("x", "A\n- b\nRegex: (", 50).line());
+    }
+
+    @Test
+    public void anExportReadsBackTheSame() {
+        final TaskLists.TaskList list = new TaskLists.TaskList(3, "Travel", List.of("Passport", "- dash"),
+            List.of(), java.util.Map.of(), new TaskLists.Coupling(true, "Flight|Trip", 2, 0));
+        final String text = TaskListImport.toText(list);
+        assertEquals("Travel\n- Passport\n- - dash\nRegex: Flight|Trip\n", text);
+        final TaskListImport.Result back = TaskListImport.parse("Travel.txt", text, 50);
+        assertEquals("Travel", back.name());
+        assertEquals(list.tasks(), back.tasks());
+        assertEquals("Flight|Trip", back.coupling().regex());
+        assertEquals("a_b.txt", TaskListImport.fileName(new TaskLists.TaskList(1, "a/b", List.of("x"))));
+    }
 }

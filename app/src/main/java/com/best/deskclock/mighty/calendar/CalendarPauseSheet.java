@@ -188,6 +188,22 @@ public final class CalendarPauseSheet {
         return sheet;
     }
 
+    /**
+     * "Off until" for a task list's regex coupling (list editor): like {@link #showTaskList}, saved
+     * with the list.
+     */
+    public static CalendarPauseSheet showRegexCoupling(Context context, FragmentManager fragmentManager,
+            long currentEnd, java.util.function.LongConsumer onEnd) {
+        final CalendarPauseSheet sheet = new CalendarPauseSheet(context, fragmentManager, null, false);
+        sheet.mTaskerOnEnd = onEnd;
+        sheet.mTaskerCurrentEnd = currentEnd;
+        sheet.mEditorTitle = R.string.task_list_coupling_sheet_title;
+        sheet.mEditorHint = R.string.task_list_coupling_sheet_hint;
+        sheet.bind();
+        sheet.mDialog.show();
+        return sheet;
+    }
+
     /** @return {@code true} if the picker is not about alarms, so it counts none. */
     private boolean countsNoAlarms() {
         return mAgenda || mTaskerOnEnd != null;
@@ -198,7 +214,7 @@ public final class CalendarPauseSheet {
         return mBinding;
     }
 
-    BottomSheetDialog getDialog() {
+    public BottomSheetDialog getDialog() {
         return mDialog;
     }
 

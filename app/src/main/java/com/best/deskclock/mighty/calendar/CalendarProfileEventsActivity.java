@@ -44,6 +44,9 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
     private long mProfileId;
     /** All task lists, for the task list an alarm may have of its own. */
     private List<com.best.deskclock.mighty.tasklist.TaskLists.TaskList> mTaskLists = new ArrayList<>();
+    /** The lists with regex coupling, to say which alarms they pop up at. */
+    private com.best.deskclock.mighty.tasklist.TaskListCoupling.Matcher mCoupling =
+        com.best.deskclock.mighty.tasklist.TaskListCoupling.Matcher.none();
     /** Shows the profile's history instead of its upcoming alarms. */
     private boolean mHistory;
     private String mTitle = "";
@@ -313,6 +316,8 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                 setHistoryButtonEnabled(!history.isEmpty());
                 mAdapter.setLocations(locations);
                 mTaskLists = taskLists;
+                mCoupling = new com.best.deskclock.mighty.tasklist.TaskListCoupling.Matcher(taskLists,
+                    System.currentTimeMillis());
                 mAdapter.setItems(events, profile);
                 mBinding.eventsHint.setVisibility(events.isEmpty() ? GONE : VISIBLE);
                 final int days = CalendarProfile.clampLookaheadDays(profile.lookaheadDays);
@@ -623,9 +628,25 @@ public final class CalendarProfileEventsActivity extends CollapsingToolbarBaseAc
                 CalendarAlarmTaskList.pick(context, profile, event, mTaskLists);
                 return true;
             });
-            final String taskList = CalendarAlarmTaskList.rowText(context, event, mTaskLists);
-            mItem.eventTaskList.setText(taskList);
+            // Its own list, or a list by regex coupling (blue), or a regex that is overruled (red).
+            final CalendarAlarmTaskList.Row taskList =
+                CalendarAlarmTaskList.row(context, profile, event, mTaskLists, mCoupling, now);
             mItem.eventTaskList.setVisibility(taskList == null ? GONE : VISIBLE);
+            if (taskList != null) {
+                mItem.eventTaskList.setText(taskList.text());
+                final int color = com.google.android.material.color.MaterialColors.getColor(mItem.eventTaskList,
+                    switch (taskList.kind()) {
+                        case REGEX -> androidx.appcompat.R.attr.colorPrimary;
+                        case OVERRULED -> androidx.appcompat.R.attr.colorError;
+                        default -> com.google.android.material.R.attr.colorOnSurface;
+                    });
+                mItem.eventTaskList.setTextColor(color);
+                androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(mItem.eventTaskList,
+                    android.content.res.ColorStateList.valueOf(taskList.kind() == CalendarAlarmTaskList.Row.Kind.PLAIN
+                        ? com.google.android.material.color.MaterialColors.getColor(mItem.eventTaskList,
+                            com.google.android.material.R.attr.colorOnSurfaceVariant)
+                        : color));
+            }
         }
     }
 }

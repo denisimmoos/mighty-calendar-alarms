@@ -49,6 +49,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
 
     private static final String EXTRA_LIST_ID = "list_id";
     private static final String STATE_TASKS = "state_tasks";
+    private static final String STATE_EXPORT = "state_export";
     private static final String STATE_FILE_URIS = "state_file_uris";
     private static final String STATE_FILE_NAMES = "state_file_names";
     private static final String STATE_PICKING = "state_picking";
@@ -66,6 +67,9 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     private ActivityResultLauncher<String[]> mPickFile;
     private ActivityResultLauncher<Intent> mPickContact;
     private ActivityResultLauncher<String> mContactsPermission;
+    private ActivityResultLauncher<String> mExport;
+    /** The text being exported, while the file picker is open. */
+    private String mExportText;
     /** Files picked here: if the list isn't saved, their access goes back. */
     private final Set<String> mPicked = new HashSet<>();
     /** Contacts picked with Add contact, see {@link TaskLists.TaskList#contacts()}. */
@@ -75,6 +79,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     private ItemTouchHelper mTouchHelper;
     /** Index of a task just added, to give it the keyboard once it is shown. */
     private int mFocusIndex = -1;
+    private TaskListCouplingEditor mCoupling;
 
     /** @param listId the list to edit, 0 for a new one */
     public static Intent createIntent(Context context, long listId) {
@@ -131,6 +136,10 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         mBinding.taskListAddContact.setOnClickListener(v -> pickContact());
         mBinding.taskListSave.setOnClickListener(v -> save());
         mBinding.taskListTest.setOnClickListener(v -> test());
+        mExport = registerForActivityResult(new ActivityResultContracts.CreateDocument("text/plain"), this::onExport);
+        mBinding.taskListExport.setOnClickListener(v -> export());
+        mCoupling = new TaskListCouplingEditor(this, mBinding,
+            () -> TaskLists.clean(mListId, currentName(), mTasks, mFiles, mContacts));
 
         if (savedInstanceState != null) {
             mTasks.addAll(savedInstanceState.getStringArrayList(STATE_TASKS));
@@ -151,6 +160,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                 mContacts.put(keys.get(i), links.get(i));
             }
             mAdapter.notifyItemRangeInserted(0, mTasks.size());
+            mCoupling.restoreState(savedInstanceState);
+            mExportText = savedInstanceState.getString(STATE_EXPORT);
             return;
         }
         final Context appContext = getApplicationContext();
@@ -170,6 +181,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                     mTasks.add("");
                     mFiles.add(TaskLists.TaskFile.NONE);
                 }
+                mCoupling.bind(list == null ? TaskLists.Coupling.OFF : list.coupling(), System.currentTimeMillis());
                 mAdapter.notifyItemRangeInserted(0, mTasks.size());
             });
         });
@@ -191,6 +203,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         outState.putStringArrayList(STATE_PICKED, new ArrayList<>(mPicked));
         outState.putStringArrayList(STATE_CONTACT_KEYS, new ArrayList<>(mContacts.keySet()));
         outState.putStringArrayList(STATE_CONTACT_LINKS, new ArrayList<>(mContacts.values()));
+        mCoupling.saveState(outState);
+        outState.putString(STATE_EXPORT, mExportText);
     }
 
     /** Adds a task at the end, empty or with a text, and puts the cursor in it. */
@@ -264,9 +278,16 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             mBinding.taskListNameInput.requestFocus();
             return;
         }
-        final TaskLists.TaskList list = TaskLists.clean(mListId, name, mTasks, mFiles, mContacts);
+        final TaskLists.TaskList list = TaskLists.clean(mListId, name, mTasks, mFiles, mContacts,
+            mCoupling.coupling());
         if (list.tasks().isEmpty()) {
             CustomToast.showLong(this, getString(R.string.task_list_error_no_task));
+            return;
+        }
+        final int couplingError = mCoupling.error();
+        if (couplingError != 0) {
+            CustomToast.showLong(this, getString(couplingError));
+            mBinding.taskListCouplingRegex.requestFocus();
             return;
         }
         final Context appContext = getApplicationContext();
@@ -282,6 +303,9 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
 
     @Override
     protected void onDestroy() {
+        if (mCoupling != null) {
+            mCoupling.onDestroy();
+        }
         if (isFinishing() && !mSaved && !mPicked.isEmpty()) {
             final Context appContext = getApplicationContext();
             final Set<String> picked = new HashSet<>(mPicked);
@@ -301,6 +325,53 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             ? new TaskLists.TaskList(list.id(), getString(R.string.task_list_new_title), list.tasks(), list.files(),
                 list.contacts())
             : list);
+    }
+
+    /**
+     * Export as .txt: the list as it is here (name, tasks, last line its regex), into a file the
+     * user picks. Import in Settings › Task lists reads it back; linked files and contacts stay here.
+     */
+    private void export() {
+        final TaskLists.TaskList list = TaskLists.clean(mListId, currentName(), mTasks, mFiles, mContacts,
+            mCoupling.coupling());
+        if (list.tasks().isEmpty()) {
+            CustomToast.showLong(this, getString(R.string.task_list_error_no_task));
+            return;
+        }
+        final TaskLists.TaskList named = list.name().isEmpty() ? new TaskLists.TaskList(list.id(),
+            getString(R.string.task_list_new_title), list.tasks(), list.files(), list.contacts(), list.coupling())
+            : list;
+        mExportText = TaskListImport.toText(named);
+        try {
+            mExport.launch(TaskListImport.fileName(named));
+        } catch (ActivityNotFoundException e) {
+            mExportText = null;
+            CustomToast.show(this, getString(R.string.task_list_no_app));
+        }
+    }
+
+    private void onExport(Uri uri) {
+        final String text = mExportText;
+        mExportText = null;
+        if (uri == null || text == null) {
+            return;
+        }
+        final Context appContext = getApplicationContext();
+        AppExecutors.getDiskIO().execute(() -> {
+            boolean ok;
+            try (java.io.OutputStream out = appContext.getContentResolver().openOutputStream(uri, "wt")) {
+                if (out == null) {
+                    throw new java.io.IOException("no stream");
+                }
+                out.write(text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+                ok = true;
+            } catch (java.io.IOException | SecurityException | IllegalArgumentException e) {
+                ok = false;
+            }
+            final boolean written = ok;
+            AppExecutors.getMainThread().post(() -> CustomToast.show(appContext, appContext.getString(written
+                ? R.string.task_list_exported : R.string.task_list_export_failed)));
+        });
     }
 
     private String currentName() {

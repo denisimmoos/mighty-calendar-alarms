@@ -264,20 +264,27 @@ How it works:
 * **Contacts:** **Add contact** in the editor opens your phone's contact picker; the picked name and number become a task, for example *Taxi Central: +41 44 777 77 77, office@example.org*, which you can still edit. The email address comes only with the optional contacts permission, asked once the first time you tap Add contact. In the pop-up the round buttons below it call, text, open WhatsApp, write an email or edit the contact. Without that permission only the picked number is handed over; the task is plain text either way: in the backup and fine on another phone.
 * **Files:** the clip next to a task links a file from your phone (a boarding pass PDF, a ticket, a photo; up to 25 MB). The file is copied into the app, so it opens every time, also when the app it came from only lent it. In the pop-up its name is shown under the task; a tap opens it, and Back comes back to the list. In the editor, the clip of a task with a file opens, changes or removes it. Copies are deleted when no list links them any more. They are in the backup (inside the backup file) and come back with a restore, also on another phone. If a file is gone, the link stays: the pop-up shows *file missing* in red and the editor's clip turns red; pick the file again there.
 * **Limits:** at most 50 lists, each with at most 50 tasks, in the editor and in an import (fixed limits, no setting). With 50 lists, New task list, Clone and Import say so and make nothing.
-* **Import (Click here to import):** a `.txt` file with an optional name on the first line, then one task per line starting with `-`, `–`, `*`, `#`, `·`, `•` or a number (`1.` or `1)`). The file is checked first; a file with any other line, a mark without a task or more than 50 tasks is not imported, and the message says why.
+* **Import (Click here to import):** a `.txt` file with an optional name on the first line, then one task per line starting with `-`, `–`, `*`, `#`, `·`, `•` or a number (`1.` or `1)`), and optionally `Regex: …` as the last line (without it the list gets `.*`). The file is checked first; a file with any other line, a mark without a task, more than 50 tasks, a regex line that is not the last line or an invalid regex is not imported, and the message says why. Regex coupling is always off after an import.
+* **Export as .txt:** in the list editor; writes the name, one `- task` per line and last `Regex: …` into a file you choose, the same form Import reads (a list of 50 tasks is 52 lines). Linked files and picked contacts stay in the app.
 * **In a profile:** section **Task list**, switch **Show a task list** (off by default; long press for [Off until](#off-until)), pick the list and choose **When**: before start, at start, before end, at end (only the alarms switched on under Timing).
 * **One alarm, its own list:** long press an alarm in a profile's [upcoming alarms](#upcoming-alarms-and-history) and pick a list and when it pops up (only the alarms that event still has). It replaces the profile's list for that alarm only, also when the profile shows no list; the row then says *Task list: … · At start*. **No task list for this alarm** skips the profile's list once, **Like the profile** goes back. It stays with the event when the event is moved (not for repeating events, where it belongs to that one date). Nothing pops up when the alarm or its profile is off, and an alarm that another profile takes over (Wi‑Fi) follows that profile. If the list is deleted, the profile's list counts again.
 * **How it pops up:** over the lock screen on top of the alarm screen. On an unlocked phone Android lets an app pop up only with **Display over other apps**; without it the list waits in its notification. The profile shows a note with a button when that permission is missing.
-* Task lists, each profile's choice and each alarm's own list are in every backup.
+* **Regex coupling:** a list can pop up by itself at every upcoming alarm whose event title its regex finds, in any profile, also for events added later. In the list editor, switch on **Pop up at matching alarms** (off by default; long press for [Off until](#off-until)), enter a **Title regex** (pre-filled with `.*`, every alarm; upper and lower case alike) and choose **When**. Examples: `Flight|Trip` catches *Flight to Berlin* and *Trip to Rome*, `Shopping|Groceries` catches *Shopping Saturday* and *Weekly groceries* (`|` means "or"). Below, **Upcoming matches** lists the alarms it finds while you type (only those in the profiles' upcoming alarms now; five rows show, more scroll), each with *Pops up* or why not.
+  * **Lowest priority:** the alarm's own choice (a list, or **No task list for this alarm**, for that alarm only) comes first, then the profile's own list, then the highest list in **Settings > Task lists** whose regex matches (drag **≡** to sort). An overruled match says *Overruled: …*.
+  * In a profile's upcoming alarms, a matching alarm says *Task list: Travel checklist · At start · regex Flight|Trip* (blue), or *… regex Flight|Trip overruled* (red). In the long-press picker, **Like the profile** becomes **Automatic: …** when a regex list applies. In **Settings > Task lists** the row shows the regex and how many upcoming alarms it pops up at.
+* Task lists (with their regex coupling), each profile's choice and each alarm's own list are in every backup.
 
 ```text
 Pre-flight checklist
 - Passport / ID & Documents
 - Boarding Pass & Tickets
 - Phone, Charger & Power Bank
+Regex: Flight|Trip
 ```
 
 <img src="docs/screenshots/task-list-popup.jpg" width="240" alt="Task list pop-up: OK stays gray until every task is ticked" /> <img src="docs/screenshots/task-lists.jpg" width="240" alt="Settings: Task lists" /> <img src="docs/screenshots/task-list-profile.jpg" width="240" alt="Profile: Task list section" />
+
+<img src="docs/screenshots/task-list-regex-editor.jpg" width="240" alt="Task list editor: regex coupling with upcoming matches" /> <img src="docs/screenshots/task-list-regex-profile.jpg" width="240" alt="Upcoming alarms: task list by regex, and an overruled one" /> <img src="docs/screenshots/task-list-regex-lists.jpg" width="240" alt="Settings: Task lists with regex and upcoming count" />
 
 ### Tasker
 [Tasker](https://tasker.joaoapps.com) is the Swiss army knife of Android automation: for more than a decade it has turned phones into exactly what their owners want, with thousands of actions, plugins and a friendly community behind it. Together with Mighty Calendar Alarms your calendar can do more than ring: a profile starts one of your Tasker tasks when its alarm rings, and hands over the event's details. Tasker is optional and not part of this app; without it the section only links to Tasker's website and its switch is grayed out.
@@ -382,7 +389,7 @@ New events arrive at ICSx⁵'s sync interval. DAVx⁵ can't connect to Microsoft
 | Permissions management | [Permissions](#-privacy-and-permissions) and their status |
 | Quiet time | [Global mute and Global off](#quiet-time-all-alarms-at-once) for all alarms, until switched off or until a set time |
 | Stopwatch, Timers | Stopwatch font and volume buttons; timer style, sound, sorting and [timer view](#-clock-timer-and-stopwatch) |
-| Task lists | [Task lists](#task-lists) that pop up when an alarm rings, at most 50 lists of 50 tasks, import from a text file |
+| Task lists | [Task lists](#task-lists) that pop up when an alarm rings, at most 50 lists of 50 tasks, regex coupling to upcoming alarms, export and import as a text file |
 | Wi‑Fi | How long a network seen in a scan counts as in range for the Wi‑Fi options of the profiles (30 minutes, 5 to 120) |
 | Widgets | Look of the analog, digital, vertical and next alarm [widgets](#widgets) |
 

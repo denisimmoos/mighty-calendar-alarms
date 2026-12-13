@@ -6,12 +6,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.widget.Toast;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AlertDialog;
 
 import com.best.deskclock.R;
 import com.best.deskclock.mighty.tasker.CalendarTasker;
+import com.best.deskclock.mighty.tasklist.TaskListCoupling;
 import com.best.deskclock.mighty.tasklist.TaskLists;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
@@ -39,6 +41,8 @@ public final class CalendarAlarmTaskList {
 
     /** Asks which task list the alarm gets. {@code lists} are all lists, in their order. */
     static void pick(Context context, CalendarProfile profile, CalendarAlarmEvent event, List<TaskLists.TaskList> lists) {
+        final TaskLists.TaskList coupled = new TaskListCoupling.Matcher(lists, System.currentTimeMillis())
+            .first(event.title);
         final long now = System.currentTimeMillis();
         final int left = CalendarAlarmInfo.ringsLeft(profile, event, now);
         if (left == 0) {
@@ -47,8 +51,11 @@ public final class CalendarAlarmTaskList {
         }
         final List<String> items = new ArrayList<>(lists.size() + 2);
         final TaskLists.TaskList profileList = profileList(profile, lists);
-        items.add(profileList == null ? context.getString(R.string.task_list_for_alarm_profile_none)
-            : context.getString(R.string.task_list_for_alarm_profile, profileList.name()));
+        // Without a list of the profile, a list whose regex finds the title pops up: "Automatic".
+        items.add(profileList != null ? context.getString(R.string.task_list_for_alarm_profile, profileList.name())
+            : coupled != null ? context.getString(R.string.task_list_for_alarm_auto, coupled.name(),
+                coupled.coupling().regex())
+            : context.getString(R.string.task_list_for_alarm_profile_none));
         items.add(context.getString(R.string.task_list_for_alarm_none));
         int checked = event.taskListId == CalendarAlarmEvent.TASK_LIST_NONE ? 1 : 0;
         for (int i = 0; i < lists.size(); i++) {
@@ -146,6 +153,49 @@ public final class CalendarAlarmTaskList {
         return null;
     }
 
+    /** What the alarm's row says about its task list, and how it looks. */
+    record Row(@NonNull String text, @NonNull Kind kind) {
+
+        enum Kind {
+            /** The alarm's own choice or the profile's list. */
+            PLAIN,
+            /** A list by its regex coupling. */
+            REGEX,
+            /** A list's regex finds the title, but something else decides. */
+            OVERRULED
+        }
+    }
+
+    /**
+     * @return what the alarm's row says about its task list: its own choice, for example "Task
+     * list: Grocery list · At start"; a list by regex coupling, "Task list: Travel checklist · At
+     * start · regex Flight|Trip"; with " · regex … overruled" when a list's regex finds the title
+     * but something else decides; {@code null} when nothing is to say (it follows the profile and
+     * no regex finds it)
+     */
+    @Nullable
+    static Row row(Context context, CalendarProfile profile, CalendarAlarmEvent event,
+                   List<TaskLists.TaskList> lists, TaskListCoupling.Matcher matcher, long now) {
+        final TaskListCoupling.Choice choice = TaskListCoupling.chooseFor(profile, event, lists, matcher, now);
+        final TaskLists.TaskList coupled = choice.coupled();
+        if (choice.source() == TaskListCoupling.Source.REGEX) {
+            return new Row(context.getString(R.string.task_list_for_alarm_regex, coupled.name(),
+                whenText(context, coupled.coupling().when()), coupled.coupling().regex()), Row.Kind.REGEX);
+        }
+        String text = rowText(context, event, lists);
+        if (text == null && choice.source() == TaskListCoupling.Source.PROFILE && coupled != null) {
+            text = context.getString(R.string.task_list_for_alarm_profile_row, choice.list().name());
+        }
+        if (text == null) {
+            return null;
+        }
+        if (coupled == null) {
+            return new Row(text, Row.Kind.PLAIN);
+        }
+        return new Row(text + " · " + context.getString(R.string.task_list_for_alarm_regex_overruled,
+            coupled.coupling().regex()), Row.Kind.OVERRULED);
+    }
+
     /**
      * @return what the alarm's row says about its own task list, for example "Task list: Grocery
      * list · At start", or {@code null} when it follows the profile.
@@ -167,7 +217,7 @@ public final class CalendarAlarmTaskList {
     }
 
     /** @return the chosen alarms, for example "Before start, at end" */
-    static String whenText(Context context, int when) {
+    public static String whenText(Context context, int when) {
         final List<String> parts = new ArrayList<>(WHEN_BITS.length);
         for (int i = 0; i < WHEN_BITS.length; i++) {
             if ((when & WHEN_BITS[i]) != 0) {
