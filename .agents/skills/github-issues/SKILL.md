@@ -5,7 +5,8 @@ description: >
   group the ones that can be fixed together, fix them in the order of step 3
   (safety net, silent failures, cleanup, bugs, features) with one commit per
   issue, push after the user's ok, ask before closing, then ask about a debug
-  build or release. Also the rules for writing and editing issues.
+  build or release. Also the rules for writing and editing issues, and the
+  flow of a new feature from mockup to closed issue.
 ---
 
 # GitHub issues
@@ -35,6 +36,14 @@ description: >
 8. Ask: debug build or release? Then follow the `release` skill.
 
 Answering issues (summary for the author to confirm with OK, guardrails) goes through `.agents/skills/issue-replies`.
+
+## A new feature
+
+1. Summary and mockup first: a short summary of what the feature does and a mockup of every new or changed screen (EN; DE where the text matters). Nothing is built before the user's ok.
+2. After the ok: write the feature issue (issue type Feature, rules below), with the summary as it was agreed.
+3. Add the mockups to the issue (images or links in the body or a comment).
+4. Build on a work branch (`.agents/skills/branches`), commits `Refs #N: …`. Hand over a debug APK with its test plan (`.agents/skills/release`, `.agents/skills/test-plans`). Changes the user asks for during the phone test go into the same issue.
+5. Release after the user's ok (`.agents/skills/release`). When the release is out: comment on the issue (what shipped, version, release link) and close it.
 
 ## Writing or editing an issue
 

@@ -50,7 +50,7 @@ Read the matching `SKILL.md` **before each of these steps**, not once per sessio
 
 - `.agents/skills/token-budget`: always.
 - `.agents/skills/privacy`: before every commit, issue or comment, and every skill change.
-- `.agents/skills/github-issues`: "GitHub issues", "open issues", check or analyse issues, write or edit an issue.
+- `.agents/skills/github-issues`: "GitHub issues", "open issues", check or analyse issues, write or edit an issue, a new feature (mockup, issue, debug APK, close after release).
 - `.agents/skills/issue-replies`: answer an issue or the open issues ("Ask Claude" from the MCA Issues Tasker task): summary to confirm with OK, guardrails.
 - `.agents/skills/release`: debug build, release, version bump.
 - `.agents/skills/branches`: which branch gets work, betas and full releases; merging, pushing `main`; before deleting any branch.
@@ -60,3 +60,5 @@ Read the matching `SKILL.md` **before each of these steps**, not once per sessio
 - `.agents/skills/android-review`: code review, new features, Android version differences.
 - `.agents/skills/readme-screenshots`: new or changed images for the README.
 - `.agents/skills/release-urls`: before every push to `main` (full release): check all URLs.
+- `.agents/skills/task-lists`: task list import or export (`.txt` format).
+- `.agents/skills/widgets`: before changing a home-screen widget.
