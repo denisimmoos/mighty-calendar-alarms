@@ -39,7 +39,7 @@ Tap a feature to open it. Deep topics have their own page.
 A profile watches one calendar. It rings for events whose title matches a pattern.
 
 <details>
-<summary><b>Filters, order and testing</b></summary>
+<summary><code>Filters, order and testing</code></summary>
 
 **Title filter**\
 Decides which events ring. `^Alarm:` rings for every title that starts with "Alarm:". `⏰|Wecker` rings for titles with ⏰ or "Wecker". The place and description have their own filters.
@@ -63,7 +63,7 @@ Moves the profile to **Settings > Deleted profiles**. You can restore it from th
 Every profile can be paused or silenced. So can all profiles at once.
 
 <details>
-<summary><b>Switch, bell, Quiet time and Wi-Fi</b></summary>
+<summary><code>Switch, bell, Quiet time and Wi-Fi</code></summary>
 
 **Profile switch**\
 Tapping it turns the profile on or off. Long pressing it turns the profile off until a set time, for example until Monday. It turns back on by itself.
@@ -87,7 +87,7 @@ Examples with several networks: [Wi‑Fi and quiet rules](docs/guide/wifi-and-qu
 Repeating alarms without a calendar app.
 
 <details>
-<summary><b>The word board</b></summary>
+<summary><code>The word board</code></summary>
 
 **Long press on +**\
 Opens two choices. **Alarm series** opens the word board. **Calendar event** opens your calendar app with a new event.
@@ -108,7 +108,7 @@ At the top of the board. Lists your repeating events. A change starts today; the
 A checklist pops up when an alarm rings.
 
 <details>
-<summary><b>Lists, pop-up and what tasks can hold</b></summary>
+<summary><code>Lists, pop-up and what tasks can hold</code></summary>
 
 **Settings > Task lists**\
 Holds your lists. Tapping a list opens it for editing. Long pressing it lets you clone or delete it.
@@ -134,7 +134,7 @@ Text format, regex coupling and limits: [Task lists in depth](docs/guide/task-li
 A profile can start a [Tasker](https://tasker.joaoapps.com) task when its alarm rings.
 
 <details>
-<summary><b>Set it up</b></summary>
+<summary><code>Set it up</code></summary>
 
 **Allow External Access**\
 In Tasker, under **Preferences > Misc**. Switch it on first, or the app can't start tasks.
@@ -155,7 +155,7 @@ Variables, ideas and example tasks: [Tasker in depth](docs/guide/tasker.md).
 Your alarms of the day, without opening the app.
 
 <details>
-<summary><b>Widgets and Today's alarms</b></summary>
+<summary><code>Widgets and Today's alarms</code></summary>
 
 **Next alarm widget**\
 Shows the next alarm that will really ring. Tapping it opens a menu. From there you can edit the event, switch this alarm off or pause the profile.
@@ -179,7 +179,7 @@ Offers **Today's alarms**, a new profile, a new series, a timer or a stopwatch.
 Every calendar synced to the phone works.
 
 <details>
-<summary><b>Outlook, CalDAV and ICS links</b></summary>
+<summary><code>Outlook, CalDAV and ICS links</code></summary>
 
 **Outlook**\
 In the Outlook app, open your profile picture, then the gear, then **Calendar**. Switch on **Sync calendars**. The app can't extend or move Outlook events.
@@ -198,7 +198,7 @@ At the top of the Calendar tab. Tapping it asks Android to fetch changes now. It
 World clock with a globe, several timers, several stopwatches.
 
 <details>
-<summary><b>Timer views</b></summary>
+<summary><code>Timer views</code></summary>
 
 **View button**\
 Next to the trash can. Tapping it switches all timers between ring, digits and disk.
@@ -215,7 +215,7 @@ Under the disk. While the Timer tab is open, the timer beeps or vibrates every m
 The app has no internet permission. Your accounts sync the calendars. A backup holds all profiles, settings and task lists. Files linked in task lists stay on the phone.
 
 <details>
-<summary><b>Optional permissions</b></summary>
+<summary><code>Optional permissions</code></summary>
 
 | Permission | Only for |
 |---|---|
@@ -228,7 +228,7 @@ The app has no internet permission. Your accounts sync the calendars. A backup h
 ## 🐞 Common issues
 
 <details>
-<summary><b>Alarms late, calendar missing, no fullscreen alarm</b></summary>
+<summary><code>Alarms late, calendar missing, no fullscreen alarm</code></summary>
 
 | Problem | Fix |
 |---|---|
