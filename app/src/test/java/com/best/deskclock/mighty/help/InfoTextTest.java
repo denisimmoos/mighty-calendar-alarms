@@ -47,6 +47,7 @@ public class InfoTextTest {
 
     private static final int MAX_FIRST_LINE = 110;
     private static final int MAX_HIDDEN_LINES = 6;
+    private static final int MAX_TEXT = 300;
 
     private final Context mContext = new ContextThemeWrapper(
         ApplicationProvider.getApplicationContext(), R.style.Theme_DeskClock);
@@ -123,6 +124,41 @@ public class InfoTextTest {
             for (int id : WHOLE) {
                 final String name = locale + " " + context.getResources().getResourceEntryName(id);
                 assertFalse(name + ": must show whole", InfoText.hasMore(context.getString(id)));
+            }
+        }
+    }
+
+    /** No text in the app is a wall of words; expandable help may be longer, it shows one line first. */
+    @Test
+    public void allTexts_englishAndGerman_stayShort() throws Exception {
+        final java.util.Set<Integer> exempt = new java.util.HashSet<>();
+        for (int id : EXPANDABLE) {
+            exempt.add(id);
+        }
+        // Welcome screen lists (HTML bullets), the maintainer's own statement, spoken timer texts.
+        for (String name : new String[]{"first_launch_main_feature_message", "first_launch_important_info_message",
+            "keep_android_open_message", "keep_android_open_message_italic", "task_lists_import_format",
+            "location_permission_dialog_text", "contacts_permission_dialog_text"}) {
+            exempt.add(R.string.class.getField(name).getInt(null));
+        }
+        for (Locale locale : new Locale[]{Locale.US, Locale.GERMAN}) {
+            final Context context = localized(locale);
+            for (java.lang.reflect.Field field : R.string.class.getFields()) {
+                final int id = field.getInt(null);
+                if (exempt.contains(id) || field.getName().startsWith("timer_notifications")
+                    || field.getName().equals("hours_minutes_seconds")
+                    || field.getName().startsWith("abc_") || field.getName().startsWith("m3_")
+                    || field.getName().startsWith("mtrl_") || field.getName().startsWith("material_")) {
+                    continue;
+                }
+                final String text;
+                try {
+                    text = context.getString(id);
+                } catch (android.content.res.Resources.NotFoundException e) {
+                    continue;
+                }
+                assertTrue(locale + " " + field.getName() + " is too long (" + text.length() + ")",
+                    text.length() <= MAX_TEXT);
             }
         }
     }

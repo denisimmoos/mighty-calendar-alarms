@@ -263,8 +263,8 @@ public class AlarmSeriesCombinationsTest {
         assertEquals(List.of("2027-03-27 02:30", "2027-03-28 03:30", "2027-03-29 02:30", "2027-03-30 02:30"),
             days(night.nextDates(march, 4)));
         assertTrue(night.hitsClockChange(now()));
-        assertEquals(List.of("On the day clocks go forward, 02:30 does not exist: that day the calendar moves "
-            + "the alarm, usually an hour later."), notes(night));
+        assertEquals(List.of("On the day the clocks go forward, 02:30 does not exist. "
+            + "That day the alarm usually rings an hour later."), notes(night));
         // 09:00 stays 09:00 on both sides of the change, and in autumn.
         final AlarmSeries morning = timed(series(AlarmSeries.HOW, 1, AlarmSeries.UNIT, AlarmSeries.DAY));
         assertEquals(List.of("2027-03-27 09:00", "2027-03-28 09:00", "2027-03-29 09:00"),

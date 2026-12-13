@@ -248,7 +248,7 @@
     <!-- Interface customization title in the settings -->
     <string name="interface_customization_settings">Interface</string>
     <!-- Interface preference summary -->
-    <string name="interface_customization_summary">Customize the application\'s style, font, language, and color</string>
+    <string name="interface_customization_summary">Style, font, language and color</string>
     <!-- Setting title for customizing the display -->
     <string name="display_settings_title">Display settings</string>
     <!-- Settings theme title -->
@@ -296,11 +296,11 @@
     <!-- Setting title to display the background or not. -->
     <string name="display_card_background_title">Display the card backgrounds</string>
     <!-- Setting summary about background display. -->
-    <string name="display_card_background_summary">Displays a background for some application elements (profiles, cities, timer button, etc.)</string>
+    <string name="display_card_background_summary">A background for cards such as profiles and cities</string>
     <!-- Setting title to display the background border or not. -->
     <string name="display_background_border_title">Display the background borders</string>
     <!-- Setting summary about background border display. -->
-    <string name="display_background_border_summary">Displays a background border for some application elements (profiles, cities, timer button, etc.)</string>
+    <string name="display_background_border_summary">A border around cards such as profiles and cities</string>
     <!-- Setting title to choose the language. -->
     <string name="settings_language_title">Language</string>
     <!-- Setting title for changing the language to system language. -->
@@ -368,7 +368,7 @@
     <!-- Setting title to keep the screen on. -->
     <string name="settings_keep_screen_on_title">Keep the screen on</string>
     <!-- Setting summary about keeping the screen on. -->
-    <string name="settings_keep_screen_on_summary">Note: The screen will always be on if a timer or stopwatch is running and the corresponding tab is displayed, regardless of the status of this setting</string>
+    <string name="settings_keep_screen_on_summary">The screen always stays on while a timer or stopwatch runs on its open tab.</string>
     <!-- Setting title to enable the use of a custom snooze duration for each alarm. -->
     <!-- Dialog message when the "Use a custom snooze duration for each alarm" setting is disabled. -->
     <!-- Setting title for changing the snooze duration. -->
@@ -391,8 +391,7 @@
     <!-- Setting title to enable advanced audio playback. -->
     <string name="advanced_audio_playback_title">Use advanced audio playback</string>
     <!-- Setting summary to clarify what the "Use advanced audio playback" setting implies -->
-    <string name="advanced_audio_playback_summary">Improves external audio device compatibility and prevents sound interruptions during repetition
-        \n\nNote: Some ringtones may have slight audio glitches</string>
+    <string name="advanced_audio_playback_summary">Works better with external audio devices. Some ringtones may glitch slightly.</string>
     <!-- Setting title to enable automatic routing to external audio devices for ringtones -->
     <string name="auto_routing_to_external_audio_device_title">Enable automatic routing of ringtones to external audio devices</string>
     <!-- Setting title to enable the use of system media volume. -->
@@ -713,7 +712,7 @@
     <string name="cities_activity_title">Cities</string>
     <!-- Header in the preferences settings for the section pertaining to clocks on the main fragment -->
     <string name="clock_settings">Clock</string>
-    <string name="clock_settings_summary">Customize the style, font, time zone, and device date and time</string>
+    <string name="clock_settings_summary">Style, font, time zone, date and time</string>
     <!-- Header for a Clock Dream Setting referring to choosing analog or digital style -->
     <string name="clock_style">Style</string>
     <!-- Header for a setting referring to showing seconds on the main clock -->
@@ -824,7 +823,7 @@
     <!-- Title button to reset all settings -->
     <string name="reset_settings_title">Reset settings</string>
     <!-- Confirmation message to reset all settings -->
-    <string name="reset_settings_message">All app settings, profiles, custom sounds and the alarm log will be reset. A full backup is saved first: in your automatic backup folder if you set one, otherwise you choose where to save it. If the backup can\'t be saved, nothing is reset.</string>
+    <string name="reset_settings_message">All settings, profiles, custom sounds and the alarm log will be reset.\n\nA full backup is saved first. If that fails, nothing is reset.</string>
     <!-- Toast before the file picker for the backup made before a reset -->
     <string name="reset_settings_pick_backup">Choose where to save the backup before the reset</string>
     <!-- Toast when the backup before a reset failed, so nothing was reset -->
@@ -874,7 +873,7 @@
     <!-- Alarm preferences title in the settings -->
     <string name="alarm_settings">Alarms</string>
     <!-- Alarm preferences summary in the settings -->
-    <string name="alarm_settings_summary">Customize the alarm screen, default sound, alarm volume, vibration, button and gesture actions, and the reminder notification</string>
+    <string name="alarm_settings_summary">Alarm screen, sound, volume, vibration, buttons and gestures</string>
     <!-- Describes the service that processes actions originating from timer notifications. -->
     <string name="timer_service_desc">Processes actions from timer notifications.</string>
     <!-- Describes the service that processes actions originating from stopwatch notifications. -->
@@ -897,7 +896,7 @@
     <!-- Timer preference title in the settings -->
     <string name="timer_settings">Timers</string>
     <!-- Timer preference summary in the settings -->
-    <string name="timer_settings_summary">Customize the style, font, default ringtone, action to stop the timers, and timer sorting</string>
+    <string name="timer_settings_summary">Style, font, sound, stop action and sorting</string>
     <!-- Title for setting the timer creation view style -->
     <string name="timer_creation_view_style_title">Timer creation view style</string>
     <!-- Keypad style when creating timer -->
@@ -1177,19 +1176,19 @@
     <string name="first_launch_main_feature_link">… and much more!</string>
     <string name="first_launch_important_info_title">IMPORTANT INFORMATION</string>
     <string name="first_launch_important_info_message">
-        To ensure that the application works properly, &lt;b&gt;some of your device settings must be changed:&lt;/b&gt; &lt;br&gt; &lt;br&gt;
-        • &lt;b&gt;BATTERY OPTIMIZATION;&lt;/b&gt; &lt;br&gt; &lt;br&gt;
-        • &lt;b&gt;NOTIFICATIONS;&lt;/b&gt; &lt;br&gt; &lt;br&gt;
-        • &lt;b&gt;CALENDAR ACCESS;&lt;/b&gt; &lt;br&gt; &lt;br&gt;
+        &lt;b&gt;Please allow these, so alarms ring on time:&lt;/b&gt; &lt;br&gt; &lt;br&gt;
+        • &lt;b&gt;BATTERY OPTIMIZATION&lt;/b&gt; off &lt;br&gt; &lt;br&gt;
+        • &lt;b&gt;NOTIFICATIONS&lt;/b&gt; &lt;br&gt; &lt;br&gt;
+        • &lt;b&gt;CALENDAR ACCESS&lt;/b&gt; &lt;br&gt; &lt;br&gt;
         %s
-        &lt;i&gt;Depending on the Android version of your device, some of these settings are already optimized (e.g. notifications).&lt;/i&gt; &lt;br&gt; &lt;br&gt;
+        &lt;i&gt;Some may already be allowed on your phone.&lt;/i&gt; &lt;br&gt; &lt;br&gt;
         &lt;b&gt;Only if you use them:&lt;/b&gt; &lt;br&gt; &lt;br&gt;
-        • &lt;b&gt;LOCATION ALL THE TIME;&lt;/b&gt; only for the Wi-Fi condition &lt;br&gt; &lt;br&gt;
-        • &lt;b&gt;DISPLAY OVER OTHER APPS;&lt;/b&gt; only for task lists &lt;br&gt; &lt;br&gt;
-        • &lt;b&gt;READ CONTACTS;&lt;/b&gt; only for the email of a contact in a task list &lt;br&gt; &lt;br&gt;
-        • &lt;b&gt;RUN TASKER TASKS;&lt;/b&gt; only for Tasker &lt;br&gt; &lt;br&gt;
-        You can change them now or later in the permission management settings:</string>
-    <string name="first_launch_important_info_message_for_SDK34">• &lt;b&gt;FULL SCREEN NOTIFICATIONS;&lt;/b&gt; &lt;br&gt; &lt;br&gt;</string>
+        • &lt;b&gt;LOCATION ALL THE TIME&lt;/b&gt;: Wi-Fi options &lt;br&gt; &lt;br&gt;
+        • &lt;b&gt;DISPLAY OVER OTHER APPS&lt;/b&gt;: task lists &lt;br&gt; &lt;br&gt;
+        • &lt;b&gt;READ CONTACTS&lt;/b&gt;: email addresses in task lists &lt;br&gt; &lt;br&gt;
+        • &lt;b&gt;RUN TASKER TASKS&lt;/b&gt;: Tasker &lt;br&gt; &lt;br&gt;
+        Change them now or later in Permissions management:</string>
+    <string name="first_launch_important_info_message_for_SDK34">• &lt;b&gt;FULL SCREEN NOTIFICATIONS&lt;/b&gt; &lt;br&gt; &lt;br&gt;</string>
     <string name="first_launch_dialog_title">Quit</string>
     <string name="first_launch_dialog_message">Are you sure you want to leave the application?</string>
     <!-- Widgets preference title in the settings. -->
@@ -1252,53 +1251,46 @@
     <!-- Ignore Battery Optimization Permission -->
     <string name="ignore_battery_optimizations_title">IGNORE BATTERY OPTIMIZATIONS</string>
     <string name="ignore_battery_optimizations_dialog_title">Battery Optimizations</string>
-    <string name="ignore_battery_optimizations_dialog_text">By default, the Android system configures all user-installed apps to be optimized to save battery life.
-        \n\nWhile this is acceptable for many apps, this app is an alarm app and often causes issues if configured to optimize battery. Once enabled, the Android system can kill the app at any time and/or cancel alarms it has scheduled, which would adversely affect the app\'s operation.
-        \n\nWe recommend whitelisting this app from battery optimizations.</string>
+    <string name="ignore_battery_optimizations_dialog_text">Android saves battery by stopping apps in the background. For an alarm app this can cancel alarms.\n\nPlease turn battery optimization off for this app.</string>
     <!-- Notifications Permission -->
     <string name="notifications_permission_title">ENABLE NOTIFICATIONS</string>
     <string name="calendar_permission_title">ALLOW CALENDAR ACCESS</string>
     <string name="calendar_permission_requirement">Only for calendar alarms</string>
     <string name="calendar_permission_dialog_title">Calendar</string>
-    <string name="calendar_permission_dialog_text">Calendar alarms read the events of the calendars you choose in your profiles, so they can ring a fullscreen alarm when a matching event starts. The app only changes an event when you use “Extend the event when snoozed”, and nothing leaves your phone.\n\nWithout this permission, no new calendar alarms are set. Alarms that are already set still ring.</string>
+    <string name="calendar_permission_dialog_text">The app reads the calendars of your profiles to ring for matching events. It changes an event only for extend or move on snooze. Nothing leaves your phone.\n\nWithout it, no new alarms are set. Alarms already set still ring.</string>
     <string name="location_permission_title">ALLOW LOCATION ALL THE TIME</string>
     <string name="location_permission_requirement">Only for profiles with a Wi-Fi condition</string>
     <string name="location_permission_dialog_title">Location for Wi-Fi</string>
     <string name="overlay_permission_title">DISPLAY OVER OTHER APPS</string>
     <string name="overlay_permission_requirement">Only for profiles with a task list</string>
     <string name="overlay_permission_dialog_title">Pop-up for task lists</string>
-    <string name="overlay_permission_dialog_text">When an alarm rings while you use your phone, Android only lets an app show its checklist on top of other apps if it may display over other apps.\n\nThe app uses it only for task lists.\n\nWithout it, the task list opens from its notification or on the lock screen.</string>
+    <string name="overlay_permission_dialog_text">On an unlocked phone, Android shows a task list on top of other apps only with this permission.\n\nThe app uses it only for task lists.\n\nWithout it, the list waits in its notification. On the lock screen it still pops up.</string>
     <string name="contacts_permission_title">READ CONTACTS</string>
     <string name="contacts_permission_requirement">Only for Add contact in task lists</string>
     <string name="contacts_permission_dialog_title">Email of a picked contact</string>
-    <string name="contacts_permission_dialog_text">Add contact in a task list hands over the picked phone number without any permission. To also put the contact’s email address into the task, Android needs the contacts permission.
-
-The app reads only the email address of the contact you pick, and the email button of a contact you picked earlier. Nothing else, and nothing leaves the phone.
-
-Without it, the task has the name and number; you can type an email address yourself.</string>
+    <string name="contacts_permission_dialog_text">Add contact hands over the picked number without any permission. For the contact\u2019s email address, Android needs the contacts permission.\n\nThe app reads only the email address of the contact you pick. Nothing leaves the phone.\n\nWithout it, you can type the email address yourself.</string>
     <string name="tasker_permission_title">RUN TASKER TASKS</string>
     <string name="tasker_permission_requirement">Only for profiles with a Tasker task</string>
     <string name="tasker_permission_dialog_title">Run Tasker tasks</string>
-    <string name="tasker_permission_dialog_text">Tasker only runs tasks for apps that may do so. Android only knows this permission when Tasker is installed.\n\nThe app uses it only to start the Tasker task you picked in a profile.\n\nWithout it, no Tasker task runs.</string>
-    <string name="location_permission_dialog_text">A profile can ring only when your phone is near a chosen Wi-Fi. Android only tells apps which Wi-Fi networks are near when they may use the location, and the check runs just before an alarm rings, when the app is in the background. That is why it needs “Allow all the time”.\n\nThe app only reads Wi-Fi names and MAC addresses. It does not track where you are, and nothing leaves your phone.\n\nWithout this permission, profiles with a Wi-Fi condition do not ring.</string>
+    <string name="tasker_permission_dialog_text">The app needs this permission to start the Tasker task of a profile. Android offers it only when Tasker is installed.\n\nWithout it, no Tasker task runs.</string>
+    <string name="location_permission_dialog_text">A profile can ring only near a chosen Wi-Fi. Android shows Wi-Fi names only to apps with location access. The check runs in the background, so it needs \u201cAllow all the time\u201d.\n\nThe app reads only Wi-Fi names and MAC addresses. It does not track you. Nothing leaves your phone.\n\nWithout it, profiles with a Wi-Fi condition do not ring.</string>
     <string name="notifications_dialog_title">Notifications</string>
-    <string name="notifications_dialog_text">In addition to setting alarms, this app also has a timer and a stopwatch mode.
-        \n\nIn order for notifications to appear correctly for all modules and especially for the alarm to be triggered, we recommend activating notifications for this application.</string>
+    <string name="notifications_dialog_text">Alarms, timers and the stopwatch need notifications.\n\nPlease allow notifications for this app.</string>
     <!-- Full screen notifications permission -->
     <string name="FSN_permission_title">ENABLE FULL SCREEN NOTIFICATIONS</string>
     <string name="FSN_dialog_title">Full Screen Notifications</string>
     <!-- Permissions screen, Android 12/12L only: "Alarms & reminders" is Android's name of the setting. -->
     <string name="exact_alarm_permission_title">ALLOW ALARMS &amp; REMINDERS</string>
     <string name="exact_alarm_dialog_title">Alarms &amp; reminders</string>
-    <string name="exact_alarm_dialog_text">On Android 12, calendar alarms only ring on time when \"Alarms &amp; reminders\" is allowed. When it is turned off, Android deletes the planned alarms; the app plans them again as soon as it is allowed.</string>
-    <string name="FSN_dialog_text">Since Android 14, in order for the alarm to be triggered when the screen is off, it\'s imperative that \"Full Screen Notifications\" permission is enabled.</string>
+    <string name="exact_alarm_dialog_text">On Android 12, alarms ring on time only with \"Alarms &amp; reminders\" allowed. Without it, Android deletes the planned alarms. The app plans them again once it is allowed.</string>
+    <string name="FSN_dialog_text">Since Android 14, alarms need \"Full screen notifications\" to show when the screen is off.</string>
     <!-- Shown on lock screen permission (Xiaomi) -->
     <string name="show_lockscreen_permission_title">SHOW ON LOCK SCREEN</string>
     <string name="show_lockscreen_dialog_title">Show on lock screen</string>
-    <string name="show_lockscreen_dialog_text">On Xiaomi devices, you should manually enable the \"Show on lock screen\" permission from the device settings in order for the application to work properly.</string>
+    <string name="show_lockscreen_dialog_text">On Xiaomi phones, please turn on \"Show on lock screen\" for this app in the phone\'s settings.</string>
     <!-- Foreground service -->
     <string name="foreground_service_title">Display a foreground notification</string>
-    <string name="foreground_service_dialog_message">To prevent your device from aggressively closing the app and missing alarms, this will display a persistent, silent notification.\n\nThis ensures the app stays in memory, though it may slightly increase battery usage.\n\nNote: Enabling this setting is not necessary for most devices. Only enable it if you experience missed alarms.</string>
+    <string name="foreground_service_dialog_message">A silent notification keeps the app running, so Android does not close it.\n\nThis can use a little more battery. Most phones don\'t need it. Turn it on only if alarms are missed.</string>
     <!--
     Back up & Restore
     -->
@@ -1447,7 +1439,7 @@ Without it, the task has the name and number; you can type an email address your
         <item quantity="one">Look ahead: %d day</item>
         <item quantity="other">Look ahead: %d days</item>
     </plurals>
-    <string name="calendar_alarm_lookahead_help">The app checks your calendar every 15 minutes and after every change. Events further ahead are picked up once they come within this window. It always looks 12 hours further, so nothing right at the edge is missed.</string>
+    <string name="calendar_alarm_lookahead_help">How far ahead the app looks for events. Later events are found once they come within this window.</string>
     <string name="calendar_alarm_events_hint">Tap an alarm to open its event in the calendar.\nLong press it to give it its own task list.</string>
     <string name="task_list_for_alarm_title">Task list for this alarm</string>
     <string name="task_list_for_alarm_profile">Like the profile: %s</string>
@@ -1467,7 +1459,7 @@ Without it, the task has the name and number; you can type an email address your
     <string name="calendar_alarm_profile_enabled">Profile on</string>
     <string name="calendar_alarm_section_calendar">Calendar and matching</string>
     <string name="calendar_alarm_choose_calendar">Choose a calendar</string>
-    <string name="calendar_alarm_no_calendars">No calendars found on this device. Make sure your account or calendar app (for example Google, Outlook, DAVx⁵ or ICSx⁵) syncs its calendars to the phone.</string>
+    <string name="calendar_alarm_no_calendars">No calendars found on this phone. Check that your account or calendar app syncs its calendars to the phone.</string>
     <string name="calendar_alarm_title_regex">Title filter (regular expression)</string>
     <string name="calendar_alarm_title_regex_help">Events whose title contains a match ring as alarms. Example: ^Alarm: matches titles starting with \"Alarm:\".</string>
     <string name="calendar_alarm_title_regex_invalid">This is not a valid regular expression.</string>
@@ -1498,7 +1490,7 @@ Without it, the task has the name and number; you can type an email address your
     <string name="calendar_alarm_no_maps_app">No maps app or browser found to show this place</string>
     <string name="calendar_alarm_status_channel">Calendar alarms</string>
     <string name="calendar_alarm_permission_lost_title">Calendar alarms can\'t read your calendar</string>
-    <string name="calendar_alarm_permission_lost_text">Calendar access was turned off. Alarms that are already set will still ring, even for events you change or delete. Open the app to allow access again.</string>
+    <string name="calendar_alarm_permission_lost_text">Calendar access was turned off. Alarms already set still ring. Open the app to allow access again.</string>
     <string name="calendar_alarm_last_check">Calendar last checked at %s</string>
     <string name="calendar_alarm_never_checked">Calendar not checked yet</string>
     <string name="calendar_alarm_battery_hint">Battery saving may delay finding new events. Tap to turn it off for this app.</string>
@@ -1533,10 +1525,10 @@ Without it, the task has the name and number; you can type an email address your
     <string name="calendar_alarm_wifi_bssid_hint">MAC address (BSSID), for example aa:bb:cc:dd:ee:ff</string>
     <string name="calendar_alarm_wifi_error_entry">Enter a Wi-Fi name, a MAC address, or both. A MAC address looks like aa:bb:cc:dd:ee:ff.</string>
     <string name="calendar_alarm_wifi_error_no_network">Choose at least one Wi-Fi network, or switch off the Wi-Fi check.</string>
-    <string name="calendar_alarm_wifi_permission">To check Wi-Fi when an alarm is about to ring, allow location “All the time”. Without it, this profile’s alarms stay quiet.</string>
+    <string name="calendar_alarm_wifi_permission">Allow location \u201cAll the time\u201d to check the Wi-Fi. Without it, this profile\u2019s alarms stay quiet.</string>
     <string name="calendar_alarm_wifi_permission_button">Allow location</string>
     <string name="calendar_alarm_wifi_background_title">Allow location all the time</string>
-    <string name="calendar_alarm_wifi_background_message">Android only tells the app which Wi-Fi is near while it runs in the background if location is set to “Allow all the time”. On the next screen, choose that option. The app only reads Wi-Fi names and MAC addresses; it does not track where you are.</string>
+    <string name="calendar_alarm_wifi_background_message">Android shows Wi-Fi names in the background only with location \u201cAllow all the time\u201d. Choose it on the next screen. The app does not track you.</string>
     <string name="calendar_alarm_wifi_location_off">Location is switched off. Wi-Fi can only be checked with location on.</string>
     <string name="calendar_alarm_wifi_skipped_title">Skipped: %s</string>
     <string name="calendar_alarm_wifi_skipped_away">Your Wi-Fi was not found.</string>
@@ -1639,7 +1631,7 @@ Without it, the task has the name and number; you can type an email address your
     <string name="tasker_on_snooze">Also run when I snooze</string>
     <string name="tasker_on_snooze_ring">Also run when a snoozed alarm rings again</string>
     <string name="tasker_help" formatted="false">The task runs when one of these alarms really rings.\n\nNot when the profile is off, Global off is on, or Wi-Fi keeps it quiet.\nTasker gets the event as %mca_ variables, for example %mca_title.\nThe example task MCA Tasker Test shows them all.</string>
-    <string name="tasker_missing">Tasker is not installed, so this switch is grayed out. Get Tasker from its website; the switch works as soon as Tasker is on this phone.</string>
+    <string name="tasker_missing">Tasker is not installed, so this switch is gray. It works as soon as Tasker is on the phone.</string>
     <string name="tasker_status_not_installed">Tasker is not installed</string>
     <string name="tasker_status_no_permission">MCA may not start Tasker tasks yet</string>
     <string name="tasker_status_off">Tasker is switched off</string>
@@ -1722,7 +1714,7 @@ Without it, the task has the name and number; you can type an email address your
     </plurals>
     <string name="alarm_log_entries_category_title">Entries</string>
     <string name="alarm_log_empty_title">No entries yet</string>
-    <string name="alarm_log_empty">Each time a calendar alarm rings, is snoozed, dismissed or skipped, it is listed here.</string>
+    <string name="alarm_log_empty">Every calendar alarm that rings, snoozes or is skipped shows up here.</string>
     <string name="alarm_log_info_title">About the log</string>
     <string name="alarm_log_info">Everything that happened to your calendar alarms, newest first.\n\nA profile\'s History shows only its own entries.\nTap an entry to open its event.\nEntries of a deleted profile stay until it is deleted for good.\nThe log is in the backup. It uses no extra battery.</string>
     <string name="alarm_log_profile_deleted">%s (deleted)</string>
@@ -1802,7 +1794,7 @@ Without it, the task has the name and number; you can type an email address your
     <string name="alarm_log_trigger_manual">Synced by you</string>
     <string name="alarm_log_trigger_other">Profile or settings changed</string>
     <string name="alarm_log_all_checks_title">Log every calendar check</string>
-    <string name="alarm_log_all_checks_summary">Calendar checks are logged when they add, change or remove alarms, when the calendars cannot be read, or when you sync yourself. Turn this on to also log checks that found nothing new.</string>
+    <string name="alarm_log_all_checks_summary">Also log calendar checks that found nothing new. Checks that change alarms are always logged.</string>
     <plurals name="alarm_log_history_button">
         <item quantity="one">History · %d entry</item>
         <item quantity="other">History · %d entries</item>
@@ -1827,7 +1819,7 @@ Without it, the task has the name and number; you can type an email address your
     <string name="timer_style_digital">Digital countdown</string>
     <string name="timer_view_switch">Switch the timer view (ring, digital countdown, disk)</string>
     <string name="timer_disk_screen_on_title">The screen stays on</string>
-    <string name="timer_disk_screen_on_warning">In the disk view the screen stays on while the Timer tab is open and a timer is running, paused or ringing, and for 5 more seconds after the last timer has ended. This uses more battery.</string>
+    <string name="timer_disk_screen_on_warning">In the disk view, the screen stays on while a timer runs, and 5 seconds after it ends. This uses more battery.</string>
     <string name="timer_view_category_title">Timer view</string>
     <string name="timer_disk_vibrate_minute_title">Signal every minute</string>
     <string name="timer_disk_vibrate_minute_summary">Disk view: one beep or vibration each minute</string>
@@ -1843,7 +1835,7 @@ Without it, the task has the name and number; you can type an email address your
     <string name="timer_disk_vibrate_count_title">Count the minutes</string>
     <string name="timer_disk_vibrate_count_left">Full minutes left (25:00, 24:00 …)</string>
     <string name="timer_disk_vibrate_count_elapsed">Minutes since the start (set 4:23: at 3:23, 2:23 …)</string>
-    <string name="timer_disk_vibration_defaults_note">These are the defaults for new timers. In the disk view each timer has its own minute switches below the disk; the signal (beep or vibrate) applies to all timers.</string>
+    <string name="timer_disk_vibration_defaults_note">Defaults for new timers. Each timer has its own minute switches below the disk. The beep or vibration applies to all timers.</string>
     <string name="timer_disk_description">Drag the handle to change the time. Long press the disk to reset the timer.</string>
     <!-- Turn off until a set time (long press on a profile switch) -->
     <string name="calendar_pause_title">Turn off “%s” until…</string>
@@ -2032,7 +2024,7 @@ Without it, the task has the name and number; you can type an email address your
     <string name="series_note_day30">Months without a 30th are skipped: February. Choose “last day” to ring in every month.</string>
     <string name="series_note_day31">Months without a 31st are skipped: February, April, June, September and November. Choose “last day” to ring in every month.</string>
     <string name="series_note_no_alarm">This series has no alarm: the end date comes before the first date, or all dates are skipped.</string>
-    <string name="series_note_clock_change">On the day clocks go forward, %1$s does not exist: that day the calendar moves the alarm, usually an hour later.</string>
+    <string name="series_note_clock_change">On the day the clocks go forward, %1$s does not exist. That day the alarm usually rings an hour later.</string>
     <plurals name="series_note_count_skips">
         <item quantity="one">Skipped dates count toward the %d time.</item>
         <item quantity="other">Skipped dates count toward the %d times, so fewer alarms ring.</item>
@@ -2113,7 +2105,7 @@ Without it, the task has the name and number; you can type an email address your
     <!-- Bell on the profile card (#36) -->
     <string name="calendar_silence_bell">Ring silently</string>
     <string name="calendar_silence_title">Silence “%s” until…</string>
-    <string name="calendar_silence_hint">The alarms still show and vibrate, without sound. The sound comes back by itself; tap the bell to turn it on earlier.</string>
+    <string name="calendar_silence_hint">The alarms still show and vibrate, without sound. The sound comes back by itself.</string>
     <string name="calendar_silence_back_on">Sound back on</string>
     <string name="calendar_silence_confirm">Silence</string>
     <string name="calendar_silence_duration">Silent for %s</string>
@@ -2143,7 +2135,7 @@ Without it, the task has the name and number; you can type an email address your
     <string name="calendar_quiet_both">Vibrates and flashes, no sound, near %s</string>
     <string name="calendar_quiet_split">No sound: vibrates only near %1$s, flashes only near %2$s</string>
     <string name="calendar_alarm_sound_wifi_help">Near one of these networks, the alarm has no sound. Near means connected, or seen in the last %1$s. Elsewhere it rings as usual.</string>
-    <string name="calendar_alarm_sound_wifi_permission">To check the Wi-Fi when an alarm rings, allow location “All the time” (tap here). Without it, the alarms ring normally.</string>
+    <string name="calendar_alarm_sound_wifi_permission">Tap here to allow location \u201cAll the time\u201d. Without it, the alarms ring with sound.</string>
     <string name="wifi_seen_category">In range</string>
     <string name="wifi_seen_slider_title">A Wi-Fi counts as in range for</string>
     <string name="wifi_seen_shorter">Shorter</string>
@@ -2290,7 +2282,7 @@ Without it, the task has the name and number; you can type an email address your
     <string name="task_lists_import_invalid_title">Not imported</string>
     <string name="task_lists_import_format">Expected: an optional name, then one task per line. A line under a task can link an app. \u201cRegex: \u2026\u201d may be the last line. Example:\n\nPre-flight checklist\n- Passport\n- Tickets\n- Weather\n  App: org.example.weather\nRegex: Flight|Trip</string>
     <string name="task_lists_import_unreadable">The file can\'t be read, or it is larger than 64 KB.</string>
-    <string name="task_lists_import_not_a_task">Line %1$d is no task: it doesn\'t start with -, *, #, · or a number (1.).</string>
+    <string name="task_lists_import_not_a_task">Line %1$d is no task. It must start with -, *, #, \u00b7 or a number (1.).</string>
     <string name="task_lists_import_empty_task">Line %1$d: a mark without a task after it.</string>
     <string name="task_lists_import_no_tasks">The file has no tasks.</string>
     <string name="task_lists_import_too_many">The file has too many tasks. A list can have at most: %1$d.</string>
@@ -2375,7 +2367,7 @@ Without it, the task has the name and number; you can type an email address your
     <string name="task_list_when">When</string>
     <string name="task_list_when_hint">Only the alarms switched on under Timing can be picked.</string>
     <string name="task_list_help">The list pops up when one of these alarms really rings.\n\nNot when the profile is off, Global off is on, or Wi-Fi keeps it quiet.\nAfter a snooze, an unfinished list comes back.\nLong press the switch to pause it until a set time.\nOne alarm can get its own list: long press it in the upcoming alarms.</string>
-    <string name="task_list_overlay_missing">Over the lock screen the list pops up by itself.\nOn an unlocked phone Android needs “Display over other apps” for that; without it the list waits in a notification.</string>
+    <string name="task_list_overlay_missing">On an unlocked phone, a list pops up only with \u201cDisplay over other apps\u201d. Without it, the list waits in a notification.</string>
     <string name="task_list_overlay_allow">Allow display over other apps</string>
     <string name="task_list_error_no_list">Pick a task list, or switch Show a task list off.</string>
     <string name="task_list_error_no_when">Choose when the task list pops up.</string>
@@ -2407,7 +2399,7 @@ Without it, the task has the name and number; you can type an email address your
     <string name="task_list_coupling_section">Regex coupling</string>
     <string name="task_list_coupling_switch">Pop up at matching alarms</string>
     <string name="task_list_coupling_regex">Title regex</string>
-    <string name="task_list_coupling_examples">Examples, | means “or”:\nFlight|Trip catches “Flight to Berlin” and “Trip to Rome”.\nShopping|Groceries catches “Shopping Saturday” and “Weekly groceries”.\nDefault .* catches every alarm.</string>
+    <string name="task_list_coupling_examples">Examples. | means \u201cor\u201d.\nFlight|Trip finds \u201cFlight to Berlin\u201d and \u201cTrip to Rome\u201d.\n.* finds every alarm.</string>
     <string name="task_list_coupling_invalid">Not a valid regex: it can’t be saved.</string>
     <string name="task_list_coupling_when_hint">Pops up only if the profile really rings that alarm.</string>
     <string name="task_list_coupling_matches">Upcoming matches · pops up: %1$d/%2$d</string>
