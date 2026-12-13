@@ -93,6 +93,7 @@ public class CalendarAlarmSyncTest {
             if (uri.getPathSegments().get(0).equals("attendees") && selection != null
                 && selection.contains(CalendarContract.Attendees.ATTENDEE_TYPE)) {
                 // The rooms booked for the event: name and address.
+                ROOM_QUERIES++;
                 final MatrixCursor rooms = new MatrixCursor(projection);
                 final List<String[]> booked = ROOMS.get(Long.parseLong(args[0]));
                 if (booked != null) {
@@ -331,11 +332,14 @@ public class CalendarAlarmSyncTest {
 
     /** Description and location by event id. */
     static final java.util.Map<Long, String[]> EVENT_DETAILS = new java.util.HashMap<>();
+    /** How often the booked rooms were read. */
+    static int ROOM_QUERIES;
     /** Rooms booked for an event, as resource attendees: name and address. */
     static final java.util.Map<Long, List<String[]>> ROOMS = new java.util.HashMap<>();
 
     static void clearEvents() {
         INSTANCE_QUERIES = 0;
+        ROOM_QUERIES = 0;
         CHANGES_DURING_QUERY = 0;
         EVENTS.clear();
         GUESTS.clear();

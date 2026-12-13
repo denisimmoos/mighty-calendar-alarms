@@ -1,0 +1,294 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.best.deskclock.mighty.calendar;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.Application;
+import android.app.PendingIntent;
+import android.content.ContentResolver;
+import android.content.Intent;
+import android.os.Looper;
+import android.provider.CalendarContract;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import com.best.deskclock.R;
+import com.best.deskclock.alarms.AlarmStateManager;
+import com.best.deskclock.alarms.ExactAlarmPermissionReceiver;
+import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.provider.AlarmInstance;
+import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.utils.AlarmUtils;
+import com.best.deskclock.widgets.TodayAppWidgetProvider;
+
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlarmManager;
+
+import java.time.Duration;
+import java.util.Calendar;
+import java.util.List;
+
+/**
+ * Battery review of 1.5.8-beta (#86 to #91): the same results with less work in the background.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 34)
+public class BatteryReviewTest {
+
+    private Application mContext;
+    private ContentResolver mCr;
+    private ShadowAlarmManager mAlarms;
+
+    @Before
+    public void setUp() {
+        mContext = ApplicationProvider.getApplicationContext();
+        mCr = mContext.getContentResolver();
+        mAlarms = Shadows.shadowOf(mContext.getSystemService(AlarmManager.class));
+        Shadows.shadowOf(mContext).grantPermissions(Manifest.permission.READ_CALENDAR);
+        Robolectric.setupContentProvider(CalendarAlarmSyncTest.FakeCalendarProvider.class, CalendarContract.AUTHORITY);
+        CalendarAlarmSyncTest.clearEvents();
+        NextAlarmWifiRefresher.resetForTest();
+    }
+
+    @After
+    public void drain() throws Exception {
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+        AppExecutors.getDiskIO().submit(() -> { }).get();
+    }
+
+    private CalendarProfile addProfile() {
+        final CalendarProfile profile = new CalendarProfile();
+        profile.name = "Work";
+        profile.calendarId = 7;
+        profile.calendarName = "Calendar 7";
+        profile.accountName = "someone@example.com";
+        profile.titleRegex = "^Alarm:";
+        profile.ringAtStart = true;
+        profile.addProfile(mCr);
+        return profile;
+    }
+
+    private static long hoursFromNow(int hours) {
+        final Calendar c = Calendar.getInstance();
+        c.set(Calendar.SECOND, 0);
+        c.set(Calendar.MILLISECOND, 0);
+        c.add(Calendar.HOUR_OF_DAY, hours);
+        return c.getTimeInMillis();
+    }
+
+    private int nextAlarmBroadcasts() {
+        int count = 0;
+        for (Intent intent : Shadows.shadowOf(mContext).getBroadcastIntents()) {
+            count += AlarmUtils.ACTION_NEXT_ALARM_CHANGED_BY_CLOCK.equals(intent.getAction()) ? 1 : 0;
+        }
+        return count;
+    }
+
+    /** #86: a check that sets several alarms refreshes the widgets and the Clock tab once. */
+    @Test
+    public void calendarCheckRefreshesTheWidgetsOnce() {
+        addProfile();
+        for (int i = 1; i <= 5; i++) {
+            CalendarAlarmSyncTest.addEvent(i, 7, hoursFromNow(i + 1), "Alarm: " + i);
+        }
+        Shadows.shadowOf(mContext).clearBroadcastIntents();
+
+        CalendarAlarmSync.syncAll(mContext);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+
+        assertEquals(5, AlarmInstance.getInstances(mCr, null).size());
+        assertEquals(1, nextAlarmBroadcasts());
+        // And the next-alarm indicator is set, as before.
+        boolean indicator = false;
+        for (ShadowAlarmManager.ScheduledAlarm alarm : mAlarms.getScheduledAlarms()) {
+            indicator |= alarm.getAlarmClockInfo() != null;
+        }
+        assertTrue(indicator);
+    }
+
+    /** #86: changes in a row outside a check share one refresh too. */
+    @Test
+    public void updatesInARowShareOneRefresh() {
+        Shadows.shadowOf(mContext).clearBroadcastIntents();
+        AlarmStateManager.updateNextAlarm(mContext);
+        AlarmStateManager.updateNextAlarm(mContext);
+        AlarmStateManager.updateNextAlarm(mContext);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals(1, nextAlarmBroadcasts());
+    }
+
+    /** #87: inside one widget update every caller gets the same next alarm, read once. */
+    @Test
+    public void nextRingingAlarmIsWorkedOutOncePerWidgetUpdate() {
+        addProfile();
+        CalendarAlarmSyncTest.addEvent(1, 7, hoursFromNow(2), "Alarm: Meeting");
+        CalendarAlarmSync.syncAll(mContext);
+        final AlarmInstance before = AlarmStateManager.getNextRingingAlarm(mContext);
+        assertNotNull(before);
+
+        final AlarmInstance[] inside = new AlarmInstance[2];
+        AlarmStateManager.withNextRingingAlarm(mContext, () -> {
+            inside[0] = AlarmStateManager.getNextRingingAlarm(mContext);
+            // Gone from the database, but this update keeps its answer.
+            AlarmInstance.deleteInstance(mCr, before.mId);
+            inside[1] = AlarmStateManager.getNextRingingAlarm(mContext);
+        });
+
+        assertEquals(before.mId, inside[0].mId);
+        assertSame(inside[0], inside[1]);
+        assertNull("after the update it is read again", AlarmStateManager.getNextRingingAlarm(mContext));
+    }
+
+    private static Intent markerIntent(Application context) {
+        return new Intent(context, ExactAlarmPermissionReceiver.class).setAction("com.best.deskclock.action.ALARMS_KEPT");
+    }
+
+    /** #88: the waiting alarms are set again only when Android deleted them. */
+    @Test
+    public void alarmsAreSetAgainOnlyAfterTheyWereLost() {
+        assertTrue("first start: not known", AlarmStateManager.wereAlarmsLost(mContext));
+
+        AlarmStateManager.rescheduleWaitingInstances(mContext);
+        assertFalse(AlarmStateManager.wereAlarmsLost(mContext));
+        // The marker doesn't wake the phone.
+        boolean marker = false;
+        for (ShadowAlarmManager.ScheduledAlarm alarm : mAlarms.getScheduledAlarms()) {
+            if (alarm.operation != null && "com.best.deskclock.action.ALARMS_KEPT".equals(
+                    Shadows.shadowOf(alarm.operation).getSavedIntent().getAction())) {
+                marker = true;
+                assertEquals(AlarmManager.RTC, alarm.type);
+            }
+        }
+        assertTrue(marker);
+
+        // "Force stop": Android deletes the app's alarms and pending intents.
+        final PendingIntent pi = PendingIntent.getBroadcast(mContext, 0, markerIntent(mContext),
+            PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+        mContext.getSystemService(AlarmManager.class).cancel(pi);
+        pi.cancel();
+        assertTrue(AlarmStateManager.wereAlarmsLost(mContext));
+    }
+
+    /** #89: the widgets are refreshed only when another alarm is shown than before. */
+    @Test
+    public void wifiListenerRefreshesOnlyForAnotherAlarm() {
+        assertTrue(NextAlarmWifiRefresher.noteShown(mContext, 5));
+        assertFalse(NextAlarmWifiRefresher.noteShown(mContext, 5));
+        // A new process remembers what was shown.
+        NextAlarmWifiRefresher.resetForTest();
+        assertFalse(NextAlarmWifiRefresher.noteShown(mContext, 5));
+        assertTrue(NextAlarmWifiRefresher.noteShown(mContext, -1));
+    }
+
+    /** #89: without a Wi-Fi profile the listener reads nothing more. */
+    @Test
+    public void wifiStateIsEmptyWithoutWifiProfile() {
+        addProfile();
+        assertEquals("", NextAlarmWifiRefresher.wifiState(mContext));
+    }
+
+    private CalendarProfile.EventFilter filter(boolean matchAll) {
+        final CalendarProfile profile = new CalendarProfile();
+        profile.titleRegex = "^Alarm:";
+        profile.locationRegex = "Room";
+        profile.matchAll = matchAll;
+        return profile.compileFilter();
+    }
+
+    private DeviceCalendars.EventInstance instance(long id, String title) {
+        CalendarAlarmSyncTest.addEvent(id, 7, hoursFromNow(2), title);
+        CalendarAlarmSyncTest.ROOMS.put(id, List.<String[]>of(new String[]{"Room 1", "room1@example.com"}));
+        for (DeviceCalendars.EventInstance instance
+                : DeviceCalendars.getEventInstances(mContext, 7, System.currentTimeMillis(), hoursFromNow(3))) {
+            if (instance.eventId == id) {
+                return instance;
+            }
+        }
+        throw new AssertionError("event " + id + " not read");
+    }
+
+    /** #90: the booked rooms are read only when the title leaves the answer open. */
+    @Test
+    public void roomsAreReadOnlyWhenTheTitleDoesNotDecide() {
+        final DeviceCalendars.EventInstance alarm = instance(1, "Alarm: Meeting");
+        final DeviceCalendars.EventInstance other = instance(2, "Meeting");
+        CalendarAlarmSyncTest.ROOM_QUERIES = 0;
+
+        // Any filter: the title alone matches.
+        assertEquals(Boolean.TRUE, DeviceCalendars.matches(mContext, filter(false), alarm));
+        // All filters: the title alone fails.
+        assertEquals(Boolean.FALSE, DeviceCalendars.matches(mContext, filter(true), other));
+        assertEquals(0, CalendarAlarmSyncTest.ROOM_QUERIES);
+
+        // Any filter, title fails: the room decides.
+        assertEquals(Boolean.TRUE, DeviceCalendars.matches(mContext, filter(false), other));
+        // All filters, title matches: the room must match too.
+        assertEquals(Boolean.TRUE, DeviceCalendars.matches(mContext, filter(true), alarm));
+        assertEquals(2, CalendarAlarmSyncTest.ROOM_QUERIES);
+    }
+
+    /** #90: descriptions are read only for a profile that filters by them. */
+    @Test
+    public void descriptionsAreReadOnlyWhenNeeded() {
+        CalendarAlarmSyncTest.addEvent(1, 7, hoursFromNow(2), "Alarm: Meeting");
+        CalendarAlarmSyncTest.EVENT_DETAILS.put(1L, new String[]{"Join the call", ""});
+        final long now = System.currentTimeMillis();
+        assertEquals("", DeviceCalendars.getEventInstances(mContext, 7, now, hoursFromNow(3), -1, false)
+            .get(0).description);
+        assertEquals("Join the call", DeviceCalendars.getEventInstances(mContext, 7, now, hoursFromNow(3), -1, true)
+            .get(0).description);
+    }
+
+    /** #90: a profile with a description filter still finds its events in a check. */
+    @Test
+    public void descriptionFilterStillWorksInACheck() {
+        final CalendarProfile profile = addProfile();
+        profile.titleRegex = "";
+        profile.descriptionRegex = "call";
+        profile.updateProfile(mCr);
+        CalendarAlarmSyncTest.addEvent(1, 7, hoursFromNow(2), "Meeting");
+        CalendarAlarmSyncTest.EVENT_DETAILS.put(1L, new String[]{"Join the call", ""});
+        CalendarAlarmSyncTest.addEvent(2, 7, hoursFromNow(3), "Lunch");
+
+        CalendarAlarmSync.syncAll(mContext);
+
+        assertEquals(1, AlarmInstance.getInstances(mCr, null).size());
+    }
+
+    private boolean hasNewDayWakeUp() {
+        for (ShadowAlarmManager.ScheduledAlarm alarm : mAlarms.getScheduledAlarms()) {
+            if (alarm.operation != null && "com.best.deskclock.action.TODAY_NEW_DAY".equals(
+                    Shadows.shadowOf(alarm.operation).getSavedIntent().getAction())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** #91: no midnight wake-up without a Today widget or an agenda on screen. */
+    @Test
+    public void midnightWakeUpOnlyWithATodayWidget() {
+        MorningAgenda.schedule(mContext);
+        assertFalse(hasNewDayWakeUp());
+
+        Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(mContext))
+            .createWidget(TodayAppWidgetProvider.class, R.layout.appwidget_today);
+        MorningAgenda.schedule(mContext);
+        assertTrue(hasNewDayWakeUp());
+    }
+}
