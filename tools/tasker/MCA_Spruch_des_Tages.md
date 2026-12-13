@@ -9,4 +9,4 @@ No key or account is needed. The internet access is Tasker's: MCA itself still h
 1. Copy `MCA_Spruch_des_Tages.tsk.xml` to the phone (on GitHub: **Download raw file**).
 2. In Tasker, open the **Tasks** tab, long-press the tab title, choose **Import Task** and pick the file.
 3. Run the task once with the play button: the pop-up shows a quote.
-4. In MCA, open a profile, switch on **Run a Tasker task**, tap **Pick a Tasker task**, choose **MCA Spruch des Tages**, pick the alarms under **When** and save (see [Tasker in the main README](../../README.md#tasker)).
+4. In MCA, open a profile, switch on **Run a Tasker task**, tap **Pick a Tasker task**, choose **MCA Spruch des Tages**, pick the alarms under **When** and save (see [Tasker guide](../../docs/guide/tasker.md)).

@@ -530,7 +530,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical">
 
-            <com.google.android.material.textview.MaterialTextView
+            <com.best.deskclock.mighty.help.InfoTextView
                 android:id="@+id/wifi_help"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -776,7 +776,7 @@
             android:text="@string/calendar_alarm_escalation"
             android:textSize="16sp" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <com.best.deskclock.mighty.help.InfoTextView
             android:id="@+id/escalation_help"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -1107,7 +1107,7 @@
                     android:text="@string/task_list_overlay_allow" />
             </LinearLayout>
 
-            <com.google.android.material.textview.MaterialTextView
+            <com.best.deskclock.mighty.help.InfoTextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"
@@ -1267,7 +1267,7 @@
                 android:text="@string/tasker_on_snooze_ring"
                 android:textSize="16sp" />
 
-            <com.google.android.material.textview.MaterialTextView
+            <com.best.deskclock.mighty.help.InfoTextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="4dp"

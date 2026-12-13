@@ -17,7 +17,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - `app/src/main/res/`: layouts, drawables and texts (`values/` English, `values-de/` German).
 - `app/src/test/java/…`: unit tests (Robolectric, run on the computer); never part of the APK. Same package names as the app on purpose, so tests reach package-private code. Test files end in `Test`; test helpers (fakes) live here too.
 - `app/src/androidTest/java/…`: tests for a device; not run in CI.
-- `docs/`: `release-notes/` (one file per version), `test-plans/` (one per debug build), `screenshots/` (README images), `fdroid/`.
+- `docs/`: `guide/` (deep help pages linked from the README), `release-notes/` (one file per version), `test-plans/` (one per debug build), `screenshots/` (README images), `fdroid/`.
 - `fastlane/metadata/android/{en-US,de-DE}/`: store texts and changelogs per `versionCode`.
 - `.github/`: `workflows/` (`tests.yml`, `release.yml`), `scripts/`, issue templates, `dependabot.yml`.
 - `.agents/skills/`: the skills listed below. `tools/tasker/`: Tasker tasks (MCA Issues; MCA Tasker Test, MCA Daily Quote, MCA Spruch des Tages for the profile option "Run a Tasker task"), each `<name>.tsk.xml` with its own `<name>.md`, listed in `tools/tasker/README.md`.
@@ -59,6 +59,7 @@ Read the matching `SKILL.md` **before each of these steps**, not once per sessio
 - `.agents/skills/test-plans`: a debug APK for the user, "test plan", what to test.
 - `.agents/skills/android-review`: code review, new features, Android version differences.
 - `.agents/skills/battery`: battery review ("battery hogs"), and changes to calendar checks, widgets, alarms or background work.
+- `.agents/skills/docs-style`: before writing or changing the README, docs/guide pages or in-app help texts (hints, Good to know).
 - `.agents/skills/readme-screenshots`: new or changed images for the README.
 - `.agents/skills/release-urls`: before every push to `main` (full release): check all URLs.
 - `.agents/skills/task-lists`: task list import or export (`.txt` format).

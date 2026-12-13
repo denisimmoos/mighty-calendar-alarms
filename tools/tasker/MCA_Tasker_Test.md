@@ -1,6 +1,6 @@
 # MCA Tasker Test: check the Tasker setup
 
-`MCA_Tasker_Test.tsk.xml` is a small example task for the profile option **Run a Tasker task** (see [Tasker in the main README](../../README.md#tasker)). It does one thing: it shows a pop-up titled **MCA Tasker test** with every `%mca_` variable the app hands over, and an **OK** button to close it. It changes nothing on the phone.
+`MCA_Tasker_Test.tsk.xml` is a small example task for the profile option **Run a Tasker task** (see [Tasker guide](../../docs/guide/tasker.md)). It does one thing: it shows a pop-up titled **MCA Tasker test** with every `%mca_` variable the app hands over, and an **OK** button to close it. It changes nothing on the phone.
 
 Its intention is to test the setup before you build your own task: if the pop-up appears when the alarm rings, Tasker's external access, the permission and the profile's **When** choices all work, and you see the real values your task will get. A variable that the app leaves empty shows as its own name (for example `%mca_snooze_minutes` outside a snooze), because Tasker shows unset variables that way.
 

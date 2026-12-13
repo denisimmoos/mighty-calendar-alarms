@@ -80,7 +80,7 @@
             android:text="@string/task_list_add_app"
             app:icon="@drawable/ic_apps" />
 
-        <com.google.android.material.textview.MaterialTextView
+        <com.best.deskclock.mighty.help.InfoTextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"
@@ -235,7 +235,7 @@
                 android:visibility="gone" />
         </LinearLayout>
 
-        <com.google.android.material.textview.MaterialTextView
+        <com.best.deskclock.mighty.help.InfoTextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="4dp"

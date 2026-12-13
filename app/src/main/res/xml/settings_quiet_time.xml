@@ -35,7 +35,7 @@
         app:allowDividerAbove="false"
         app:iconSpaceReserved="false">
 
-        <Preference
+        <com.best.deskclock.mighty.help.InfoPreference
             android:key="key_quiet_time_info"
             android:layout="@layout/settings_preference_layout"
             android:title="@string/quiet_time_info_title"

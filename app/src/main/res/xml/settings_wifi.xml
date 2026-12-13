@@ -27,7 +27,7 @@
         app:allowDividerAbove="false"
         app:iconSpaceReserved="false">
 
-        <Preference
+        <com.best.deskclock.mighty.help.InfoPreference
             android:key="key_wifi_seen_info"
             android:layout="@layout/settings_preference_layout"
             android:title="@string/wifi_seen_info_title"

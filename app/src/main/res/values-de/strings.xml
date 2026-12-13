@@ -306,17 +306,12 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="clock_default_color_title">Standardfarbe für Hauptuhr verwenden</string>
     <string name="FSN_dialog_title">Vollbild-​Benachrichtigungen</string>
     <string name="first_launch_main_feature_message">
-        ► Wecker aus deinen Kalenderterminen (Google, Outlook und jeder andere Kalender auf deinem Handy); &lt;br&gt; &lt;br&gt;
-        ► Profile erkennen Termine am Titel (zum Beispiel „Alarm:“), ein Kalender pro Profil; &lt;br&gt; &lt;br&gt;
-        ► Pro Profil: Weckton, Lautstärke, Vibration, Vorlaufzeit, Eskalation und maximale Weckdauer; &lt;br&gt; &lt;br&gt;
-        ► Vollbild-Wecker mit großem Beenden-Button und drei Schlummerzeiten; &lt;br&gt; &lt;br&gt;
-        ► Optionaler Wecker am Ende eines Termins und Termin verlängern beim Schlummern; &lt;br&gt; &lt;br&gt;
-        ► Optionale WLAN-Bedingung: klingelt nur in der Nähe eines gewählten Netzwerks; &lt;br&gt; &lt;br&gt;
-        ► Optionale Aufgabenliste pro Profil: Beim Klingeln erscheint eine Checkliste (zum Beispiel eine Checkliste vor dem Flug oder eine Einkaufsliste); &lt;br&gt; &lt;br&gt;
-        ► Optionale Tasker-Aufgabe pro Profil: startet beim Klingeln deine eigene Tasker-Aufgabe; &lt;br&gt; &lt;br&gt;
-        ► Kippen, Schütteln, Power- oder Lautstärketasten zum Schlummern oder Beenden; &lt;br&gt; &lt;br&gt;
+        ► Deine Kalendertermine klingeln als Vollbild-Wecker; &lt;br&gt; &lt;br&gt;
+        ► Profile wählen die Termine am Titel, zum Beispiel „Alarm:“; &lt;br&gt; &lt;br&gt;
+        ► Jedes Profil hat eigenen Ton, eigene Vibration und Schlummerzeiten; &lt;br&gt; &lt;br&gt;
+        ► Freiwillig: WLAN-Regeln, Aufgabenlisten und Tasker-Aufgaben; &lt;br&gt; &lt;br&gt;
         ► Timer, Stoppuhr, Weltuhr und Widgets; &lt;br&gt; &lt;br&gt;
-        ► Alles sichern und wiederherstellen: Profile, Einstellungen, Alarm-Protokoll und eigene Wecktöne, auch automatisch; &lt;br&gt; &lt;br&gt;
+        ► Sicherungen von Profilen, Einstellungen und dem Alarm-Protokoll; &lt;br&gt; &lt;br&gt;
         ► %s</string>
     <string name="first_launch_important_info_message">Um sicherzustellen, dass die Anwendung ordnungsgemäß funktioniert, &lt;b&gt;müssen einige Einstellungen deines Handys geändert werden:&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;AKKU-OPTIMIERUNG;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;BENACHRICHTIGUNGEN;&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;KALENDERZUGRIFF;&lt;/b&gt; &lt;br&gt; &lt;br&gt; %s &lt;i&gt;Abhängig von der Android-Version deines Handys sind einige dieser Einstellungen bereits optimiert (z. B. Benachrichtigungen).&lt;/i&gt; &lt;br&gt; &lt;br&gt; &lt;b&gt;Nur wenn du sie nutzt:&lt;/b&gt; &lt;br&gt; &lt;br&gt; • &lt;b&gt;STANDORT IMMER ERLAUBEN;&lt;/b&gt; nur für die WLAN-Bedingung &lt;br&gt; &lt;br&gt; • &lt;b&gt;ÜBER ANDEREN APPS EINBLENDEN;&lt;/b&gt; nur für Aufgabenlisten &lt;br&gt; &lt;br&gt; • &lt;b&gt;KONTAKTE LESEN;&lt;/b&gt; nur für die E-Mail eines Kontakts in einer Aufgabenliste &lt;br&gt; &lt;br&gt; • &lt;b&gt;TASKER-AUFGABEN AUSFÜHREN;&lt;/b&gt; nur für Tasker &lt;br&gt; &lt;br&gt; Du kannst sie jetzt oder später in den Einstellungen zur Berechtigungsverwaltung ändern:</string>
     <string name="dismiss_button_color">Farbe des „Verwerfen“-Buttons</string>
@@ -713,7 +708,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="calendar_alarm_wifi_status_off_skips">WLAN aus: klingelt nicht</string>
     <string name="calendar_alarm_wifi_skipped_off">Das WLAN war aus.</string>
     <string name="calendar_alarm_wifi_off_rings">Trotzdem klingeln, wenn das WLAN des Handys ausgeschaltet ist</string>
-    <string name="calendar_alarm_wifi_help">Der Wecker klingelt nur, wenn das Handy mit einem dieser Netze verbunden ist oder es in den letzten %1$s in Reichweite gesehen hat (Einstellungen &gt; WLAN). Sonst bleibt er still und du bekommst eine Benachrichtigung. Wähle nach Name, um alle Zugangspunkte eines Netzes zu erfassen, oder nach MAC-Adresse für einen bestimmten Zugangspunkt.</string>
+    <string name="calendar_alarm_wifi_help">Klingelt nur in der Nähe eines dieser Netze: verbunden oder in den letzten %1$s gesehen.\n\nSonst bleibt er still und du bekommst eine Benachrichtigung.\nEin Name passt zu jedem Zugangspunkt eines Netzes. Eine MAC-Adresse passt zu einem.\nDie Zeit änderst du unter Einstellungen &gt; WLAN.</string>
     <string name="calendar_alarm_wifi_none">Noch kein Netz gewählt</string>
     <string name="calendar_alarm_wifi_choose">Aus Liste wählen</string>
     <string name="calendar_alarm_wifi_enter">Von Hand eingeben</string>
@@ -784,7 +779,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="calendar_alarm_duration_hours">%d Std.</string>
     <string name="calendar_alarm_duration_hours_minutes">%1$d Std. %2$d Min.</string>
     <string name="calendar_alarm_escalation">Steigern: leise beginnen und stärker werden</string>
-    <string name="calendar_alarm_escalation_help">Innerhalb von etwa einer Minute wird der Ton von sehr leise bis zur eingestellten Lautstärke lauter. Nach etwa 20 Sekunden beginnt eine sanfte Vibration, die stärker wird. Ohne Ton wird die Vibration in drei Stufen stärker. Bei kurzer maximaler Weckdauer ist die Steigerung kürzer, und sie beginnt nach jedem Schlummern neu.</string>
+    <string name="calendar_alarm_escalation_help">Der Ton steigt in etwa einer Minute von leise bis zur eingestellten Lautstärke.\n\nNach etwa 20 Sekunden beginnt eine sanfte Vibration und wird stärker.\nOhne Ton wird die Vibration in drei Stufen stärker.\nNach jedem Schlummern beginnt der Anstieg neu.</string>
     <string name="calendar_alarm_hidden_title">Kalender-Alarm</string>
     <string name="calendar_alarm_skip_tentative">Mit „Vielleicht“ beantwortete Termine überspringen</string>
     <string name="calendar_alarm_all_day">Bei ganztägigen Terminen klingeln</string>
@@ -797,7 +792,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="calendar_alarm_vibration_strength_unsupported">Dieses Handy kann die Vibrationsstärke nicht ändern und vibriert immer gleich stark.</string>
     <string name="calendar_alarm_no_calendar_app">Keine Kalender-App zum Öffnen dieses Termins gefunden</string>
     <string name="calendar_alarm_max_duration">Maximale Klingeldauer (Minuten)</string>
-    <string name="calendar_alarm_max_duration_help">Wie lange der Wecker jedes Mal klingelt, wenn du nicht reagierst. Jedes Klingeln bekommt die volle Zeit, auch das nach dem Schlummern. Leer = klingelt, bis du ihn beendest. Sind keine Schlummer mehr übrig, schlummert eine Schlummertaste (Lautstärke, Ein/Aus, Umdrehen oder Schütteln) nicht: jeder Druck lässt ihn um die erste Schlummerzeit länger klingeln.\n\nBeispiele: max. Klingeldauer 20 Min., Schlummerzeiten 5/10/20 Min., Wecker um 8:00.\n\nSchlummern:\n\nUm 8:03 schlummerst du 5 Min. Er ist still bis 8:08, dann klingelt er wieder, höchstens bis 8:28.\n\nKeine Reaktion:\n\nEr klingelt von 8:00 bis 8:20 und hört dann endgültig auf (Protokoll: „Durch Zeitüberschreitung stummgeschaltet“). Der Termin wird nicht verlängert.\n\nKeine Schlummer mehr:\n\nEr klingelt um 8:20 wieder und würde um 8:40 aufhören. Ein Druck um 8:25 verschiebt das Ende auf 8:45, ein zweiter auf 8:50.</string>
+    <string name="calendar_alarm_max_duration_help">Wie lange jedes Klingeln ohne Reaktion dauert. Leer = bis du beendest. Jedes Klingeln bekommt die volle Zeit, auch nach dem Schlummern.</string>
     <string name="calendar_alarm_section_snooze">Klingeln und Schlummern</string>
     <string name="calendar_alarm_allow_snooze">Schlummern erlauben</string>
     <string name="calendar_alarm_snooze_choices_help">Drei Schlummerzeiten in Minuten, als Tasten im Alarm. Jede muss länger sein als die vorherige.</string>
@@ -812,7 +807,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="calendar_alarm_section_dismiss">Sperrbildschirm</string>
     <!-- Tasker (#77) -->
     <string name="tasker_section">Tasker</string>
-    <string name="tasker_intro"><![CDATA[<a href="https://tasker.joaoapps.com">Tasker</a> ist das Schweizer Taschenmesser der Android-Automatisierung: Ein Task kann das Licht einschalten, die Kaffeemaschine starten, den nächsten Termin vorlesen oder den Team-Chat stummschalten. Wähle einen deiner Tasker-Tasks, und dieses Profil startet ihn, wenn sein Alarm klingelt. In Tasker muss „Externen Zugriff erlauben“ eingeschaltet sein (Tasker &gt; Einstellungen &gt; Verschiedenes).]]></string>
+    <string name="tasker_intro"><![CDATA[<a href="https://tasker.joaoapps.com">Tasker</a> automatisiert dein Handy. Dieses Profil kann beim Klingeln eine deiner Tasker-Aufgaben starten. Schalte zuerst in Tasker „Externen Zugriff erlauben“ ein (Einstellungen &gt; Verschiedenes).]]></string>
     <string name="tasker_run_task">Tasker-Task starten</string>
     <string name="tasker_pick_task">Tasker-Task wählen</string>
     <string name="tasker_task_button">Task: %s</string>
@@ -825,7 +820,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="tasker_when_hint">Nur die unter Zeitpunkt eingeschalteten Alarme können gewählt werden.</string>
     <string name="tasker_on_snooze">Auch beim Schlummern starten</string>
     <string name="tasker_on_snooze_ring">Auch starten, wenn ein geschlummerter Alarm wieder klingelt</string>
-    <string name="tasker_help" formatted="false">Der Task startet nur, wenn einer dieser Alarme wirklich klingelt: nie, wenn das Profil aus oder pausiert ist, „Global aus“ an ist oder eine WLAN-Regel den Alarm still hält. Tasker bekommt die Angaben als Variablen: %mca_trigger, %mca_alarm, %mca_title, %mca_location, %mca_description, %mca_start, %mca_end, %mca_start_text, %mca_end_text, %mca_all_day, %mca_calendar, %mca_profile, %mca_snooze_count, %mca_snooze_minutes und %mca_test. Das README erklärt jede davon.</string>
+    <string name="tasker_help" formatted="false">Die Aufgabe läuft, wenn einer dieser Wecker wirklich klingelt.\n\nNicht, wenn das Profil aus ist, Global aus an ist oder WLAN ihn stumm hält.\nTasker bekommt den Termin als %mca_-Variablen, zum Beispiel %mca_title.\nDie Beispielaufgabe MCA Tasker Test zeigt sie alle.</string>
     <string name="tasker_missing">Tasker ist nicht installiert, deshalb ist der Schalter ausgegraut. Tasker gibt es auf seiner Website; der Schalter geht, sobald Tasker auf diesem Telefon ist.</string>
     <string name="tasker_status_not_installed">Tasker ist nicht installiert</string>
     <string name="tasker_status_no_permission">MCA darf noch keine Tasker-Tasks starten</string>
@@ -877,6 +872,8 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="calendar_sync_running">Kalender werden synchronisiert…</string>
     <string name="calendar_sync_interval_slider_title">Intervall</string>
     <string name="calendar_sync_category_title">Synchronisierung</string>
+    <string name="info_more">Mehr ▾</string>
+    <string name="info_less">Weniger ▴</string>
     <string name="calendar_sync_good_to_know_category_title">Gut zu wissen</string>
     <string name="calendar_sync_battery_title">Akkuverbrauch</string>
     <string name="calendar_sync_when_title">Wann häufiges Synchronisieren hilft</string>
@@ -889,9 +886,9 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="calendar_sync_interval_hours_minutes">%1$d Std. %2$d Min.</string>
     <string name="calendar_sync_interval_shorter">5 Minuten kürzer</string>
     <string name="calendar_sync_interval_longer">5 Minuten länger</string>
-    <string name="calendar_sync_interval_warning">Kürzere Intervalle verbrauchen mehr Akku. Jede Synchronisierung weckt das Handy und nutzt mobile Daten oder WLAN. 1&#160;Stunde ist ein guter Kompromiss.</string>
-    <string name="calendar_sync_interval_warning_short">Kürzere Intervalle verbrauchen mehr Akku. Jede Synchronisierung weckt das Handy und nutzt mobile Daten oder WLAN. 1&#160;Stunde ist ein guter Kompromiss. Unter 15 Minuten kann Android Synchronisierungen im Tiefschlaf trotzdem zurückhalten.</string>
-    <string name="calendar_sync_interval_info">Häufiges Synchronisieren ist nur nötig, wenn andere Personen oder deine anderen Geräte deine Kalender ändern. Termine, die du auf diesem Handy erstellst, werden ohnehin innerhalb von etwa zwei Minuten erkannt.</string>
+    <string name="calendar_sync_interval_warning">Kürzere Abstände brauchen mehr Akku. 1&#160;Stunde ist ein guter Mittelweg.\n\nJede Synchronisierung weckt das Handy und nutzt mobile Daten oder WLAN.</string>
+    <string name="calendar_sync_interval_warning_short">Kürzere Abstände brauchen mehr Akku. 1&#160;Stunde ist ein guter Mittelweg.\n\nJede Synchronisierung weckt das Handy und nutzt mobile Daten oder WLAN.\nUnter 15 Minuten kann Android im Tiefschlaf trotzdem Synchronisierungen zurückhalten.</string>
+    <string name="calendar_sync_interval_info">Nur nötig, wenn andere oder deine anderen Geräte deine Kalender ändern.\n\nTermine, die du auf diesem Handy anlegst, kommen ohnehin in etwa zwei Minuten an.</string>
 
     <!-- Alarm log -->
     <string name="alarm_log_title">Alarm-Protokoll</string>
@@ -908,7 +905,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="alarm_log_empty_title">Noch keine Einträge</string>
     <string name="alarm_log_empty">Jedes Mal, wenn ein Kalender-Alarm klingelt, geschlummert, verworfen oder übersprungen wird, steht es hier.</string>
     <string name="alarm_log_info_title">Über das Protokoll</string>
-    <string name="alarm_log_info">Alle Profile teilen sich dieses eine Protokoll. Der Verlauf-Button eines Profils (im Kalender-Tab auf das Profil tippen) zeigt nur seine Einträge. Benennst du ein Profil um, bleibt sein Verlauf erhalten; Einträge eines gelöschten Profils bleiben hier mit seinem Namen, bis es unter Einstellungen &gt; Gelöschte Profile endgültig gelöscht wird. Das Protokoll ist Teil der Sicherung. Tippe auf einen Eintrag, um seinen Kalendertermin zu öffnen. Auch Kalenderprüfungen stehen hier. Einträge werden nur geschrieben, wenn etwas passiert, daher braucht das Protokoll keinen zusätzlichen Akku.</string>
+    <string name="alarm_log_info">Alles, was mit deinen Kalender-Weckern geschah, das Neueste zuerst.\n\nDer Verlauf eines Profils zeigt nur dessen Einträge.\nTippe auf einen Eintrag, um den Termin zu öffnen.\nEinträge eines gelöschten Profils bleiben, bis es endgültig gelöscht wird.\nDas Protokoll ist in der Sicherung. Es braucht keinen zusätzlichen Akku.</string>
     <string name="alarm_log_profile_deleted">%s (gelöscht)</string>
     <string name="alarm_log_profile_unknown">Unbekanntes Profil</string>
     <string name="alarm_log_rang">Hat geklingelt</string>
@@ -1101,7 +1098,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="deleted_profiles_keep_fewer">1 weniger behalten</string>
     <string name="deleted_profiles_keep_more">1 mehr behalten</string>
     <string name="deleted_profiles_info_title">Über gelöschte Profile</string>
-    <string name="deleted_profiles_info">Gelöschte Profile lösen keine Alarme aus. Sie behalten ihre Einstellungen und ihren Verlauf und bleiben in Sicherungen. Tippe auf ein Profil, um seine Einstellungen zu sehen, drücke lange darauf, um es wiederherzustellen oder endgültig zu löschen. Ein wiederhergestelltes Profil kommt ausgeschaltet zurück, am Ende des Kalender-Tabs. Endgültiges Löschen entfernt auch seine Einträge im Alarm-Protokoll.</string>
+    <string name="deleted_profiles_info">Gelöschte Profile klingeln nicht. Sie behalten ihre Einstellungen und ihren Verlauf.\n\nTippe auf ein Profil, um seine Einstellungen zu sehen.\nLange drücken, um es wiederherzustellen oder endgültig zu löschen.\nEin wiederhergestelltes Profil kommt ausgeschaltet ans Ende der Liste.\nEndgültiges Löschen entfernt auch seine Protokolleinträge.</string>
     <string name="deleted_profiles_list_category_title">Profile</string>
     <string name="deleted_profiles_empty_title">Keine gelöschten Profile</string>
     <string name="deleted_profiles_empty">Profile, die du im Kalender-Tab löschst, warten hier, bis du sie wiederherstellst oder endgültig löschst.</string>
@@ -1247,7 +1244,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="finished_series_none">nicht angezeigt</string>
     <string name="finished_series_shorter">Weniger Tage anzeigen</string>
     <string name="finished_series_longer">Mehr Tage anzeigen</string>
-    <string name="calendars_series_info">Neue Profile und neue Alarmserien starten mit dem Standardkalender; du kannst trotzdem einen anderen wählen. Ein schreibgeschützter Standardkalender (Feiertage, Geburtstage) gilt nur für Profile. Nach einer Wiederherstellung auf einem anderen Handy wird der Standardkalender über Konto und Name wiedergefunden.\n\n„Bestehende Serie bearbeiten“ (+ lange drücken > Alarmserie) zeigt die Serien, die noch Termine haben. Beendete Serien bleiben ausgegraut mit ihrem Enddatum so viele Tage in der Liste wie hier eingestellt; 0 blendet sie sofort aus.</string>
+    <string name="calendars_series_info">Neue Profile und Serien starten mit dem Standardkalender.\n\nDu kannst trotzdem einen anderen wählen.\nEin schreibgeschützter Kalender (Feiertage, Geburtstage) gilt nur für Profile.\nNach einer Wiederherstellung auf einem anderen Handy findet die App ihn über Konto und Namen wieder.\nBeendete Serien bleiben so viele Tage in \u201eBestehende Serie bearbeiten\u201c, wie hier eingestellt. 0 blendet sie sofort aus.</string>
     <string name="calendars_series_info_title">Über Kalender und Serien</string>
     <string name="series_no_date_there">An diesem Tag gibt es keinen Wecker</string>
     <plurals name="series_skipped_count">
@@ -1334,14 +1331,14 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="calendar_quiet_flash">Nur Blitz, kein Ton, in der Nähe von %s</string>
     <string name="calendar_quiet_both">Vibration und Blitz, kein Ton, in der Nähe von %s</string>
     <string name="calendar_quiet_split">Kein Ton: nur Vibration in der Nähe von %1$s, nur Blitz in der Nähe von %2$s</string>
-    <string name="calendar_alarm_sound_wifi_help">In der Nähe eines dieser Netze (verbunden, oder in den letzten %1$s in Reichweite gesehen, Einstellungen &gt; WLAN) klingelt der Wecker ohne Ton. Sind beide Optionen an und beide in der Nähe, vibriert und blitzt er. Lässt das WLAN oben den Wecker klingeln und ist auch eines dieser Netze in der Nähe, klingelt er ohne Ton. Anderswo, oder wenn das WLAN nicht geprüft werden kann, klingelt er normal.</string>
+    <string name="calendar_alarm_sound_wifi_help">In der Nähe eines dieser Netze hat der Wecker keinen Ton. Nähe heißt verbunden oder in den letzten %1$s gesehen. Anderswo klingelt er wie gewohnt.</string>
     <string name="calendar_alarm_sound_wifi_permission">Um das WLAN beim Klingeln zu prüfen, erlaube den Standort „Immer“ (hier tippen). Ohne klingeln die Wecker normal.</string>
     <string name="wifi_seen_category">In Reichweite</string>
     <string name="wifi_seen_slider_title">Ein WLAN gilt als in Reichweite für</string>
     <string name="wifi_seen_shorter">Kürzer</string>
     <string name="wifi_seen_longer">Länger</string>
     <string name="wifi_seen_info_title">Über WLAN in Reichweite</string>
-    <string name="wifi_seen_info">Profile, die nur in der Nähe eines gewählten WLANs klingeln oder dort nur vibrieren oder blinken, zählen auch ein Netz, mit dem das Handy nicht verbunden ist, das es aber in Reichweite gesehen hat. Bei ausgeschaltetem Bildschirm sucht Android nur ab und zu nach WLANs, und ein Netz mit schwachem Signal fehlt in manchen dieser Suchen. Darum gilt ein Netz noch so lange als in Reichweite, wie hier eingestellt, nachdem das Handy es zuletzt gesehen hat.\n\nEmpfohlen: 30 Minuten. Das überbrückt die Pausen zwischen Androids Suchen, während das Handy schläft, sodass eine verpasste Suche keinen Wecker stumm lässt.\n\nKürzer: Das Handy gilt früher als weg, wenn du gehst, aber ein Wecker kann still bleiben, obwohl du noch in der Nähe des Netzes bist.\n\nLänger: Weniger Wecker bleiben aus Versehen still, aber bis zu so lange nach dem Gehen klingeln Wecker noch, als wärst du dort (und Netze mit \u201eNur vibrieren/blinken\u201c halten sie leise).</string>
+    <string name="wifi_seen_info">Hält ein Netz zwischen Androids seltenen WLAN-Suchen in Reichweite.\n\nBei ausgeschaltetem Bildschirm sucht Android nur ab und zu.\nKürzer: Ein Wecker kann still bleiben, obwohl du noch da bist.\nLänger: Wecker klingeln nach dem Gehen noch, als wärst du dort.\n30 Minuten passen für die meisten Handys.</string>
     <string name="calendar_alarm_wifi_seen_ago">vor %1$s gesehen</string>
     <string name="calendar_alarm_wifi_seconds">%1$d s</string>
     <string name="calendar_alarm_wifi_minutes">%1$d min</string>
@@ -1377,7 +1374,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="quiet_time_title">Ruhezeit</string>
     <string name="quiet_time_summary">Stumm- &amp; Aus-Einstellungen</string>
     <string name="quiet_time_info_title">So funktioniert es</string>
-    <string name="quiet_time_info">Globaler Stummmodus: Die Wecker aller Profile erscheinen weiter im Vollbild, aber ohne Ton. Global aus: Kein Wecker klingelt.\n\nTippe auf einen Schalter, um ihn einzuschalten, bis du ihn wieder ausschaltest. Lange drücken, um eine Endzeit zu wählen.\n\nBeide haben ihre eigene Endzeit. Endet Global aus vor dem Stummmodus, bleiben die Wecker lautlos, bis der Stummmodus endet.\n\nProfile behalten ihre eigenen Einstellungen: Ein ausgeschaltetes Profil bleibt aus, ein lautloses bleibt lautlos.</string>
+    <string name="quiet_time_info">Globaler Stummmodus: Alle Wecker erscheinen, ohne Ton. Global aus: Kein Wecker klingelt.\n\nTippe auf einen Schalter, um ihn einzuschalten, bis du ihn ausschaltest.\nLange drücken, um eine Endzeit zu wählen.\nJeder Schalter hat seine eigene Endzeit.\nProfile behalten ihre eigenen Einstellungen.</string>
     <string name="alarm_log_skip_global_off">Global aus war an</string>
     <string name="global_off_in_list">alle Wecker aus bis %s</string>
     <string name="global_off_in_list_forever">alle Wecker aus (Global aus)</string>
@@ -1398,7 +1395,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="morning_agenda_enabled_summary">Eine stille Benachrichtigung mit den Kalenderweckern von heute</string>
     <string name="morning_agenda_time_title">Uhrzeit</string>
     <string name="morning_agenda_info_title">So funktioniert es</string>
-    <string name="morning_agenda_info">Einmal am Tag zu dieser Uhrzeit listet eine Benachrichtigung die Kalenderwecker des Tages auf: Uhrzeit, Termin und Profil. Sie kommt ohne Ton und ohne Vibration und bleibt bis Mitternacht; solange die Agenda aus ist, wird keine angezeigt. Sie aktualisiert sich, wenn ein Wecker klingelt oder ausgeschaltet wird.\n\nTippe auf die Benachrichtigung oder die App-Verknüpfung „Wecker von heute“ (App-Symbol lange drücken), um die Wecker in einem Fenster zu sehen. Das Widget „Wecker von heute“ öffnet die Liste der Profile.\n\nKlingelt heute kein Wecker, sagt die Benachrichtigung das.\n\nWecker, die nicht klingeln (Profil aus, Aus bis, Global aus), sind markiert, stumme auch.\n\nHalte den Schalter lange gedrückt, um die Agenda bis zu einer Zeit auszuschalten, zum Beispiel in den Ferien.</string>
+    <string name="morning_agenda_info">Jeden Morgen zeigt eine stille Benachrichtigung die Wecker des Tages.\n\nSie bleibt bis Mitternacht. Sie ändert sich, wenn ein Wecker klingelt oder ausgeschaltet wird.\nWecker, die nicht klingeln, sind markiert. Lautlose auch.\nTippe darauf für das Fenster mit den heutigen Weckern. Das lange Drücken auf das App-Symbol öffnet es auch.\nLange auf den Schalter drücken pausiert die Agenda, zum Beispiel in den Ferien.</string>
     <string name="morning_agenda_channel">Morgen-Agenda</string>
     <plurals name="morning_agenda_notification_title">
         <item quantity="one">Heute: %d Wecker</item>
@@ -1446,20 +1443,20 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="task_lists_summary">Checklisten, die erscheinen, wenn ein Alarm klingelt</string>
     <string name="task_lists_list_category_title">Deine Aufgabenlisten</string>
     <string name="task_lists_info_title">So funktioniert es</string>
-    <string name="task_lists_info">Eine Liste erscheint, wenn ein Alarm eines Profils klingelt, das sie verwendet.\nSie bleibt, bis jede Aufgabe abgehakt ist und du auf OK tippst.\nX schließt sie jederzeit: Eine Benachrichtigung bringt sie mit deinen Haken zurück.</string>
+    <string name="task_lists_info">Eine Liste erscheint, wenn ein Wecker eines Profils klingelt, das sie verwendet.\n\nOK geht, sobald jede Aufgabe abgehakt ist.\nX schließt die Liste. Eine Benachrichtigung bringt sie mit deinen Haken zurück.</string>
     <string name="task_lists_info_lists_title">Deine Listen</string>
-    <string name="task_lists_info_lists">Tippe auf eine Liste, um sie zu bearbeiten.\nDrücke lange darauf, um sie zu klonen oder zu löschen.\nZiehe ≡, um die Listen zu sortieren: Profile zeigen sie in dieser Reihenfolge.</string>
+    <string name="task_lists_info_lists">Tippe auf eine Liste, um sie zu bearbeiten. Lange drücken zum Klonen oder Löschen.\n\nZiehe \u2261, um die Listen zu sortieren. Profile zeigen sie in dieser Reihenfolge.</string>
     <string name="task_lists_info_alarm_title">Ein Alarm, eine eigene Liste</string>
-    <string name="task_lists_info_alarm">Drücke in den kommenden Alarmen eines Profils lange auf einen Alarm, um ihm eine eigene Liste zu geben.\nSie ersetzt die Liste des Profils nur für diesen Alarm, auch wenn das Profil keine Liste zeigt.\n„Keine Aufgabenliste für diesen Alarm“ lässt die Liste des Profils einmal aus.\nNichts erscheint, wenn der Alarm oder sein Profil aus ist.</string>
+    <string name="task_lists_info_alarm">Ein Wecker kann eine eigene Liste bekommen: Drücke ihn lange in den kommenden Weckern eines Profils.\n\nSie ersetzt die Liste des Profils nur für diesen Wecker.\n\u201eKeine Aufgabenliste für diesen Alarm\u201c überspringt die Liste des Profils einmal.\nNichts erscheint, wenn der Wecker oder sein Profil aus ist.</string>
     <string name="task_lists_info_links_title">Links und Dateien</string>
-    <string name="task_lists_info_links">Weblinks, E-Mail-Adressen und Telefonnummern in einer Aufgabe lassen sich im Pop-up antippen.\nEine angetippte Adresse schreibt ihr eine E-Mail, eine angetippte Nummer öffnet die Telefon-App.\nRunde Knöpfe unter einer Aufgabe mit Nummer oder Adresse: rot Anrufen, blau SMS, grün WhatsApp (wenn installiert), orange E-Mail (immer da, schreibt eine neue E-Mail) und zuletzt der Stift, Kontakt bearbeiten (der gewählte Kontakt, bei einer getippten Nummer: zu einem Kontakt hinzufügen). Ein Knopf erscheint nur, wenn eine App auf dem Handy es kann. Nichts wird von selbst angerufen oder gesendet.\nKontakt hinzufügen im Editor wählt einen Kontakt: Name und Nummer werden eine Aufgabe. Beim ersten Mal fragt es nach der Kontakte-Berechtigung, die auch die E-Mail-Adresse des Kontakts hinzufügt; sie ist freiwillig.\nDie Büroklammer verknüpft eine Datei (bis 25 MB): Sie wird in die App kopiert und öffnet sich mit einem Tipp, jedes Mal.\nWas du öffnest, liegt über der Liste; Zurück bringt dich zu ihr.\nApp hinzufügen verknüpft eine App mit einer Aufgabe: Das Pop-up zeigt einen Knopf mit ihrem Symbol, „… öffnen“. Die App öffnet sich nur, wenn du ihn antippst, nie von selbst.\nDer Reiter Verknüpfungen öffnet eine App an einer Stelle (die WLAN-Seite, eine Route, ein Chat): erst die App wählen, dann die Stelle darin. Es gibt nur Verknüpfungen, die Apps anderen Apps anbieten; das Menü beim langen Drücken eines Startbildschirm-Symbols gehört nicht dazu.</string>
+    <string name="task_lists_info_links">Links, E-Mail-Adressen und Telefonnummern in einer Aufgabe lassen sich antippen.\n\nRunde Knöpfe unter einer Aufgabe rufen an, schreiben eine SMS, öffnen WhatsApp oder schreiben eine E-Mail. Nichts wird von selbst gesendet.\nKontakt hinzufügen macht aus einem Kontakt eine Aufgabe. Die Kontakte-Berechtigung ist freiwillig: Sie fügt die E-Mail-Adresse hinzu.\nDie Büroklammer verknüpft eine Datei bis 25 MB.\nApp hinzufügen verknüpft eine App oder eine Verknüpfung. Sie öffnet sich nur, wenn du sie antippst.\nZurück führt immer zur Liste.</string>
     <string name="task_lists_info_limits_title">Grenzen</string>
-    <string name="task_lists_info_limits">Höchstens 50 Listen.\nHöchstens 50 Aufgaben pro Liste, auch bei einer importierten.</string>
+    <string name="task_lists_info_limits">Höchstens 50 Listen mit je höchstens 50 Aufgaben.</string>
     <string name="task_lists_info_regex_title">Regex-Kopplung</string>
-    <string name="task_lists_info_regex">Eine Liste mit Regex erscheint bei jedem kommenden Alarm, dessen Titel passt, in jedem Profil.\nSie hat den tiefsten Rang: Die eigene Wahl des Alarms und die Liste des Profils gehen vor.\n„Keine Aufgabenliste für diesen Alarm“ stoppt sie auch, nur für diesen Alarm.\nPassen mehrere Listen, gewinnt die oberste: Ziehe ≡ zum Sortieren.\nGroß- und Kleinschreibung spielen keine Rolle.</string>
+    <string name="task_lists_info_regex">Eine Liste mit Regex erscheint bei jedem kommenden Wecker, dessen Titel passt.\n\nDie eigene Wahl des Weckers und die Liste des Profils gehen vor.\nPassen mehrere Listen, gewinnt die oberste. Ziehe \u2261 zum Sortieren.\nGroß- und Kleinschreibung spielen keine Rolle.</string>
     <string name="task_lists_row_regex">Regex %1$s · anstehend: %2$d</string>
     <string name="task_lists_info_backup_title">Sicherung</string>
-    <string name="task_lists_info_backup">Aufgabenlisten sind in jeder Sicherung und kommen mit einer Wiederherstellung zurück, auch auf einem anderen Handy.\nVerknüpfte Dateien bleiben auf diesem Handy und sind nicht in Sicherungen, die Verknüpfungen schon. Nach einer Wiederherstellung holt die App jede Datei wieder dort, wo du sie gewählt hast, wenn sie noch da ist. Sonst (zum Beispiel auf einem anderen Handy oder nach einer Neuinstallation) zeigt die Verknüpfung „Datei fehlt“: Tippe darauf, und die Dateiauswahl öffnet sich dort, wo die Datei war.\nEine verknüpfte App wird mit ihrem Namen gespeichert; auf einem Handy ohne sie zeigt die Aufgabe „App nicht installiert“, bis du sie installierst.\nEine Verknüpfung, die keine App auf dem Handy öffnet, zeigt „Verknüpfung nicht verfügbar“: wähle sie neu.</string>
+    <string name="task_lists_info_backup">Aufgabenlisten sind in jeder Sicherung. Verknüpfte Dateien bleiben auf diesem Handy.\n\nDie Sicherung behält den Link jeder Datei.\nNach einer Wiederherstellung holt die App jede Datei wieder von dort, wo du sie gewählt hast.\nFehlt sie, steht bei der Aufgabe \u201eDatei fehlt\u201c. Ein Tippen öffnet die Dateiauswahl am alten Ort.\nEine fehlende App zeigt \u201eApp nicht installiert\u201c. Eine kaputte Verknüpfung zeigt \u201eVerknüpfung nicht verfügbar\u201c.</string>
     <string name="task_lists_new">Neue Aufgabenliste</string>
     <string name="task_lists_empty_title">Keine Aufgabenlisten</string>
     <string name="task_lists_empty">Tippe auf Neue Aufgabenliste, um eine anzulegen, zum Beispiel alles, was auf einen Flug mit muss.</string>
@@ -1476,10 +1473,10 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="task_lists_delete_confirm_used">Aufgabenliste „%1$s“ löschen? Sie wird von %2$s verwendet: Bis du dort eine andere Liste wählst, erscheint keine Liste.</string>
     <string name="task_lists_import_category_title">Importieren</string>
     <string name="task_lists_import_title">Hier klicken zum Importieren</string>
-    <string name="task_lists_import_summary">Eine .txt-Datei, eine Aufgabe pro Zeile.\nJede Zeile beginnt mit -, *, #, · oder einer Zahl (1.).\nOptional: der Name der Liste in der ersten Zeile und „Regex: …“ als letzte Zeile (ohne sie: .*).\nEine Zeile „App: …“ oder „Shortcut: …“ unter einer Aufgabe verknüpft ihre App oder Verknüpfung, so wie der Export sie schreibt.\nDie Regex-Kopplung ist nach einem Import immer aus.\nHöchstens 50 Aufgaben. Die Datei wird geprüft, bevor etwas importiert wird.</string>
+    <string name="task_lists_import_summary">Eine .txt-Datei mit einer Aufgabe pro Zeile, beginnend mit -, *, # oder 1.\nFreiwillig: ein Name in der ersten Zeile, \u201eRegex: \u2026\u201c in der letzten. Höchstens 50 Aufgaben.</string>
     <string name="task_lists_import_no_picker">Keine App zum Wählen einer Datei</string>
     <string name="task_lists_import_invalid_title">Nicht importiert</string>
-    <string name="task_lists_import_format">Erwartet: optional ein Name in der ersten Zeile, dann eine Aufgabe pro Zeile, jede beginnt mit -, *, #, · oder einer Zahl (1.), eine Zeile „App: …“ oder „Shortcut: …“ unter einer Aufgabe verknüpft ihre App oder Verknüpfung, und optional „Regex: …“ als letzte Zeile, zum Beispiel:\n\nCheckliste vor dem Flug\n- Reisepass\n· Tickets\n- Wetter\n  App: org.example.weather\nRegex: Flug|Reise</string>
+    <string name="task_lists_import_format">Erwartet: ein freiwilliger Name, dann eine Aufgabe pro Zeile. Eine Zeile unter einer Aufgabe kann eine App verknüpfen. \u201eRegex: \u2026\u201c darf die letzte Zeile sein. Beispiel:\n\nCheckliste vor dem Flug\n- Pass\n- Tickets\n- Wetter\n  App: org.example.weather\nRegex: Flug|Reise</string>
     <string name="task_lists_import_unreadable">Die Datei kann nicht gelesen werden oder ist größer als 64 KB.</string>
     <string name="task_lists_import_not_a_task">Zeile %1$d ist keine Aufgabe: Sie beginnt nicht mit -, *, #, · oder einer Zahl (1.).</string>
     <string name="task_lists_import_empty_task">Zeile %1$d: ein Zeichen ohne Aufgabe danach.</string>
@@ -1546,7 +1543,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="task_list_contact_unreadable">Dieser Kontakt hat keine Telefonnummer.</string>
     <string name="task_list_drag">Ziehen zum Sortieren</string>
     <string name="task_list_remove_task">Aufgabe entfernen</string>
-    <string name="task_list_edit_hint">Ziehe ≡, um die Aufgaben zu sortieren, X entfernt eine.\nDie Büroklammer verknüpft eine Datei auf dem Handy mit einer Aufgabe.\nKontakt hinzufügen macht aus Name und Nummer eines Kontakts eine Aufgabe.\nApp hinzufügen macht aus einer App eine Aufgabe: Symbol und Name. Im Pop-up öffnet sie sich nur, wenn du sie antippst.\nDer Reiter Verknüpfungen öffnet eine App an einer Stelle, zum Beispiel die WLAN-Seite.\nLinks, E-Mail-Adressen und Telefonnummern lassen sich im Pop-up antippen.\nAufgabenliste testen zeigt das Pop-up sofort.\nAls .txt exportieren schreibt Name, Aufgaben mit ihren Apps und Verknüpfungen und zuletzt die Regex in eine Datei (verknüpfte Dateien bleiben auf dem Handy); importiere sie unter Einstellungen › Aufgabenlisten.\nLeere Aufgaben fallen weg. Höchstens 50 Aufgaben.</string>
+    <string name="task_list_edit_hint">Ziehe \u2261, um die Aufgaben zu sortieren. Höchstens 50 Aufgaben.\n\nDie Büroklammer verknüpft eine Datei auf diesem Handy mit einer Aufgabe.\nKontakt hinzufügen macht aus einem Kontakt eine Aufgabe.\nApp hinzufügen verknüpft eine App oder eine Verknüpfung. Sie öffnet sich nur, wenn du sie antippst.\nAufgabenliste testen zeigt das Pop-up mit deinen ungespeicherten Änderungen.\nAls .txt exportieren speichert die Liste als Text. Verknüpfte Dateien bleiben auf dem Handy.</string>
     <string name="task_list_export">Als .txt exportieren</string>
     <string name="task_list_exported">Aufgabenliste exportiert</string>
     <string name="task_list_export_failed">Die Datei kann nicht geschrieben werden</string>
@@ -1565,7 +1562,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="task_list_pick_hint">Listen werden unter Einstellungen › Aufgabenlisten angelegt und geändert.</string>
     <string name="task_list_when">Wann</string>
     <string name="task_list_when_hint">Nur die unter Zeitpunkt eingeschalteten Alarme können gewählt werden.</string>
-    <string name="task_list_help">Die Liste erscheint, wenn einer dieser Alarme wirklich klingelt.\nNie, wenn das Profil aus oder pausiert ist, Global aus an ist oder eine WLAN-Regel den Alarm stumm hält.\nOK geht erst, wenn jede Aufgabe abgehakt ist; X schließt sie und behält deine Haken.\nKlingelt ein geschlummerter Alarm wieder, kommt eine unfertige Liste zurück.\nDrücke lange auf den Schalter, um sie bis zu einer Zeit auszuschalten.\nEin einzelner Alarm kann eine eigene Liste bekommen: Drücke in den kommenden Alarmen des Profils lange darauf.</string>
+    <string name="task_list_help">Die Liste erscheint, wenn einer dieser Wecker wirklich klingelt.\n\nNicht, wenn das Profil aus ist, Global aus an ist oder WLAN ihn stumm hält.\nNach dem Schlummern kommt eine unfertige Liste zurück.\nLange auf den Schalter drücken pausiert sie bis zu einer Zeit.\nEin Wecker kann eine eigene Liste bekommen: Drücke ihn lange in den kommenden Weckern.</string>
     <string name="task_list_overlay_missing">Über dem Sperrbildschirm erscheint die Liste von selbst.\nBei entsperrtem Handy braucht Android dafür „Über anderen Apps einblenden“; ohne das wartet die Liste in einer Benachrichtigung.</string>
     <string name="task_list_overlay_allow">Über anderen Apps einblenden erlauben</string>
     <string name="task_list_error_no_list">Wähle eine Aufgabenliste oder schalte Aufgabenliste anzeigen aus.</string>
@@ -1609,7 +1606,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="task_list_coupling_overruled_own">Übersteuert: eigene Liste „%s“</string>
     <string name="task_list_coupling_overruled_profile">Übersteuert: Liste des Profils „%s“</string>
     <string name="task_list_coupling_overruled_higher">Übersteuert: höhere Liste „%s“</string>
-    <string name="task_list_coupling_hint">Prüft den Termintitel der kommenden Alarme in jedem Profil, egal ob groß oder klein geschrieben.\nDie eigene Wahl des Alarms und die Liste des Profils gehen vor.\nDrücke lange auf den Schalter, um ihn bis zu einer Zeit auszuschalten.</string>
+    <string name="task_list_coupling_hint">Prüft die Titel der kommenden Wecker in jedem Profil.\n\nGroß- und Kleinschreibung spielen keine Rolle.\nDie eigene Wahl des Weckers und die Liste des Profils gehen vor.\nLange auf den Schalter drücken pausiert sie bis zu einer Zeit.</string>
     <string name="task_list_coupling_sheet_title">Regex-Kopplung ausschalten bis…</string>
     <string name="task_list_coupling_sheet_hint">Die Liste erscheint bis dahin nicht über ihre Regex und ist danach von selbst wieder an. Wird mit der Liste gespeichert.</string>
     <string name="task_list_error_invalid_regex">Korrigiere die Regex oder schalte die Regex-Kopplung aus.</string>
