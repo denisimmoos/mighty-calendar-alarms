@@ -1,0 +1,4 @@
+• Neu: Aufgabenlisten, die beim Wecker erscheinen, mit Links, Kontakten, Dateien, Apps und Verknüpfungen, Regex-Kopplung und .txt-Export/-Import; Tasker-Aufgaben pro Profil; Vibrationsmuster pro Profil.
+• Längere Akkulaufzeit: weniger Arbeit im Hintergrund, keine Funktion und kein Intervall geändert.
+• Behoben: Nummern und Pop-ups von Aufgabenlisten, WLAN-Listener auf Android 8 bis 12.
+• Kürzere README und Hilfetexte in der App: erst eine Zeile, Mehr öffnet den Rest.

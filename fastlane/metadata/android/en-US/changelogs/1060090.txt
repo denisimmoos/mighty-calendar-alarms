@@ -1,0 +1,4 @@
+• New: task lists that pop up when an alarm rings, with links, contacts, files, apps and shortcuts, regex coupling and .txt export/import; Tasker tasks per profile; vibration pattern per profile.
+• Better battery life: less background work, no feature or interval changed.
+• Fixed: task list numbering and pop-ups, Wi-Fi listener on Android 8 to 12.
+• Shorter README and in-app help: one line first, More opens the rest.
