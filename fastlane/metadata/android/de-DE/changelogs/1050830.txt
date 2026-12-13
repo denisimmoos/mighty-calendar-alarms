@@ -1,0 +1,3 @@
+• Aufgabenlisten per Regex: Eine Liste erscheint von selbst bei kommenden Alarmen, deren Titel passt, in jedem Profil (standardmäßig aus, niedrigste Priorität, Live-Liste der Treffer).
+• Apps in Aufgabenlisten: Eine App mit einer Aufgabe verknüpfen; sie öffnet sich nur beim Antippen.
+• Aufgabenliste als .txt exportieren (Aufgaben, Regex in der letzten Zeile) und wieder importieren.

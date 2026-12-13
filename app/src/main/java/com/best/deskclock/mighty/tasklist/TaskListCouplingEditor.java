@@ -187,8 +187,9 @@ final class TaskListCouplingEditor {
         final Context appContext = mActivity.getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             final long now = System.currentTimeMillis();
-            final List<TaskListCoupling.Match> matches = TaskListCoupling.matches(appContext.getContentResolver(),
-                edited, TaskLists.getAll(appContext), now);
+            final List<TaskListCoupling.Match> matches = TaskListCoupling.matches(
+                TaskListCoupling.loadUpcoming(appContext.getContentResolver(), now), edited,
+                TaskLists.getAll(appContext), now);
             AppExecutors.getMainThread().post(() -> {
                 if (generation == mGeneration && !mActivity.isFinishing() && !mActivity.isDestroyed()) {
                     showMatches(edited, matches, now);

@@ -50,7 +50,7 @@ public final class CalendarAlarmTaskList {
             return;
         }
         final List<String> items = new ArrayList<>(lists.size() + 2);
-        final TaskLists.TaskList profileList = profileList(profile, lists);
+        final TaskLists.TaskList profileList = profileList(profile, lists, Math.max(now, event.begin));
         // Without a list of the profile, a list whose regex finds the title pops up: "Automatic".
         items.add(profileList != null ? context.getString(R.string.task_list_for_alarm_profile, profileList.name())
             : coupled != null ? context.getString(R.string.task_list_for_alarm_auto, coupled.name(),
@@ -139,18 +139,14 @@ public final class CalendarAlarmTaskList {
         return Integer.lowestOneBit(left);
     }
 
-    /** @return the profile's own list if it shows one, else {@code null} */
+    /**
+     * @return the profile's own list if it shows one at {@code at} (switched on, or its "Off
+     * until" over by then, with tasks), else {@code null}: as when the alarm rings
+     */
     @Nullable
-    static TaskLists.TaskList profileList(CalendarProfile profile, List<TaskLists.TaskList> lists) {
-        if (!profile.taskListEnabled && profile.taskListOffUntil <= 0) {
-            return null;
-        }
-        for (TaskLists.TaskList list : lists) {
-            if (list.id() == profile.taskListId) {
-                return list;
-            }
-        }
-        return null;
+    static TaskLists.TaskList profileList(CalendarProfile profile, List<TaskLists.TaskList> lists, long at) {
+        final TaskLists.TaskList list = TaskListCoupling.find(lists, profile.taskListId);
+        return TaskListCoupling.profileShowsList(profile, list, at) ? list : null;
     }
 
     /** What the alarm's row says about its task list, and how it looks. */

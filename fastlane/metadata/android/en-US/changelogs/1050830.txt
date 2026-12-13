@@ -1,0 +1,3 @@
+• Task lists by regex: a list pops up by itself at upcoming alarms whose title matches, in any profile (off by default, lowest priority, live list of matches).
+• Apps in task lists: link an app to a task; it opens only when you tap it.
+• Export a task list as .txt (tasks, regex on the last line) and import it again.

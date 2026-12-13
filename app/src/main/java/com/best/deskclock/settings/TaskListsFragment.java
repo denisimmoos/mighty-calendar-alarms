@@ -32,6 +32,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.mighty.calendar.ProfileActionBubbles;
+import com.best.deskclock.mighty.tasklist.TaskListCoupling;
 import com.best.deskclock.mighty.tasklist.TaskListEditActivity;
 import com.best.deskclock.mighty.tasklist.TaskListImport;
 import com.best.deskclock.mighty.tasklist.TaskListFiles;
@@ -45,7 +46,9 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.function.Consumer;
 
 /**
@@ -270,11 +273,16 @@ public class TaskListsFragment extends ScreenFragment {
             final List<CalendarProfile> profiles = CalendarProfile.getProfiles(appContext.getContentResolver());
             // How many upcoming alarms each list with regex coupling pops up at.
             final long now = System.currentTimeMillis();
-            final java.util.Map<Long, Integer> upcoming = new java.util.HashMap<>();
+            final Map<Long, Integer> upcoming = new HashMap<>();
+            List<TaskListCoupling.Upcoming> alarms = null;
             for (TaskLists.TaskList list : lists) {
                 if (list.coupling().isOn(now)) {
-                    upcoming.put(list.id(), com.best.deskclock.mighty.tasklist.TaskListCoupling.countPopping(
-                        appContext.getContentResolver(), list, lists, now));
+                    if (alarms == null) {
+                        alarms = TaskListCoupling.loadUpcoming(
+                            appContext.getContentResolver(), now);
+                    }
+                    upcoming.put(list.id(), TaskListCoupling.countPopping(
+                        alarms, list, lists, now));
                 }
             }
             AppExecutors.getMainThread().post(() -> show(lists, profiles, upcoming));
@@ -282,7 +290,7 @@ public class TaskListsFragment extends ScreenFragment {
     }
 
     private void show(List<TaskLists.TaskList> lists, List<CalendarProfile> profiles,
-                      java.util.Map<Long, Integer> upcoming) {
+                      Map<Long, Integer> upcoming) {
         if (!isAdded()) {
             return;
         }
@@ -475,7 +483,7 @@ public class TaskListsFragment extends ScreenFragment {
                 AppExecutors.getDiskIO().execute(() -> {
                     final TaskLists.TaskList saved =
                         TaskLists.save(appContext, new TaskLists.TaskList(0, name, result.tasks(), List.of(),
-                            java.util.Map.of(), result.coupling()));
+                            Map.of(), result.coupling()));
                     AppExecutors.getMainThread().post(() -> {
                         if (saved == null) {
                             showFull(appContext);

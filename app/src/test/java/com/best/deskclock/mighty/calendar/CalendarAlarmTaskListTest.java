@@ -146,18 +146,19 @@ public class CalendarAlarmTaskListTest {
     }
 
     @Test
-    public void theProfilesListIsNamedOnlyWhenItShowsOne() {
+    public void theProfilesListIsNamedOnlyWhenItShowsOneWhenTheAlarmRings() {
         final List<TaskLists.TaskList> lists = List.of(new TaskLists.TaskList(2, "Grocery list", List.of("Milk")));
         mProfile.taskListId = 2;
-        assertNull(CalendarAlarmTaskList.profileList(mProfile, lists));
+        assertNull(CalendarAlarmTaskList.profileList(mProfile, lists, mNow));
         mProfile.taskListEnabled = true;
-        assertEquals("Grocery list", CalendarAlarmTaskList.profileList(mProfile, lists).name());
-        // Off until a time: still the profile's list.
+        assertEquals("Grocery list", CalendarAlarmTaskList.profileList(mProfile, lists, mNow).name());
+        // Off until a time: not before it ends, but at an alarm after it.
         mProfile.taskListEnabled = false;
         mProfile.taskListOffUntil = mNow + HOUR;
-        assertNotNull(CalendarAlarmTaskList.profileList(mProfile, lists));
+        assertNull(CalendarAlarmTaskList.profileList(mProfile, lists, mNow));
+        assertNotNull(CalendarAlarmTaskList.profileList(mProfile, lists, mNow + 2 * HOUR));
         mProfile.taskListId = 5;
-        assertNull(CalendarAlarmTaskList.profileList(mProfile, lists));
+        assertNull(CalendarAlarmTaskList.profileList(mProfile, lists, mNow + 2 * HOUR));
     }
 
     /** Long press on an upcoming alarm, pick a list and when: the alarm keeps it and its row shows it. */

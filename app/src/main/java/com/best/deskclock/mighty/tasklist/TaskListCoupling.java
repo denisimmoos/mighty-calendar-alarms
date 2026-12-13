@@ -123,7 +123,7 @@ public final class TaskListCoupling {
     }
 
     /** @return {@code true} if the profile's own list is on and has tasks: then it beats the regex */
-    static boolean profileShowsList(@Nullable CalendarProfile profile, @Nullable TaskLists.TaskList profileList,
+    public static boolean profileShowsList(@Nullable CalendarProfile profile, @Nullable TaskLists.TaskList profileList,
                                     long now) {
         return profile != null && profile.isTaskListOn(now) && profileList != null && !profileList.tasks().isEmpty();
     }
@@ -142,12 +142,34 @@ public final class TaskListCoupling {
         return null;
     }
 
-    /** @return the choice for an upcoming alarm of {@code profile}, as it would ring with it */
+    /**
+     * @return the choice for an upcoming alarm of {@code profile}, as it would ring with it: the
+     * profile's list counts as it will be at the event's start (an "Off until" may end before)
+     */
     @NonNull
     public static Choice chooseFor(CalendarProfile profile, CalendarAlarmEvent event,
                                    List<TaskLists.TaskList> lists, Matcher matcher, long now) {
         return choose(profile, event, find(lists, profile.taskListId),
-            event.taskListId > 0 ? find(lists, event.taskListId) : null, matcher, now);
+            event.taskListId > 0 ? find(lists, event.taskListId) : null, matcher, Math.max(now, event.begin));
+    }
+
+    /** An upcoming alarm of a profile, as the profile's upcoming alarms show it. */
+    public record Upcoming(@NonNull CalendarProfile profile, @NonNull CalendarAlarmEvent event) {
+    }
+
+    /** @return the upcoming alarms of every profile, sorted by time; read once for many lists */
+    @NonNull
+    public static List<Upcoming> loadUpcoming(ContentResolver resolver, long now) {
+        final List<Upcoming> upcoming = new ArrayList<>();
+        for (CalendarProfile profile : CalendarProfile.getProfiles(resolver)) {
+            for (CalendarAlarmEvent event : CalendarAlarmEvent.getEventsForProfile(resolver, profile.id)) {
+                if (event.isUpcoming(now)) {
+                    upcoming.add(new Upcoming(profile, event));
+                }
+            }
+        }
+        upcoming.sort((a, b) -> Long.compare(a.event().begin, b.event().begin));
+        return upcoming;
     }
 
     /** An upcoming alarm whose title a list's regex finds, for the list editor. */
@@ -160,33 +182,28 @@ public final class TaskListCoupling {
     }
 
     /**
-     * The upcoming alarms of every profile whose title the regex of {@code edited} finds, as the
-     * profiles' upcoming alarms show them now, sorted by time; with what decides each one.
+     * The upcoming alarms whose title the regex of {@code edited} finds, sorted by time, with
+     * what decides each one.
      *
-     * @param edited the list as it is in the editor (id 0 while new); its coupling counts as on
-     * @param lists  all saved lists in their order
+     * @param upcoming the profiles' upcoming alarms, see {@link #loadUpcoming}
+     * @param edited   the list as it is in the editor (id 0 while new); its coupling counts as on
+     * @param lists    all saved lists in their order
      */
     @NonNull
-    public static List<Match> matches(ContentResolver resolver, TaskLists.TaskList edited,
+    public static List<Match> matches(List<Upcoming> upcoming, TaskLists.TaskList edited,
                                       List<TaskLists.TaskList> lists, long now) {
         final List<Match> found = new ArrayList<>();
         final Pattern pattern = edited.coupling().pattern();
         if (pattern == null) {
             return found;
         }
-        final List<CalendarProfile> profiles = CalendarProfile.getProfiles(resolver);
-        if (profiles.isEmpty()) {
-            return found;
-        }
         final Matcher matcher = new Matcher(withEdited(lists, edited, now), now);
-        for (CalendarProfile profile : profiles) {
-            for (CalendarAlarmEvent event : CalendarAlarmEvent.getEventsForProfile(resolver, profile.id)) {
-                if (event.isUpcoming(now) && CalendarProfile.titleMatches(pattern, event.title)) {
-                    found.add(new Match(event, profile, chooseFor(profile, event, lists, matcher, now)));
-                }
+        for (Upcoming alarm : upcoming) {
+            if (CalendarProfile.titleMatches(pattern, alarm.event().title)) {
+                found.add(new Match(alarm.event(), alarm.profile(),
+                    chooseFor(alarm.profile(), alarm.event(), lists, matcher, now)));
             }
         }
-        found.sort((a, b) -> Long.compare(a.event().begin, b.event().begin));
         return found;
     }
 
@@ -218,13 +235,13 @@ public final class TaskListCoupling {
     }
 
     /** @return how many upcoming alarms the list's regex gives it now, for Settings › Task lists */
-    public static int countPopping(ContentResolver resolver, TaskLists.TaskList list,
+    public static int countPopping(List<Upcoming> upcoming, TaskLists.TaskList list,
                                    List<TaskLists.TaskList> lists, long now) {
         if (!list.coupling().isOn(now)) {
             return 0;
         }
         int count = 0;
-        for (Match match : matches(resolver, list, lists, now)) {
+        for (Match match : matches(upcoming, list, lists, now)) {
             if (match.pops(list.id())) {
                 count++;
             }
