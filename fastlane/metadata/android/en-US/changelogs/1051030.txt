@@ -1,0 +1,3 @@
+• Task lists: linked files stay on the phone and are not in backups; after a restore they come back from where they were picked, or one tap picks them again.
+• Shorter README and in-app help: one line first, More opens the rest; details in docs/guide.
+• Widgets read the next alarm in the background.

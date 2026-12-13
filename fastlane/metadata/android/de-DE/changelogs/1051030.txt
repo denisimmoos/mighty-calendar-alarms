@@ -1,0 +1,3 @@
+• Aufgabenlisten: Verknüpfte Dateien bleiben auf dem Handy und sind nicht in Sicherungen; nach einer Wiederherstellung kommen sie von dort zurück, wo sie gewählt wurden, oder ein Tippen wählt sie neu.
+• Kürzere README und Hilfetexte in der App: erst eine Zeile, Mehr öffnet den Rest; Details in docs/guide.
+• Widgets lesen den nächsten Wecker im Hintergrund.
