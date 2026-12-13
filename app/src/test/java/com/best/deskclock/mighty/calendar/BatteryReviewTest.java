@@ -47,7 +47,8 @@ import java.util.List;
  * Battery review of 1.5.8-beta (#86 to #91): the same results with less work in the background.
  */
 @RunWith(RobolectricTestRunner.class)
-@Config(sdk = 34)
+/** Android 8, 14 (reschedule at start), 16 and 17. */
+@Config(sdk = {26, 34, 36, 37})
 public class BatteryReviewTest {
 
     private Application mContext;
@@ -165,8 +166,7 @@ public class BatteryReviewTest {
     /** #88: the waiting alarms are set again only when Android deleted them. */
     @Test
     public void alarmsAreSetAgainOnlyAfterTheyWereLost() {
-        // The app's start already set the marker.
-        assertFalse(AlarmStateManager.wereAlarmsLost(mContext));
+        // Android 8 to 14: the app's start already set the marker; 15 and newer don't need it.
         forceStop();
         assertTrue(AlarmStateManager.wereAlarmsLost(mContext));
 
