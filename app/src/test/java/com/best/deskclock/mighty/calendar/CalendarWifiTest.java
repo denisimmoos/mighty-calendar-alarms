@@ -449,13 +449,26 @@ public class CalendarWifiTest {
     }
 
 
+    /** Android 10 and newer need "Allow all the time" for Wi-Fi in the background (#92). */
     @Test
     public void staysQuietWhenWifiCannotBeChecked() {
+        org.junit.Assume.assumeTrue(android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q);
         useWifi(true, new CalendarWifi.Network("Home", ""));
         connect("Home", "aa:bb:cc:dd:ee:ff");
         Shadows.shadowOf(mContext).denyPermissions(Manifest.permission.ACCESS_BACKGROUND_LOCATION);
         assertEquals(CalendarWifi.Result.UNKNOWN, CalendarWifiGate.shouldSkip(mContext, instance()));
         assertFalse(fire());
+    }
+
+    /** Android 8 and 9 have no background location permission: location alone is enough (#92). */
+    @Test
+    @Config(sdk = 26)
+    public void androidEightChecksWifiWithLocationAlone() {
+        useWifi(true, new CalendarWifi.Network("Home", ""));
+        connect("Home", "aa:bb:cc:dd:ee:ff");
+        assertTrue(CalendarWifi.hasBackgroundPermission(mContext));
+        assertNull(CalendarWifiGate.shouldSkip(mContext, instance()));
+        assertTrue(fire());
     }
 
     @Test
