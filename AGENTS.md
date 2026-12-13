@@ -33,7 +33,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - Settings: main menu and submenu entries sorted alphabetically by English title, fixed in XML (German keeps the English order; the permission warning stays on top). A new submenu follows exactly the pattern of the existing ones.
 - Every new `DATABASE_VERSION` comes with a test of its upgrade step (`CalendarProfileUpgradeTest`). Never add columns to a version that a debug APK already took to the user's phone: raise it again, or the next install crashes.
 - Settings, profiles and alarms survive every update: no destructive database migration, no renamed preference keys without a migration.
-- Functionality before battery: never lengthen sync or check intervals, never remove features.
+- Functionality before battery: never lengthen sync or check intervals, never remove features; make each cycle cheap instead (see `.agents/skills/battery`).
 - Everything that can be switched off can also be switched off until a set time: a long press on its switch opens the same "Off until" sheet (`CalendarPauseSheet`, same presets), and it turns back on by itself. Its end time is a setting too (backup).
 - README and its images: show them to the user before pushing. Email addresses and the user's surname are always pixelated in images.
 - No phone is connected. Verify as in `.agents/skills/emulator-testing`: unit tests, emulator, then the user tests the downloaded debug build.
@@ -58,6 +58,7 @@ Read the matching `SKILL.md` **before each of these steps**, not once per sessio
 - `.agents/skills/emulator-testing`: testing a fix, the "Done when" of an issue.
 - `.agents/skills/test-plans`: a debug APK for the user, "test plan", what to test.
 - `.agents/skills/android-review`: code review, new features, Android version differences.
+- `.agents/skills/battery`: battery review ("battery hogs"), and changes to calendar checks, widgets, alarms or background work.
 - `.agents/skills/readme-screenshots`: new or changed images for the README.
 - `.agents/skills/release-urls`: before every push to `main` (full release): check all URLs.
 - `.agents/skills/task-lists`: task list import or export (`.txt` format).
