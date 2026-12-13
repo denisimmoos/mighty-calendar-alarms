@@ -2271,7 +2271,7 @@ Without it, the task has the name and number; you can type an email address your
     <string name="task_lists_info_regex">A list with a regex pops up at every upcoming alarm whose title matches, in any profile.\nIt has the lowest priority: the alarm’s own choice and the profile’s list come first.\n“No task list for this alarm” also stops it, for that alarm only.\nIf several lists match, the highest one wins: drag ≡ to sort.\nUpper and lower case don’t matter.</string>
     <string name="task_lists_row_regex">regex %1$s · upcoming: %2$d</string>
     <string name="task_lists_info_backup_title">Backup</string>
-    <string name="task_lists_info_backup">Task lists are in every backup and come back with a restore, also on another phone.\nLinked files stay on this phone and are not in backups. If a linked file is gone (for example after a restore on another phone), the link stays and says “file missing”: pick the file again with the clip.\nA linked app is kept by its name; on a phone without it the task says “app not installed” until you install it.\nA shortcut that no app on the phone opens says “shortcut not available”: pick it again.</string>
+    <string name="task_lists_info_backup">Task lists are in every backup and come back with a restore, also on another phone.\nLinked files stay on this phone and are not in backups; the links are. After a restore the app takes each file again from where you picked it, if it is still there. If not (for example on another phone or after a reinstall), the link says “file missing”: tap it, and the file picker opens where the file was.\nA linked app is kept by its name; on a phone without it the task says “app not installed” until you install it.\nA shortcut that no app on the phone opens says “shortcut not available”: pick it again.</string>
     <string name="task_lists_new">New task list</string>
     <string name="task_lists_empty_title">No task lists</string>
     <string name="task_lists_empty">Tap New task list to make one, for example everything to take along on a flight.</string>
@@ -2397,7 +2397,9 @@ Without it, the task has the name and number; you can type an email address your
     <string name="task_list_file_open">Open file</string>
     <string name="task_list_file_change">Pick another file</string>
     <string name="task_list_file_remove">Remove the file link</string>
-    <string name="task_list_file_missing">The file is gone from this phone. The link stays: pick the file again with the clip in Settings › Task lists, or restore a backup that has it.</string>
+    <string name="task_list_file_missing">The file is gone from this phone. The link stays: tap it to pick the file again.</string>
+    <string name="task_list_file_pick_again_hint">Pick “%s” again</string>
+    <string name="task_list_file_linked_again">“%s” is linked again</string>
     <string name="task_list_file_too_large">This file is too large: at most %1$d MB</string>
     <string name="task_list_file_unreadable">This file can\'t be read</string>
     <string name="task_list_no_app">No app can open this.</string>

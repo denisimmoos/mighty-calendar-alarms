@@ -45,6 +45,8 @@ final class TaskListPopup {
     private final View mRoot;
     private final TaskListRuns.Run mRun;
     private final Opener mOpener;
+    /** Shows each linked file's state again. */
+    private final java.util.List<Runnable> mFileViews = new java.util.ArrayList<>();
     /** A link in a task text was tapped: that tap must not also tick the task. */
     private boolean mLinkTapped;
 
@@ -89,6 +91,20 @@ final class TaskListPopup {
         }
         update();
         keepClearOfSystemBars(root.findViewById(R.id.taskListScrim));
+        if (!mFileViews.isEmpty()) {
+            // Back from picking a file again: the link shows its file.
+            root.getViewTreeObserver().addOnWindowFocusChangeListener(focused -> {
+                if (focused) {
+                    refreshFiles();
+                }
+            });
+            // A copy that is gone comes back from where it was picked, where that still works.
+            AppExecutors.getDiskIO().execute(() -> {
+                if (TaskListFiles.restoreMissing(mContext) > 0) {
+                    AppExecutors.getMainThread().post(this::refreshFiles);
+                }
+            });
+        }
     }
 
     /**
@@ -160,14 +176,11 @@ final class TaskListPopup {
             final TextView fileView = new TextView(context);
             final String name = file.name().isEmpty() ? mContext.getString(R.string.task_list_file) : file.name();
             // The link always stays; a file that is gone says so, and a tap explains it.
-            final boolean missing = !TaskListFiles.canOpen(mContext, file);
-            fileView.setText(missing ? mContext.getString(R.string.task_list_file_missing_short, name) : name);
             fileView.setTextSize(14);
-            fileView.setTextColor(resolveColor(context, missing
-                ? androidx.appcompat.R.attr.colorError : androidx.appcompat.R.attr.colorPrimary));
             fileView.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 ContextCompat.getDrawable(context, R.drawable.ic_attach_file), null, null, null);
-            TextViewCompat.setCompoundDrawableTintList(fileView, fileView.getTextColors());
+            showFileState(fileView, file, name);
+            mFileViews.add(() -> showFileState(fileView, file, name));
             fileView.setCompoundDrawablePadding(Math.round(4 * density));
             fileView.setGravity(Gravity.CENTER_VERTICAL);
             fileView.setMinHeight(Math.round(40 * density));
@@ -330,10 +343,30 @@ final class TaskListPopup {
         return button;
     }
 
+    /** The file's name in the theme's color, or in red with "file missing" when its copy is gone. */
+    private void showFileState(TextView fileView, TaskLists.TaskFile file, String name) {
+        final boolean missing = !TaskListFiles.canOpen(mContext, file);
+        fileView.setText(missing ? mContext.getString(R.string.task_list_file_missing_short, name) : name);
+        fileView.setTextColor(resolveColor(fileView.getContext(), missing
+            ? androidx.appcompat.R.attr.colorError : androidx.appcompat.R.attr.colorPrimary));
+        TextViewCompat.setCompoundDrawableTintList(fileView, fileView.getTextColors());
+    }
+
+    /** Shows again which linked files are there, for example back from picking one again. */
+    private void refreshFiles() {
+        for (Runnable refresh : mFileViews) {
+            refresh.run();
+        }
+    }
+
     private void openFile(TaskLists.TaskFile file) {
         if (!TaskListFiles.canOpen(mContext, file)) {
-            CustomToast.showLong(mContext,
-                mContext.getString(R.string.task_list_file_missing));
+            // The link stays: one tap picks the file again, the picker opens where it was.
+            if (TaskListFiles.fileOf(mContext, file) != null) {
+                mOpener.open(TaskFileRepickActivity.createIntent(mContext, file));
+            } else {
+                CustomToast.showLong(mContext, mContext.getString(R.string.task_list_file_missing));
+            }
             return;
         }
         mOpener.open(TaskListFiles.openIntent(mContext, file));

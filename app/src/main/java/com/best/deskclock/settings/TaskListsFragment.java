@@ -268,8 +268,10 @@ public class TaskListsFragment extends ScreenFragment {
         final Context appContext = requireContext().getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             final List<TaskLists.TaskList> lists = TaskLists.getAll(appContext);
-            // Back from an editor (or after a restore): copies no list links go.
+            // Back from an editor (or after a restore): copies no list links go, and links whose
+            // copy is gone get their file again from where it was picked, if it can be read.
             TaskListFiles.deleteUnlinked(appContext, TaskLists.fileUris(lists));
+            TaskListFiles.restoreMissing(appContext);
             final List<CalendarProfile> profiles = CalendarProfile.getProfiles(appContext.getContentResolver());
             // How many upcoming alarms each list with regex coupling pops up at.
             final long now = System.currentTimeMillis();

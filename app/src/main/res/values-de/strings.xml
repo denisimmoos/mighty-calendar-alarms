@@ -1459,7 +1459,7 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="task_lists_info_regex">Eine Liste mit Regex erscheint bei jedem kommenden Alarm, dessen Titel passt, in jedem Profil.\nSie hat den tiefsten Rang: Die eigene Wahl des Alarms und die Liste des Profils gehen vor.\n„Keine Aufgabenliste für diesen Alarm“ stoppt sie auch, nur für diesen Alarm.\nPassen mehrere Listen, gewinnt die oberste: Ziehe ≡ zum Sortieren.\nGroß- und Kleinschreibung spielen keine Rolle.</string>
     <string name="task_lists_row_regex">Regex %1$s · anstehend: %2$d</string>
     <string name="task_lists_info_backup_title">Sicherung</string>
-    <string name="task_lists_info_backup">Aufgabenlisten sind in jeder Sicherung und kommen mit einer Wiederherstellung zurück, auch auf einem anderen Handy.\nVerknüpfte Dateien bleiben auf diesem Handy und sind nicht in Sicherungen. Fehlt eine verknüpfte Datei (zum Beispiel nach einer Wiederherstellung auf einem anderen Handy), bleibt die Verknüpfung und zeigt „Datei fehlt“: Wähle die Datei mit der Büroklammer neu.\nEine verknüpfte App wird mit ihrem Namen gespeichert; auf einem Handy ohne sie zeigt die Aufgabe „App nicht installiert“, bis du sie installierst.\nEine Verknüpfung, die keine App auf dem Handy öffnet, zeigt „Verknüpfung nicht verfügbar“: wähle sie neu.</string>
+    <string name="task_lists_info_backup">Aufgabenlisten sind in jeder Sicherung und kommen mit einer Wiederherstellung zurück, auch auf einem anderen Handy.\nVerknüpfte Dateien bleiben auf diesem Handy und sind nicht in Sicherungen, die Verknüpfungen schon. Nach einer Wiederherstellung holt die App jede Datei wieder dort, wo du sie gewählt hast, wenn sie noch da ist. Sonst (zum Beispiel auf einem anderen Handy oder nach einer Neuinstallation) zeigt die Verknüpfung „Datei fehlt“: Tippe darauf, und die Dateiauswahl öffnet sich dort, wo die Datei war.\nEine verknüpfte App wird mit ihrem Namen gespeichert; auf einem Handy ohne sie zeigt die Aufgabe „App nicht installiert“, bis du sie installierst.\nEine Verknüpfung, die keine App auf dem Handy öffnet, zeigt „Verknüpfung nicht verfügbar“: wähle sie neu.</string>
     <string name="task_lists_new">Neue Aufgabenliste</string>
     <string name="task_lists_empty_title">Keine Aufgabenlisten</string>
     <string name="task_lists_empty">Tippe auf Neue Aufgabenliste, um eine anzulegen, zum Beispiel alles, was auf einen Flug mit muss.</string>
@@ -1585,7 +1585,9 @@ Ohne sie hat die Aufgabe Name und Nummer; eine E-Mail-Adresse kannst du selbst e
     <string name="task_list_file_open">Datei öffnen</string>
     <string name="task_list_file_change">Andere Datei wählen</string>
     <string name="task_list_file_remove">Dateiverknüpfung entfernen</string>
-    <string name="task_list_file_missing">Die Datei ist nicht mehr auf diesem Handy. Die Verknüpfung bleibt: Wähle die Datei mit der Büroklammer in Einstellungen › Aufgabenlisten neu oder stelle eine Sicherung wieder her, die sie enthält.</string>
+    <string name="task_list_file_missing">Die Datei ist nicht mehr auf diesem Handy. Die Verknüpfung bleibt: Tippe darauf, um die Datei neu zu wählen.</string>
+    <string name="task_list_file_pick_again_hint">„%s“ neu wählen</string>
+    <string name="task_list_file_linked_again">„%s“ ist wieder verknüpft</string>
     <string name="task_list_file_too_large">Diese Datei ist zu groß: höchstens %1$d MB</string>
     <string name="task_list_file_unreadable">Diese Datei lässt sich nicht lesen</string>
     <string name="task_list_no_app">Keine App kann das öffnen.</string>

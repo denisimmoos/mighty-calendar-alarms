@@ -66,6 +66,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     /** The task whose file is being picked, or -1. */
     private int mPicking = -1;
     private ActivityResultLauncher<String[]> mPickFile;
+    /** The file picker; for a task that had a file it opens where that file was picked. */
+    private final TaskFileRepickActivity.PickAt mPickAt = new TaskFileRepickActivity.PickAt(null);
     private ActivityResultLauncher<Intent> mPickContact;
     private ActivityResultLauncher<String> mContactsPermission;
     private ActivityResultLauncher<String> mExport;
@@ -98,7 +100,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         mListId = getIntent().getLongExtra(EXTRA_LIST_ID, 0);
-        mPickFile = registerForActivityResult(new ActivityResultContracts.OpenDocument(), this::onFilePicked);
+        mPickFile = registerForActivityResult(mPickAt, this::onFilePicked);
         mPickContact = registerForActivityResult(new ActivityResultContracts.StartActivityForResult(),
             result -> onContactPicked(result.getData() == null ? null : result.getData().getData()));
         // Allowed or not, the picker opens next: without the permission the task has no email.
@@ -477,7 +479,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                     if (TaskListFiles.canOpen(this, file)) {
                         TaskListLinks.start(this, TaskListFiles.openIntent(this, file));
                     } else {
-                        CustomToast.showLong(this, getString(R.string.task_list_file_missing));
+                        // Gone: pick it again, the picker opens where it was.
+                        pickFile(position);
                     }
                 }
                 case 2 -> pickFile(position);
@@ -520,6 +523,9 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
 
     private void pickFile(int position) {
         mPicking = position;
+        final TaskLists.TaskFile current = position < mFiles.size() ? mFiles.get(position) : TaskLists.TaskFile.NONE;
+        mPickAt.setInitial(current.isEmpty() || TaskListApps.isApp(current) ? null
+            : TaskListFiles.sourceOf(this, current));
         try {
             mPickFile.launch(new String[]{"*/*"});
         } catch (ActivityNotFoundException e) {

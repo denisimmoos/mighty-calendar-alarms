@@ -93,9 +93,11 @@ public class TaskListPopupTest {
             assertEquals("ticket.pdf", ((TextView) column(rows, 1).getChildAt(1)).getText().toString());
             final TextView missing = (TextView) column(rows, 2).getChildAt(1);
             assertEquals("manual.pdf · file missing", missing.getText().toString());
-            // A tap only explains; nothing opens.
+            // A tap picks the file again into the same link; the list stays.
             missing.performClick();
-            assertEquals(null, org.robolectric.Shadows.shadowOf(c.get()).peekNextStartedActivity());
+            final android.content.Intent repick = org.robolectric.Shadows.shadowOf(c.get()).getNextStartedActivity();
+            assertEquals(TaskFileRepickActivity.class.getName(), repick.getComponent().getClassName());
+            assertEquals(TaskListFiles.SCHEME + "gone/manual.pdf", repick.getStringExtra("task_file_uri"));
             // A tap on the link: the browser opens, the list steps aside, the task stays open.
             final android.text.Spanned linked = (android.text.Spanned) text(rows, 0).getText();
             final android.text.style.ClickableSpan[] links =

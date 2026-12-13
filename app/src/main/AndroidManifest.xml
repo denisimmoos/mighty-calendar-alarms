@@ -238,6 +238,12 @@
             android:theme="@style/Theme.DeskClock.Translucent" />
 
         <activity
+            android:name="com.best.deskclock.mighty.tasklist.TaskFileRepickActivity"
+            android:excludeFromRecents="true"
+            android:exported="false"
+            android:theme="@style/Theme.DeskClock.Translucent" />
+
+        <activity
             android:name="com.best.deskclock.mighty.tasklist.TaskListEditActivity"
             android:excludeFromRecents="true"
             android:exported="false"

@@ -1,9 +1,10 @@
 # Test plan: task-list files stay on the phone (not in backups)
 
-APK: `MCA-debug-files-not-in-backup-*.apk`. Installs over the existing debug app ("MCA Debug") and keeps its data. Test in the debug app, not the normal app.
+APK: `MCA-debug-files-not-in-backup-*.apk`. Installs over the existing debug app ("MCA Debug") and keeps its data. Test in the debug app, not the normal app. Files linked before this build have no remembered place: link one new file for steps 3 to 5.
 
-1. **Files not in backup:** Settings > Task lists: open a list, tap the clip on a task and link a small file (a PDF or photo). Then Settings > Backup & Restore > back up to a ZIP file. The ZIP is about as small as before linking the file (it has no `task_list_files` folder).
-2. **Link keeps working:** start the list (long press an alarm > task list, or the shortcut) and tap the task's file name: the file opens as before.
-3. **Restore keeps the links:** restore the ZIP from step 1. The list still links the file and it still opens (the copy stayed on the phone).
-4. **Info text:** Settings > Task lists > info: it says linked files stay on this phone and are not in backups (EN and DE).
-5. **Old backups:** restoring a backup made with 1.5.9-beta or older (which had the files inside) still works without errors.
+1. **Files not in backup:** Settings > Task lists: open a list, tap the clip on a task and link a small PDF or photo from the file picker. Back up to a ZIP (Settings > Backup & Restore). The ZIP has no `task_list_files` folder.
+2. **Restore, same phone:** restore that ZIP. The list still shows the file and a tap opens it.
+3. **Copy gone, file still there:** in the editor remove that file from the task (clip > Remove) and save, go back to Settings > Task lists. Restore the ZIP from step 1: the task shows the file again without picking anything, and it opens.
+4. **Pick again:** Settings > Apps > MCA Debug > Storage > Clear data, then restore the ZIP (Android takes the read right back when data is cleared). The task shows "… · file missing" in red. Tap it in the pop-up: "Pick … again" shows and the file picker opens in the folder where the file was. Pick it: "… is linked again", and the pop-up shows the file normally.
+5. **Editor:** in the list editor, the clip of a missing file > "Open" opens the picker in the same folder.
+6. **Info text:** Settings > Task lists > info explains this (EN and DE).

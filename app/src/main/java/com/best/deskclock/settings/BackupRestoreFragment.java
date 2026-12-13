@@ -135,6 +135,9 @@ public class BackupRestoreFragment extends ScreenFragment
                     wipeCustomMediaBeforeRestore(appContext);
 
                     restorePreferences(appContext, uri);
+                    // Linked task-list files are not in the backup: links whose copy is gone get
+                    // their file again from where it was picked, where that can still be read.
+                    com.best.deskclock.mighty.tasklist.TaskListFiles.restoreMissing(appContext);
 
                     AppExecutors.getMainThread().post(() -> {
                         applySettingsAfterRestore(appContext);
