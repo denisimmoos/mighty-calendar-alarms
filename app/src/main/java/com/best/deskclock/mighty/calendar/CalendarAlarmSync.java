@@ -497,7 +497,7 @@ public final class CalendarAlarmSync {
         final long until = now + profile.getLookaheadMillis();
         // A removed calendar, or a new calendar that got the number of a removed one, has no
         // events for this profile.
-        final DeviceCalendars.CalendarInfo calendar = DeviceCalendars.findProfileCalendar(context,
+        final DeviceCalendars.CalendarInfo calendar = DeviceCalendars.findProfileCalendar(reader.calendars(),
             profile.calendarId, profile.accountName, profile.calendarName);
         if (calendar != null && calendar.id >= 0
             && (calendar.id != profile.calendarId || !calendar.displayName.equals(profile.calendarName))) {
@@ -509,7 +509,7 @@ public final class CalendarAlarmSync {
         }
         final List<DeviceCalendars.EventInstance> instances = calendar != null && calendar.id < 0
             ? new java.util.ArrayList<>()
-            : reader.read(profile.calendarId, profile.allDayMinutes, until);
+            : reader.read(profile.calendarId, profile.allDayMinutes, until, profile.usesDescriptionFilter());
         if (calendar == null || instances == null) {
             // The calendar could not be read right now. Keep what is scheduled and try again later.
             LogUtils.w("CalendarAlarmSync: calendar of profile " + profile.id + " could not be read");
@@ -1213,6 +1213,10 @@ public final class CalendarAlarmSync {
         private final long mNow;
         private final Map<String, Long> mUntil = new HashMap<>();
         private final Map<String, List<DeviceCalendars.EventInstance>> mRead = new HashMap<>();
+        /** Calendars whose events are read with their descriptions: a profile filters by them. */
+        private final Set<String> mWithDescription = new HashSet<>();
+        private List<DeviceCalendars.CalendarInfo> mCalendars;
+        private boolean mCalendarsRead;
 
         CalendarReader(Context context, long now, List<CalendarProfile> profiles) {
             mContext = context;
@@ -1222,7 +1226,23 @@ public final class CalendarAlarmSync {
                 final String key = key(profile.calendarId, profile.allDayMinutes);
                 final Long known = mUntil.get(key);
                 mUntil.put(key, known == null ? until : Math.max(known, until));
+                if (profile.usesDescriptionFilter()) {
+                    mWithDescription.add(key);
+                }
             }
+        }
+
+        /**
+         * @return the phone's calendars, read once per check (#90), {@code null} if they could not
+         * be read
+         */
+        @Nullable
+        List<DeviceCalendars.CalendarInfo> calendars() {
+            if (!mCalendarsRead) {
+                mCalendars = DeviceCalendars.readCalendars(mContext);
+                mCalendarsRead = true;
+            }
+            return mCalendars;
         }
 
         static long untilFor(CalendarProfile profile, long now) {
@@ -1237,15 +1257,18 @@ public final class CalendarAlarmSync {
          * @return the calendar's events up to {@code until}, or {@code null} if it could not be read
          */
         @Nullable
-        List<DeviceCalendars.EventInstance> read(long calendarId, int allDayMinutes, long until) {
+        List<DeviceCalendars.EventInstance> read(long calendarId, int allDayMinutes, long until,
+                                                 boolean withDescription) {
             final String key = key(calendarId, allDayMinutes);
             final Long sharedUntil = mUntil.get(key);
-            if (sharedUntil == null || sharedUntil < until) {
+            if (sharedUntil == null || sharedUntil < until || (withDescription && !mWithDescription.contains(key))) {
                 // The profile's calendar changed during this check: read it on its own.
-                return DeviceCalendars.getEventInstances(mContext, calendarId, mNow, until, allDayMinutes);
+                return DeviceCalendars.getEventInstances(mContext, calendarId, mNow, until, allDayMinutes,
+                    withDescription);
             }
             if (!mRead.containsKey(key)) {
-                mRead.put(key, DeviceCalendars.getEventInstances(mContext, calendarId, mNow, sharedUntil, allDayMinutes));
+                mRead.put(key, DeviceCalendars.getEventInstances(mContext, calendarId, mNow, sharedUntil,
+                    allDayMinutes, mWithDescription.contains(key)));
             }
             final List<DeviceCalendars.EventInstance> all = mRead.get(key);
             if (all == null) {

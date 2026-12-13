@@ -607,6 +607,11 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         }
     }
 
+    /** @return {@code true} if the profile filters by the event description, which must then be read */
+    public boolean usesDescriptionFilter() {
+        return !TextUtils.isEmpty(descriptionRegex);
+    }
+
     /** @return the profile's title, location and description filters, ready to match events. */
     @NonNull
     public EventFilter compileFilter() {

@@ -136,7 +136,7 @@ public final class DeviceCalendars {
      * @return every calendar on the device, or {@code null} if they could not be read.
      */
     @androidx.annotation.Nullable
-    private static List<CalendarInfo> readCalendars(Context context) {
+    static List<CalendarInfo> readCalendars(Context context) {
         final List<CalendarInfo> result = new ArrayList<>();
         if (!hasPermission(context)) {
             return null;
@@ -222,6 +222,16 @@ public final class DeviceCalendars {
     @androidx.annotation.Nullable
     public static List<EventInstance> getEventInstances(Context context, long calendarId,
                                                         long fromMillis, long toMillis, int allDayMinutes) {
+        return getEventInstances(context, calendarId, fromMillis, toMillis, allDayMinutes, true);
+    }
+
+    /**
+     * @param withDescription {@code false} to leave the descriptions empty: invitations can carry
+     *                        long ones, and only a description filter needs them (#90)
+     */
+    @androidx.annotation.Nullable
+    public static List<EventInstance> getEventInstances(Context context, long calendarId, long fromMillis,
+                                                        long toMillis, int allDayMinutes, boolean withDescription) {
         final List<EventInstance> result = new ArrayList<>();
         if (!hasPermission(context) || calendarId < 0) {
             return result;
@@ -234,7 +244,7 @@ public final class DeviceCalendars {
         ContentUris.appendId(builder, queryFrom);
         ContentUris.appendId(builder, toMillis + (includeAllDay ? DAY_MS : 0));
 
-        final String[] projection = {
+        final String[] allColumns = {
             CalendarContract.Instances.EVENT_ID,
             CalendarContract.Instances.BEGIN,
             CalendarContract.Instances.TITLE,
@@ -244,6 +254,9 @@ public final class DeviceCalendars {
             CalendarContract.Instances.EVENT_LOCATION,
             CalendarContract.Instances.DESCRIPTION
         };
+        // Descriptions of invitations can be long: read only when a filter needs them (#90).
+        final String[] projection = withDescription ? allColumns
+            : java.util.Arrays.copyOf(allColumns, allColumns.length - 1);
         final String selection = CalendarContract.Instances.CALENDAR_ID + "=? AND "
             + (includeAllDay ? "" : CalendarContract.Instances.ALL_DAY + "=0 AND ")
             + "(" + CalendarContract.Instances.STATUS + " IS NULL OR "
@@ -263,7 +276,8 @@ public final class DeviceCalendars {
                 final int statusIndex = c.getColumnIndex(CalendarContract.Instances.SELF_ATTENDEE_STATUS);
                 final int endIndex = c.getColumnIndex(CalendarContract.Instances.END);
                 final int locationIndex = c.getColumnIndex(CalendarContract.Instances.EVENT_LOCATION);
-                final int descriptionIndex = c.getColumnIndex(CalendarContract.Instances.DESCRIPTION);
+                final int descriptionIndex = withDescription
+                    ? c.getColumnIndex(CalendarContract.Instances.DESCRIPTION) : -1;
                 while (c.moveToNext()) {
                     final boolean allDay = allDayIndex >= 0 && c.getInt(allDayIndex) == 1;
                     if (allDay && !includeAllDay) {
@@ -397,7 +411,16 @@ public final class DeviceCalendars {
     @androidx.annotation.Nullable
     public static CalendarInfo findProfileCalendar(Context context, long calendarId, String accountName,
                                                    String calendarName) {
-        final List<CalendarInfo> calendars = readCalendars(context);
+        return findProfileCalendar(readCalendars(context), calendarId, accountName, calendarName);
+    }
+
+    /**
+     * Same, in a list of calendars already read, for example once per calendar check (#90).
+     *
+     * @param calendars the phone's calendars, {@code null} if they could not be read
+     */
+    public static CalendarInfo findProfileCalendar(@androidx.annotation.Nullable List<CalendarInfo> calendars,
+                                                   long calendarId, String accountName, String calendarName) {
         if (calendars == null) {
             return null;
         }
@@ -603,10 +626,20 @@ public final class DeviceCalendars {
     @androidx.annotation.Nullable
     public static Boolean matches(Context context, CalendarProfile.EventFilter filter, EventInstance instance) {
         // Rooms that can't be read are passed as null: unknown, so an existing alarm is kept.
-        final String place = !filter.usesLocation() ? ""
-            : instance.location.isEmpty() && instance.eventId >= 0
-                ? readRoomAttendees(context, instance.eventId) : instance.location;
-        return filter.match(instance.title, place, instance.description);
+        if (!filter.usesLocation()) {
+            return filter.match(instance.title, "", instance.description);
+        }
+        if (instance.location.isEmpty() && instance.eventId >= 0) {
+            // Reading the booked rooms costs a query per event. The other filters may already
+            // decide: a title that fails with "All filters must match", or one that matches
+            // without it. Only an open answer needs the rooms (#90).
+            final Boolean withoutPlace = filter.match(instance.title, null, instance.description);
+            if (withoutPlace != null) {
+                return withoutPlace;
+            }
+            return filter.match(instance.title, readRoomAttendees(context, instance.eventId), instance.description);
+        }
+        return filter.match(instance.title, instance.location, instance.description);
     }
 
     /**
