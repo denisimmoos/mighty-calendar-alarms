@@ -88,39 +88,33 @@ public class TaskListFilesTest {
      * every entry back, so the links work again after a restore; a file that is gone is left out.
      */
     @Test
-    public void linkedFilesAreInTheBackup() throws Exception {
+    public void linkedFilesStayOnThePhoneAndAreNotInTheBackup() throws Exception {
         final TaskLists.TaskFile ticket = TaskListFiles.copy(mContext, source("ticket.pdf", "%PDF ticket")).file();
         final TaskLists.TaskList list = TaskLists.getAll(mContext).get(0);
         final java.util.List<TaskLists.TaskFile> files = new java.util.ArrayList<>(list.files());
         files.set(0, ticket);
-        files.set(1, new TaskLists.TaskFile(TaskListFiles.SCHEME + "gone/manual.pdf", "manual.pdf"));
         TaskLists.save(mContext, new TaskLists.TaskList(list.id(), list.name(), list.tasks(), files));
 
         final android.content.SharedPreferences prefs =
             com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(mContext);
         final java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream();
         com.best.deskclock.utils.BackupAndRestoreUtils.writeFullBackup(mContext, prefs, out);
-        final java.util.Map<String, String> entries = new java.util.HashMap<>();
+        final java.util.List<String> entries = new java.util.ArrayList<>();
         try (java.util.zip.ZipInputStream zip = new java.util.zip.ZipInputStream(
                 new java.io.ByteArrayInputStream(out.toByteArray()))) {
             java.util.zip.ZipEntry entry;
             while ((entry = zip.getNextEntry()) != null) {
-                entries.put(entry.getName(), new String(zip.readAllBytes(), StandardCharsets.UTF_8));
+                entries.add(entry.getName());
             }
         }
-        final File copy = TaskListFiles.fileOf(mContext, ticket);
-        final String name = mContext.getFilesDir().toPath().relativize(copy.toPath()).toString();
-        assertEquals("%PDF ticket", entries.get(name));
-        for (String entry : entries.keySet()) {
-            assertFalse(entry.contains("manual.pdf"));
+        assertFalse(entries.isEmpty());
+        for (String entry : entries) {
+            assertFalse(entry, entry.contains("task_list_files"));
+            assertFalse(entry, entry.contains("ticket.pdf"));
         }
-
-        // As after a restore on a new phone: the file comes back where the link points.
-        assertTrue(copy.delete());
-        assertFalse(TaskListFiles.canOpen(mContext, ticket));
-        final File restored = new File(mContext.getFilesDir(), name);
-        Files.write(restored.toPath(), entries.get(name).getBytes(StandardCharsets.UTF_8));
+        // The copy stays on the phone and the list keeps its link.
         assertTrue(TaskListFiles.canOpen(mContext, ticket));
+        assertEquals(ticket.uri(), TaskLists.getAll(mContext).get(0).files().get(0).uri());
     }
 
     @Test

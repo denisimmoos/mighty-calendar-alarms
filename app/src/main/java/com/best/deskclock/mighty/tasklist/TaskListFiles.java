@@ -5,7 +5,6 @@ package com.best.deskclock.mighty.tasklist;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.database.Cursor;
 import android.net.Uri;
 import android.provider.OpenableColumns;
@@ -24,9 +23,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.util.Locale;
-import java.util.Map;
 import java.util.Set;
-import java.util.TreeMap;
 import java.util.UUID;
 
 /**
@@ -60,22 +57,6 @@ public final class TaskListFiles {
 
     static boolean isCopy(TaskLists.TaskFile file) {
         return file.uri().startsWith(SCHEME);
-    }
-
-    /**
-     * @return the copies the task lists of these settings link that are on this phone, by their
-     * place in a backup ZIP: the same path inside the app's folder, where a restore puts them
-     * back, so every link works again after a restore, also on another phone
-     */
-    public static Map<String, File> filesForBackup(Context context, SharedPreferences prefs) {
-        final Map<String, File> files = new TreeMap<>();
-        for (String uri : TaskLists.fileUris(TaskLists.parse(prefs.getString(TaskLists.KEY_TASK_LISTS, "")))) {
-            final File copy = fileOf(context, new TaskLists.TaskFile(uri, ""));
-            if (copy != null && copy.isFile()) {
-                files.put(DIR + "/" + uri.substring(SCHEME.length()), copy);
-            }
-        }
-        return files;
     }
 
     /** @return the copy of a linked file, or {@code null} for an older link to another app's file */

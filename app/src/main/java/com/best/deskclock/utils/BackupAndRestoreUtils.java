@@ -802,12 +802,8 @@ public class BackupAndRestoreUtils {
             appendFileToZip(zip, prefs.getString(KEY_SW_FONT, null));
             appendFileToZip(zip, prefs.getString(KEY_DIGITAL_CLOCK_FONT, null));
 
-            // The files linked in task lists, at their place in the app's folder, so a restore
-            // puts them back and every link works again.
-            for (Map.Entry<String, File> file
-                : com.best.deskclock.mighty.tasklist.TaskListFiles.filesForBackup(context, prefs).entrySet()) {
-                appendFileToZip(zip, file.getValue(), file.getKey());
-            }
+            // Files linked in task lists stay on the phone: they are not in the backup. The lists
+            // keep their links; on another phone a link shows "file missing" until picked again.
         }
     }
 
