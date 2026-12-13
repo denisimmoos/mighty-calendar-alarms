@@ -17,6 +17,7 @@ body:
       description: Settings > About. The newest version is on top.
       options:
         # Release skill: add each new release on top, in both forms.
+        - 1.7.0-beta
         - 1.6.0
         - 1.5.10-beta
         - 1.5.9-beta
