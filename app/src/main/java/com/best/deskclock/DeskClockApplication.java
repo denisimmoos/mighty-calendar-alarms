@@ -103,8 +103,9 @@ public class DeskClockApplication extends Application implements Application.Act
     /**
      * Android 8 to 14 delete all of the app's alarms on "Force stop" and don't tell the app when it
      * runs again; Android 15 and newer send BOOT_COMPLETED then. So on these versions the waiting
-     * alarm instances are set again in the background at every process start (cheap, and safe to
-     * repeat). Waits for the unlocked storage: before that, the database can't be read.
+     * alarm instances are set again in the background at a process start, but only if the app's
+     * marker alarm is gone, so they really were deleted (#88): the process starts many times a day.
+     * Waits for the unlocked storage: before that, the database can't be read.
      */
     private void rescheduleAlarmsAfterForceStop() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
@@ -114,6 +115,9 @@ public class DeskClockApplication extends Application implements Application.Act
         final Context context = getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             try {
+                if (!AlarmStateManager.wereAlarmsLost(context)) {
+                    return;
+                }
                 AlarmStateManager.rescheduleWaitingInstances(context);
             } catch (Exception e) {
                 LogUtils.e("DeskClockApplication: failed to set the waiting alarms again", e);

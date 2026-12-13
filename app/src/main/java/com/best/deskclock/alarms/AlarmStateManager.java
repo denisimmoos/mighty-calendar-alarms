@@ -1316,7 +1316,48 @@ public final class AlarmStateManager extends BroadcastReceiver {
             count++;
         }
         LogUtils.i("Set the wake-ups of %d waiting alarm instances again", count);
+        markAlarmsKept(context);
         updateNextAlarm(context);
+    }
+
+    /** The action of the marker alarm of {@link #wereAlarmsLost}; the receiver ignores it. */
+    private static final String ACTION_ALARMS_KEPT = "com.best.deskclock.action.ALARMS_KEPT";
+
+    /** How far ahead the marker alarm lies: it never needs to ring. */
+    private static final long ALARMS_KEPT_MARKER_MS = 365L * 24 * 60 * 60 * 1000;
+
+    private static Intent alarmsKeptIntent(Context context) {
+        return new Intent(context, ExactAlarmPermissionReceiver.class).setAction(ACTION_ALARMS_KEPT);
+    }
+
+    /**
+     * Sets a marker alarm far in the future that doesn't wake the phone. "Force stop" (also by
+     * battery managers) and a restart delete it together with all other alarms of the app, so
+     * {@link #wereAlarmsLost} can tell whether the waiting alarms must be set again (#88).
+     */
+    static void markAlarmsKept(Context context) {
+        try {
+            final PendingIntent marker = PendingIntent.getBroadcast(context, 0, alarmsKeptIntent(context),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            context.getSystemService(AlarmManager.class)
+                .set(AlarmManager.RTC, System.currentTimeMillis() + ALARMS_KEPT_MARKER_MS, marker);
+        } catch (RuntimeException e) {
+            LogUtils.e("Could not set the marker alarm", e);
+        }
+    }
+
+    /**
+     * @return {@code true} if Android may have deleted the app's alarms since they were last set
+     * (force stop, restart, first start): the marker alarm of {@link #markAlarmsKept} is gone.
+     * When unsure it says {@code true}, so the alarms are rather set once too often.
+     */
+    public static boolean wereAlarmsLost(Context context) {
+        try {
+            return PendingIntent.getBroadcast(context, 0, alarmsKeptIntent(context),
+                PendingIntent.FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE) == null;
+        } catch (RuntimeException e) {
+            return true;
+        }
     }
 
     /**
