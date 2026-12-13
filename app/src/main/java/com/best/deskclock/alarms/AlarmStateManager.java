@@ -163,6 +163,12 @@ public final class AlarmStateManager extends BroadcastReceiver {
      * like {@code AppWidgetManager}.</p>
      */
     public static void updateNextAlarm(Context context) {
+        // Inside a batch (a calendar check) the update runs once, when the batch ends (#86).
+        final int[] batch = sBatch.get();
+        if (batch[0] > 0) {
+            batch[1] = 1;
+            return;
+        }
         Context storageContext = Utils.getSafeStorageContext(context);
 
         // Important: Do not proceed if the user is locked (direct boot mode).
@@ -184,14 +190,53 @@ public final class AlarmStateManager extends BroadcastReceiver {
         // Profiles with a Wi-Fi condition need a fresh Wi-Fi scan shortly before they ring.
         CalendarWifiPrescan.schedule(context);
 
-        // Adding a Handler ensures better fluidity when activating/deactivating the alarm
-        AppExecutors.getMainThread().postDelayed(() -> {
-            Intent nextAlarmChangedIntent = new Intent(ACTION_NEXT_ALARM_CHANGED_BY_CLOCK);
-            nextAlarmChangedIntent.setPackage(context.getPackageName());
-            context.sendBroadcast(nextAlarmChangedIntent);
+        // Adding a Handler ensures better fluidity when activating/deactivating the alarm.
+        // Several changes in a row (deleting the alarms of an event, then setting new ones) share
+        // one refresh of the widgets and the Clock tab: a new request replaces the waiting one (#86).
+        final Context appContext = context.getApplicationContext();
+        synchronized (AlarmStateManager.class) {
+            if (sWidgetRefresh != null) {
+                AppExecutors.getMainThread().removeCallbacks(sWidgetRefresh);
+            }
+            sWidgetRefresh = () -> {
+                synchronized (AlarmStateManager.class) {
+                    sWidgetRefresh = null;
+                }
+                Intent nextAlarmChangedIntent = new Intent(ACTION_NEXT_ALARM_CHANGED_BY_CLOCK);
+                nextAlarmChangedIntent.setPackage(appContext.getPackageName());
+                appContext.sendBroadcast(nextAlarmChangedIntent);
 
-            WidgetUtils.updateAllDigitalWidgets(context);
-        }, 600);
+                WidgetUtils.updateAllDigitalWidgets(appContext);
+            };
+            AppExecutors.getMainThread().postDelayed(sWidgetRefresh, WIDGET_REFRESH_DELAY_MS);
+        }
+    }
+
+    /** How long the widget refresh waits for further changes. */
+    static final long WIDGET_REFRESH_DELAY_MS = 600;
+
+    /** The waiting widget refresh of {@link #updateNextAlarm}, or {@code null}. */
+    private static Runnable sWidgetRefresh;
+
+    /** Per thread: depth of {@link #beginBatch} calls, and 1 if an update waits for the end. */
+    private static final ThreadLocal<int[]> sBatch = ThreadLocal.withInitial(() -> new int[2]);
+
+    /**
+     * Starts a batch of alarm changes on this thread, for example a calendar check that sets or
+     * removes many alarms: {@link #updateNextAlarm} then runs once, at {@link #endBatch}, instead
+     * of once per alarm (#86). Always pair with {@link #endBatch} in a {@code finally}.
+     */
+    public static void beginBatch() {
+        sBatch.get()[0]++;
+    }
+
+    /** Ends a batch started with {@link #beginBatch}, and updates the next alarm if it changed. */
+    public static void endBatch(Context context) {
+        final int[] batch = sBatch.get();
+        if (batch[0] > 0 && --batch[0] == 0 && batch[1] != 0) {
+            batch[1] = 0;
+            updateNextAlarm(context);
+        }
     }
 
     /**

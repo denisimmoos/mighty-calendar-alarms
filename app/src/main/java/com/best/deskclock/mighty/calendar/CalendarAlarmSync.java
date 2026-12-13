@@ -102,10 +102,18 @@ public final class CalendarAlarmSync {
      */
     public static void syncAll(Context context, String trigger) {
         synchronized (LOCK) {
+            // The alarms this check sets or removes update the widgets once, at the end (#86).
+            AlarmStateManager.beginBatch();
             try {
                 syncAllLocked(context.getApplicationContext(), trigger);
             } catch (Throwable e) {
                 LogUtils.e("CalendarAlarmSync: sync failed", e);
+            } finally {
+                try {
+                    AlarmStateManager.endBatch(context.getApplicationContext());
+                } catch (Throwable e) {
+                    LogUtils.e("CalendarAlarmSync: could not update the next alarm", e);
+                }
             }
         }
     }
