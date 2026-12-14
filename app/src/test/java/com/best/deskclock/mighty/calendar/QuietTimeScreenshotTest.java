@@ -120,6 +120,13 @@ public class QuietTimeScreenshotTest {
             shootCalendarTab(name, false);
             return;
         }
+        if (scene >= 7) {
+            if (scene == 8) {
+                GlobalMuteController.offUntil(context, nextSunday8());
+            }
+            shootTab(name, scene == 9);
+            return;
+        }
         if (scene == 6) {
             shootCalendarTab(name, true);
             return;
@@ -196,6 +203,37 @@ public class QuietTimeScreenshotTest {
         }
         drain();
     }
+
+    /** The black and white "All" switch on the Calendar tab. 7 on, 8 off until, 9 long press sheet. */
+    private void shootTab(String name, boolean sheet) throws Exception {
+        try (ActivityController<androidx.appcompat.app.AppCompatActivity> controller =
+                 Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class)) {
+            final androidx.appcompat.app.AppCompatActivity activity = controller.get();
+            activity.setTheme(R.style.Theme_DeskClock);
+            activity.getTheme().applyStyle(R.style.BlueAccentColor, true);
+            controller.setup();
+            final CalendarAlarmFragment fragment = new CalendarAlarmFragment();
+            activity.getSupportFragmentManager().beginTransaction().add(android.R.id.content, fragment).commitNow();
+            drain();
+            View dialog = null;
+            if (sheet) {
+                final View root = activity.getWindow().getDecorView();
+                layout(root, root.getWidth(), root.getHeight());
+                fragment.requireView().findViewById(R.id.all_alarms_switch).performLongClick();
+                drain();
+                dialog = fragment.getPauseSheet().getDialog().getWindow().getDecorView();
+            }
+            save(draw(activity.getWindow().getDecorView(), dialog), name);
+        }
+        drain();
+    }
+
+    @Test @Config(qualifiers = README) public void allOnEn() throws Exception { mReadme = true; shoot("1-tab-all-on.png", 7); }
+    @Test @Config(qualifiers = "de-w360dp-h800dp-night-xhdpi") public void allOnDe() throws Exception { mReadme = true; shoot("1-tab-all-on-de.png", 7); }
+    @Test @Config(qualifiers = README) public void allOffEn() throws Exception { mReadme = true; shoot("2-tab-all-off.png", 8); }
+    @Test @Config(qualifiers = "de-w360dp-h800dp-night-xhdpi") public void allOffDe() throws Exception { mReadme = true; shoot("2-tab-all-off-de.png", 8); }
+    @Test @Config(qualifiers = README) public void allSheetEn() throws Exception { mReadme = true; shoot("3-tab-all-sheet.png", 9); }
+    @Test @Config(qualifiers = "de-w360dp-h800dp-night-xhdpi") public void allSheetDe() throws Exception { mReadme = true; shoot("3-tab-all-sheet-de.png", 9); }
 
     private static void layout(View view, int w, int h) {
         view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
