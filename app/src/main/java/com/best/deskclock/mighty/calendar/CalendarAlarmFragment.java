@@ -761,7 +761,9 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                 return true;
             });
 
-            itemView.setAlpha(profile.enabled ? 1f : 0.6f);
+            // Grayed while the profile is off, and while the "All" switch (Global off) is off.
+            final boolean allOff = GlobalMuteController.isOffActive(itemView.getContext());
+            itemView.setAlpha(profile.enabled && !allOff ? 1f : 0.6f);
         }
     }
 }
