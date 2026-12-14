@@ -1,0 +1,1 @@
+• New switch in the top bar of the Calendar tab: tap = all alarms off, long press = off until a set time. Profiles are grayed out while it is off.

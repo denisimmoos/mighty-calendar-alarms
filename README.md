@@ -75,7 +75,7 @@ Tapping the bell lets the profile ring without sound. The alarm screen still sho
 In **Settings > Quiet time**. Tapping it silences the alarms of all profiles. They still show full screen.
 
 **Global off**\
-Next to Global mute. Tapping it stops every alarm of every profile. Only **Test profile** still rings.
+Next to Global mute, and as the switch in the top bar of the Calendar tab. Tapping it stops every alarm of every profile; long pressing it keeps them off until a set time. Only **Test profile** still rings.
 
 **Wi‑Fi options**\
 In the profile. They let it ring only near your home Wi‑Fi, or vibrate quietly near the office. They need location "All the time".
