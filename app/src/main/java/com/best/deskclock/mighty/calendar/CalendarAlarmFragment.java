@@ -147,6 +147,14 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
 
         mBinding.permissionButton.setOnClickListener(v ->
             mPermissionLauncher.launch(Manifest.permission.READ_CALENDAR));
+        // Long press on the "All" switch: all alarms off until a set time (same as Global off).
+        mBinding.allAlarmsSwitch.setOnLongClickListener(v -> {
+            dismissActionBubbles();
+            v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+            mPauseSheet = CalendarPauseSheet.showGlobal(requireContext(), getChildFragmentManager(), false,
+                this::allAlarmsChanged);
+            return true;
+        });
 
         return mBinding.getRoot();
     }
@@ -277,11 +285,38 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         } else {
             text = null;
         }
+        mBinding.allAlarmsSwitch.setOnCheckedChangeListener(null);
+        mBinding.allAlarmsSwitch.setChecked(!GlobalMuteController.isOffActive(context));
+        mBinding.allAlarmsSwitch.setOnCheckedChangeListener((button, checked) -> setAllAlarmsOn(checked));
         mBinding.quietTimeNote.setVisibility(text == null ? GONE : VISIBLE);
         mBinding.quietTimeNote.setText(text);
         mBinding.quietTimeNote.setOnClickListener(text == null ? null : v -> startActivity(
             new Intent(context, com.best.deskclock.settings.SettingsActivity.class)
                 .putExtra(com.best.deskclock.settings.SettingsActivity.EXTRA_OPEN_QUIET_TIME, true)));
+    }
+
+    /**
+     * The "All" switch under the settings icon: off = Settings > Quiet time > Global off without
+     * an end, on = Global off ends now. Profiles keep their own switches.
+     */
+    private void setAllAlarmsOn(boolean on) {
+        final android.content.Context context = requireContext();
+        if (on) {
+            GlobalMuteController.disableOff(context);
+        } else {
+            GlobalMuteController.offUntil(context, GlobalMuteController.FOREVER);
+        }
+        allAlarmsChanged();
+    }
+
+    /** Plans the wake-up at the end of Global off, updates the widgets and the status lines. */
+    private void allAlarmsChanged() {
+        if (getContext() == null) {
+            return;
+        }
+        CalendarProfilePause.globalChanged(requireContext());
+        updateStatus();
+        reload();
     }
 
     /**

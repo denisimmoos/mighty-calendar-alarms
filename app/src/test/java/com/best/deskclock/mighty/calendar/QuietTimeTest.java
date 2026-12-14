@@ -264,4 +264,68 @@ public class QuietTimeTest {
             assertTrue(GlobalMuteController.getOffEndTime(mContext) > System.currentTimeMillis());
         }
     }
+
+    // The black and white "All" switch on the Calendar tab
+
+    /** The Calendar tab in a plain activity, like the screenshot tests. */
+    private CalendarAlarmFragment openCalendarTab(ActivityController<androidx.appcompat.app.AppCompatActivity> c)
+            throws Exception {
+        final androidx.appcompat.app.AppCompatActivity activity = c.get();
+        activity.setTheme(com.best.deskclock.R.style.Theme_DeskClock);
+        c.setup();
+        final CalendarAlarmFragment fragment = new CalendarAlarmFragment();
+        activity.getSupportFragmentManager().beginTransaction().add(android.R.id.content, fragment).commitNow();
+        drain();
+        ShadowLooper.idleMainLooper();
+        return fragment;
+    }
+
+    @Test
+    public void allSwitchTapTurnsGlobalOffOnWithoutEndAndBack() throws Exception {
+        try (ActivityController<androidx.appcompat.app.AppCompatActivity> c =
+                 Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class)) {
+            final CalendarAlarmFragment fragment = openCalendarTab(c);
+            final com.google.android.material.materialswitch.MaterialSwitch all =
+                fragment.requireView().findViewById(com.best.deskclock.R.id.all_alarms_switch);
+            final android.widget.TextView note =
+                fragment.requireView().findViewById(com.best.deskclock.R.id.quiet_time_note);
+            assertTrue("on while alarms ring", all.isChecked());
+            all.performClick();
+            ShadowLooper.idleMainLooper();
+            assertFalse(all.isChecked());
+            assertTrue(GlobalMuteController.isOffActive(mContext));
+            assertEquals(GlobalMuteController.FOREVER, GlobalMuteController.getOffEndTime(mContext));
+            assertEquals(android.view.View.VISIBLE, note.getVisibility());
+            assertTrue("a profile keeps its own switch", CalendarProfile.getProfile(mCr, mProfile.id).enabled);
+            all.performClick();
+            ShadowLooper.idleMainLooper();
+            assertTrue(all.isChecked());
+            assertFalse(GlobalMuteController.isOffActive(mContext));
+            assertEquals(android.view.View.GONE, note.getVisibility());
+        }
+    }
+
+    @Test
+    public void allSwitchLongPressOpensTheOffUntilSheet() throws Exception {
+        try (ActivityController<androidx.appcompat.app.AppCompatActivity> c =
+                 Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class)) {
+            final CalendarAlarmFragment fragment = openCalendarTab(c);
+            final com.google.android.material.materialswitch.MaterialSwitch all =
+                fragment.requireView().findViewById(com.best.deskclock.R.id.all_alarms_switch);
+            assertTrue(all.performLongClick());
+            ShadowLooper.idleMainLooper();
+            final CalendarPauseSheet sheet = fragment.getPauseSheet();
+            assertNotNull(sheet);
+            assertFalse("a long press doesn't flip the switch", GlobalMuteController.isOffActive(mContext));
+            final var b = sheet.getBinding();
+            assertEquals("Turn all alarms off until…", b.pauseTitle.getText().toString());
+            b.pauseWeeks.getChildAt(0).performClick(); // 1 hour
+            b.pauseConfirm.performClick();
+            ShadowLooper.idleMainLooper();
+            assertTrue(GlobalMuteController.isOffActive(mContext));
+            final long end = GlobalMuteController.getOffEndTime(mContext);
+            assertTrue(Math.abs(end - (System.currentTimeMillis() + HOUR)) < 2 * 60_000L);
+            assertFalse(all.isChecked());
+        }
+    }
 }
