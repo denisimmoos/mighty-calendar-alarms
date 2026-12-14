@@ -120,6 +120,8 @@ public class DeskClock extends BaseActivity implements FabContainer {
 
     /** The round sync button in the toolbar of the Calendar tab. */
     private CalendarSyncButton mCalendarSyncButton;
+    /** The black and white "All" switch after the settings button, on the Calendar tab only. */
+    private com.best.deskclock.mighty.calendar.CalendarAllSwitch mCalendarAllSwitch;
     private Typeface mRegularTypeface;
     private String mFontPath;
     private boolean mIsToolBarDisplayed;
@@ -291,6 +293,10 @@ public class DeskClock extends BaseActivity implements FabContainer {
             && UiDataModel.getUiDataModel().getSelectedTab() == UiDataModel.Tab.CALENDAR_ALARM) {
             mCalendarSyncButton.start();
         }
+        // Global off may have changed in Settings > Quiet time or ended meanwhile.
+        if (mCalendarAllSwitch != null) {
+            mCalendarAllSwitch.refresh();
+        }
 
         // Remember the current tab
         UiDataModel.Tab oldTab = UiDataModel.getUiDataModel().getSelectedTab();
@@ -362,6 +368,18 @@ public class DeskClock extends BaseActivity implements FabContainer {
 
         menu.add(0, Menu.NONE, 2, R.string.settings).setIcon(R.drawable.ic_settings).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
 
+        // Last in the line: the "All" switch (tap = all alarms off, long press = off until).
+        final MenuItem allItem = menu.add(0, MENU_CALENDAR_ALL, 3, R.string.all_alarms_switch_description)
+            .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS);
+        if (mCalendarAllSwitch == null) {
+            mCalendarAllSwitch = new com.best.deskclock.mighty.calendar.CalendarAllSwitch(this, () -> {
+                if (getSelectedDeskClockFragment() instanceof com.best.deskclock.mighty.calendar.CalendarAlarmFragment f) {
+                    f.onQuietTimeChanged();
+                }
+            });
+        }
+        mCalendarAllSwitch.attach(allItem, getLayoutInflater());
+
         if (PermissionUtils.areEssentialPermissionsNotGranted(this)) {
             final Drawable warningIcon = AppCompatResources.getDrawable(this, R.drawable.ic_error);
             if (warningIcon != null) {
@@ -376,6 +394,12 @@ public class DeskClock extends BaseActivity implements FabContainer {
     }
 
     private static final int MENU_CALENDAR_SYNC = 2;
+    private static final int MENU_CALENDAR_ALL = 3;
+
+    @androidx.annotation.VisibleForTesting
+    public com.best.deskclock.mighty.calendar.CalendarAllSwitch getCalendarAllSwitch() {
+        return mCalendarAllSwitch;
+    }
 
     /** Shows the sync button only on the Calendar tab, and follows the sync state only there. */
     private void updateCalendarSyncButton(Menu menu) {
@@ -384,6 +408,13 @@ public class DeskClock extends BaseActivity implements FabContainer {
             return;
         }
         final boolean show = UiDataModel.getUiDataModel().getSelectedTab() == UiDataModel.Tab.CALENDAR_ALARM;
+        final MenuItem allItem = menu.findItem(MENU_CALENDAR_ALL);
+        if (allItem != null) {
+            allItem.setVisible(show);
+        }
+        if (show && mCalendarAllSwitch != null) {
+            mCalendarAllSwitch.refresh();
+        }
         item.setVisible(show);
         if (show && getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
             mCalendarSyncButton.start();

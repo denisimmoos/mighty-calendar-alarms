@@ -204,27 +204,21 @@ public class QuietTimeScreenshotTest {
         drain();
     }
 
-    /** The black and white "All" switch on the Calendar tab. 7 on, 8 off until, 9 long press sheet. */
+    /** The black and white "All" switch in the toolbar of the Calendar tab. 7 on, 8 off until, 9 long press sheet. */
     private void shootTab(String name, boolean sheet) throws Exception {
-        try (ActivityController<androidx.appcompat.app.AppCompatActivity> controller =
-                 Robolectric.buildActivity(androidx.appcompat.app.AppCompatActivity.class)) {
-            final androidx.appcompat.app.AppCompatActivity activity = controller.get();
-            activity.setTheme(R.style.Theme_DeskClock);
-            activity.getTheme().applyStyle(R.style.BlueAccentColor, true);
-            controller.setup();
-            final CalendarAlarmFragment fragment = new CalendarAlarmFragment();
-            activity.getSupportFragmentManager().beginTransaction().add(android.R.id.content, fragment).commitNow();
+        final Application context = ApplicationProvider.getApplicationContext();
+        final com.best.deskclock.DeskClock activity = QuietTimeTest.openCalendarTab(context);
+        drain();
+        ShadowLooper.idleMainLooper(500, java.util.concurrent.TimeUnit.MILLISECONDS);
+        final View root = activity.getWindow().getDecorView();
+        View dialog = null;
+        if (sheet) {
+            layout(root, root.getWidth(), root.getHeight());
+            activity.findViewById(R.id.all_alarms_switch).performLongClick();
             drain();
-            View dialog = null;
-            if (sheet) {
-                final View root = activity.getWindow().getDecorView();
-                layout(root, root.getWidth(), root.getHeight());
-                fragment.requireView().findViewById(R.id.all_alarms_switch).performLongClick();
-                drain();
-                dialog = fragment.getPauseSheet().getDialog().getWindow().getDecorView();
-            }
-            save(draw(activity.getWindow().getDecorView(), dialog), name);
+            dialog = activity.getCalendarAllSwitch().getSheet().getDialog().getWindow().getDecorView();
         }
+        save(draw(root, dialog), name);
         drain();
     }
 
