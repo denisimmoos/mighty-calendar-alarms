@@ -333,6 +333,9 @@ public class DeskClock extends BaseActivity implements FabContainer {
     protected void onPause() {
         super.onPause();
 
+        if (mCalendarAllSwitch != null) {
+            mCalendarAllSwitch.stop();
+        }
         if (mCalendarSyncButton != null) {
             mCalendarSyncButton.stop();
         }

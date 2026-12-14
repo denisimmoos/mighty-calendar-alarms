@@ -347,4 +347,18 @@ public class QuietTimeTest {
         assertTrue(Math.abs(end - (System.currentTimeMillis() + HOUR)) < 2 * 60_000L);
         assertFalse(all.isChecked());
     }
+
+    @Test
+    public void allSwitchTurnsOnByItselfWhenTheEndComesWhileOpen() throws Exception {
+        final com.best.deskclock.DeskClock activity = openCalendarTab(mContext);
+        final com.google.android.material.materialswitch.MaterialSwitch all =
+            activity.findViewById(com.best.deskclock.R.id.all_alarms_switch);
+        // The app reads the real clock, the main looper runs on Robolectric's clock.
+        GlobalMuteController.offUntil(mContext, System.currentTimeMillis() + 300L);
+        activity.getCalendarAllSwitch().refresh();
+        assertFalse(all.isChecked());
+        Thread.sleep(500L);
+        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        assertTrue(all.isChecked());
+    }
 }

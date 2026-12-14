@@ -10,19 +10,8 @@
     android:layout_height="match_parent"
     android:gravity="center_vertical"
     android:orientation="horizontal"
-    android:paddingStart="4dp"
-    android:paddingEnd="14dp">
-
-    <com.google.android.material.textview.MaterialTextView
-        android:id="@+id/all_alarms_label"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="6dp"
-        android:importantForAccessibility="no"
-        android:text="@string/all_alarms_switch_label"
-        android:textColor="?attr/colorOnSurface"
-        android:textSize="14sp"
-        android:textStyle="bold" />
+    android:paddingStart="2dp"
+    android:paddingEnd="16dp">
 
     <com.google.android.material.materialswitch.MaterialSwitch
         android:id="@+id/all_alarms_switch"

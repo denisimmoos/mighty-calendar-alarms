@@ -3,6 +3,9 @@
 package com.best.deskclock.mighty.calendar;
 
 import android.content.Context;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.format.DateUtils;
 import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
@@ -33,13 +36,17 @@ public final class CalendarAllSwitch {
     private MaterialSwitch mSwitch;
     @Nullable
     private CalendarPauseSheet mSheet;
+    /** Switches on again on screen when the end time of Global off comes while the app is open. */
+    private final Handler mHandler = new Handler(Looper.getMainLooper());
+    private final Runnable mEnded = this::ended;
 
     public CalendarAllSwitch(@NonNull FragmentActivity activity, @NonNull Runnable onChanged) {
         mActivity = activity;
         mOnChanged = onChanged;
     }
 
-    /** Puts the switch into the toolbar item. */
+    /** Puts the switch into the toolbar item. An action view has no parent yet, like the sync button. */
+    @android.annotation.SuppressLint("InflateParams")
     public void attach(@NonNull MenuItem item, @NonNull LayoutInflater inflater) {
         final View view = inflater.inflate(R.layout.calendar_all_switch_action, null, false);
         bind(view);
@@ -59,12 +66,30 @@ public final class CalendarAllSwitch {
 
     /** Shows what is saved: off while Global off is on. */
     public void refresh() {
+        mHandler.removeCallbacks(mEnded);
         if (mSwitch == null) {
             return;
         }
+        final boolean off = GlobalMuteController.isOffActive(mActivity);
         mSwitch.setOnCheckedChangeListener(null);
-        mSwitch.setChecked(!GlobalMuteController.isOffActive(mActivity));
+        mSwitch.setChecked(!off);
         mSwitch.setOnCheckedChangeListener((button, checked) -> setOn(checked));
+        if (off) {
+            final long left = GlobalMuteController.getOffEndTime(mActivity) - System.currentTimeMillis();
+            if (left < DateUtils.DAY_IN_MILLIS) {
+                mHandler.postDelayed(mEnded, Math.max(0, left) + 500);
+            }
+        }
+    }
+
+    /** Stops waiting for the end time, for example while the app is in the background. */
+    public void stop() {
+        mHandler.removeCallbacks(mEnded);
+    }
+
+    private void ended() {
+        refresh();
+        mOnChanged.run();
     }
 
     private void setOn(boolean on) {
