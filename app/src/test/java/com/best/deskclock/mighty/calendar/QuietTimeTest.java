@@ -280,8 +280,17 @@ public class QuietTimeTest {
         return activity;
     }
 
+    /** Waits for the profile list to load in the background and lays it out. */
+    private void drain(androidx.recyclerview.widget.RecyclerView list) throws Exception {
+        drain();
+        ShadowLooper.idleMainLooper();
+        list.measure(android.view.View.MeasureSpec.makeMeasureSpec(1080, android.view.View.MeasureSpec.EXACTLY),
+            android.view.View.MeasureSpec.makeMeasureSpec(2000, android.view.View.MeasureSpec.EXACTLY));
+        list.layout(0, 0, 1080, 2000);
+    }
+
     @Test
-    public void allSwitchTapTurnsGlobalOffOnWithoutEndAndBack() {
+    public void allSwitchTapTurnsGlobalOffOnWithoutEndAndBack() throws Exception {
         final com.best.deskclock.DeskClock activity = openCalendarTab(mContext);
         final com.google.android.material.materialswitch.MaterialSwitch all =
             activity.findViewById(com.best.deskclock.R.id.all_alarms_switch);
@@ -294,8 +303,13 @@ public class QuietTimeTest {
         assertEquals(GlobalMuteController.FOREVER, GlobalMuteController.getOffEndTime(mContext));
         assertEquals(android.view.View.VISIBLE, note.getVisibility());
         assertTrue("a profile keeps its own switch", CalendarProfile.getProfile(mCr, mProfile.id).enabled);
+        final androidx.recyclerview.widget.RecyclerView list = activity.findViewById(com.best.deskclock.R.id.profiles_list);
+        drain(list);
+        assertEquals("grayed while all are off", 0.6f, list.getChildAt(0).getAlpha(), 0.001f);
         all.performClick();
         ShadowLooper.idleMainLooper();
+        drain(list);
+        assertEquals(1f, list.getChildAt(0).getAlpha(), 0.001f);
         assertTrue(all.isChecked());
         assertFalse(GlobalMuteController.isOffActive(mContext));
         assertEquals(android.view.View.GONE, note.getVisibility());
