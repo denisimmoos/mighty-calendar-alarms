@@ -10,7 +10,7 @@ It is a fork of [mighty-alarm-clock](https://github.com/RapidAppCoder/mighty-ala
 > [!NOTE]
 > **About this project:** this app is entirely vibe coded: it was written with AI. I made it mainly for my own use and have little time for new features or bug fixes. New versions come at my own pace. Anyone who wants to take it further is welcome to fork it.
 
-<p align="center"><img src="docs/video/mca-story.gif" width="100%" alt="Animated video: a forgetful stick figure misses the dentist, the train and a pill, until Mighty Calendar Alarms rings for every event" /><br />With sound: <a href="docs/video/mca-story.mp4">MP4 file</a> (1:44)</p>
+<p align="center"><img src="docs/video/mca-story.gif" width="100%" alt="Animated video: a forgetful stick figure misses the dentist, the train and a pill, until Mighty Calendar Alarms rings for every event" /><br />With sound: <a href="docs/video/mca-story.mp4">MP4 file</a> (2:14)</p>
 
 ## 🚀 Quick start
 
