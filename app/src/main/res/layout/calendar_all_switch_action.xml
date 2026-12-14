@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+<!-- Black and white "All" switch in the toolbar of the Calendar tab, after sync and settings:
+     tap = all alarms off (Global off), long press = off until a set time. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="wrap_content"
+    android:layout_height="match_parent"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="4dp"
+    android:paddingEnd="14dp">
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/all_alarms_label"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginEnd="6dp"
+        android:importantForAccessibility="no"
+        android:text="@string/all_alarms_switch_label"
+        android:textColor="?attr/colorOnSurface"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/all_alarms_switch"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:contentDescription="@string/all_alarms_switch_description"
+        app:thumbTint="@color/all_alarms_switch_thumb"
+        app:trackDecorationTint="@color/all_alarms_switch_outline"
+        app:trackTint="@color/all_alarms_switch_track" />
+</LinearLayout>

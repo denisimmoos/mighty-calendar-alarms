@@ -43,45 +43,15 @@
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 
-    <!-- Status line, and on the right (under the settings icon) the black and white switch for
-         all alarms: tap = all off (Global off), long press = off until a set time. -->
-    <LinearLayout
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/status_text"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:gravity="center_vertical"
-        android:orientation="horizontal"
-        android:paddingEnd="18dp">
-
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/status_text"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:background="?attr/selectableItemBackground"
-            android:paddingHorizontal="20dp"
-            android:paddingVertical="6dp"
-            android:textColor="?attr/colorOnSurfaceVariant"
-            android:textSize="13sp" />
-
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/all_alarms_label"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp"
-            android:text="@string/all_alarms_switch_label"
-            android:textColor="?attr/colorOnSurface"
-            android:textSize="14sp"
-            android:textStyle="bold" />
-
-        <com.google.android.material.materialswitch.MaterialSwitch
-            android:id="@+id/all_alarms_switch"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:contentDescription="@string/all_alarms_switch_description"
-            app:thumbTint="@color/all_alarms_switch_thumb"
-            app:trackDecorationTint="@color/all_alarms_switch_outline"
-            app:trackTint="@color/all_alarms_switch_track" />
-    </LinearLayout>
+        android:background="?attr/selectableItemBackground"
+        android:paddingHorizontal="20dp"
+        android:paddingVertical="6dp"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        android:textSize="13sp" />
 
     <!-- Settings > Quiet time is on: Global off or Global mute. Opens Quiet time. -->
     <com.google.android.material.textview.MaterialTextView
