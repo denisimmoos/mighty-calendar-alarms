@@ -255,7 +255,7 @@ See [LICENSE](LICENSE). As it is based on **AOSP Clock**, which uses the Apache 
 * Code references from [LineageOS](https://github.com/LineageOS/android_packages_apps_DeskClock) and [crDroid](https://github.com/crdroidandroid/android_packages_apps_DeskClock)
 * Translations of the original app by the community via [Weblate](https://translate.codeberg.org/projects/clock/)
 
-<p align="center"><img src="docs/video/mca-widgets-tasker.gif" width="100%" alt="Animated video: an alarm rings in the cinema; widgets and Tasker make movie nights quiet again" /><br />With sound: <a href="docs/video/mca-widgets-tasker.mp4">MP4 file</a> (1:47)</p>
+<p align="center"><img src="docs/video/mca-widgets-tasker.gif" width="100%" alt="Animated video: an alarm rings in the cinema; widgets and Tasker make movie nights quiet again" /><br />With sound: <a href="docs/video/mca-widgets-tasker.mp4">MP4 file</a> (1:50)</p>
 
 ---
 
