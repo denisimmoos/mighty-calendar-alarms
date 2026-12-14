@@ -1619,6 +1619,5 @@
     <string name="task_list_coupling_sheet_hint">Die Liste erscheint bis dahin nicht über ihre Regex und ist danach von selbst wieder an. Wird mit der Liste gespeichert.</string>
     <string name="task_list_error_invalid_regex">Korrigiere die Regex oder schalte die Regex-Kopplung aus.</string>
     <string name="task_list_mail">E-Mail schreiben</string>
-    <string name="all_alarms_switch_label">Alle</string>
     <string name="all_alarms_switch_description">Alle Wecker. Lange drücken: aus bis zu einer Zeit</string>
 </resources>

@@ -1,0 +1,1 @@
+• Neuer Schalter oben im Kalender-Tab: Tippen = alle Wecker aus, lange drücken = aus bis zu einer Zeit. Solange er aus ist, sind die Profile ausgegraut.
