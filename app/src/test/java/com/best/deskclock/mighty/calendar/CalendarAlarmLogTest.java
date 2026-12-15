@@ -197,12 +197,12 @@ public class CalendarAlarmLogTest {
         timeout.totalSeconds = 25 * 60;
         timeout.snoozeCount = 2;
         timeout.snoozes = "10:2";
-        assertEquals("Silenced by timeout after 3 min of ringing · 25 min in total · snoozed 2 times (2× 10 min)",
+        assertEquals("Muted by timeout after 3 min of ringing · 25 min in total · snoozed 2 times (2× 10 min)",
             CalendarAlarmLog.describeOutcome(mContext, timeout));
         assertTrue(CalendarAlarmLog.isProblem(timeout));
         timeout.rangSeconds = 0;
         timeout.snoozeCount = 0;
-        assertEquals("Silenced by timeout (maximum ring time reached)", CalendarAlarmLog.describeOutcome(mContext, timeout));
+        assertEquals("Muted by timeout (maximum ring time reached)", CalendarAlarmLog.describeOutcome(mContext, timeout));
         snoozed.rangSeconds = 45;
         snoozed.slot = CalendarAlarmLog.SLOT_UNKNOWN;
         assertEquals("Snoozed for 5 min after 45 s of ringing", CalendarAlarmLog.describeOutcome(mContext, snoozed));

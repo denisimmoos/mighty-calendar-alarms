@@ -27,7 +27,7 @@ Tap a feature to open it. Deep topics have their own page.
 | Feature | In one line | More |
 |---|---|---|
 | [Profiles](#profiles) | Choose which events ring, and how. | |
-| [Quiet and pause](#quiet-and-pause) | Pause a profile. Ring without sound. Silence everything. | [Wi‑Fi and quiet rules](docs/guide/wifi-and-quiet.md) |
+| [Quiet and pause](#quiet-and-pause) | Pause a profile. Ring without sound. Mute everything. | [Wi‑Fi and quiet rules](docs/guide/wifi-and-quiet.md) |
 | [Alarm series](#alarm-series) | Repeating alarms from a few words. | |
 | [Task lists](#task-lists) | A checklist pops up when an alarm rings. | [Task lists in depth](docs/guide/task-lists.md) |
 | [Tasker](#tasker) | An alarm starts a Tasker task. | [Tasker in depth](docs/guide/tasker.md) |
@@ -60,7 +60,7 @@ Moves the profile to **Settings > Deleted profiles**. You can restore it from th
 </details>
 
 ### Quiet and pause
-Every profile can be paused or silenced. So can all profiles at once.
+Every profile can be paused or muted. So can all profiles at once.
 
 <details>
 <summary><code>Switch, bell, Quiet time and Wi-Fi</code></summary>

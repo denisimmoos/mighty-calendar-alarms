@@ -1309,10 +1309,10 @@
     <string name="timer_signals_notification">Timer-Signale sind an</string>
     <!-- Glocke auf der Profilkarte (#36) -->
     <string name="calendar_silence_bell">Lautlos klingeln</string>
-    <string name="calendar_silence_title">„%s“ lautlos bis…</string>
+    <string name="calendar_silence_title">„%s“ stumm bis…</string>
     <string name="calendar_silence_hint">Die Wecker erscheinen und vibrieren weiter, ohne Ton. Der Ton kommt von selbst zurück.</string>
     <string name="calendar_silence_back_on">Ton wieder an</string>
-    <string name="calendar_silence_confirm">Lautlos</string>
+    <string name="calendar_silence_confirm">Stumm</string>
     <string name="calendar_silence_duration">Lautlos für %s</string>
     <string name="calendar_silence_done">%1$s klingelt lautlos bis %2$s</string>
     <string name="calendar_silence_on">%s klingelt lautlos</string>
@@ -1324,12 +1324,12 @@
         <item quantity="one">%1$d Wecker von „%2$s“ klingelt in dieser Zeit lautlos</item>
         <item quantity="other">%1$d Wecker von „%2$s“ klingeln in dieser Zeit lautlos</item>
     </plurals>
-    <string name="alarm_log_silenced_until">Lautlos bis %s</string>
-    <string name="alarm_log_silenced">Lautlos geschaltet</string>
-    <string name="alarm_log_sound_back_auto">Ton wieder an: lautlos zu Ende</string>
+    <string name="alarm_log_silenced_until">Stumm bis %s</string>
+    <string name="alarm_log_silenced">Stumm geschaltet</string>
+    <string name="alarm_log_sound_back_auto">Ton wieder an: Stumm zu Ende</string>
     <string name="alarm_log_sound_back_manual">Ton von Hand wieder eingeschaltet</string>
     <string name="calendar_silence_no_sound">Kein Ton: Dieses Profil vibriert nur, blitzt nur oder hat einen lautlosen Klingelton</string>
-    <string name="alarm_log_ring_mode_silenced">Ohne Ton vibriert: Profil lautlos</string>
+    <string name="alarm_log_ring_mode_silenced">Ohne Ton vibriert: Profil stumm</string>
     <string name="alarm_log_ring_mode_vibrate">Nur Vibration: in der Nähe eines gewählten WLANs</string>
     <string name="alarm_log_ring_mode_flash">Nur Blitz: in der Nähe eines gewählten WLANs</string>
     <string name="alarm_log_ring_mode_vibrate_flash">Nur Vibration und Blitz: in der Nähe eines gewählten WLANs</string>
@@ -1364,7 +1364,7 @@
     <string name="global_mute_summary_until_silent">An: Wecker sind lautlos bis %s</string>
     <string name="global_off_sheet_title">Alle Wecker ausschalten bis…</string>
     <string name="global_off_sheet_hint">Kein Wecker eines Profils klingelt. Schaltet sich von selbst wieder ein. Dauert der globale Stummmodus länger, geht er danach weiter.</string>
-    <string name="global_mute_sheet_title">Alle Wecker lautlos bis…</string>
+    <string name="global_mute_sheet_title">Alle Wecker stumm bis…</string>
     <string name="global_mute_sheet_hint">Die Wecker aller Profile erscheinen weiter im Vollbild, aber ohne Ton. Der Ton kommt von selbst wieder.</string>
     <string name="global_mute_mode_section">Während lautlos</string>
     <string name="global_mute_mode_vibrate">Vibrieren</string>

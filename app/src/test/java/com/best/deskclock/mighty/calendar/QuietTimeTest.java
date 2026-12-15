@@ -239,7 +239,7 @@ public class QuietTimeTest {
             assertTrue(sheet.getDialog().isShowing());
             assertFalse("a long press doesn't flip the switch", GlobalMuteController.isActive(mContext));
             final var b = sheet.getBinding();
-            assertEquals("Silence all alarms until…", b.pauseTitle.getText().toString());
+            assertEquals("Mute all alarms until…", b.pauseTitle.getText().toString());
             b.pauseMode.getChildAt(1).performClick(); // No vibration
             b.pauseWeeks.getChildAt(0).performClick(); // 1 hour
             b.pauseConfirm.performClick();
@@ -438,7 +438,7 @@ public class QuietTimeTest {
         assertNotNull(sheet);
         assertFalse("a long press doesn't flip the switch", GlobalMuteController.isActive(mContext));
         final var b = sheet.getBinding();
-        assertEquals("Silence all alarms until…", b.pauseTitle.getText().toString());
+        assertEquals("Mute all alarms until…", b.pauseTitle.getText().toString());
         b.pauseWeeks.getChildAt(0).performClick(); // 1 hour
         b.pauseConfirm.performClick();
         ShadowLooper.idleMainLooper();

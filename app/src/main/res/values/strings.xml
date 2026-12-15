@@ -495,7 +495,7 @@
     <!-- Setting title for changing the crescendo duration. -->
     <string name="crescendo_duration_title">Gradually increase volume</string>
     <!-- Auto silence preference title -->
-    <string name="auto_silence_title">Silence after</string>
+    <string name="auto_silence_title">Mute after</string>
     <!-- Setting title to enable the use of a custom alarm stop duration for each alarm. -->
     <!-- Dialog message when the "Use a custom alarm stop duration for each alarm" setting is disabled. -->
     <!-- Auto silence summary when set at "The end of the ringtone" or for changing the auto silence.-->
@@ -1756,8 +1756,8 @@
     <string name="alarm_log_extended">Event extended by %1$d min, until %2$s</string>
     <string name="alarm_log_extend_failed">Event not extended: the calendar did not accept the change</string>
     <string name="alarm_log_auto_snoozed">Not answered, rings again in %d min</string>
-    <string name="alarm_log_not_answered">Silenced by timeout (maximum ring time reached)</string>
-    <string name="alarm_log_timeout_after">Silenced by timeout after %s of ringing</string>
+    <string name="alarm_log_not_answered">Muted by timeout (maximum ring time reached)</string>
+    <string name="alarm_log_timeout_after">Muted by timeout after %s of ringing</string>
     <string name="alarm_log_missed">Missed: did not ring on time (phone off or asleep)</string>
     <string name="alarm_log_replaced">Snooze ended: the next alarm of the event took over</string>
     <string name="alarm_log_skipped">Skipped: %s</string>
@@ -2104,10 +2104,10 @@
     <string name="timer_signals_notification">Timer signals are on</string>
     <!-- Bell on the profile card (#36) -->
     <string name="calendar_silence_bell">Ring silently</string>
-    <string name="calendar_silence_title">Silence “%s” until…</string>
+    <string name="calendar_silence_title">Mute “%s” until…</string>
     <string name="calendar_silence_hint">The alarms still show and vibrate, without sound. The sound comes back by itself.</string>
     <string name="calendar_silence_back_on">Sound back on</string>
-    <string name="calendar_silence_confirm">Silence</string>
+    <string name="calendar_silence_confirm">Mute</string>
     <string name="calendar_silence_duration">Silent for %s</string>
     <string name="calendar_silence_done">%1$s rings silently until %2$s</string>
     <string name="calendar_silence_on">%s rings silently</string>
@@ -2119,12 +2119,12 @@
         <item quantity="one">%1$d alarm of “%2$s” rings silently in this time</item>
         <item quantity="other">%1$d alarms of “%2$s” ring silently in this time</item>
     </plurals>
-    <string name="alarm_log_silenced_until">Silenced until %s</string>
-    <string name="alarm_log_silenced">Silenced</string>
-    <string name="alarm_log_sound_back_auto">Sound back on: silence ended</string>
+    <string name="alarm_log_silenced_until">Muted until %s</string>
+    <string name="alarm_log_silenced">Muted</string>
+    <string name="alarm_log_sound_back_auto">Sound back on: mute ended</string>
     <string name="alarm_log_sound_back_manual">Sound turned back on by hand</string>
     <string name="calendar_silence_no_sound">No sound: this profile vibrates only, flashes only or has a silent ringtone</string>
-    <string name="alarm_log_ring_mode_silenced">Vibrated without sound: profile silenced</string>
+    <string name="alarm_log_ring_mode_silenced">Vibrated without sound: profile muted</string>
     <string name="alarm_log_ring_mode_vibrate">Vibrate only: near a chosen Wi-Fi</string>
     <string name="alarm_log_ring_mode_flash">Flash only: near a chosen Wi-Fi</string>
     <string name="alarm_log_ring_mode_vibrate_flash">Vibrate and flash only: near a chosen Wi-Fi</string>
@@ -2159,7 +2159,7 @@
     <string name="global_mute_summary_until_silent">On: alarms are silent until %s</string>
     <string name="global_off_sheet_title">Turn all alarms off until…</string>
     <string name="global_off_sheet_hint">No alarm of any profile rings. Turns back on by itself. If Global mute lasts longer, it goes on afterwards.</string>
-    <string name="global_mute_sheet_title">Silence all alarms until…</string>
+    <string name="global_mute_sheet_title">Mute all alarms until…</string>
     <string name="global_mute_sheet_hint">The alarms of all profiles still show full screen, without sound. The sound comes back by itself.</string>
     <string name="global_mute_mode_section">While silent</string>
     <string name="global_mute_mode_vibrate">Vibrate</string>
