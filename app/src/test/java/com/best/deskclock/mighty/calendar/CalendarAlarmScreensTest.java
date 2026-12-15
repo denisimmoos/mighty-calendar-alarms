@@ -158,6 +158,8 @@ public class CalendarAlarmScreensTest {
     @Test
     public void taskListAndTaskerPermissionsShowOnlyWhenUsed() {
         final Application context = ApplicationProvider.getApplicationContext();
+        // With notifications off, "Display over other apps" shows anyway (see below).
+        org.robolectric.Shadows.shadowOf(context).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS);
         assertOptionalRows(false, false);
 
         final CalendarProfile profile = new CalendarProfile();
@@ -235,6 +237,14 @@ public class CalendarAlarmScreensTest {
             }
             org.junit.Assert.assertTrue(rows > 5);
         }
+    }
+
+    /** #102: with notifications off, "Display over other apps" lets the ringing screens open. */
+    @Test
+    public void displayOverOtherAppsShowsWhileNotificationsAreOff() {
+        org.robolectric.Shadows.shadowOf((Application) ApplicationProvider.getApplicationContext())
+            .denyPermissions(android.Manifest.permission.POST_NOTIFICATIONS);
+        assertOptionalRows(true, false);
     }
 
     private static void assertContactsRow(boolean visible) {

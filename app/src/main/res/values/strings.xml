@@ -1262,9 +1262,9 @@
     <string name="location_permission_requirement">Only for profiles with a Wi-Fi condition</string>
     <string name="location_permission_dialog_title">Location for Wi-Fi</string>
     <string name="overlay_permission_title">DISPLAY OVER OTHER APPS</string>
-    <string name="overlay_permission_requirement">Only for profiles with a task list</string>
+    <string name="overlay_permission_requirement">For task lists, and for alarms while notifications are off</string>
     <string name="overlay_permission_dialog_title">Pop-up for task lists</string>
-    <string name="overlay_permission_dialog_text">On an unlocked phone, Android shows a task list on top of other apps only with this permission.\n\nThe app uses it only for task lists.\n\nWithout it, the list waits in its notification. On the lock screen it still pops up.</string>
+    <string name="overlay_permission_dialog_text">On an unlocked phone, Android shows a task list on top of other apps only with this permission.\n\nOnly for task lists and, without notifications, for alarms and timers.\n\nWithout it, the list waits in its notification. On the lock screen it still pops up.</string>
     <string name="contacts_permission_title">READ CONTACTS</string>
     <string name="contacts_permission_requirement">Only for Add contact in task lists</string>
     <string name="contacts_permission_dialog_title">Email of a picked contact</string>
@@ -2422,4 +2422,6 @@
     <string name="all_alarms_switch_label">All:</string>
     <string name="mute_alarms_switch_label">Mute:</string>
     <string name="mute_alarms_switch_description">Mute all alarms. Long press: mute until a set time</string>
+    <string name="notifications_off_banner">Notifications are off. Alarms and timers ring, but you can\'t stop them from the lock screen.</string>
+    <string name="notifications_off_button">Turn on</string>
 </resources>

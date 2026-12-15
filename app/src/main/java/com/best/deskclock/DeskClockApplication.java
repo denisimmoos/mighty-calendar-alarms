@@ -45,6 +45,7 @@ import com.best.deskclock.uidata.UiDataModel;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.NotificationUtils;
+import com.best.deskclock.utils.RingingScreens;
 import com.best.deskclock.utils.SdkUtils;
 
 import java.io.File;
@@ -211,6 +212,8 @@ public class DeskClockApplication extends Application implements Application.Act
         if (mStartedActivities == 0) {
             if (!activity.isChangingConfigurations()) {
                 DataModel.getDataModel().setApplicationInForeground(false);
+                // The ringing screen opens again when the app comes back to the front (#102).
+                RingingScreens.onAppHidden();
             } else {
                 mIsChangingConfiguration = true;
             }

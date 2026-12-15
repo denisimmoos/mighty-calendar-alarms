@@ -49,6 +49,7 @@ import com.best.deskclock.timer.TimerKlaxon;
 import com.best.deskclock.timer.TimerService;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.PermissionUtils;
+import com.best.deskclock.utils.RingingScreens;
 import com.best.deskclock.utils.RingtoneUtils;
 import com.best.deskclock.utils.SdkUtils;
 
@@ -281,7 +282,12 @@ final class TimerModel {
             LogUtils.wtf("Expected TimerServices to be identical");
         }
 
-        updateTimer(timer.expire());
+        final Timer expired = timer.expire();
+        updateTimer(expired);
+        if (expired != timer && expired.isExpired()) {
+            // Without notifications the full-screen intent never opens the timer screen (#102).
+            RingingScreens.onTimerExpired(mContext);
+        }
     }
 
     /**
@@ -839,7 +845,7 @@ final class TimerModel {
      */
     void updateNotification() {
         if (ContextCompat.checkSelfPermission(mContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            // No permission: nothing to show.
+            // Notifications are off: nothing can be posted.
             return;
         }
 
@@ -867,7 +873,7 @@ final class TimerModel {
      */
     void updateMissedNotification() {
         if (ContextCompat.checkSelfPermission(mContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            // No permission: nothing to show.
+            // Notifications are off: nothing can be posted.
             return;
         }
 

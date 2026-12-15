@@ -96,6 +96,7 @@ import com.best.deskclock.uidata.UiDataModel;
 import com.best.deskclock.utils.InsetsUtils;
 import com.best.deskclock.utils.NotificationUtils;
 import com.best.deskclock.utils.PermissionUtils;
+import com.best.deskclock.utils.RingingScreens;
 import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.utils.Utils;
 import com.best.deskclock.utils.WidgetUtils;
@@ -206,6 +207,9 @@ public class DeskClock extends BaseActivity implements FabContainer {
      */
     private SharedPreferences.OnSharedPreferenceChangeListener mPrefListener;
 
+    /** The banner while notifications are off; null until the screen is set up. */
+    private NotificationsOffBanner mNotificationsOffBanner;
+
     @Override
     public void onNewIntent(Intent newIntent) {
         super.onNewIntent(newIntent);
@@ -248,6 +252,8 @@ public class DeskClock extends BaseActivity implements FabContainer {
         ThemeUtils.allowDisplayCutout(getWindow());
 
         setContentView(mBinding.getRoot());
+
+        mNotificationsOffBanner = new NotificationsOffBanner(this);
 
         applyWindowInsets();
 
@@ -324,6 +330,13 @@ public class DeskClock extends BaseActivity implements FabContainer {
         }
 
         refreshTabsVisibility(oldTab, tabsChanged);
+
+        if (mNotificationsOffBanner != null) {
+            // Notifications may have been allowed or turned off meanwhile (#102).
+            mNotificationsOffBanner.refresh();
+            // Without notifications nothing else opens the ringing screen of an alarm or timer.
+            RingingScreens.openWhileRinging(this);
+        }
 
         showTabFromNotifications();
 

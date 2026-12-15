@@ -439,7 +439,7 @@ final class StopwatchModel {
 
         if (ContextCompat.checkSelfPermission(mContext, Manifest.permission.POST_NOTIFICATIONS)
             != PackageManager.PERMISSION_GRANTED) {
-            // No permission: nothing to show.
+            // Notifications are off: nothing can be posted.
             return;
         }
 

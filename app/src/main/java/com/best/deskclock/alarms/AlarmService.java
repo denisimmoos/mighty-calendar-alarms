@@ -9,6 +9,9 @@ package com.best.deskclock.alarms;
 import static com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences;
 
 import android.annotation.SuppressLint;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.Service;
 import android.content.BroadcastReceiver;
 import android.content.ContentResolver;
@@ -16,6 +19,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.SharedPreferences;
+import android.content.pm.ServiceInfo;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
 import android.hardware.SensorEventListener;
@@ -27,8 +31,13 @@ import android.os.Binder;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
+import android.os.PowerManager;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.ServiceCompat;
+import androidx.core.content.ContextCompat;
 
 import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
 import com.best.deskclock.R;
@@ -42,10 +51,14 @@ import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.LogUtils;
+import com.best.deskclock.utils.RingingScreens;
 import com.best.deskclock.utils.SdkUtils;
 
 import java.util.Arrays;
 import java.util.Objects;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.function.BiConsumer;
 
 /**
  * This service is in charge of starting/stopping the alarm. It will bring up and manage the
@@ -138,12 +151,15 @@ public class AlarmService extends Service {
 
     private AlarmInstance mCurrentAlarm = null;
 
+    /** Id of the alarm instance that rings now, or -1; read by the app when it is opened. */
+    private static volatile long sRingingInstanceId = -1;
+
     /**
      * Decisions before an alarm rings (calendar rules, Wi-Fi), off the main thread and in order.
      * Shared by all service instances: the service can be stopped and created again meanwhile.
      */
-    static final java.util.concurrent.ExecutorService FIRE_DECISIONS =
-        java.util.concurrent.Executors.newSingleThreadExecutor();
+    static final ExecutorService FIRE_DECISIONS =
+        Executors.newSingleThreadExecutor();
     /** Longer than the longest wait for a Wi-Fi scan; a safety net, released when decided. */
     private static final long FIRE_DECISION_WAKE_LOCK_MS = 30_000L;
     private final Handler mMainHandler = new Handler(Looper.getMainLooper());
@@ -410,7 +426,7 @@ public class AlarmService extends Service {
                 // scan (CalendarWifi.checkAfterScan), which it only does off the main thread
                 // (issue #49). One thread for all of them keeps their order; a wake lock keeps
                 // the phone awake until the alarm rings or stays quiet.
-                final android.os.PowerManager.WakeLock wl = AlarmAlertWakeLock.createPartialWakeLock(this);
+                final PowerManager.WakeLock wl = AlarmAlertWakeLock.createPartialWakeLock(this);
                 wl.acquire(FIRE_DECISION_WAKE_LOCK_MS);
                 mPendingFires++;
                 // Into the foreground first, while Android still allows it right after the alarm
@@ -494,7 +510,7 @@ public class AlarmService extends Service {
             if (instance != null && instance.mAlarmState == AlarmInstance.FIRED_STATE) {
                 try {
                     // A plain startService is refused from the background (#76, #99).
-                    androidx.core.content.ContextCompat.startForegroundService(this,
+                    ContextCompat.startForegroundService(this,
                         AlarmStateManager.createStateChangeIntent(this, "ALARM_SERVICE_RESTART",
                             instance, AlarmInstance.FIRED_STATE));
                 } catch (RuntimeException e) {
@@ -527,8 +543,8 @@ public class AlarmService extends Service {
     }
 
     /** The decision before ringing; a test can make it throw (#99). */
-    @androidx.annotation.VisibleForTesting
-    static volatile java.util.function.BiConsumer<Context, Intent> sDecide = AlarmStateManager::handleIntent;
+    @VisibleForTesting
+    static volatile BiConsumer<Context, Intent> sDecide = AlarmStateManager::handleIntent;
 
     private static final String DECIDING_CHANNEL_ID = "alarm_check";
     /**
@@ -536,7 +552,7 @@ public class AlarmService extends Service {
      * it can't meet an alarm instance's notification (its id, from 1 up) or a timer's (near
      * Integer.MAX_VALUE).
      */
-    @androidx.annotation.VisibleForTesting
+    @VisibleForTesting
     static final int DECIDING_NOTIFICATION_ID = -0x4143;
     /** The service is in the foreground only with the quiet "checking" notice. */
     private boolean mForegroundWhileDeciding = false;
@@ -554,19 +570,19 @@ public class AlarmService extends Service {
             return;
         }
         try {
-            final android.app.NotificationManager nm = getSystemService(android.app.NotificationManager.class);
-            nm.createNotificationChannel(new android.app.NotificationChannel(DECIDING_CHANNEL_ID,
-                getString(R.string.alarm_check_channel), android.app.NotificationManager.IMPORTANCE_MIN));
-            final android.app.Notification notice = new androidx.core.app.NotificationCompat.Builder(this, DECIDING_CHANNEL_ID)
+            final NotificationManager nm = getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(new NotificationChannel(DECIDING_CHANNEL_ID,
+                getString(R.string.alarm_check_channel), NotificationManager.IMPORTANCE_MIN));
+            final Notification notice = new NotificationCompat.Builder(this, DECIDING_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_tab_calendar_alarm)
                 .setContentTitle(getString(R.string.alarm_check_notification))
                 .setSilent(true)
                 .setOngoing(true)
-                .setPriority(androidx.core.app.NotificationCompat.PRIORITY_MIN)
-                .setCategory(androidx.core.app.NotificationCompat.CATEGORY_SERVICE)
+                .setPriority(NotificationCompat.PRIORITY_MIN)
+                .setCategory(NotificationCompat.CATEGORY_SERVICE)
                 .build();
-            androidx.core.app.ServiceCompat.startForeground(this, DECIDING_NOTIFICATION_ID,
-                notice, SdkUtils.isAtLeastAndroid14() ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
+            ServiceCompat.startForeground(this, DECIDING_NOTIFICATION_ID,
+                notice, SdkUtils.isAtLeastAndroid14() ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
             mForegroundWhileDeciding = true;
         } catch (RuntimeException e) {
             // Refused: decide anyway; ringing then tries startForeground as before.
@@ -577,7 +593,7 @@ public class AlarmService extends Service {
     /** Removes the "checking" notice once no decision is left and nothing rings. */
     private void leaveForegroundIfDecided() {
         if (mForegroundWhileDeciding && mPendingFires <= 0 && mCurrentAlarm == null) {
-            androidx.core.app.ServiceCompat.stopForeground(this, androidx.core.app.ServiceCompat.STOP_FOREGROUND_REMOVE);
+            ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE);
             mForegroundWhileDeciding = false;
         }
     }
@@ -608,10 +624,13 @@ public class AlarmService extends Service {
         AlarmAlertWakeLock.acquireCpuWakeLock(this);
 
         mCurrentAlarm = instance;
+        sRingingInstanceId = instance.mId;
 
         incrementRingCountAsync(instance);
 
         AlarmNotifications.showAlarmNotification(this, mCurrentAlarm);
+        // Without notifications the full-screen intent never opens the alarm screen (#102).
+        RingingScreens.onAlarmRinging(this, mCurrentAlarm);
         // Silenced profile (#36), or near a Wi-Fi chosen for vibrate / flash only (#35).
         final com.best.deskclock.mighty.calendar.CalendarRingMode mode =
             com.best.deskclock.mighty.calendar.CalendarRingMode.decide(this, mCurrentAlarm);
@@ -737,6 +756,7 @@ public class AlarmService extends Service {
         stopForeground(Service.STOP_FOREGROUND_REMOVE);
 
         mCurrentAlarm = null;
+        sRingingInstanceId = -1;
         detachListeners();
         AlarmAlertWakeLock.releaseCpuLock();
     }
@@ -777,6 +797,11 @@ public class AlarmService extends Service {
         } catch (CameraAccessException e) {
             LogUtils.e("AlarmService.toggleFlash - Failed to access the flash unit", e);
         }
+    }
+
+    /** @return the id of the alarm instance that rings now, or -1 when none rings. */
+    public static long getRingingInstanceId() {
+        return sRingingInstanceId;
     }
 
     /**

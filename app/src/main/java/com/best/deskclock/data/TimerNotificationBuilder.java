@@ -36,6 +36,7 @@ import com.best.deskclock.R;
 import com.best.deskclock.events.Events;
 import com.best.deskclock.timer.ExpiredTimersActivity;
 import com.best.deskclock.timer.TimerService;
+import com.best.deskclock.utils.RingingScreens;
 import com.best.deskclock.utils.Utils;
 
 import java.util.ArrayList;
@@ -284,8 +285,7 @@ class TimerNotificationBuilder {
         final PendingIntent contentIntent = Utils.pendingActivityIntent(context, content);
 
         // Full screen intent has flags so it is different from the content intent.
-        final Intent fullScreen = new Intent(context, ExpiredTimersActivity.class)
-            .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+        final Intent fullScreen = RingingScreens.timerScreen(context);
         final PendingIntent pendingFullScreen = Utils.pendingActivityIntent(context, fullScreen);
 
         @SuppressLint("FullScreenIntentPolicy")

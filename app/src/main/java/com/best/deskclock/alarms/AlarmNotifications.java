@@ -38,6 +38,7 @@ import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.LogUtils;
+import com.best.deskclock.utils.RingingScreens;
 import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.Utils;
 
@@ -154,7 +155,7 @@ public final class AlarmNotifications {
 
         if (summary == null || !Objects.equals(summary.contentIntent, firstUpcoming.contentIntent)) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                // No permission: nothing to show.
+                // Notifications are off: nothing can be posted. The alarm still rings.
                 return;
             }
 
@@ -189,7 +190,7 @@ public final class AlarmNotifications {
 
         if (summary == null || !Objects.equals(summary.contentIntent, firstMissed.contentIntent)) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                // No permission: nothing to show.
+                // Notifications are off: nothing can be posted. The alarm still rings.
                 return;
             }
 
@@ -214,7 +215,7 @@ public final class AlarmNotifications {
 
     public static synchronized void showUpcomingNotification(Context context, AlarmInstance instance) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            // No permission: nothing to show.
+            // Notifications are off: nothing can be posted. The alarm still rings.
             return;
         }
 
@@ -274,7 +275,7 @@ public final class AlarmNotifications {
 
     public static synchronized void showSnoozeNotification(Context context, AlarmInstance instance) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            // No permission: nothing to show.
+            // Notifications are off: nothing can be posted. The alarm still rings.
             return;
         }
 
@@ -347,7 +348,7 @@ public final class AlarmNotifications {
     @SuppressLint("LaunchActivityFromNotification")
     static synchronized void showMissedNotification(Context context, AlarmInstance instance) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            // No permission: nothing to show.
+            // Notifications are off: nothing can be posted. The alarm still rings.
             return;
         }
 
@@ -537,10 +538,7 @@ public final class AlarmNotifications {
         }
 
         // Setup fullscreen intent
-        Intent fullScreenIntent = AlarmInstance.createIntent(context, AlarmActivity.class, instance.mId);
-        // Set action, so we can be different from content pending intent
-        fullScreenIntent.setAction("fullscreen_activity");
-        fullScreenIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+        Intent fullScreenIntent = RingingScreens.alarmScreen(context, instance.mId);
         notification.setFullScreenIntent(PendingIntent.getActivity(context, ALARM_FIRING_NOTIFICATION_ID, fullScreenIntent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE), true);
 
@@ -555,7 +553,9 @@ public final class AlarmNotifications {
         NotificationManagerCompat nm = NotificationManagerCompat.from(context);
 
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            // No permission: nothing to show.
+            // Notifications are off: nothing can be posted, so its full-screen intent never opens
+            // the alarm screen. The alarm still rings; AlarmService opens the screen itself where
+            // Android allows it (RingingScreens, #102).
             return;
         }
 

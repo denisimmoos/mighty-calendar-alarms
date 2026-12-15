@@ -220,7 +220,7 @@ The app has no internet permission. Your accounts sync the calendars. A backup h
 | Permission | Only for |
 |---|---|
 | Location, all the time | Wi‑Fi options |
-| Display over other apps | Task lists on an unlocked phone |
+| Display over other apps | Task lists on an unlocked phone. The alarm or timer screen while notifications are off |
 | Read contacts | The email address in **Add contact** |
 | Run Tasker tasks | Tasker |
 </details>
@@ -228,7 +228,7 @@ The app has no internet permission. Your accounts sync the calendars. A backup h
 ## 🐞 Common issues
 
 <details>
-<summary><code>Alarms late, calendar missing, no fullscreen alarm</code></summary>
+<summary><code>Alarms late, calendar missing, no fullscreen alarm, no Stop button</code></summary>
 
 | Problem | Fix |
 |---|---|
@@ -236,6 +236,7 @@ The app has no internet permission. Your accounts sync the calendars. A backup h
 | A calendar is missing | Its account does not sync it to the phone. |
 | Changes arrive late | Tap the sync button. Or shorten the interval in **Settings > Calendars**. |
 | No fullscreen alarm on Android 14+ | Allow "Full screen notification" again. |
+| No Stop button or alarm screen | Notifications are off. Allow them; the orange banner in the app shows when they are off. |
 </details>
 
 ## 📥 Install

@@ -449,7 +449,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
         }
 
         /**
-         * Shows "Display over other apps" only when a profile shows a task list, "Run Tasker
+         * Shows "Display over other apps" only when a profile shows a task list or notifications
+         * are off, "Run Tasker
          * tasks" only when a profile runs a Tasker task, and "Read contacts" only when a task list
          * has a picked contact; each also while it is allowed, so it can be taken back here.
          */
@@ -461,7 +462,9 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
                 taskLists |= profile.taskListEnabled || profile.taskListOffUntil > 0;
                 tasker |= profile.taskerEnabled;
             }
-            mOverlayPermissionPref.setVisible(taskLists || Settings.canDrawOverlays(context));
+            // Also while notifications are off: it then opens the ringing screens (#102).
+            mOverlayPermissionPref.setVisible(taskLists || Settings.canDrawOverlays(context)
+                || !PermissionUtils.areNotificationsEnabled(context));
             mTaskerPermissionPref.setVisible(tasker || TaskerBridge.hasPermission(context));
             mContactsPermissionPref.setVisible(TaskListContacts.anyPicked(context)
                 || TaskListContacts.hasPermission(context));

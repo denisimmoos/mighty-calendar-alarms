@@ -38,6 +38,8 @@
 
     </com.google.android.material.appbar.AppBarLayout>
 
+    <include layout="@layout/notifications_off_banner" />
+
     <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:id="@+id/content_view"
         android:layout_width="match_parent"
