@@ -1,0 +1,2 @@
+• Behoben: Bei ausgeschalteten Benachrichtigungen öffnet der Weckerbildschirm eines Weckers oder Timers jetzt sofort, wenn die App offen ist.
+• Behoben: Die Sicherung wird beim nächsten Start erneut geplant, wenn das nach einem Update fehlschlug.

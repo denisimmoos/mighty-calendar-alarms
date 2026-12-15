@@ -1,0 +1,2 @@
+• Fixed: with notifications off, the ringing screen of an alarm or timer now opens at once while the app is open.
+• Fixed: the backup job is set again at the next start if it failed after an update.
