@@ -2,18 +2,15 @@
 
 package com.best.deskclock.settings;
 
-import static android.app.Activity.RESULT_OK;
 import static com.best.deskclock.settings.PreferencesDefaultValues.AMOLED_DARK_MODE;
 import static com.best.deskclock.settings.PreferencesKeys.*;
 
 import android.content.Context;
 import android.content.Intent;
 import android.graphics.Color;
-import android.net.Uri;
 import android.os.Bundle;
 
 import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.core.view.HapticFeedbackConstantsCompat;
 import androidx.preference.ListPreference;
@@ -21,12 +18,10 @@ import androidx.preference.Preference;
 import androidx.preference.SwitchPreferenceCompat;
 
 import com.best.deskclock.R;
-import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.DataModel.ClockStyle;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.settings.custompreference.ColorPickerPreference;
 import com.best.deskclock.settings.custompreference.CustomSliderPreference;
-import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.best.deskclock.utils.ScreenTransitions;
 import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.ThemeUtils;
@@ -68,64 +63,21 @@ public class AlarmDisplayCustomizationFragment extends ScreenFragment
     Preference mAlarmPreviewPref;
 
     private final ActivityResultLauncher<Intent> imagePickerLauncher =
-        registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-            if (result.getResultCode() != RESULT_OK) {
+        registerImagePicker(KEY_ALARM_BACKGROUND_IMAGE, FILE_ALARM_BACKGROUND, copied -> {
+            if (mAlarmBackgroundImagePref == null || mEnableAlarmBlurEffectPref == null || mAlarmBlurIntensityPref == null) {
                 return;
             }
-
-            Intent intent = result.getData();
-            final Uri sourceUri = intent == null ? null : intent.getData();
-            if (sourceUri == null) {
-                return;
+            if (copied) {
+                mAlarmBackgroundImagePref.setTitle(getString(R.string.background_image_title_variant));
+                mAlarmBackgroundImagePref.setSummary(getString(R.string.background_image_summary));
+                mEnableAlarmBlurEffectPref.setVisible(SdkUtils.isAtLeastAndroid12());
+                mAlarmBlurIntensityPref.setVisible(SdkUtils.isAtLeastAndroid12() && SettingsDAO.isAlarmBlurEffectEnabled(mPrefs));
+            } else {
+                mAlarmBackgroundImagePref.setTitle(getString(R.string.background_image_title));
+                mAlarmBackgroundImagePref.setSummary(null);
+                mEnableAlarmBlurEffectPref.setVisible(false);
+                mAlarmBlurIntensityPref.setVisible(false);
             }
-
-            final Context appContext = requireContext().getApplicationContext();
-
-            // Take persistent permission
-            appContext.getContentResolver().takePersistableUriPermission(sourceUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-
-            String safeTitle = Utils.toSafeFileName(FILE_ALARM_BACKGROUND);
-            String oldImagePath = mPrefs.getString(KEY_ALARM_BACKGROUND_IMAGE, null);
-
-            AppExecutors.getDiskIO().execute(() -> {
-                // Delete the old image if it exists
-                clearFile(oldImagePath);
-
-                // Copy the new image to the device's protected storage
-                Uri copiedUri = Utils.copyFileToDeviceProtectedStorage(appContext, sourceUri, safeTitle);
-
-                // Save the new path
-                if (copiedUri != null) {
-                    mPrefs.edit().putString(KEY_ALARM_BACKGROUND_IMAGE, copiedUri.getPath()).apply();
-                }
-
-                AppExecutors.getMainThread().post(() -> {
-                    if (copiedUri != null) {
-                        CustomToast.show(appContext, R.string.background_image_toast_message_selected);
-                    } else {
-                        CustomToast.show(appContext, "Error importing image");
-                    }
-
-                    if (!isAdded()
-                        || mAlarmBackgroundImagePref == null
-                        || mEnableAlarmBlurEffectPref == null
-                        || mAlarmBlurIntensityPref == null) {
-                        return;
-                    }
-
-                    if (copiedUri != null) {
-                        mAlarmBackgroundImagePref.setTitle(getString(R.string.background_image_title_variant));
-                        mAlarmBackgroundImagePref.setSummary(getString(R.string.background_image_summary));
-                        mEnableAlarmBlurEffectPref.setVisible(SdkUtils.isAtLeastAndroid12());
-                        mAlarmBlurIntensityPref.setVisible(SdkUtils.isAtLeastAndroid12() && SettingsDAO.isAlarmBlurEffectEnabled(mPrefs));
-                    } else {
-                        mAlarmBackgroundImagePref.setTitle(getString(R.string.background_image_title));
-                        mAlarmBackgroundImagePref.setSummary(null);
-                        mEnableAlarmBlurEffectPref.setVisible(false);
-                        mAlarmBlurIntensityPref.setVisible(false);
-                    }
-                });
-            });
         });
 
     @Override

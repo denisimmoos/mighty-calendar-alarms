@@ -71,6 +71,7 @@ import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.utils.Utils;
 
 import java.io.File;
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public abstract class ScreenFragment extends PreferenceFragmentCompat {
@@ -593,6 +594,26 @@ public abstract class ScreenFragment extends PreferenceFragmentCompat {
      */
     protected ActivityResultLauncher<Intent> registerFontPicker(String prefKey, String fileTitle,
                                                                 Supplier<Preference> row) {
+        return registerCopyPicker(prefKey, fileTitle, true, copied -> {
+            final Preference pref = row.get();
+            if (pref != null) {
+                pref.setTitle(getString(copied ? R.string.custom_font_title_variant : R.string.custom_font_title));
+            }
+        });
+    }
+
+    /**
+     * The picker of a background image: copies the picked image into the app, saves its path
+     * under {@code prefKey} and replaces the old one. {@code onDone} gets whether it worked, on
+     * the main thread and only while the screen is still shown.
+     */
+    protected ActivityResultLauncher<Intent> registerImagePicker(String prefKey, String fileTitle,
+                                                                 Consumer<Boolean> onDone) {
+        return registerCopyPicker(prefKey, fileTitle, false, onDone);
+    }
+
+    private ActivityResultLauncher<Intent> registerCopyPicker(String prefKey, String fileTitle, boolean font,
+                                                              Consumer<Boolean> onDone) {
         return registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
             if (result.getResultCode() != Activity.RESULT_OK) {
                 return;
@@ -606,27 +627,26 @@ public abstract class ScreenFragment extends PreferenceFragmentCompat {
             // Take persistent permission
             appContext.getContentResolver().takePersistableUriPermission(sourceUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             final String safeTitle = Utils.toSafeFileName(fileTitle);
-            final String oldFontPath = mPrefs.getString(prefKey, null);
+            final String oldPath = mPrefs.getString(prefKey, null);
             AppExecutors.getDiskIO().execute(() -> {
-                clearFile(oldFontPath);
-                ThemeUtils.removeFontFromCache(oldFontPath);
+                clearFile(oldPath);
+                if (font) {
+                    ThemeUtils.removeFontFromCache(oldPath);
+                }
                 final Uri copiedUri = Utils.copyFileToDeviceProtectedStorage(appContext, sourceUri, safeTitle);
                 if (copiedUri != null) {
                     mPrefs.edit().putString(prefKey, copiedUri.getPath()).apply();
                 }
                 AppExecutors.getMainThread().post(() -> {
                     if (copiedUri != null) {
-                        CustomToast.show(appContext, R.string.custom_font_toast_message_selected);
+                        CustomToast.show(appContext, font ? R.string.custom_font_toast_message_selected
+                            : R.string.background_image_toast_message_selected);
                     } else {
-                        CustomToast.show(appContext, "Error importing font");
+                        CustomToast.show(appContext, font ? "Error importing font" : "Error importing image");
                     }
-                    final Preference pref = row.get();
-                    if (!isAdded() || pref == null) {
-                        return;
+                    if (isAdded()) {
+                        onDone.accept(copiedUri != null);
                     }
-                    pref.setTitle(getString(copiedUri != null
-                        ? R.string.custom_font_title_variant
-                        : R.string.custom_font_title));
                 });
             });
         });
