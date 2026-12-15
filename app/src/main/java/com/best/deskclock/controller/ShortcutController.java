@@ -237,7 +237,7 @@ class ShortcutController {
 
     private class StopwatchWatcher implements StopwatchListener {
         @Override
-        public void stopwatchUpdated(Stopwatch after) {
+        public void stopwatchUpdated(Stopwatch before, Stopwatch after) {
             Context context = DeskClockApplication.getAppContext();
 
             if (!DeviceUtils.isUserUnlocked(context)) {

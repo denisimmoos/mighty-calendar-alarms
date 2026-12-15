@@ -154,7 +154,7 @@ public final class AlarmNotifications {
 
         if (summary == null || !Objects.equals(summary.contentIntent, firstUpcoming.contentIntent)) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                // Always false, because notification activation is always checked when the application is started.
+                // No permission: nothing to show.
                 return;
             }
 
@@ -189,7 +189,7 @@ public final class AlarmNotifications {
 
         if (summary == null || !Objects.equals(summary.contentIntent, firstMissed.contentIntent)) {
             if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-                // Always false, because notification activation is always checked when the application is started.
+                // No permission: nothing to show.
                 return;
             }
 
@@ -214,7 +214,7 @@ public final class AlarmNotifications {
 
     public static synchronized void showUpcomingNotification(Context context, AlarmInstance instance) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            // Always false, because notification activation is always checked when the application is started.
+            // No permission: nothing to show.
             return;
         }
 
@@ -274,7 +274,7 @@ public final class AlarmNotifications {
 
     public static synchronized void showSnoozeNotification(Context context, AlarmInstance instance) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            // Always false, because notification activation is always checked when the application is started.
+            // No permission: nothing to show.
             return;
         }
 
@@ -347,7 +347,7 @@ public final class AlarmNotifications {
     @SuppressLint("LaunchActivityFromNotification")
     static synchronized void showMissedNotification(Context context, AlarmInstance instance) {
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            // Always false, because notification activation is always checked when the application is started.
+            // No permission: nothing to show.
             return;
         }
 
@@ -555,7 +555,7 @@ public final class AlarmNotifications {
         NotificationManagerCompat nm = NotificationManagerCompat.from(context);
 
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            // Always false, because notification activation is always checked when the application is started.
+            // No permission: nothing to show.
             return;
         }
 

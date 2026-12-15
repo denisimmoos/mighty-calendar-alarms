@@ -112,7 +112,7 @@ public class KeepAliveService extends Service {
         }
 
         if (ContextCompat.checkSelfPermission(appContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            // Always false, because notification activation is always checked when the application is started.
+            // No permission: nothing to show.
             return;
         }
 

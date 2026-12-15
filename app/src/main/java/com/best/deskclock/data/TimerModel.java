@@ -839,7 +839,7 @@ final class TimerModel {
      */
     void updateNotification() {
         if (ContextCompat.checkSelfPermission(mContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            // Always false, because notification activation is always checked when the application is started.
+            // No permission: nothing to show.
             return;
         }
 
@@ -867,7 +867,7 @@ final class TimerModel {
      */
     void updateMissedNotification() {
         if (ContextCompat.checkSelfPermission(mContext, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
-            // Always false, because notification activation is always checked when the application is started.
+            // No permission: nothing to show.
             return;
         }
 
