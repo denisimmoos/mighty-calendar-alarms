@@ -199,15 +199,8 @@ public class AppWidgetVerticalSettingsFragment extends ScreenFragment implements
             WidgetDAO.isVerticalWidgetBackgroundCornerRadiusCustomizable(mPrefs);
         boolean isCustomColor = !WidgetDAO.isVerticalWidgetDefaultBackgroundColor(mPrefs);
 
-        if (SdkUtils.isAtLeastAndroid12()) {
-            mCustomizeBackgroundCornerRadiusPref.setVisible(isBackgroundVisible);
-            mBackgroundCornerRadiusPref.setVisible(isBackgroundVisible && isBackgroundCornerRadiusCustomizable);
-        } else {
-            mCustomizeBackgroundCornerRadiusPref.setVisible(isBackgroundVisible && isCustomColor);
-            mBackgroundCornerRadiusPref.setVisible(isBackgroundVisible
-                && isCustomColor
-                && isBackgroundCornerRadiusCustomizable);
-        }
+        WidgetCornerRadiusRows.show(mCustomizeBackgroundCornerRadiusPref, mBackgroundCornerRadiusPref,
+            isBackgroundVisible, isCustomColor, isBackgroundCornerRadiusCustomizable);
 
         mCustomizeBackgroundCornerRadiusPref.setOnPreferenceChangeListener(this);
 

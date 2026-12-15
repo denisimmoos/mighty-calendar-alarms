@@ -167,15 +167,8 @@ public class AppWidgetNextAlarmSettingsFragment extends ScreenFragment implement
         boolean isBackgroundCornerRadiusCustomizable = WidgetDAO.isNextAlarmWidgetBackgroundCornerRadiusCustomizable(mPrefs);
         boolean isCustomColor = !WidgetDAO.isNextAlarmWidgetDefaultBackgroundColor(mPrefs);
 
-        if (SdkUtils.isAtLeastAndroid12()) {
-            mCustomizeBackgroundCornerRadiusPref.setVisible(isBackgroundVisible);
-            mBackgroundCornerRadiusPref.setVisible(isBackgroundVisible && isBackgroundCornerRadiusCustomizable);
-        } else {
-            mCustomizeBackgroundCornerRadiusPref.setVisible(isBackgroundVisible && isCustomColor);
-            mBackgroundCornerRadiusPref.setVisible(isBackgroundVisible
-                && isCustomColor
-                && isBackgroundCornerRadiusCustomizable);
-        }
+        WidgetCornerRadiusRows.show(mCustomizeBackgroundCornerRadiusPref, mBackgroundCornerRadiusPref,
+            isBackgroundVisible, isCustomColor, isBackgroundCornerRadiusCustomizable);
 
         mCustomizeBackgroundCornerRadiusPref.setOnPreferenceChangeListener(this);
 

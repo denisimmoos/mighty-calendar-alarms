@@ -306,15 +306,8 @@ public class AppWidgetDigitalSettingsFragment extends ScreenFragment implements 
         boolean isBackgroundCornerRadiusCustomizable = WidgetDAO.isDigitalWidgetBackgroundCornerRadiusCustomizable(mPrefs);
         boolean isCustomColor = !WidgetDAO.isDigitalWidgetDefaultBackgroundColor(mPrefs);
 
-        if (SdkUtils.isAtLeastAndroid12()) {
-            mCustomizeBackgroundCornerRadiusPref.setVisible(isBackgroundVisible);
-            mBackgroundCornerRadiusPref.setVisible(isBackgroundVisible && isBackgroundCornerRadiusCustomizable);
-        } else {
-            mCustomizeBackgroundCornerRadiusPref.setVisible(isBackgroundVisible && isCustomColor);
-            mBackgroundCornerRadiusPref.setVisible(isBackgroundVisible
-                && isCustomColor
-                && isBackgroundCornerRadiusCustomizable);
-        }
+        WidgetCornerRadiusRows.show(mCustomizeBackgroundCornerRadiusPref, mBackgroundCornerRadiusPref,
+            isBackgroundVisible, isCustomColor, isBackgroundCornerRadiusCustomizable);
 
         mCustomizeBackgroundCornerRadiusPref.setOnPreferenceChangeListener(this);
 
