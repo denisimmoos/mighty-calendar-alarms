@@ -54,6 +54,7 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.function.ObjIntConsumer;
 
 /**
  * Battery review of 1.5.8-beta (#86 to #91): the same results with less work in the background.
@@ -438,20 +439,33 @@ public class BatteryReviewTest {
     }
 
     /**
-     * #107: when the backup work can't be set after an update, the next start tries again. Here
-     * WorkManager is not started, so setting the work throws, as it can on a device.
+     * #107: when the backup work can't be set after an update, the next start tries again. The
+     * test makes setting the work throw, as it can on a device.
      */
     @Test
     public void failedBackupScheduleIsTriedAgainAtTheNextStart() throws Exception {
         AppExecutors.getDiskIO().submit(() -> { }).get();
-        JsonBackupManager.setScheduleEnabled(mContext, true);
-        DeskClockApplication.getDeviceSharedPreferences(mContext, "app_start").edit().clear().commit();
-        assertTrue(DeskClockApplication.updateAfterChange(mContext));
-        assertTrue(DeskClockApplication.updateAfterChange(mContext));
-        // Once it works (no schedule to set), the stamp is saved and later starts skip it.
-        JsonBackupManager.setScheduleEnabled(mContext, false);
-        assertTrue(DeskClockApplication.updateAfterChange(mContext));
-        assertFalse(DeskClockApplication.updateAfterChange(mContext));
+        final ObjIntConsumer<Context> schedule = DeskClockApplication.sScheduleBackup;
+        final int[] calls = {0};
+        DeskClockApplication.sScheduleBackup = (context, hours) -> {
+            calls[0]++;
+            throw new IllegalStateException("WorkManager not ready");
+        };
+        try {
+            JsonBackupManager.setScheduleEnabled(mContext, true);
+            DeskClockApplication.getDeviceSharedPreferences(mContext, "app_start").edit().clear().commit();
+            assertTrue(DeskClockApplication.updateAfterChange(mContext));
+            assertTrue(DeskClockApplication.updateAfterChange(mContext));
+            assertEquals(2, calls[0]);
+            // Once it works, the stamp is saved and later starts skip it.
+            DeskClockApplication.sScheduleBackup = (context, hours) -> calls[0]++;
+            assertTrue(DeskClockApplication.updateAfterChange(mContext));
+            assertFalse(DeskClockApplication.updateAfterChange(mContext));
+            assertEquals(3, calls[0]);
+        } finally {
+            DeskClockApplication.sScheduleBackup = schedule;
+            JsonBackupManager.setScheduleEnabled(mContext, false);
+        }
         AppExecutors.getDiskIO().submit(() -> { }).get();
     }
 }

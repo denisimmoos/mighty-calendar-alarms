@@ -53,6 +53,7 @@ import java.util.Collections;
 import java.util.HashSet;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.ObjIntConsumer;
 
 public class DeskClockApplication extends Application implements Application.ActivityLifecycleCallbacks {
 
@@ -109,6 +110,10 @@ public class DeskClockApplication extends Application implements Application.Act
     private static final String APP_START_PREFS = "app_start";
     private static final String KEY_LAST_START = "last_start";
 
+    /** Sets the periodic backup work; a test replaces it to make it fail (#107). */
+    @VisibleForTesting
+    public static ObjIntConsumer<Context> sScheduleBackup = BackupWorker::schedulePeriodic;
+
     /**
      * Sets the shortcuts, the notification channels and the scheduled backup again, but only
      * after an update or a change of language (#103): the process starts many times a day, and
@@ -130,7 +135,7 @@ public class DeskClockApplication extends Application implements Application.Act
         boolean backupScheduled = true;
         try {
             if (JsonBackupManager.isScheduleEnabled(context)) {
-                BackupWorker.schedulePeriodic(context, JsonBackupManager.getIntervalHours(context));
+                sScheduleBackup.accept(context, JsonBackupManager.getIntervalHours(context));
             }
         } catch (Exception e) {
             // Keep the old stamp, so the next start tries again (#107).
