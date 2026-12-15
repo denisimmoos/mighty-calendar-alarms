@@ -72,7 +72,7 @@ Tapping it turns the profile on or off. Long pressing it turns the profile off u
 Tapping the bell lets the profile ring without sound. The alarm screen still shows, and the phone vibrates. Long pressing the bell keeps it silent until a set time.
 
 **Global mute**\
-In **Settings > Quiet time**. Tapping it silences the alarms of all profiles. They still show full screen.
+In **Settings > Quiet time**, and as **Mute** below the top-bar switch of the Calendar tab. Tapping it silences the alarms of all profiles; long pressing it keeps them silent until a set time. They still show full screen, and every bell shows crossed out.
 
 **Global off**\
 Next to Global mute, and as the switch in the top bar of the Calendar tab. Tapping it stops every alarm of every profile; long pressing it keeps them off until a set time. Only **Test profile** still rings.
