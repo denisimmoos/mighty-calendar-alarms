@@ -183,6 +183,60 @@ public class CalendarAlarmScreensTest {
         assertContactsRow(true);
     }
 
+    /** A tap on "Read contacts" asks for it; the row was shown but did nothing on a tap. */
+    @Test
+    public void contactsPermissionTapAsksForIt() {
+        final Application context = ApplicationProvider.getApplicationContext();
+        org.robolectric.Shadows.shadowOf(context).denyPermissions(android.Manifest.permission.READ_CONTACTS,
+            android.Manifest.permission.READ_CALENDAR);
+        com.best.deskclock.mighty.tasklist.TaskLists.save(context, new com.best.deskclock.mighty.tasklist.TaskLists.TaskList(
+            0, "Calls", java.util.List.of("Mum: +41 44 777 77 77"), java.util.List.of(),
+            java.util.Map.of("+41447777777", "content://com.android.contacts/contacts/lookup/k/1")));
+        try (ActivityController<com.best.deskclock.settings.PermissionsManagementActivity> controller =
+                 Robolectric.buildActivity(com.best.deskclock.settings.PermissionsManagementActivity.class).setup()) {
+            ShadowLooper.idleMainLooper();
+            final androidx.preference.PreferenceFragmentCompat fragment = (androidx.preference.PreferenceFragmentCompat)
+                controller.get().getSupportFragmentManager().findFragmentById(R.id.content_frame);
+            final androidx.preference.Preference row = fragment.findPreference(
+                com.best.deskclock.settings.PreferencesKeys.KEY_CONTACTS_PERMISSION);
+            assertNotNull(row);
+            row.performClick();
+            ShadowLooper.idleMainLooper();
+            final org.robolectric.shadows.ShadowActivity.PermissionsRequest request =
+                org.robolectric.Shadows.shadowOf(controller.get()).getLastRequestedPermission();
+            assertNotNull("a tap asks for the permission", request);
+            org.junit.Assert.assertArrayEquals(new String[]{android.Manifest.permission.READ_CONTACTS},
+                request.requestedPermissions);
+        }
+    }
+
+    /** Every permission row reacts to a tap, so no row can be shown without doing anything. */
+    @Test
+    public void everyPermissionRowHasATapAction() {
+        try (ActivityController<com.best.deskclock.settings.PermissionsManagementActivity> controller =
+                 Robolectric.buildActivity(com.best.deskclock.settings.PermissionsManagementActivity.class).setup()) {
+            ShadowLooper.idleMainLooper();
+            final androidx.preference.PreferenceFragmentCompat fragment = (androidx.preference.PreferenceFragmentCompat)
+                controller.get().getSupportFragmentManager().findFragmentById(R.id.content_frame);
+            final java.util.ArrayDeque<androidx.preference.PreferenceGroup> groups = new java.util.ArrayDeque<>();
+            groups.add(fragment.getPreferenceScreen());
+            int rows = 0;
+            while (!groups.isEmpty()) {
+                final androidx.preference.PreferenceGroup group = groups.poll();
+                for (int i = 0; i < group.getPreferenceCount(); i++) {
+                    final androidx.preference.Preference p = group.getPreference(i);
+                    if (p instanceof androidx.preference.PreferenceGroup g) {
+                        groups.add(g);
+                    } else if (p instanceof com.best.deskclock.settings.custompreference.PermissionsManagementPreference) {
+                        rows++;
+                        assertNotNull(p.getKey() + " reacts to a tap", p.getOnPreferenceClickListener());
+                    }
+                }
+            }
+            org.junit.Assert.assertTrue(rows > 5);
+        }
+    }
+
     private static void assertContactsRow(boolean visible) {
         try (ActivityController<com.best.deskclock.settings.PermissionsManagementActivity> controller =
                  Robolectric.buildActivity(com.best.deskclock.settings.PermissionsManagementActivity.class).setup()) {
