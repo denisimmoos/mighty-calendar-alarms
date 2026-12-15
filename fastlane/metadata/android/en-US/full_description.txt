@@ -10,7 +10,7 @@ It works with any calendar that is synced to your phone: Google Calendar, Outloo
   <li>Big Dismiss button and three snooze lengths on the alarm screen and in the notification, optionally extending the event in the calendar or moving its start;</li>
   <li>Wi-Fi options: ring only near chosen networks, or only vibrate or flash near others;</li>
   <li>Bell on each profile: its alarms vibrate without sound, until tapped again or until a set time;</li>
-  <li>Quiet time for all alarms: Global mute (no sound) or Global off (no alarm rings), until switched off or until a set time;</li>
+  <li>Quiet time for all alarms: Global mute (no sound) or Global off (no alarm rings, also from a switch on the Calendar tab), until switched off or until a set time;</li>
   <li>Skip declined or "maybe" events, optionally ring for all-day events;</li>
   <li>Look ahead 7 to 30 days; tap a profile to see its upcoming alarms and switch single alarms off;</li>
   <li>Turn a profile off until a set time (quick choices, work weeks, or any date and time); it comes back on by itself;</li>
