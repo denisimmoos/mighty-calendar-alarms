@@ -5,13 +5,16 @@ package com.best.deskclock.backup;
 import android.app.backup.BackupAgent;
 import android.app.backup.BackupDataInput;
 import android.app.backup.BackupDataOutput;
+import android.content.SharedPreferences;
 import android.os.ParcelFileDescriptor;
 import android.os.PowerManager;
 
+import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.base.AlarmAlertWakeLock;
 import com.best.deskclock.mighty.backup.BackupWorker;
 import com.best.deskclock.mighty.backup.JsonBackupManager;
+import com.best.deskclock.mighty.calendar.CalendarAlarmStatus;
 import com.best.deskclock.utils.LogUtils;
 
 /**
@@ -43,12 +46,15 @@ public class DeskClockBackupAgent extends BackupAgent {
         final PowerManager.WakeLock wl = AlarmAlertWakeLock.createPartialWakeLock(this);
         wl.acquire(60_000L);
         try {
+            // The restored start stamp can equal this install's, but WorkManager can't be set
+            // during a restore: make the next start set the backup work again (#103).
+            DeskClockApplication.forgetAppStart(this);
             // Like the app's own restore (issue #56): the old phone's backup folder only counts
             // if this phone can write to it, and the old phone's calendar check state is cleared.
             JsonBackupManager.dropFolderWithoutAccess(this);
-            final android.content.SharedPreferences.Editor editor =
-                com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(this).edit();
-            com.best.deskclock.mighty.calendar.CalendarAlarmStatus.clearDeviceState(editor);
+            final SharedPreferences.Editor editor =
+                DeskClockApplication.getDefaultSharedPreferences(this).edit();
+            CalendarAlarmStatus.clearDeviceState(editor);
             editor.apply();
             AlarmStateManager.fixAlarmInstances(this);
             rescheduleMightyBackgroundWork();

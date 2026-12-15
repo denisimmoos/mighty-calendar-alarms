@@ -11,22 +11,31 @@ import static org.junit.Assert.assertTrue;
 
 import android.Manifest;
 import android.app.AlarmManager;
+import android.appwidget.AppWidgetManager;
 import android.app.Application;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.ContentResolver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ShortcutManager;
 import android.os.Looper;
 import android.provider.CalendarContract;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
 import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.alarms.ExactAlarmPermissionReceiver;
+import com.best.deskclock.backup.DeskClockBackupAgent;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.AlarmUtils;
+import com.best.deskclock.utils.WidgetUtils;
+import com.best.deskclock.widgets.NextAlarmAppWidgetProvider;
 import com.best.deskclock.widgets.TodayAppWidgetProvider;
 
 import org.junit.After;
@@ -38,8 +47,10 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlarmManager;
+import org.robolectric.util.ReflectionHelpers;
 
 import java.time.Duration;
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
 
@@ -134,12 +145,12 @@ public class BatteryReviewTest {
         CalendarAlarmSync.syncAll(mContext);
         drain();
         Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
-        final android.appwidget.AppWidgetManager wm = android.appwidget.AppWidgetManager.getInstance(mContext);
+        final AppWidgetManager wm = AppWidgetManager.getInstance(mContext);
         final int widget = Shadows.shadowOf(wm).createWidget(
-            com.best.deskclock.widgets.NextAlarmAppWidgetProvider.class, R.layout.appwidget_next_alarm);
+            NextAlarmAppWidgetProvider.class, R.layout.appwidget_next_alarm);
 
         AlarmStateManager.sNextAlarmReadOnMainForTest = false;
-        com.best.deskclock.utils.WidgetUtils.updateAllDigitalWidgets(mContext);
+        WidgetUtils.updateAllDigitalWidgets(mContext);
         AppExecutors.getDiskIO().submit(() -> { }).get();
         Shadows.shadowOf(Looper.getMainLooper()).idle();
 
@@ -257,7 +268,7 @@ public class BatteryReviewTest {
         assertFalse(AlarmStateManager.wereAlarmsLost(mContext));
 
         final AlarmManager am = mContext.getSystemService(AlarmManager.class);
-        for (ShadowAlarmManager.ScheduledAlarm alarm : new java.util.ArrayList<>(mAlarms.getScheduledAlarms())) {
+        for (ShadowAlarmManager.ScheduledAlarm alarm : new ArrayList<>(mAlarms.getScheduledAlarms())) {
             if (alarm.operation != null && !"com.best.deskclock.action.ALARMS_KEPT".equals(
                     Shadows.shadowOf(alarm.operation).getSavedIntent().getAction())) {
                 am.cancel(alarm.operation);
@@ -370,9 +381,58 @@ public class BatteryReviewTest {
         MorningAgenda.schedule(mContext);
         assertFalse(hasNewDayWakeUp());
 
-        Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(mContext))
+        Shadows.shadowOf(AppWidgetManager.getInstance(mContext))
             .createWidget(TodayAppWidgetProvider.class, R.layout.appwidget_today);
         MorningAgenda.schedule(mContext);
         assertTrue(hasNewDayWakeUp());
+    }
+
+    /**
+     * #103: shortcuts, notification channels and the backup work are set after an update or a
+     * change of language, not at every process start.
+     */
+    @Test
+    public void processStartSetsShortcutsAndChannelsOnlyAfterAChange() throws Exception {
+        final NotificationManager nm = mContext.getSystemService(NotificationManager.class);
+        final ShortcutManager sm = mContext.getSystemService(ShortcutManager.class);
+        // The app's start (after the install) set them.
+        AppExecutors.getDiskIO().submit(() -> { }).get();
+        final int channels = nm.getNotificationChannels().size();
+        final int shortcuts = sm.getDynamicShortcuts().size();
+        assertTrue(channels > 0);
+        assertTrue(shortcuts > 0);
+        // The next start: nothing changed, nothing is set again.
+        sm.removeAllDynamicShortcuts();
+        for (NotificationChannel channel : nm.getNotificationChannels()) {
+            nm.deleteNotificationChannel(channel.getId());
+        }
+        assertFalse(DeskClockApplication.updateAfterChange(mContext));
+        AppExecutors.getDiskIO().submit(() -> { }).get();
+        assertEquals(0, nm.getNotificationChannels().size());
+        assertEquals(0, sm.getDynamicShortcuts().size());
+        // After an update (or a new language) the same shortcuts and channels come back, once.
+        DeskClockApplication.getDeviceSharedPreferences(mContext, "app_start").edit().clear().commit();
+        assertTrue(DeskClockApplication.updateAfterChange(mContext));
+        AppExecutors.getDiskIO().submit(() -> { }).get();
+        assertEquals(channels, nm.getNotificationChannels().size());
+        assertEquals(shortcuts, sm.getDynamicShortcuts().size());
+        assertFalse(DeskClockApplication.updateAfterChange(mContext));
+    }
+
+    /**
+     * #103: an Android restore into the same install (same version, same languages) brings back
+     * the old stamp, but not the backup work (WorkManager's database is not in the backup and
+     * can't be set during the restore): the next start must set it again.
+     */
+    @Test
+    public void restoreIntoTheSameInstallSetsTheBackupWorkAgainAtTheNextStart() throws Exception {
+        AppExecutors.getDiskIO().submit(() -> { }).get();
+        assertFalse(DeskClockApplication.updateAfterChange(mContext));
+        final DeskClockBackupAgent agent = new DeskClockBackupAgent();
+        ReflectionHelpers.callInstanceMethod(agent, "attachBaseContext",
+            ReflectionHelpers.ClassParameter.from(Context.class, mContext));
+        agent.onRestoreFinished();
+        assertTrue(DeskClockApplication.updateAfterChange(mContext));
+        AppExecutors.getDiskIO().submit(() -> { }).get();
     }
 }

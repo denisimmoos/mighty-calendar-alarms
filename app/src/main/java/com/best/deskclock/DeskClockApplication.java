@@ -19,10 +19,12 @@ import android.app.Activity;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.preference.PreferenceManager;
 
@@ -75,11 +77,10 @@ public class DeskClockApplication extends Application implements Application.Act
         UiDataModel.getUiDataModel().init();
         Controller.getController().init();
         Controller.getController().addEventTracker(new LogEventTracker());
-        Controller.getController().updateShortcuts();
         // Minute and 5-minute signals of the 60-minute timer, also with the screen off.
         TimerSignals.start(this);
 
-        NotificationUtils.updateNotificationChannels(this);
+        updateAfterChange(this);
 
         registerActivityLifecycleCallbacks(this);
 
@@ -87,14 +88,11 @@ public class DeskClockApplication extends Application implements Application.Act
     }
 
     /**
-     * Schedules background work for the Mighty fork features (scheduled JSON backup and
-     * calendar alarm scanning) that needs to happen once per process start.
+     * Schedules background work for the Mighty fork features (calendar alarm scanning, morning
+     * agenda) that needs to happen once per process start.
      */
     private void initMightyFeatures() {
         try {
-            if (JsonBackupManager.isScheduleEnabled(this)) {
-                BackupWorker.schedulePeriodic(this, JsonBackupManager.getIntervalHours(this));
-            }
             CalendarAlarmWorker.ensureScheduled(this);
             // Settings > Morning agenda and the Today widget's refresh at midnight.
             MorningAgenda.schedule(this);
@@ -104,6 +102,68 @@ public class DeskClockApplication extends Application implements Application.Act
         } catch (Exception e) {
             LogUtils.e("DeskClockApplication: failed to schedule Mighty background work", e);
         }
+    }
+
+    /** Device storage, not a setting: not in the JSON backup (Android's backup restores it). */
+    private static final String APP_START_PREFS = "app_start";
+    private static final String KEY_LAST_START = "last_start";
+
+    /**
+     * Sets the shortcuts, the notification channels and the scheduled backup again, but only
+     * after an update or a change of language (#103): the process starts many times a day, and
+     * these keep their state in Android between starts. The settings screens set the backup work
+     * when its setting changes; {@code DeskClock.onStart} and {@code AlarmInitReceiver} (new
+     * language) keep setting the shortcuts.
+     *
+     * @return {@code true} if it set them
+     */
+    @VisibleForTesting
+    public static boolean updateAfterChange(Context context) {
+        final SharedPreferences prefs = getDeviceSharedPreferences(context, APP_START_PREFS);
+        final String stamp = appStartStamp(context);
+        if (stamp.equals(prefs.getString(KEY_LAST_START, null))) {
+            return false;
+        }
+        Controller.getController().updateShortcuts();
+        NotificationUtils.updateNotificationChannels(context);
+        try {
+            if (JsonBackupManager.isScheduleEnabled(context)) {
+                BackupWorker.schedulePeriodic(context, JsonBackupManager.getIntervalHours(context));
+            }
+        } catch (Exception e) {
+            LogUtils.e("DeskClockApplication: failed to schedule the backup", e);
+        }
+        // Before the first unlock the shortcuts can't be set: try again at the next start.
+        if (DeviceUtils.isUserUnlocked(context)) {
+            prefs.edit().putString(KEY_LAST_START, stamp).apply();
+        }
+        return true;
+    }
+
+    /**
+     * Makes the next start run {@link #updateAfterChange} again. Called after a restore: an
+     * Android restore brings back the stamp (device preferences are in the backup) but not the
+     * backup work, which can't be set during the restore (#103).
+     */
+    public static void forgetAppStart(Context context) {
+        getDeviceSharedPreferences(context, APP_START_PREFS).edit().remove(KEY_LAST_START).apply();
+    }
+
+    /**
+     * The version, the time of its install (a new debug build can keep the version code) and the
+     * languages of the system and the app.
+     */
+    private static String appStartStamp(Context context) {
+        long installed = 0;
+        try {
+            installed = context.getPackageManager()
+                .getPackageInfo(context.getPackageName(), 0).lastUpdateTime;
+        } catch (PackageManager.NameNotFoundException ignored) {
+            // Can't happen for the app itself; the version code still tells an update.
+        }
+        return BuildConfig.VERSION_CODE + "|" + installed
+            + "|" + context.getResources().getConfiguration().getLocales().toLanguageTags()
+            + "|" + AppCompatDelegate.getApplicationLocales().toLanguageTags();
     }
 
     /**

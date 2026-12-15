@@ -5,10 +5,16 @@ package com.best.deskclock.mighty.backup;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.UriPermission;
 import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
 
+import androidx.annotation.Nullable;
 import androidx.documentfile.provider.DocumentFile;
 
+import com.best.deskclock.DeskClockApplication;
+import com.best.deskclock.utils.BackupAndRestoreUtils;
 import com.best.deskclock.utils.LogUtils;
 
 import org.json.JSONException;
@@ -16,6 +22,7 @@ import org.json.JSONObject;
 
 import java.io.IOException;
 import java.io.OutputStream;
+import java.text.ParsePosition;
 import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Date;
@@ -58,7 +65,7 @@ public final class JsonBackupManager {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, PREFS_NAME);
+        return DeskClockApplication.getDeviceSharedPreferences(context, PREFS_NAME);
     }
 
     public static void setTreeUri(Context context, Uri treeUri) {
@@ -89,8 +96,8 @@ public final class JsonBackupManager {
     /**
      * @return the automatic backup settings for the full backup.
      */
-    public static org.json.JSONObject exportSettings(Context context) throws org.json.JSONException {
-        final org.json.JSONObject json = new org.json.JSONObject();
+    public static JSONObject exportSettings(Context context) throws JSONException {
+        final JSONObject json = new JSONObject();
         json.put(KEY_SCHEDULE_ENABLED, isScheduleEnabled(context));
         json.put(KEY_INTERVAL_HOURS, getIntervalHours(context));
         final Uri treeUri = getTreeUri(context);
@@ -105,7 +112,7 @@ public final class JsonBackupManager {
      * is only taken over if this phone still has access to it, which is the case on the phone
      * the backup was made on.
      */
-    public static void restoreSettings(Context context, @androidx.annotation.Nullable org.json.JSONObject json) {
+    public static void restoreSettings(Context context, @Nullable JSONObject json) {
         if (json == null) {
             return;
         }
@@ -122,7 +129,8 @@ public final class JsonBackupManager {
                 BackupWorker.cancel(context);
             }
         } catch (IllegalStateException e) {
-            // WorkManager is not ready; the app schedules it again on its next start.
+            // WorkManager is not ready: the next start schedules it again (#103).
+            DeskClockApplication.forgetAppStart(context);
             LogUtils.e("JsonBackupManager: could not schedule the backup", e);
         }
     }
@@ -131,7 +139,7 @@ public final class JsonBackupManager {
      * @return {@code true} if the app may still write to the folder.
      */
     public static boolean hasFolderAccess(Context context, Uri treeUri) {
-        for (android.content.UriPermission permission : context.getContentResolver().getPersistedUriPermissions()) {
+        for (UriPermission permission : context.getContentResolver().getPersistedUriPermissions()) {
             if (permission.getUri().equals(treeUri) && permission.isWritePermission()) {
                 return true;
             }
@@ -230,7 +238,7 @@ public final class JsonBackupManager {
      *
      * @return the file name, or {@code null} if no folder is set or the export failed
      */
-    @androidx.annotation.Nullable
+    @Nullable
     public static String exportBeforeReset(Context context) {
         final Uri treeUri = getTreeUri(context);
         if (treeUri == null) {
@@ -261,13 +269,13 @@ public final class JsonBackupManager {
     private static String deviceNameForFile(Context context) {
         String name = null;
         try {
-            name = android.provider.Settings.Global.getString(context.getContentResolver(),
-                android.provider.Settings.Global.DEVICE_NAME);
+            name = Settings.Global.getString(context.getContentResolver(),
+                Settings.Global.DEVICE_NAME);
         } catch (Exception ignored) {
             // Fall back to the model below.
         }
         if (name == null || name.trim().isEmpty()) {
-            name = android.os.Build.MODEL;
+            name = Build.MODEL;
         }
         if (name == null) {
             return "Device";
@@ -299,8 +307,8 @@ public final class JsonBackupManager {
             if (out == null) {
                 throw new IOException("Could not open output stream for: " + name);
             }
-            com.best.deskclock.utils.BackupAndRestoreUtils.writeFullBackup(context,
-                com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(context), out);
+            BackupAndRestoreUtils.writeFullBackup(context,
+                DeskClockApplication.getDefaultSharedPreferences(context), out);
         }
     }
 
@@ -335,8 +343,8 @@ public final class JsonBackupManager {
             if (out == null) {
                 throw new IOException("Could not open output stream for: " + partName);
             }
-            com.best.deskclock.utils.BackupAndRestoreUtils.writeFullBackup(context,
-                com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(context), out);
+            BackupAndRestoreUtils.writeFullBackup(context,
+                DeskClockApplication.getDefaultSharedPreferences(context), out);
         } catch (IOException | JSONException | RuntimeException e) {
             part.delete();
             throw e;
@@ -423,7 +431,7 @@ public final class JsonBackupManager {
         final String stamp = name.substring(end - stampFormat.length(), end);
         final SimpleDateFormat format = new SimpleDateFormat(stampFormat, Locale.US);
         format.setLenient(false);
-        final java.text.ParsePosition position = new java.text.ParsePosition(0);
+        final ParsePosition position = new ParsePosition(0);
         final Date date = format.parse(stamp, position);
         return date == null || position.getIndex() != stamp.length() ? 0 : date.getTime();
     }
