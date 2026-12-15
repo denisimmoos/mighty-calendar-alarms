@@ -56,6 +56,15 @@ public abstract class IntSliderPreference extends Preference {
 
     protected abstract int moreDescription();
 
+    /** @return the value after a minus/plus tap, kept within the bounds */
+    protected int clamp(int value) {
+        return Math.max(min(), Math.min(max(), value));
+    }
+
+    /** Runs after a new value was stored and shown, before the "changed" callback. */
+    protected void onSaved(int value) {
+    }
+
     @Override
     public void onAttached() {
         super.onAttached();
@@ -119,7 +128,7 @@ public abstract class IntSliderPreference extends Preference {
     }
 
     private void stepBy(int delta) {
-        final int value = Math.max(min(), Math.min(max(), (int) mBinding.slider.getValue() + delta));
+        final int value = clamp((int) mBinding.slider.getValue() + delta);
         mBinding.slider.setValue(value);
         save(value);
     }
@@ -128,6 +137,7 @@ public abstract class IntSliderPreference extends Preference {
         store(value);
         setSummary(describe(value));
         showValue(value);
+        onSaved(value);
         if (mOnChanged != null) {
             mOnChanged.run();
         }

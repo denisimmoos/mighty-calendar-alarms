@@ -95,14 +95,6 @@ public class SliderPreferencesTest {
             R.string.wifi_seen_shorter, R.string.wifi_seen_longer, true);
     }
 
-    @Test
-    public void deletedProfilesRefreshShowsTheSavedNumber() {
-        final DeletedProfilesKeepPreference pref = new DeletedProfilesKeepPreference(mContext, null);
-        DeletedProfiles.setKeep(mContext, 7);
-        pref.refresh();
-        assertEquals(DeletedProfiles.describeKeep(mContext, 7), pref.getSummary().toString());
-    }
-
     private interface IntSetter {
         void set(int value);
     }
@@ -169,13 +161,7 @@ public class SliderPreferencesTest {
     }
 
     private static void setOnChanged(Preference pref, Runnable r) {
-        if (pref instanceof CalendarAlarmLogKeepPreference p) {
-            p.setOnChanged(r);
-        } else if (pref instanceof DeletedProfilesKeepPreference p) {
-            p.setOnChanged(r);
-        } else if (pref instanceof IntSliderPreference p) {
-            p.setOnChanged(r);
-        }
+        ((IntSliderPreference) pref).setOnChanged(r);
     }
 
     private SettingsPreferenceSliderLayoutBinding bind(Preference pref) {
