@@ -5,6 +5,9 @@ package com.best.deskclock.alarms;
 import android.content.Context;
 import android.content.SharedPreferences;
 
+import androidx.annotation.VisibleForTesting;
+
+import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.utils.LogUtils;
 
 import java.util.concurrent.ConcurrentLinkedQueue;
@@ -78,14 +81,6 @@ public final class AlarmFireQueue {
     }
 
     /**
-     * Returns (without removing) the head of the queue, or {@code null} if the queue is empty.
-     */
-    public static Long peek(Context context) {
-        restore(context);
-        return sQueue.peek();
-    }
-
-    /**
      * @return the number of instance ids currently queued.
      */
     public static int size(Context context) {
@@ -93,17 +88,15 @@ public final class AlarmFireQueue {
         return sQueue.size();
     }
 
-    /**
-     * Clears every queued instance id.
-     */
-    public static void clear(Context context) {
-        restore(context);
+    /** Forgets the in-memory copy, as when the process is killed; the saved queue stays. */
+    @VisibleForTesting
+    static synchronized void forgetInMemory() {
         sQueue.clear();
-        persist(context);
+        sRestored = false;
     }
 
     private static SharedPreferences prefs(Context context) {
-        return com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, PREFS_NAME);
+        return DeskClockApplication.getDeviceSharedPreferences(context, PREFS_NAME);
     }
 
     private static void persist(Context context) {
