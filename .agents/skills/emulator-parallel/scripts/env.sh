@@ -32,7 +32,8 @@ start_timer() {
 # Crashes of the app only (System UI crashes on the API 26 image are not the app's).
 crashes() { log | grep -A1 'FATAL EXCEPTION' | grep -c "Process: $P"; }
 # Started activities of the app since the mark, e.g. `started AlarmActivity`.
-started() { log -b events | grep 'am_create_activity' | grep -c "$P/.*$1"; }
+# API 26 logs `am_create_activity`, API 29+ `wm_create_activity`.
+started() { log -b events | grep -E '(am|wm)_create_activity' | grep -c "$P/.*$1"; }
 player() {
   local u
   u=$($ADB shell dumpsys package $P | grep -m1 -oE '(userId|appId)=[0-9]+' | cut -d= -f2)
