@@ -88,6 +88,40 @@ public class AlarmServiceFireTest {
         controller.destroy();
     }
 
+    /**
+     * #98: Android 8 sends a full-screen intent only for a new notification, not for an update.
+     * The ringing notification must be a new post, not an update of the "checking" notice, and
+     * the service stays in the foreground the whole time.
+     */
+    @Test
+    public void theRingingNotificationIsANewPostNotAnUpdateOfTheCheckingNotice() throws Exception {
+        Shadows.shadowOf((android.app.Application) mContext)
+            .grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS);
+        final AlarmInstance instance = dueInstance();
+        final ServiceController<AlarmService> controller = Robolectric.buildService(AlarmService.class).create();
+        final AlarmService service = controller.get();
+        service.onStartCommand(AlarmStateManager.createStateChangeIntent(mContext, "TEST", instance,
+            AlarmInstance.FIRED_STATE), 0, 1);
+        final int checkingId = Shadows.shadowOf(service).getLastForegroundNotificationId();
+        final java.util.Set<Integer> activeBefore = new java.util.HashSet<>();
+        for (android.service.notification.StatusBarNotification n
+                : mContext.getSystemService(android.app.NotificationManager.class).getActiveNotifications()) {
+            activeBefore.add(n.getId());
+        }
+        assertTrue(activeBefore.contains(checkingId));
+
+        awaitDecisions();
+
+        assertEquals(AlarmInstance.FIRED_STATE, AlarmInstance.getInstance(mCr, instance.mId).mAlarmState);
+        final int ringingId = Shadows.shadowOf(service).getLastForegroundNotificationId();
+        assertEquals(AlarmNotifications.ALARM_FIRING_NOTIFICATION_ID, ringingId);
+        assertFalse("the ringing notification only updated an active one", activeBefore.contains(ringingId));
+        assertNotNull(Shadows.shadowOf(service).getLastForegroundNotification()
+            .fullScreenIntent);
+        assertFalse(Shadows.shadowOf(service).isForegroundStopped());
+        controller.destroy();
+    }
+
     @Test
     public void whenNothingRingsTheCheckingNoticeGoesAway() throws Exception {
         final ServiceController<AlarmService> controller = Robolectric.buildService(AlarmService.class).create();

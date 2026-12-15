@@ -519,13 +519,23 @@ public class AlarmService extends Service {
     }
 
     private static final String DECIDING_CHANNEL_ID = "alarm_check";
+    /**
+     * The id of the quiet "checking" notice; not the firing notification's id (#98). Negative, so
+     * it can't meet an alarm instance's notification (its id, from 1 up) or a timer's (near
+     * Integer.MAX_VALUE).
+     */
+    @androidx.annotation.VisibleForTesting
+    static final int DECIDING_NOTIFICATION_ID = -0x4143;
     /** The service is in the foreground only with the quiet "checking" notice. */
     private boolean mForegroundWhileDeciding = false;
 
     /**
      * Puts the service into the foreground with a quiet notice while it decides whether an alarm
-     * rings. It uses the firing notification's id, so a ringing alarm simply replaces it. Not when
-     * an alarm already rings: the service is in the foreground then, with that alarm's notice.
+     * rings. It has its own id: the ringing alarm's startForeground with the firing id is then a
+     * new notification, and Android 8 sends a full-screen intent only for a new one, not for an
+     * update (#98). Android removes the notice at that moment, so the service stays in the
+     * foreground without a gap. Not when an alarm already rings: the service is in the foreground
+     * then, with that alarm's notice.
      */
     private void enterForegroundWhileDeciding() {
         if (mCurrentAlarm != null || mForegroundWhileDeciding) {
@@ -543,7 +553,7 @@ public class AlarmService extends Service {
                 .setPriority(androidx.core.app.NotificationCompat.PRIORITY_MIN)
                 .setCategory(androidx.core.app.NotificationCompat.CATEGORY_SERVICE)
                 .build();
-            androidx.core.app.ServiceCompat.startForeground(this, AlarmNotifications.ALARM_FIRING_NOTIFICATION_ID,
+            androidx.core.app.ServiceCompat.startForeground(this, DECIDING_NOTIFICATION_ID,
                 notice, SdkUtils.isAtLeastAndroid14() ? android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
             mForegroundWhileDeciding = true;
         } catch (RuntimeException e) {
@@ -580,7 +590,7 @@ public class AlarmService extends Service {
             AlarmStateManager.onQueuedBehindAnotherAlarm(this, instance);
             return;
         }
-        // The ringing alarm's notification replaces the "checking" notice (same id).
+        // The ringing alarm's notification takes over the foreground from the "checking" notice.
         mForegroundWhileDeciding = false;
 
         AlarmAlertWakeLock.acquireCpuWakeLock(this);
