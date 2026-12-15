@@ -145,6 +145,16 @@ public class TimerDisplayPreviewActivity extends BaseActivity {
             normalRow.setDiskDragEnabled(false);
         }
         view.bindTimer(timer, false);
+        // The preview never ticks: bindTimer may start the expired blink in its "off" half,
+        // which would leave the ring and the time hidden for good. Show them fully, as before #95.
+        for (int id : new int[] {R.id.circular_progress_indicator, R.id.linear_progress_indicator,
+            R.id.timer_time_text}) {
+            final View v = view.findViewById(id);
+            if (v != null) {
+                v.animate().cancel();
+                v.setAlpha(1f);
+            }
+        }
         final TextView labelView = view.findViewById(R.id.timer_label);
         final View deleteButton = view.findViewById(R.id.delete_timer_button);
         final View resetButton = view.findViewById(R.id.reset_or_edit_button);

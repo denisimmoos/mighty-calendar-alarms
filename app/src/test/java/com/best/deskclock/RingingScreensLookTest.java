@@ -16,6 +16,7 @@ import android.graphics.Color;
 import android.graphics.drawable.BitmapDrawable;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.os.SystemClock;
 import android.util.TypedValue;
 import android.view.View;
 import android.view.ViewGroup;
@@ -45,8 +46,11 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.shadows.ShadowSystemClock;
 
+import java.time.Duration;
 import java.util.Calendar;
+import java.util.concurrent.TimeUnit;
 
 /**
  * Pins how the ringing screens and their previews look: the ringtone line with or without a
@@ -88,6 +92,33 @@ public class RingingScreensLookTest {
         checkTimerScreen(startExpiredTimers(), false, false, TimerItemCompact.class);
         checkTimerScreen(Robolectric.buildActivity(TimerDisplayPreviewActivity.class).setup(), false, false,
             TimerItemCompact.class);
+    }
+
+    /**
+     * The preview never ticks, so the expired blink must not leave the ring or the time hidden:
+     * it opened in the "off" half of the blink about every second time (#95, Android 8 check).
+     */
+    @Test
+    @Config(sdk = 35)
+    public void timerPreviewShowsRingAndTimeInTheBlinkOffHalf() {
+        timerPrefs(false, false, false);
+        checkPreviewFullyShown(new int[] {R.id.circular_progress_indicator, R.id.timer_time_text});
+        timerPrefs(false, false, true);
+        checkPreviewFullyShown(new int[] {R.id.linear_progress_indicator, R.id.timer_time_text});
+    }
+
+    private void checkPreviewFullyShown(int[] ids) {
+        final long now = SystemClock.elapsedRealtime();
+        ShadowSystemClock.advanceBy(Duration.ofMillis(1000 - now % 1000 + 100));
+        final ActivityController<TimerDisplayPreviewActivity> c =
+            Robolectric.buildActivity(TimerDisplayPreviewActivity.class).setup();
+        ShadowLooper.idleMainLooper(2, TimeUnit.SECONDS);
+        final View row = ((ViewGroup) c.get().findViewById(R.id.expired_timers_list)).getChildAt(0);
+        for (int id : ids) {
+            final View v = row.findViewById(id);
+            assertEquals(c.get().getResources().getResourceEntryName(id) + " alpha", 1f, v.getAlpha(), 0.001f);
+        }
+        c.pause().stop().destroy();
     }
 
     private void timerPrefs(boolean shadow, boolean transparent, boolean compact) {
