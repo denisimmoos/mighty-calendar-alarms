@@ -50,6 +50,72 @@ public class MorningAgendaWindowTest {
         return ((android.view.ViewGroup) view.findViewById(R.id.agendaPopupRows)).getChildAt(index);
     }
 
+    /** The Close button stays above Android's navigation bar (back button), also on Android 15+. */
+    @Test
+    public void windowKeepsClearOfTheNavigationBar() {
+        try (ActivityController<AppCompatActivity> c = Robolectric.buildActivity(AppCompatActivity.class)) {
+            final AppCompatActivity activity = c.get();
+            activity.setTheme(R.style.Theme_DeskClock);
+            c.setup();
+            final View view = window(activity);
+            final int before = view.getPaddingBottom();
+            MorningAgendaActivity.keepClearOfSystemBars(view);
+            final androidx.core.view.WindowInsetsCompat insets = new androidx.core.view.WindowInsetsCompat.Builder()
+                .setInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars(),
+                    androidx.core.graphics.Insets.of(0, 0, 0, 48))
+                .setInsets(androidx.core.view.WindowInsetsCompat.Type.statusBars(),
+                    androidx.core.graphics.Insets.of(0, 24, 0, 0))
+                .build();
+            androidx.core.view.ViewCompat.dispatchApplyWindowInsets(view, insets);
+            assertEquals("room for the navigation bar", before + 48, view.getPaddingBottom());
+            assertEquals("room for the status bar", before + 24, view.getPaddingTop());
+            // A second pass (rotation, keyboard) doesn't add up.
+            androidx.core.view.ViewCompat.dispatchApplyWindowInsets(view, insets);
+            assertEquals(before + 48, view.getPaddingBottom());
+        }
+    }
+
+    /** Many alarms: the list scrolls, the buttons stay on screen above the navigation bar. */
+    @Test
+    public void longListScrollsAndTheButtonsStayVisible() {
+        try (ActivityController<AppCompatActivity> c = Robolectric.buildActivity(AppCompatActivity.class)) {
+            final AppCompatActivity activity = c.get();
+            activity.setTheme(R.style.Theme_DeskClock);
+            c.setup();
+            final java.util.List<TodayAlarms.Item> many = new java.util.ArrayList<>();
+            for (int i = 0; i < 30; i++) {
+                many.add(new TodayAlarms.Item(1000 + i, "Event " + i, "", "Work", TodayAlarms.STATE_RINGS,
+                    11, 0, 7, 900 + i, 0));
+            }
+            final View view = LayoutInflater.from(activity).inflate(R.layout.morning_agenda_popup, null);
+            MorningAgendaActivity.bind(view, many);
+            MorningAgendaActivity.keepClearOfSystemBars(view);
+            androidx.core.view.ViewCompat.dispatchApplyWindowInsets(view,
+                new androidx.core.view.WindowInsetsCompat.Builder()
+                    .setInsets(androidx.core.view.WindowInsetsCompat.Type.navigationBars(),
+                        androidx.core.graphics.Insets.of(0, 0, 0, 126))
+                    .build());
+            final int width = 1080;
+            final int height = 2400;
+            view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY));
+            view.layout(0, 0, width, height);
+            final View rows = view.findViewById(R.id.agendaPopupRows);
+            final android.widget.ScrollView scroll = (android.widget.ScrollView) rows.getParent();
+            assertTrue("the list is longer than its window, so it scrolls",
+                rows.getHeight() > scroll.getHeight());
+            assertTrue(scroll.canScrollVertically(1));
+            final View close = view.findViewById(R.id.agendaPopupClose);
+            final int[] at = new int[2];
+            final int[] rootAt = new int[2];
+            close.getLocationInWindow(at);
+            view.getLocationInWindow(rootAt);
+            final int closeBottom = at[1] - rootAt[1] + close.getHeight();
+            assertTrue("Close ends above the navigation bar: " + closeBottom,
+                closeBottom <= height - 126);
+        }
+    }
+
     /** #73: a past alarm from the history shows what became of it on its own line, gray. */
     @Test
     public void pastAlarmShowsItsStatusLine() {
