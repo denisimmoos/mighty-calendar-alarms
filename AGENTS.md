@@ -55,6 +55,7 @@ Read the matching `SKILL.md` **before each of these steps**, not once per sessio
 - `.agents/skills/release`: debug build, release, version bump.
 - `.agents/skills/branches`: which branch gets work, betas and full releases; merging, pushing `main`; before deleting any branch.
 - `.agents/skills/test-coverage`: whenever you work on code: add easy tests for nearby untested logic.
+- `.agents/skills/duplicate-code`: a cleanup or "duplicate code" request, before adding code that looks like code elsewhere, and in reviews.
 - `.agents/skills/emulator-testing`: testing a fix, the "Done when" of an issue.
 - `.agents/skills/test-plans`: a debug APK for the user, "test plan", what to test.
 - `.agents/skills/android-review`: code review, new features, Android version differences.
