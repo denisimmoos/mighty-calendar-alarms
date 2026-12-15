@@ -274,6 +274,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
 
             mOverlayPermissionPref.setOnPreferenceClickListener(this);
             mTaskerPermissionPref.setOnPreferenceClickListener(this);
+            mContactsPermissionPref.setOnPreferenceClickListener(this);
             updateOptionalPrefsVisibility();
 
             mFullScreenNotificationPref.setVisible(SdkUtils.isAtLeastAndroid14());
