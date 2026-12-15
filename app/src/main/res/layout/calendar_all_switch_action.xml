@@ -2,23 +2,35 @@
 <!--
     SPDX-License-Identifier: GPL-3.0-only
 -->
-<!-- Black and white "All" switch in the toolbar of the Calendar tab, after sync and settings:
-     tap = all alarms off (Global off), long press = off until a set time. -->
+<!-- Black and white switches in the toolbar of the Calendar tab, after sync and settings.
+     "All": tap = all alarms off (Global off), long press = off until a set time.
+     "Mute" below it: tap = all alarms mute (Global mute), long press = mute until a set time. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="wrap_content"
-    android:layout_height="match_parent"
-    android:gravity="center_vertical"
-    android:orientation="horizontal"
+    android:layout_height="wrap_content"
+    android:layout_gravity="center_vertical"
+    android:gravity="end"
+    android:orientation="vertical"
     android:paddingStart="2dp"
-    android:paddingEnd="16dp">
+    android:paddingEnd="8dp">
 
-    <com.google.android.material.materialswitch.MaterialSwitch
-        android:id="@+id/all_alarms_switch"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:contentDescription="@string/all_alarms_switch_description"
-        app:thumbTint="@color/all_alarms_switch_thumb"
-        app:trackDecorationTint="@color/all_alarms_switch_outline"
-        app:trackTint="@color/all_alarms_switch_track" />
+    <LinearLayout style="@style/QuietToolbarSwitchRow">
+        <TextView
+            style="@style/QuietToolbarSwitchLabel"
+            android:text="@string/all_alarms_switch_label" />
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/all_alarms_switch"
+            style="@style/QuietToolbarSwitch"
+            android:contentDescription="@string/all_alarms_switch_description" />
+    </LinearLayout>
+
+    <LinearLayout style="@style/QuietToolbarSwitchRow">
+        <TextView
+            style="@style/QuietToolbarSwitchLabel"
+            android:text="@string/mute_alarms_switch_label" />
+        <com.google.android.material.materialswitch.MaterialSwitch
+            android:id="@+id/mute_alarms_switch"
+            style="@style/QuietToolbarSwitch"
+            android:contentDescription="@string/mute_alarms_switch_description" />
+    </LinearLayout>
 </LinearLayout>

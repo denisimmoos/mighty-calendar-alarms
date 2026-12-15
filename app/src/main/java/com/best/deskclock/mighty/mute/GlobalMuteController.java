@@ -107,6 +107,27 @@ public final class GlobalMuteController {
         }
     }
 
+    /**
+     * A plain tap on a Global mute switch (Settings, widget, toolbar): on until switched off again,
+     * in the mode chosen last; off now.
+     */
+    public static void setMuted(Context context, boolean muted) {
+        if (muted) {
+            enableUntil(context, FOREVER, getLastMode(context));
+        } else {
+            disable(context);
+        }
+    }
+
+    /** A plain tap on a Global off switch: off until switched on again; on now. */
+    public static void setOff(Context context, boolean off) {
+        if (off) {
+            offUntil(context, FOREVER);
+        } else {
+            disableOff(context);
+        }
+    }
+
     // Global off: no alarm rings at all. Runs on its own clock; a mute that lasts longer goes on
     // after the off ends.
 

@@ -361,4 +361,73 @@ public class QuietTimeTest {
         ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
         assertTrue(all.isChecked());
     }
+    @Test
+    public void muteSwitchTapMutesWithoutEndInTheLastModeAndBack() {
+        final com.best.deskclock.DeskClock activity = openCalendarTab(mContext);
+        final com.google.android.material.materialswitch.MaterialSwitch mute =
+            activity.findViewById(com.best.deskclock.R.id.mute_alarms_switch);
+        final com.google.android.material.materialswitch.MaterialSwitch all =
+            activity.findViewById(com.best.deskclock.R.id.all_alarms_switch);
+        final android.widget.TextView note = activity.findViewById(com.best.deskclock.R.id.quiet_time_note);
+        assertFalse("off while alarms ring loud", mute.isChecked());
+        mute.performClick();
+        ShadowLooper.idleMainLooper();
+        assertTrue(mute.isChecked());
+        assertTrue(GlobalMuteController.isActive(mContext));
+        assertEquals(GlobalMuteController.FOREVER, GlobalMuteController.getEndTime(mContext));
+        assertEquals(GlobalMuteController.getLastMode(mContext), GlobalMuteController.getMode(mContext));
+        assertEquals(android.view.View.VISIBLE, note.getVisibility());
+        assertTrue("mute leaves All alone", all.isChecked());
+        assertFalse(GlobalMuteController.isOffActive(mContext));
+        mute.performClick();
+        ShadowLooper.idleMainLooper();
+        assertFalse(mute.isChecked());
+        assertFalse(GlobalMuteController.isActive(mContext));
+        assertEquals(android.view.View.GONE, note.getVisibility());
+    }
+    @Test
+    public void muteSwitchLongPressOpensTheMuteUntilSheet() {
+        final com.best.deskclock.DeskClock activity = openCalendarTab(mContext);
+        final com.google.android.material.materialswitch.MaterialSwitch mute =
+            activity.findViewById(com.best.deskclock.R.id.mute_alarms_switch);
+        assertTrue(mute.performLongClick());
+        ShadowLooper.idleMainLooper();
+        final CalendarPauseSheet sheet = activity.getCalendarAllSwitch().getSheet();
+        assertNotNull(sheet);
+        assertFalse("a long press doesn't flip the switch", GlobalMuteController.isActive(mContext));
+        final var b = sheet.getBinding();
+        assertEquals("Silence all alarms until…", b.pauseTitle.getText().toString());
+        b.pauseWeeks.getChildAt(0).performClick(); // 1 hour
+        b.pauseConfirm.performClick();
+        ShadowLooper.idleMainLooper();
+        assertTrue(GlobalMuteController.isActive(mContext));
+        final long end = GlobalMuteController.getEndTime(mContext);
+        assertTrue(Math.abs(end - (System.currentTimeMillis() + HOUR)) < 2 * 60_000L);
+        assertTrue(mute.isChecked());
+        assertFalse(GlobalMuteController.isOffActive(mContext));
+    }
+    @Test
+    public void muteSwitchShowsGlobalMuteFromQuietTimeAfterResume() {
+        openCalendarTab(mContext);
+        GlobalMuteController.enableUntil(mContext, System.currentTimeMillis() + HOUR, Mode.SILENT);
+        final ActivityController<com.best.deskclock.DeskClock> c =
+            Robolectric.buildActivity(com.best.deskclock.DeskClock.class).setup();
+        ShadowLooper.idleMainLooper(500, java.util.concurrent.TimeUnit.MILLISECONDS);
+        final com.google.android.material.materialswitch.MaterialSwitch mute =
+            c.get().findViewById(com.best.deskclock.R.id.mute_alarms_switch);
+        assertTrue(mute.isChecked());
+    }
+    @Test
+    public void muteSwitchTurnsOffByItselfWhenTheEndComesWhileOpen() throws Exception {
+        final com.best.deskclock.DeskClock activity = openCalendarTab(mContext);
+        final com.google.android.material.materialswitch.MaterialSwitch mute =
+            activity.findViewById(com.best.deskclock.R.id.mute_alarms_switch);
+        // The app reads the real clock, the main looper runs on Robolectric's clock.
+        GlobalMuteController.enableUntil(mContext, System.currentTimeMillis() + 300L, Mode.VIBRATE);
+        activity.getCalendarAllSwitch().refresh();
+        assertTrue(mute.isChecked());
+        Thread.sleep(500L);
+        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        assertFalse(mute.isChecked());
+    }
 }

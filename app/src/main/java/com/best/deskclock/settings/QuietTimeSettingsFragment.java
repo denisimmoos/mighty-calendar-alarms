@@ -42,23 +42,12 @@ public class QuietTimeSettingsFragment extends ScreenFragment {
         mOffPref = findPreference(KEY_GLOBAL_OFF);
 
         mMutePref.setOnPreferenceChangeListener((pref, value) -> {
-            final Context context = requireContext();
-            if ((Boolean) value) {
-                GlobalMuteController.enableUntil(context, GlobalMuteController.FOREVER,
-                    GlobalMuteController.getLastMode(context));
-            } else {
-                GlobalMuteController.disable(context);
-            }
+            GlobalMuteController.setMuted(requireContext(), (Boolean) value);
             changed();
             return false;
         });
         mOffPref.setOnPreferenceChangeListener((pref, value) -> {
-            final Context context = requireContext();
-            if ((Boolean) value) {
-                GlobalMuteController.offUntil(context, GlobalMuteController.FOREVER);
-            } else {
-                GlobalMuteController.disableOff(context);
-            }
+            GlobalMuteController.setOff(requireContext(), (Boolean) value);
             changed();
             return false;
         });

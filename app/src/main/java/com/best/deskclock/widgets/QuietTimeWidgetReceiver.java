@@ -30,19 +30,10 @@ public class QuietTimeWidgetReceiver extends BroadcastReceiver {
         final String action = intent.getAction();
         if (ACTION_TOGGLE_MUTE.equals(action)) {
             // As the switch in Settings: on until switched off, with the mode chosen last.
-            if (GlobalMuteController.isActive(context)) {
-                GlobalMuteController.disable(context);
-            } else {
-                GlobalMuteController.enableUntil(context, GlobalMuteController.FOREVER,
-                    GlobalMuteController.getLastMode(context));
-            }
+            GlobalMuteController.setMuted(context, !GlobalMuteController.isActive(context));
             QuietTimeAppWidgetProvider.refreshAfterChange(context);
         } else if (ACTION_TOGGLE_OFF.equals(action)) {
-            if (GlobalMuteController.isOffActive(context)) {
-                GlobalMuteController.disableOff(context);
-            } else {
-                GlobalMuteController.offUntil(context, GlobalMuteController.FOREVER);
-            }
+            GlobalMuteController.setOff(context, !GlobalMuteController.isOffActive(context));
             QuietTimeAppWidgetProvider.refreshAfterChange(context);
         } else if (ACTION_REFRESH.equals(action)) {
             QuietTimeAppWidgetProvider.refresh(context);

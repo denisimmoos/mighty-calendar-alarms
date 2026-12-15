@@ -112,6 +112,38 @@
         <item name="android:background">@drawable/bg_snackbar</item>
     </style>
 
+    <!-- The black and white "All" and "Mute" switches in the toolbar of the Calendar tab:
+         small, so both fit one above the other in the toolbar's height. -->
+    <style name="QuietToolbarSwitch">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_marginTop">-5dp</item>
+        <item name="android:layout_marginBottom">-5dp</item>
+        <item name="android:minHeight">0dp</item>
+        <item name="android:scaleX">0.6</item>
+        <item name="android:scaleY">0.6</item>
+        <item name="thumbTint">@color/all_alarms_switch_thumb</item>
+        <item name="trackDecorationTint">@color/all_alarms_switch_outline</item>
+        <item name="trackTint">@color/all_alarms_switch_track</item>
+    </style>
+
+    <!-- The label in front of such a switch; the switch itself carries the description. -->
+    <style name="QuietToolbarSwitchLabel">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:textAppearance">?attr/textAppearanceLabelMedium</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+
+    <!-- A row of the toolbar switches: label, then switch. -->
+    <style name="QuietToolbarSwitchRow">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:orientation">horizontal</item>
+    </style>
+
     <!-- ========== -->
     <!--   DIALOG   -->
     <!-- ========== -->

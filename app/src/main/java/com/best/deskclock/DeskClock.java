@@ -293,7 +293,7 @@ public class DeskClock extends BaseActivity implements FabContainer {
             && UiDataModel.getUiDataModel().getSelectedTab() == UiDataModel.Tab.CALENDAR_ALARM) {
             mCalendarSyncButton.start();
         }
-        // Global off may have changed in Settings > Quiet time or ended meanwhile.
+        // Global off or mute may have changed in Settings > Quiet time or ended meanwhile.
         if (mCalendarAllSwitch != null) {
             mCalendarAllSwitch.refresh();
         }
@@ -371,7 +371,8 @@ public class DeskClock extends BaseActivity implements FabContainer {
 
         menu.add(0, Menu.NONE, 2, R.string.settings).setIcon(R.drawable.ic_settings).setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
 
-        // Last in the line: the "All" switch (tap = all alarms off, long press = off until).
+        // Last in the line: the "All" switch (tap = all alarms off, long press = off until) and
+        // the "Mute" switch below it (tap = all alarms mute, long press = mute until).
         final MenuItem allItem = menu.add(0, MENU_CALENDAR_ALL, 3, R.string.all_alarms_switch_description)
             .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS);
         if (mCalendarAllSwitch == null) {
