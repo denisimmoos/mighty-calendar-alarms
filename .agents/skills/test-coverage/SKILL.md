@@ -31,6 +31,7 @@ Priority: alarm ringing and rescheduling > timer signals > backup and restore > 
 ## How
 
 1. Write the test so it checks behaviour: it must fail if the logic breaks. For a bug fix, run it once against the old code: it must fail there.
+   - Never let a test depend on app-wide state that another test may change (WorkManager started or not, static fields, shared preferences left over). Make the failure the test needs happen on purpose, for example through a replaceable call (`DeskClockApplication.sScheduleBackup`), and restore it in `finally`. Then run the test class together with the full suite once, not only alone.
 2. Measure only if useful: run with `-Pcoverage` and read `app/build/reports/coverage/test/debug/report.xml` (per-class LINE counters, never the HTML). If the build has no `-Pcoverage` switch yet, take the setup from the branch `feature/coverage` temporarily and never commit it.
 3. Run only the tests you touched; CI runs the full suite.
 4. Commit tests separately from fixes: one commit per test file, `Tests: <class> <what>`, body `Refs #59` (or the issue it belongs to).

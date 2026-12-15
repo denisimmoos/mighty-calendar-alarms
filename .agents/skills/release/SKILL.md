@@ -25,7 +25,7 @@ Ask the user which one. Never release without an explicit ok.
    - review it for bugs and inconsistencies (texts EN/DE, settings, backup, the checklist in `.agents/skills/android-review`) and fix them;
    - fix messy code (dead code, duplicates, unclear names, stale comments, leftovers from earlier attempts);
    - write tests for the changed logic (`.agents/skills/test-coverage`);
-   - then run the affected tests and `:app:lintRelease` locally. CI fails on lint errors.
+   - then run the **full** unit suite (`./gradlew :app:testDebugUnitTest`, about 5 min) and `:app:lintRelease` locally, also for a small release. CI fails on lint errors. A test that passes alone can fail in the full run, because tests share app-wide state (1.7.4-beta: a test relied on WorkManager not being started; an earlier test started it, and the release failed on CI).
    - When the user asks for it, also test on Android 8, 12, 14, 16 and 17 (emulators `mca26`, `mca31`, `mca34`, `mca36`, `mca37` of `.agents/skills/emulator-testing`; in the cloud, Robolectric with `@Config(sdk = …)` and say that no emulator ran).
 1. Raise `versionName` and `versionCode` in `app/build.gradle`. Both stay literal values (F-Droid reads them). Code = (major*10000 + minor*100 + patch)*100 + stage; stage beta = 30+n, rc = 50+n, final = 90. Examples: 1.1.0-beta → 1010030, 1.2.0 → 1020090. Which minor (even stable, odd pre-release) comes from `.agents/skills/branches`. The build stops with the right code if they don't match.
 2. `docs/release-notes/v<version>.md`: short, for users, what changed.
@@ -45,5 +45,6 @@ Which branch, which version number, the haiku for full releases: `.agents/skills
 - The GitHub release list can hide new releases. The README's release badge links to `releases/latest` (full releases), the beta badge to `/tags`. Check with `gh release view v<version>`.
 - Never reuse or move an existing tag. A failed release gets a new version.
 - A run that fails with HTTP 429 from Maven Central, or on the flaky `CalendarAlarmReproTest.deleteButtonDeletesTheProfileAndItsAlarms`, is rerun: `gh run rerun <id> --failed` (REST: `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`). Never skip the test.
+- In scripts that read `gh` output (waiting for a run or release): `gh` can add a "Working..." line to its output. Add `2>/dev/null | grep -v Working` before testing the output for non-empty, or a script takes it for a failure or a result. Run the script's check once by hand before leaving it in the background.
 - Cloud sessions can't create or edit GitHub release pages (HTTP 403). The text comes from `docs/release-notes/`; for a change after the release, give the user the text to paste into the release on GitHub.
 - The project rules in `AGENTS.md` (backup, database upgrades, settings surviving updates) apply to every release.
