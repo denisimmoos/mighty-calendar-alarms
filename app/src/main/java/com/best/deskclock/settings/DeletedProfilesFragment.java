@@ -300,20 +300,7 @@ public class DeletedProfilesFragment extends ScreenFragment {
             @Override
             public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
                 super.onBindViewHolder(holder);
-                if (onPress == null) {
-                    holder.itemView.setOnLongClickListener(null);
-                    holder.itemView.setLongClickable(false);
-                    return;
-                }
-                final View card = holder.itemView.findViewById(R.id.pref_card_view);
-                final View anchor = card == null ? holder.itemView : card;
-                holder.itemView.setOnLongClickListener(v -> {
-                    onPress.accept(anchor);
-                    return true;
-                });
-                if (onTap != null) {
-                    holder.itemView.setOnClickListener(v -> onTap.run());
-                }
+                PressableRow.bind(holder, onPress, onTap);
             }
         };
         row.setLayoutResource(R.layout.settings_preference_layout);

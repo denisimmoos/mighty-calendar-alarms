@@ -533,19 +533,8 @@ public class TaskListsFragment extends ScreenFragment {
             public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
                 super.onBindViewHolder(holder);
                 holder.itemView.setTag(R.id.task_list_drag_handle, listId >= 0 ? listId : null);
-                if (onPress == null) {
-                    holder.itemView.setOnLongClickListener(null);
-                    holder.itemView.setLongClickable(false);
+                if (!PressableRow.bind(holder, onPress, onTap)) {
                     return;
-                }
-                final View card = holder.itemView.findViewById(R.id.pref_card_view);
-                final View anchor = card == null ? holder.itemView : card;
-                holder.itemView.setOnLongClickListener(v -> {
-                    onPress.accept(anchor);
-                    return true;
-                });
-                if (onTap != null) {
-                    holder.itemView.setOnClickListener(v -> onTap.run());
                 }
                 final View handle = holder.itemView.findViewById(R.id.task_list_drag_handle);
                 if (handle != null) {
