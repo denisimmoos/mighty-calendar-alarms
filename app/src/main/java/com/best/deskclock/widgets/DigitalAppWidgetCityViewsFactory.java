@@ -204,34 +204,10 @@ public class DigitalAppWidgetCityViewsFactory extends BaseDigitalAppWidgetCityVi
         return WidgetDAO.isTextShadowDisplayedOnDigitalWidget(prefs);
     }
 
-    @Override
-    protected boolean isDefaultCityClockColor(SharedPreferences prefs) {
-        return WidgetDAO.isDigitalWidgetDefaultCityClockColor(prefs);
-    }
 
-    @Override
-    protected int getCityClockColor(SharedPreferences prefs) {
-        return WidgetDAO.getDigitalWidgetCustomCityClockColor(prefs);
-    }
 
-    @Override
-    protected boolean isDefaultCityNameColor(SharedPreferences prefs) {
-        return WidgetDAO.isDigitalWidgetDefaultCityNameColor(prefs);
-    }
 
-    @Override
-    protected int getCityNameColor(SharedPreferences prefs) {
-        return WidgetDAO.getDigitalWidgetCustomCityNameColor(prefs);
-    }
 
-    @Override
-    protected boolean isDefaultCityNoteColor(SharedPreferences prefs) {
-        return WidgetDAO.isDigitalWidgetDefaultCityNoteColor(prefs);
-    }
 
-    @Override
-    protected int getCityNoteColor(SharedPreferences prefs) {
-        return WidgetDAO.getDigitalWidgetCustomCityNoteColor(prefs);
-    }
 
 }

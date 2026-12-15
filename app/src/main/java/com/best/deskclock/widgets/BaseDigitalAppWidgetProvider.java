@@ -22,6 +22,7 @@ import static com.best.deskclock.DeskClockApplication.getDefaultSharedPreference
 import static com.best.deskclock.settings.PreferencesKeys.KEY_CITY_NOTE;
 import static com.best.deskclock.utils.WidgetUtils.EXTRA_CITY_INDEX;
 import static com.best.deskclock.utils.WidgetUtils.EXTRA_WIDGET_ID;
+import static com.best.deskclock.utils.WidgetUtils.METHOD_SET_IMAGE_ICON;
 import static com.best.deskclock.utils.WidgetUtils.METHOD_SET_TIME_ZONE;
 
 import android.annotation.SuppressLint;
@@ -45,9 +46,12 @@ import android.util.ArraySet;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
+import android.graphics.drawable.Icon;
 import android.view.View;
+import android.widget.TextView;
 import android.widget.RemoteViews;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.RequiresApi;
 
 import com.best.deskclock.DeskClock;
@@ -240,6 +244,81 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
     protected abstract void configureNextAlarmForMeasurement(View sizer, DigitalWidgetSizes measuredSizes, SharedPreferences prefs);
 
     protected abstract void finalizeMeasurement(View sizer, DigitalWidgetSizes measuredSizes, SharedPreferences prefs);
+
+    /**
+     * Shows the rounded background: on Android 12+ the default colour follows day and night,
+     * before Android 12 the default colour is the widget's background drawable.
+     */
+    protected static void showBackground(RemoteViews rv, Context context, int widthPx, int heightPx,
+                                         boolean isDefaultBackgroundColor, int color, int radius,
+                                         @DrawableRes int defaultBackground) {
+        if (SdkUtils.isAtLeastAndroid12()) {
+            if (isDefaultBackgroundColor) {
+                Icon dayIcon = WidgetUtils.createRoundedIcon(widthPx, heightPx, WidgetUtils.getBackgroundColorDay(context), radius);
+                Icon nightIcon = WidgetUtils.createRoundedIcon(widthPx, heightPx, WidgetUtils.getBackgroundColorNight(context), radius);
+                rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, dayIcon, nightIcon);
+                return;
+            }
+        } else if (isDefaultBackgroundColor) {
+            rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, Icon.createWithResource(context, defaultBackground));
+            return;
+        }
+        rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON,
+            WidgetUtils.createRoundedIcon(widthPx, heightPx, color, radius));
+    }
+
+    /** Shows the next alarm and its icon in the default colour, or in the custom colour. */
+    protected void showNextAlarmText(RemoteViews rv, boolean defaultColor, int customColor, String text) {
+        rv.setViewVisibility(getNextAlarmViewId(), defaultColor ? VISIBLE : GONE);
+        rv.setViewVisibility(getNextAlarmIconId(), defaultColor ? VISIBLE : GONE);
+        rv.setViewVisibility(getNextAlarmCustomViewId(), defaultColor ? GONE : VISIBLE);
+        rv.setViewVisibility(getNextAlarmIconCustomId(), defaultColor ? GONE : VISIBLE);
+        if (defaultColor) {
+            rv.setTextViewText(getNextAlarmViewId(), text);
+        } else {
+            rv.setTextColor(getNextAlarmCustomViewId(), customColor);
+            rv.setTextViewText(getNextAlarmCustomViewId(), text);
+        }
+    }
+
+    /** Shows the next alarm's title and its icon in the default colour, or in the custom colour. */
+    protected void showNextAlarmTitleText(RemoteViews rv, boolean defaultColor, int customColor, String text) {
+        rv.setViewVisibility(getLabelIconViewId(), defaultColor ? VISIBLE : GONE);
+        rv.setViewVisibility(getNextAlarmTitleViewId(), defaultColor ? VISIBLE : GONE);
+        rv.setViewVisibility(getLabelIconCustomViewId(), defaultColor ? GONE : VISIBLE);
+        rv.setViewVisibility(getNextAlarmTitleCustomViewId(), defaultColor ? GONE : VISIBLE);
+        if (defaultColor) {
+            rv.setTextViewText(getNextAlarmTitleViewId(), text);
+        } else {
+            rv.setTextColor(getNextAlarmTitleCustomViewId(), customColor);
+            rv.setTextViewText(getNextAlarmTitleCustomViewId(), text);
+        }
+    }
+
+    /** Shows the text in the default-colour view of the sizer, or in the custom-colour view. */
+    protected static void showSizerText(TextView defaultView, TextView customView, boolean defaultColor, String text) {
+        defaultView.setVisibility(defaultColor ? VISIBLE : GONE);
+        customView.setVisibility(defaultColor ? GONE : VISIBLE);
+        (defaultColor ? defaultView : customView).setText(text);
+    }
+
+    /** Gives the shown next-alarm views of the sizer the measured text sizes. */
+    protected void sizeNextAlarm(View sizer, DigitalWidgetSizes sizes, boolean defaultColor) {
+        final TextView nextAlarm = sizer.findViewById(defaultColor ? getNextAlarmViewId() : getNextAlarmCustomViewId());
+        final TextView icon = sizer.findViewById(defaultColor ? getNextAlarmIconId() : getNextAlarmIconCustomId());
+        nextAlarm.setTextSize(COMPLEX_UNIT_PX, sizes.mFontSizePx);
+        icon.setTextSize(COMPLEX_UNIT_PX, sizes.mIconFontSizePx);
+        icon.setPadding(sizes.mIconPaddingPx, 0, sizes.mIconPaddingPx, 0);
+    }
+
+    /** Gives the shown next-alarm title views of the sizer the measured text sizes. */
+    protected void sizeNextAlarmTitle(View sizer, DigitalWidgetSizes sizes, boolean defaultColor) {
+        final TextView icon = sizer.findViewById(defaultColor ? getLabelIconViewId() : getLabelIconCustomViewId());
+        final TextView title = sizer.findViewById(defaultColor ? getNextAlarmTitleViewId() : getNextAlarmTitleCustomViewId());
+        icon.setTextSize(COMPLEX_UNIT_PX, sizes.mIconFontSizePx);
+        icon.setPadding(sizes.mIconPaddingPx, 0, sizes.mIconPaddingPx, 0);
+        title.setTextSize(COMPLEX_UNIT_PX, sizes.mFontSizePx);
+    }
 
     /**
      * Rebuild and update the widget for the given instance.

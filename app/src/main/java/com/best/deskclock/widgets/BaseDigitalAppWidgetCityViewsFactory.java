@@ -98,14 +98,6 @@ public abstract class BaseDigitalAppWidgetCityViewsFactory implements RemoteView
     protected abstract boolean isTextUppercaseDisplayed(SharedPreferences prefs);
     protected abstract boolean isTextShadowDisplayed(SharedPreferences prefs);
 
-    protected abstract boolean isDefaultCityClockColor(SharedPreferences prefs);
-    protected abstract int getCityClockColor(SharedPreferences prefs);
-
-    protected abstract boolean isDefaultCityNameColor(SharedPreferences prefs);
-    protected abstract int getCityNameColor(SharedPreferences prefs);
-
-    protected abstract boolean isDefaultCityNoteColor(SharedPreferences prefs);
-    protected abstract int getCityNoteColor(SharedPreferences prefs);
 
     private final Intent mFillInIntent = new Intent();
 
@@ -187,9 +179,9 @@ public abstract class BaseDigitalAppWidgetCityViewsFactory implements RemoteView
                 getLeftCityDayForCustomColorId(), getLeftCityDayNoShadowForCustomColorId(),
                 getLeftCityNoteWithShadowId(), getLeftCityNoteNoShadowId(),
                 getLeftCityNoteForCustomColorId(), getLeftCityNoteNoShadowForCustomColorId(),
-                isDefaultCityClockColor(mPrefs), getCityClockColor(mPrefs),
-                isDefaultCityNameColor(mPrefs), getCityNameColor(mPrefs),
-                isDefaultCityNoteColor(mPrefs), getCityNoteColor(mPrefs));
+                DigitalWidgetCityColors.isDefaultClockColor(mPrefs), DigitalWidgetCityColors.clockColor(mPrefs),
+                DigitalWidgetCityColors.isDefaultNameColor(mPrefs), DigitalWidgetCityColors.nameColor(mPrefs),
+                DigitalWidgetCityColors.isDefaultNoteColor(mPrefs), DigitalWidgetCityColors.noteColor(mPrefs));
         } else {
             hide(rv, getLeftClockWithShadowId(), getLeftClockNoShadowId(),
                 getLeftClockForCustomColorId(), getLeftClockNoShadowForCustomColorId(),
@@ -211,9 +203,9 @@ public abstract class BaseDigitalAppWidgetCityViewsFactory implements RemoteView
                 getRightCityDayForCustomColorId(), getRightCityDayNoShadowForCustomColorId(),
                 getRightCityNoteWithShadowId(), getRightCityNoteNoShadowId(),
                 getRightCityNoteForCustomColorId(), getRightCityNoteNoShadowForCustomColorId(),
-                isDefaultCityClockColor(mPrefs), getCityClockColor(mPrefs),
-                isDefaultCityNameColor(mPrefs), getCityNameColor(mPrefs),
-                isDefaultCityNoteColor(mPrefs), getCityNoteColor(mPrefs));
+                DigitalWidgetCityColors.isDefaultClockColor(mPrefs), DigitalWidgetCityColors.clockColor(mPrefs),
+                DigitalWidgetCityColors.isDefaultNameColor(mPrefs), DigitalWidgetCityColors.nameColor(mPrefs),
+                DigitalWidgetCityColors.isDefaultNoteColor(mPrefs), DigitalWidgetCityColors.noteColor(mPrefs));
         } else {
             hide(rv, getRightClockWithShadowId(), getRightClockNoShadowId(),
                 getRightClockForCustomColorId(), getRightClockNoShadowForCustomColorId(),

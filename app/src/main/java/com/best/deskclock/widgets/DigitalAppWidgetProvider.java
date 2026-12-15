@@ -13,7 +13,6 @@ import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.drawable.Icon;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -27,7 +26,6 @@ import com.best.deskclock.R;
 import com.best.deskclock.data.WidgetDAO;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.ClockUtils;
-import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.WidgetUtils;
 
 /**
@@ -229,32 +227,32 @@ public class DigitalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
     @Override
     protected boolean isDefaultCityClockColor(SharedPreferences prefs) {
-        return WidgetDAO.isDigitalWidgetDefaultCityClockColor(prefs);
+        return DigitalWidgetCityColors.isDefaultClockColor(prefs);
     }
 
     @Override
     protected int getCityClockColor(SharedPreferences prefs) {
-        return WidgetDAO.getDigitalWidgetCustomCityClockColor(prefs);
+        return DigitalWidgetCityColors.clockColor(prefs);
     }
 
     @Override
     protected boolean isDefaultCityNameColor(SharedPreferences prefs) {
-        return WidgetDAO.isDigitalWidgetDefaultCityNameColor(prefs);
+        return DigitalWidgetCityColors.isDefaultNameColor(prefs);
     }
 
     @Override
     protected int getCityNameColor(SharedPreferences prefs) {
-        return WidgetDAO.getDigitalWidgetCustomCityNameColor(prefs);
+        return DigitalWidgetCityColors.nameColor(prefs);
     }
 
     @Override
     protected boolean isDefaultCityNoteColor(SharedPreferences prefs) {
-        return WidgetDAO.isDigitalWidgetDefaultCityNoteColor(prefs);
+        return DigitalWidgetCityColors.isDefaultNoteColor(prefs);
     }
 
     @Override
     protected int getCityNoteColor(SharedPreferences prefs) {
-        return WidgetDAO.getDigitalWidgetCustomCityNoteColor(prefs);
+        return DigitalWidgetCityColors.noteColor(prefs);
     }
 
     @Override
@@ -348,20 +346,7 @@ public class DigitalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
         String nextAlarmText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTime) : nextAlarmTime;
 
-        if (WidgetDAO.isDigitalWidgetDefaultNextAlarmColor(prefs)) {
-            rv.setViewVisibility(getNextAlarmViewId(), VISIBLE);
-            rv.setViewVisibility(getNextAlarmIconId(), VISIBLE);
-            rv.setViewVisibility(getNextAlarmCustomViewId(), GONE);
-            rv.setViewVisibility(getNextAlarmIconCustomId(), GONE);
-            rv.setTextViewText(getNextAlarmViewId(), nextAlarmText);
-        } else {
-            rv.setViewVisibility(getNextAlarmViewId(), GONE);
-            rv.setViewVisibility(getNextAlarmIconId(), GONE);
-            rv.setViewVisibility(getNextAlarmCustomViewId(), VISIBLE);
-            rv.setViewVisibility(getNextAlarmIconCustomId(), VISIBLE);
-            rv.setTextColor(getNextAlarmCustomViewId(), WidgetDAO.getDigitalWidgetCustomNextAlarmColor(prefs));
-            rv.setTextViewText(getNextAlarmCustomViewId(), nextAlarmText);
-        }
+        showNextAlarmText(rv, WidgetDAO.isDigitalWidgetDefaultNextAlarmColor(prefs), WidgetDAO.getDigitalWidgetCustomNextAlarmColor(prefs), nextAlarmText);
     }
 
     @Override
@@ -384,20 +369,7 @@ public class DigitalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
         String nextAlarmTitleText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTitle) : nextAlarmTitle;
 
-        if (WidgetDAO.isDigitalWidgetDefaultNextAlarmTitleColor(prefs)) {
-            rv.setViewVisibility(getLabelIconViewId(), VISIBLE);
-            rv.setViewVisibility(getNextAlarmTitleViewId(), VISIBLE);
-            rv.setViewVisibility(getLabelIconCustomViewId(), GONE);
-            rv.setViewVisibility(getNextAlarmTitleCustomViewId(), GONE);
-            rv.setTextViewText(getNextAlarmTitleViewId(), nextAlarmTitleText);
-        } else {
-            rv.setViewVisibility(getLabelIconViewId(), GONE);
-            rv.setViewVisibility(getNextAlarmTitleViewId(), GONE);
-            rv.setViewVisibility(getLabelIconCustomViewId(), VISIBLE);
-            rv.setViewVisibility(getNextAlarmTitleCustomViewId(), VISIBLE);
-            rv.setTextColor(getNextAlarmTitleCustomViewId(), WidgetDAO.getDigitalWidgetCustomNextAlarmTitleColor(prefs));
-            rv.setTextViewText(getNextAlarmTitleCustomViewId(), nextAlarmTitleText);
-        }
+        showNextAlarmTitleText(rv, WidgetDAO.isDigitalWidgetDefaultNextAlarmTitleColor(prefs), WidgetDAO.getDigitalWidgetCustomNextAlarmTitleColor(prefs), nextAlarmTitleText);
     }
 
     @Override
@@ -415,27 +387,8 @@ public class DigitalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
         boolean isDefaultBackgroundColor = WidgetDAO.isDigitalWidgetDefaultBackgroundColor(prefs);
 
-        if (SdkUtils.isAtLeastAndroid12()) {
-            if (isDefaultBackgroundColor) {
-                Icon dayIcon = WidgetUtils.createRoundedIcon(widthPx, heightPx, WidgetUtils.getBackgroundColorDay(context), radius);
-
-                Icon nightIcon = WidgetUtils.createRoundedIcon(
-                    widthPx, heightPx, WidgetUtils.getBackgroundColorNight(context), radius);
-
-                rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, dayIcon, nightIcon);
-            } else {
-                Icon icon = WidgetUtils.createRoundedIcon(widthPx, heightPx, color, radius);
-                rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, icon);
-            }
-        } else {
-            if (isDefaultBackgroundColor) {
-                final Icon backgroundIcon = Icon.createWithResource(context, R.drawable.appwidget_digital_background);
-                rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, backgroundIcon);
-            } else {
-                Icon icon = WidgetUtils.createRoundedIcon(widthPx, heightPx, color, radius);
-                rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, icon);
-            }
-        }
+        showBackground(rv, context, widthPx, heightPx, isDefaultBackgroundColor, color, radius,
+            R.drawable.appwidget_digital_background);
     }
 
     @Override
@@ -478,29 +431,13 @@ public class DigitalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             date.setVisibility(GONE);
             dateForCustomColor.setVisibility(GONE);
 
-            if (isDefaultDateColor) {
-                topDate.setVisibility(VISIBLE);
-                topDateForCustomColor.setVisibility(GONE);
-                topDate.setText(dateText);
-            } else {
-                topDate.setVisibility(GONE);
-                topDateForCustomColor.setVisibility(VISIBLE);
-                topDateForCustomColor.setText(dateText);
-            }
+            showSizerText(topDate, topDateForCustomColor, isDefaultDateColor, dateText);
         } else {
             clockSpacer.setVisibility(VISIBLE);
             topDate.setVisibility(GONE);
             topDateForCustomColor.setVisibility(GONE);
 
-            if (isDefaultDateColor) {
-                date.setVisibility(VISIBLE);
-                dateForCustomColor.setVisibility(GONE);
-                date.setText(dateText);
-            } else {
-                date.setVisibility(GONE);
-                dateForCustomColor.setVisibility(VISIBLE);
-                dateForCustomColor.setText(dateText);
-            }
+            showSizerText(date, dateForCustomColor, isDefaultDateColor, dateText);
         }
     }
 
@@ -616,35 +553,9 @@ public class DigitalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
     @Override
     protected void configureNextAlarmForMeasurement(View sizer, DigitalWidgetSizes measuredSizes, SharedPreferences prefs) {
-        if (WidgetDAO.isDigitalWidgetDefaultNextAlarmColor(prefs)) {
-            final TextView nextAlarm = sizer.findViewById(getNextAlarmViewId());
-            final TextView nextAlarmIcon = sizer.findViewById(getNextAlarmIconId());
+        sizeNextAlarm(sizer, measuredSizes, WidgetDAO.isDigitalWidgetDefaultNextAlarmColor(prefs));
 
-            nextAlarm.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
-            nextAlarmIcon.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mIconFontSizePx);
-            nextAlarmIcon.setPadding(measuredSizes.mIconPaddingPx, 0, measuredSizes.mIconPaddingPx, 0);
-        } else {
-            final TextView nextAlarmForCustomColor = sizer.findViewById(getNextAlarmCustomViewId());
-            final TextView nextAlarmIconForCustomColor = sizer.findViewById(getNextAlarmIconCustomId());
-
-            nextAlarmForCustomColor.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
-            nextAlarmIconForCustomColor.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mIconFontSizePx);
-            nextAlarmIconForCustomColor.setPadding(measuredSizes.mIconPaddingPx, 0, measuredSizes.mIconPaddingPx, 0);
-        }
-
-        if (WidgetDAO.isDigitalWidgetDefaultNextAlarmTitleColor(prefs)) {
-            final TextView labelIcon = sizer.findViewById(getLabelIconViewId());
-            final TextView nextAlarmTitle = sizer.findViewById(getNextAlarmTitleViewId());
-            labelIcon.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mIconFontSizePx);
-            labelIcon.setPadding(measuredSizes.mIconPaddingPx, 0, measuredSizes.mIconPaddingPx, 0);
-            nextAlarmTitle.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
-        } else {
-            final TextView labelIconForCustomColor = sizer.findViewById(getLabelIconCustomViewId());
-            final TextView nextAlarmTitleForCustomColor = sizer.findViewById(getNextAlarmTitleCustomViewId());
-            labelIconForCustomColor.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mIconFontSizePx);
-            labelIconForCustomColor.setPadding(measuredSizes.mIconPaddingPx, 0, measuredSizes.mIconPaddingPx, 0);
-            nextAlarmTitleForCustomColor.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
-        }
+        sizeNextAlarmTitle(sizer, measuredSizes, WidgetDAO.isDigitalWidgetDefaultNextAlarmTitleColor(prefs));
     }
 
     @Override

@@ -20,7 +20,6 @@ import android.os.Bundle;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.graphics.drawable.Icon;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -343,20 +342,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
             String nextAlarmText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTime) : nextAlarmTime;
 
-            if (WidgetDAO.isNextAlarmWidgetDefaultAlarmColor(prefs)) {
-                rv.setViewVisibility(getNextAlarmViewId(), VISIBLE);
-                rv.setViewVisibility(getNextAlarmIconId(), VISIBLE);
-                rv.setViewVisibility(getNextAlarmCustomViewId(), GONE);
-                rv.setViewVisibility(getNextAlarmIconCustomId(), GONE);
-                rv.setTextViewText(getNextAlarmViewId(), nextAlarmText);
-            } else {
-                rv.setViewVisibility(getNextAlarmViewId(), GONE);
-                rv.setViewVisibility(getNextAlarmIconId(), GONE);
-                rv.setViewVisibility(getNextAlarmCustomViewId(), VISIBLE);
-                rv.setViewVisibility(getNextAlarmIconCustomId(), VISIBLE);
-                rv.setTextColor(getNextAlarmCustomViewId(), WidgetDAO.getNextAlarmWidgetCustomAlarmColor(prefs));
-                rv.setTextViewText(getNextAlarmCustomViewId(), nextAlarmText);
-            }
+            showNextAlarmText(rv, WidgetDAO.isNextAlarmWidgetDefaultAlarmColor(prefs), WidgetDAO.getNextAlarmWidgetCustomAlarmColor(prefs), nextAlarmText);
         }
     }
 
@@ -373,20 +359,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
         String nextAlarmTitleText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTitle) : nextAlarmTitle;
 
-        if (WidgetDAO.isNextAlarmWidgetDefaultAlarmTitleColor(prefs)) {
-            rv.setViewVisibility(getLabelIconViewId(), VISIBLE);
-            rv.setViewVisibility(getNextAlarmTitleViewId(), VISIBLE);
-            rv.setViewVisibility(getLabelIconCustomViewId(), GONE);
-            rv.setViewVisibility(getNextAlarmTitleCustomViewId(), GONE);
-            rv.setTextViewText(getNextAlarmTitleViewId(), nextAlarmTitleText);
-        } else {
-            rv.setViewVisibility(getLabelIconViewId(), GONE);
-            rv.setViewVisibility(getNextAlarmTitleViewId(), GONE);
-            rv.setViewVisibility(getLabelIconCustomViewId(), VISIBLE);
-            rv.setViewVisibility(getNextAlarmTitleCustomViewId(), VISIBLE);
-            rv.setTextColor(getNextAlarmTitleCustomViewId(), WidgetDAO.getNextAlarmWidgetCustomAlarmTitleColor(prefs));
-            rv.setTextViewText(getNextAlarmTitleCustomViewId(), nextAlarmTitleText);
-        }
+        showNextAlarmTitleText(rv, WidgetDAO.isNextAlarmWidgetDefaultAlarmTitleColor(prefs), WidgetDAO.getNextAlarmWidgetCustomAlarmTitleColor(prefs), nextAlarmTitleText);
     }
 
     /** Shows the place of the next alarm's event in the third line, or hides the line. */
@@ -528,26 +501,8 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
         boolean isDefaultBackgroundColor = WidgetDAO.isNextAlarmWidgetDefaultBackgroundColor(prefs);
 
-        if (SdkUtils.isAtLeastAndroid12()) {
-            if (isDefaultBackgroundColor) {
-                Icon dayIcon = WidgetUtils.createRoundedIcon(widthPx, heightPx, WidgetUtils.getBackgroundColorDay(context), radius);
-
-                Icon nightIcon = WidgetUtils.createRoundedIcon(widthPx, heightPx, WidgetUtils.getBackgroundColorNight(context), radius);
-
-                rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, dayIcon, nightIcon);
-            } else {
-                Icon icon = WidgetUtils.createRoundedIcon(widthPx, heightPx, color, radius);
-                rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, icon);
-            }
-        } else {
-            if (isDefaultBackgroundColor) {
-                final Icon backgroundIcon = Icon.createWithResource(context, R.drawable.appwidget_digital_background);
-                rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, backgroundIcon);
-            } else {
-                Icon icon = WidgetUtils.createRoundedIcon(widthPx, heightPx, color, radius);
-                rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, icon);
-            }
-        }
+        showBackground(rv, context, widthPx, heightPx, isDefaultBackgroundColor, color, radius,
+            R.drawable.appwidget_digital_background);
     }
 
     @Override
@@ -708,21 +663,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         ((TextView) sizer.findViewById(R.id.nextAlarmProfile)).setTextSize(COMPLEX_UNIT_PX,
             profileFontSize(measuredSizes.mFontSizePx));
 
-        if (WidgetDAO.isNextAlarmWidgetDefaultAlarmColor(prefs)) {
-            final TextView nextAlarm = sizer.findViewById(getNextAlarmViewId());
-            final TextView nextAlarmIcon = sizer.findViewById(getNextAlarmIconId());
-
-            nextAlarm.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
-            nextAlarmIcon.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mIconFontSizePx);
-            nextAlarmIcon.setPadding(measuredSizes.mIconPaddingPx, 0, measuredSizes.mIconPaddingPx, 0);
-        } else {
-            final TextView nextAlarmForCustomColor = sizer.findViewById(getNextAlarmCustomViewId());
-            final TextView nextAlarmIconForCustomColor = sizer.findViewById(getNextAlarmIconCustomId());
-
-            nextAlarmForCustomColor.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
-            nextAlarmIconForCustomColor.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mIconFontSizePx);
-            nextAlarmIconForCustomColor.setPadding(measuredSizes.mIconPaddingPx, 0, measuredSizes.mIconPaddingPx, 0);
-        }
+        sizeNextAlarm(sizer, measuredSizes, WidgetDAO.isNextAlarmWidgetDefaultAlarmColor(prefs));
 
         if (WidgetDAO.isNextAlarmWidgetDefaultTitleColor(prefs)) {
             final TextView nextAlarmText = sizer.findViewById(getNoAlarmTitleViewId());
@@ -732,19 +673,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             nextAlarmTextForCustomColor.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
         }
 
-        if (WidgetDAO.isNextAlarmWidgetDefaultAlarmTitleColor(prefs)) {
-            final TextView labelIcon = sizer.findViewById(getLabelIconViewId());
-            final TextView nextAlarmTitle = sizer.findViewById(getNextAlarmTitleViewId());
-            labelIcon.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mIconFontSizePx);
-            labelIcon.setPadding(measuredSizes.mIconPaddingPx, 0, measuredSizes.mIconPaddingPx, 0);
-            nextAlarmTitle.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
-        } else {
-            final TextView labelIconForCustomColor = sizer.findViewById(getLabelIconCustomViewId());
-            final TextView nextAlarmTitleForCustomColor = sizer.findViewById(getNextAlarmTitleCustomViewId());
-            labelIconForCustomColor.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mIconFontSizePx);
-            labelIconForCustomColor.setPadding(measuredSizes.mIconPaddingPx, 0, measuredSizes.mIconPaddingPx, 0);
-            nextAlarmTitleForCustomColor.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
-        }
+        sizeNextAlarmTitle(sizer, measuredSizes, WidgetDAO.isNextAlarmWidgetDefaultAlarmTitleColor(prefs));
     }
 
     @Override

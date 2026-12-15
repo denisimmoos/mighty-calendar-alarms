@@ -306,30 +306,13 @@ public class DigitalWidgetsLookTest {
             .putBoolean(PreferencesKeys.KEY_DIGITAL_WIDGET_DEFAULT_CITY_NOTE_COLOR, false)
             .putInt(PreferencesKeys.KEY_DIGITAL_WIDGET_CUSTOM_CITY_NOTE_COLOR, Color.BLUE)
             .commit();
-        final DigitalAppWidgetProvider provider = new DigitalAppWidgetProvider();
-        final DigitalAppWidgetCityViewsFactory factory = new DigitalAppWidgetCityViewsFactory(mContext,
-            new android.content.Intent());
-        for (Object o : new Object[]{provider, factory}) {
-            final boolean[] defaults;
-            final int[] colors;
-            if (o instanceof DigitalAppWidgetProvider p) {
-                defaults = new boolean[]{p.isDefaultCityClockColor(mPrefs), p.isDefaultCityNameColor(mPrefs),
-                    p.isDefaultCityNoteColor(mPrefs)};
-                colors = new int[]{p.getCityClockColor(mPrefs), p.getCityNameColor(mPrefs), p.getCityNoteColor(mPrefs)};
-            } else {
-                final DigitalAppWidgetCityViewsFactory f = (DigitalAppWidgetCityViewsFactory) o;
-                defaults = new boolean[]{f.isDefaultCityClockColor(mPrefs), f.isDefaultCityNameColor(mPrefs),
-                    f.isDefaultCityNoteColor(mPrefs)};
-                colors = new int[]{f.getCityClockColor(mPrefs), f.getCityNameColor(mPrefs), f.getCityNoteColor(mPrefs)};
-            }
-            final String what = o.getClass().getSimpleName();
-            assertEquals(what, false, defaults[0]);
-            assertEquals(what, true, defaults[1]);
-            assertEquals(what, false, defaults[2]);
-            assertEquals(what, Color.RED, colors[0]);
-            assertEquals(what, Color.GREEN, colors[1]);
-            assertEquals(what, Color.BLUE, colors[2]);
-        }
+        final DigitalAppWidgetProvider p = new DigitalAppWidgetProvider();
+        assertEquals(false, p.isDefaultCityClockColor(mPrefs));
+        assertEquals(true, p.isDefaultCityNameColor(mPrefs));
+        assertEquals(false, p.isDefaultCityNoteColor(mPrefs));
+        assertEquals(Color.RED, p.getCityClockColor(mPrefs));
+        assertEquals(Color.GREEN, p.getCityNameColor(mPrefs));
+        assertEquals(Color.BLUE, p.getCityNoteColor(mPrefs));
         // The other digital widgets keep the default city colours.
         final BaseDigitalAppWidgetProvider vertical = new VerticalAppWidgetProvider();
         assertTrue(vertical.isDefaultCityClockColor(mPrefs));

@@ -13,7 +13,6 @@ import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.drawable.Icon;
 import android.text.TextUtils;
 import android.view.View;
 import android.widget.RemoteViews;
@@ -26,7 +25,6 @@ import com.best.deskclock.R;
 import com.best.deskclock.data.WidgetDAO;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.ClockUtils;
-import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.WidgetUtils;
 
 /**
@@ -278,20 +276,7 @@ public class VerticalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
         String nextAlarmText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, nextAlarmTime) : nextAlarmTime;
 
-        if (WidgetDAO.isVerticalWidgetDefaultNextAlarmColor(prefs)) {
-            rv.setViewVisibility(getNextAlarmViewId(), VISIBLE);
-            rv.setViewVisibility(getNextAlarmIconId(), VISIBLE);
-            rv.setViewVisibility(getNextAlarmCustomViewId(), GONE);
-            rv.setViewVisibility(getNextAlarmIconCustomId(), GONE);
-            rv.setTextViewText(getNextAlarmViewId(), nextAlarmText);
-        } else {
-            rv.setViewVisibility(getNextAlarmViewId(), GONE);
-            rv.setViewVisibility(getNextAlarmIconId(), GONE);
-            rv.setViewVisibility(getNextAlarmCustomViewId(), VISIBLE);
-            rv.setViewVisibility(getNextAlarmIconCustomId(), VISIBLE);
-            rv.setTextColor(getNextAlarmCustomViewId(), WidgetDAO.getVerticalWidgetCustomNextAlarmColor(prefs));
-            rv.setTextViewText(getNextAlarmCustomViewId(), nextAlarmText);
-        }
+        showNextAlarmText(rv, WidgetDAO.isVerticalWidgetDefaultNextAlarmColor(prefs), WidgetDAO.getVerticalWidgetCustomNextAlarmColor(prefs), nextAlarmText);
     }
 
     @Override
@@ -313,26 +298,8 @@ public class VerticalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
         boolean isDefaultBackgroundColor = WidgetDAO.isVerticalWidgetDefaultBackgroundColor(prefs);
 
-        if (SdkUtils.isAtLeastAndroid12()) {
-            if (isDefaultBackgroundColor) {
-                Icon dayIcon = WidgetUtils.createRoundedIcon(widthPx, heightPx, WidgetUtils.getBackgroundColorDay(context), radius);
-
-                Icon nightIcon = WidgetUtils.createRoundedIcon(widthPx, heightPx, WidgetUtils.getBackgroundColorNight(context), radius);
-
-                rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, dayIcon, nightIcon);
-            } else {
-                Icon icon = WidgetUtils.createRoundedIcon(widthPx, heightPx, color, radius);
-                rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, icon);
-            }
-        } else {
-            if (isDefaultBackgroundColor) {
-                final Icon backgroundIcon = Icon.createWithResource(context, R.drawable.appwidget_vertical_background);
-                rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, backgroundIcon);
-            } else {
-                Icon icon = WidgetUtils.createRoundedIcon(widthPx, heightPx, color, radius);
-                rv.setIcon(R.id.digitalWidgetBackground, METHOD_SET_IMAGE_ICON, icon);
-            }
-        }
+        showBackground(rv, context, widthPx, heightPx, isDefaultBackgroundColor, color, radius,
+            R.drawable.appwidget_vertical_background);
     }
 
     @Override
@@ -374,15 +341,7 @@ public class VerticalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         String dateFormat = WidgetUtils.getDateFormat(context);
         String dateText = isTextUppercase(prefs) ? WidgetUtils.toUpperCase(context, dateFormat) : dateFormat;
 
-        if (WidgetDAO.isVerticalWidgetDefaultDateColor(prefs)) {
-            date.setVisibility(VISIBLE);
-            dateForCustomColor.setVisibility(GONE);
-            date.setText(dateText);
-        } else {
-            date.setVisibility(GONE);
-            dateForCustomColor.setVisibility(VISIBLE);
-            dateForCustomColor.setText(dateText);
-        }
+        showSizerText(date, dateForCustomColor, WidgetDAO.isVerticalWidgetDefaultDateColor(prefs), dateText);
     }
 
     @Override
@@ -456,23 +415,7 @@ public class VerticalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
     @Override
     protected void configureNextAlarmForMeasurement(View sizer, DigitalWidgetSizes measuredSizes, SharedPreferences prefs) {
-        if (WidgetDAO.isVerticalWidgetDefaultNextAlarmColor(prefs)) {
-            final TextView nextAlarm = sizer.findViewById(getNextAlarmViewId());
-            final TextView nextAlarmIcon = sizer.findViewById(getNextAlarmIconId());
-
-            nextAlarm.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
-            nextAlarm.setPadding(0, 0, measuredSizes.mIconPaddingPx, 0);
-            nextAlarmIcon.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mIconFontSizePx);
-            nextAlarmIcon.setPadding(measuredSizes.mIconPaddingPx, 0, measuredSizes.mIconPaddingPx, 0);
-        } else {
-            final TextView nextAlarmForCustomColor = sizer.findViewById(getNextAlarmCustomViewId());
-            final TextView nextAlarmIconForCustomColor = sizer.findViewById(getNextAlarmIconCustomId());
-
-            nextAlarmForCustomColor.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mFontSizePx);
-            nextAlarmForCustomColor.setPadding(0, 0, measuredSizes.mIconPaddingPx, 0);
-            nextAlarmIconForCustomColor.setTextSize(COMPLEX_UNIT_PX, measuredSizes.mIconFontSizePx);
-            nextAlarmIconForCustomColor.setPadding(measuredSizes.mIconPaddingPx, 0, measuredSizes.mIconPaddingPx, 0);
-        }
+        sizeNextAlarm(sizer, measuredSizes, WidgetDAO.isVerticalWidgetDefaultNextAlarmColor(prefs));
     }
 
     @Override
