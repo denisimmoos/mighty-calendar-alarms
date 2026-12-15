@@ -7,7 +7,7 @@ description: >
 
 # Android review checklist
 
-For each point: does the change touch it, and is it handled on Android 8 and on 16?
+For each point: does the change touch it, and is it handled on Android 8, 12, 14 and 16 (and 17 for background audio)?
 
 - Exact alarms: `SCHEDULE_EXACT_ALARM` can be turned off on 12/12L and is denied by default on 14+ for new installs, unless `USE_EXACT_ALARM` applies. Check `canScheduleExactAlarms` and the `ACTION_SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED` receiver.
 - Doze and App Standby: only `setAlarmClock` / `setExactAndAllowWhileIdle`. No Wi-Fi scans and no network in Doze. Anything that must happen at alarm time happens under the alarm's own wake lock.

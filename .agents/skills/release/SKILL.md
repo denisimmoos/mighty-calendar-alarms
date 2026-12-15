@@ -26,7 +26,7 @@ Ask the user which one. Never release without an explicit ok.
    - fix messy code (dead code, duplicates, unclear names, stale comments, leftovers from earlier attempts);
    - write tests for the changed logic (`.agents/skills/test-coverage`);
    - then run the affected tests and `:app:lintRelease` locally. CI fails on lint errors.
-   - When the user asks for it, also test on Android 8, 16 and 17 (emulators `mca26`, `mca36`, `mca37` of `.agents/skills/emulator-testing`; in the cloud, Robolectric with `@Config(sdk = …)` and say that no emulator ran).
+   - When the user asks for it, also test on Android 8, 12, 14, 16 and 17 (emulators `mca26`, `mca31`, `mca34`, `mca36`, `mca37` of `.agents/skills/emulator-testing`; in the cloud, Robolectric with `@Config(sdk = …)` and say that no emulator ran).
 1. Raise `versionName` and `versionCode` in `app/build.gradle`. Both stay literal values (F-Droid reads them). Code = (major*10000 + minor*100 + patch)*100 + stage; stage beta = 30+n, rc = 50+n, final = 90. Examples: 1.1.0-beta → 1010030, 1.2.0 → 1020090. Which minor (even stable, odd pre-release) comes from `.agents/skills/branches`. The build stops with the right code if they don't match.
 2. `docs/release-notes/v<version>.md`: short, for users, what changed.
 3. `fastlane/metadata/android/en-US/changelogs/<versionCode>.txt` and the same in `de-DE` (German). Max 500 characters.

@@ -57,6 +57,7 @@ Read the matching `SKILL.md` **before each of these steps**, not once per sessio
 - `.agents/skills/test-coverage`: whenever you work on code: add easy tests for nearby untested logic.
 - `.agents/skills/duplicate-code`: a cleanup or "duplicate code" request, before adding code that looks like code elsewhere, and in reviews.
 - `.agents/skills/emulator-testing`: testing a fix, the "Done when" of an issue.
+- `.agents/skills/emulator-parallel`: emulator checks in the background and in parallel, one agent per Android version.
 - `.agents/skills/test-plans`: a debug APK for the user, "test plan", what to test.
 - `.agents/skills/android-review`: code review, new features, Android version differences.
 - `.agents/skills/battery`: battery review ("battery hogs"), and changes to calendar checks, widgets, alarms or background work.

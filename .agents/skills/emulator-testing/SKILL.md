@@ -2,7 +2,7 @@
 name: emulator-testing
 description: >
   Verify a fix of Mighty Calendar Alarms: Robolectric unit tests, then real runs
-  on headless emulators (Android 8 and 16) with adb for Doze, Wi-Fi, force stop,
+  on headless emulators (Android 8, 12, 14, 16 and 17) with adb for Doze, Wi-Fi, force stop,
   orientation and screen size, then the user tests the downloaded debug build
   on the phone. No phone is connected.
 ---
@@ -24,9 +24,10 @@ Only on a machine with hardware acceleration (KVM, or a Mac/PC with the emulator
 ```sh
 sdkmanager "emulator" "platform-tools" \
   "system-images;android-26;default;<abi>" \
+  "system-images;android-31;default;<abi>" \
+  "system-images;android-34;default;<abi>" \
   "system-images;android-36;default;<abi>"
-avdmanager create avd -n mca26 -k "system-images;android-26;default;<abi>"
-avdmanager create avd -n mca36 -k "system-images;android-36;default;<abi>"
+for v in 26 31 34 36; do avdmanager create avd -n mca$v -k "system-images;android-$v;default;<abi>"; done
 ```
 
 Default images: AOSP without Google services, which matches a FOSS app.
@@ -52,7 +53,17 @@ Useful adb commands:
 - Log: `adb logcat -d -s AlarmStateManager CalendarWifiGate CalendarWifiPrescan | tail -50`
 - Planned alarms: `adb shell dumpsys alarm | grep -A3 redpantyhose.claude.mightycalendaralarm.debug`
 
-Test on `mca36` and, for version-dependent code, on `mca26`; Android 17 is `mca37` (`system-images;android-37.0;default;<abi>`). Afterwards reset `wm size`, `wm density` and `font_scale`, and stop the emulator (`adb emu kill`).
+Which emulator for what (Android 17 is `mca37`, `system-images;android-37.0;default;<abi>`):
+
+| AVD | Android | Why it is in the set |
+|---|---|---|
+| `mca26` | 8 | minSdk: oldest APIs, no exact-alarm permission |
+| `mca31` | 12 | exact alarms become a permission; foreground-service starts from the background restricted; widgets round their corners |
+| `mca34` | 14 | exact alarms off by default for new installs; full-screen intent can be revoked; foreground-service types |
+| `mca36` | 16 | current target; edge to edge |
+| `mca37` | 17 | next target: background audio only `USAGE_ALARM` |
+
+Every change: `mca36`. Version-dependent code: all five. Several emulators run at once (32 GB RAM is enough for five): give each its own port (`emulator -avd mca31 -port 5566 …`) and its serial (`export ANDROID_SERIAL=emulator-5566`) before every `adb` call, so the scripts of `.agents/skills/emulator-parallel` and `adb` reach the right one; never `adb emu kill` without `-s`. Long checks run in the background, one agent per emulator, so the conversation stays free: `.agents/skills/emulator-parallel` (ports, scripts, brief, report). Wait 60 s after `sys.boot_completed`: the emulator corrects its clock after boot, and the `TIME_SET` marks a pending alarm missed (state 6 or 4), which is not an app bug. `pm clear` the debug app before each check: left-over test data (a Global mute) makes an alarm vibrate only. Afterwards reset `wm size`, `wm density` and `font_scale`, and stop the emulator (`adb emu kill`).
 
 A calendar alarm in the background without the UI, the test that found three silent-alarm bugs:
 
@@ -63,7 +74,7 @@ A calendar alarm in the background without the UI, the test that found three sil
 - The emulators have battery optimization on for the app: that is the case to test. `dumpsys deviceidle whitelist +<pkg>` turns it off.
 - Bluetooth and headphones can't be tested on the emulator.
 
-Not yet checked on API 26: the "AndroidWifi" network and `KEYCODE_SLEEP`. Check them on the first run and correct this skill if needed.
+On API 26 `KEYCODE_SLEEP` works (`mWakefulness=Asleep`); `logcat -c` fails, read from a time mark instead; the clock can stay at 1970 without network time. Not yet checked on API 26: the "AndroidWifi" network.
 
 ## 3. User test on the phone (what the emulator can't show)
 
