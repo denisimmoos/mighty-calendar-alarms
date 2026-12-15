@@ -15,12 +15,9 @@ import static com.best.deskclock.settings.PreferencesDefaultValues.AMOLED_DARK_M
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.graphics.RenderEffect;
-import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -31,7 +28,6 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
-import android.view.View;
 import android.widget.ImageView;
 
 import androidx.activity.OnBackPressedCallback;
@@ -43,14 +39,13 @@ import com.best.deskclock.base.BaseActivity;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.AlarmActivityBinding;
+import com.best.deskclock.utils.BackgroundImages;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.ClockUtils;
 import com.best.deskclock.utils.FormattedTextUtils;
-import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.ThemeUtils;
 
-import java.io.File;
 
 public class AlarmDisplayPreviewActivity extends BaseActivity {
 
@@ -142,31 +137,9 @@ public class AlarmDisplayPreviewActivity extends BaseActivity {
             : SettingsDAO.getAlarmBackgroundColor(mPrefs);
         final String imagePath = SettingsDAO.getAlarmBackgroundImage(mPrefs);
 
-        // Apply a background image and a blur effect.
-        if (imagePath != null) {
-            mBinding.alarmBackgroundImage.setVisibility(View.VISIBLE);
-
-            File imageFile = new File(imagePath);
-            if (imageFile.exists()) {
-                Bitmap bitmap = BitmapFactory.decodeFile(imageFile.getAbsolutePath());
-                if (bitmap != null) {
-                    mBinding.alarmBackgroundImage.setImageBitmap(bitmap);
-                    mBinding.alarmBackgroundImage.setColorFilter(alarmBackgroundColor);
-
-                    if (SdkUtils.isAtLeastAndroid12() && SettingsDAO.isAlarmBlurEffectEnabled(mPrefs)) {
-                        float intensity = SettingsDAO.getAlarmBlurIntensity(mPrefs);
-                        RenderEffect blur = RenderEffect.createBlurEffect(intensity, intensity, Shader.TileMode.CLAMP);
-                        mBinding.alarmBackgroundImage.setRenderEffect(blur);
-                    }
-                } else {
-                    LogUtils.e("Bitmap null for path: " + imagePath);
-                    getWindow().setBackgroundDrawable(new ColorDrawable(alarmBackgroundColor));
-                }
-            } else {
-                LogUtils.e("Image file not found: " + imagePath);
-                getWindow().setBackgroundDrawable(new ColorDrawable(alarmBackgroundColor));
-            }
-        } else {
+        // Apply a background image and a blur effect, or the plain background colour.
+        if (!BackgroundImages.show(mBinding.alarmBackgroundImage, imagePath, alarmBackgroundColor,
+            SettingsDAO.isAlarmBlurEffectEnabled(mPrefs), SettingsDAO.getAlarmBlurIntensity(mPrefs))) {
             getWindow().setBackgroundDrawable(new ColorDrawable(alarmBackgroundColor));
         }
     }

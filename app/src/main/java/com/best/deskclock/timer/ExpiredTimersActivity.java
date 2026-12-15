@@ -18,13 +18,10 @@ import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
-import android.graphics.RenderEffect;
-import android.graphics.Shader;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
@@ -56,6 +53,7 @@ import com.best.deskclock.data.TimerListener;
 import com.best.deskclock.databinding.ExpiredTimersActivityBinding;
 import com.best.deskclock.databinding.TimerItemBinding;
 import com.best.deskclock.databinding.TimerItemCompactBinding;
+import com.best.deskclock.utils.BackgroundImages;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.InsetsUtils;
 import com.best.deskclock.utils.LogUtils;
@@ -63,7 +61,6 @@ import com.best.deskclock.utils.RingtoneUtils;
 import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.ThemeUtils;
 
-import java.io.File;
 import java.util.List;
 
 /**
@@ -222,30 +219,9 @@ public class ExpiredTimersActivity extends BaseActivity {
             mBinding.timerBackgroundImage.setVisibility(GONE);
             getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
         } else {
-            // Apply a background image and a blur effect.
-            if (imagePath != null) {
-                mBinding.timerBackgroundImage.setVisibility(VISIBLE);
-
-                File imageFile = new File(imagePath);
-                if (imageFile.exists()) {
-                    Bitmap bitmap = BitmapFactory.decodeFile(imageFile.getAbsolutePath());
-                    if (bitmap != null) {
-                        mBinding.timerBackgroundImage.setImageBitmap(bitmap);
-
-                        if (SdkUtils.isAtLeastAndroid12() && SettingsDAO.isTimerBlurEffectEnabled(mPrefs)) {
-                            float intensity = SettingsDAO.getTimerBlurIntensity(mPrefs);
-                            RenderEffect blur = RenderEffect.createBlurEffect(intensity, intensity, Shader.TileMode.CLAMP);
-                            mBinding.timerBackgroundImage.setRenderEffect(blur);
-                        }
-                    } else {
-                        LogUtils.e("Bitmap null for path: " + imagePath);
-                        mBinding.timerBackgroundImage.setVisibility(GONE);
-                    }
-                } else {
-                    LogUtils.e("Image file not found: " + imagePath);
-                    mBinding.timerBackgroundImage.setVisibility(GONE);
-                }
-            } else {
+            // Apply a background image and a blur effect, or no image.
+            if (!BackgroundImages.show(mBinding.timerBackgroundImage, imagePath, null,
+                SettingsDAO.isTimerBlurEffectEnabled(mPrefs), SettingsDAO.getTimerBlurIntensity(mPrefs))) {
                 mBinding.timerBackgroundImage.setVisibility(GONE);
             }
         }
