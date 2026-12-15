@@ -1,0 +1,5 @@
+• Neuer Stumm-Schalter unter „Alle“ im Kalender-Tab: Tippen = alle Wecker lautlos, lange drücken = lautlos bis zu einer Zeit.
+• Solange der globale Stummmodus an ist, ist jede Profil-Glocke durchgestrichen.
+• Tab-Titel etwas größer.
+• Behoben: Tippen auf Kontakte lesen in der Berechtigungsverwaltung tat nichts.
+• Gemeinsamer Code statt Kopien, mehr Tests.

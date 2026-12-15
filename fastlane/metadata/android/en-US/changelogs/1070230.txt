@@ -1,0 +1,5 @@
+• New Mute switch below "All" on the Calendar tab: tap = all alarms silent, long press = silent until a set time.
+• While Global mute is on, every profile bell shows crossed out.
+• Tab titles a bit larger.
+• Fixed: tapping Read contacts in Permissions management did nothing.
+• Shared code instead of copies, more tests.

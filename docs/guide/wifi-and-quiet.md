@@ -6,7 +6,7 @@
 
 1. **Only ring near a chosen Wi‑Fi** decides if an alarm rings at all.
 2. **Vibrate only** and **Flash only near these Wi‑Fi networks** take the sound away near those networks.
-3. The bell takes the sound away everywhere.
+3. The bell takes the sound away everywhere. **Global mute** does it for all profiles at once.
 4. A snooze always rings again, wherever you are.
 5. **Global off** stops every alarm. Only **Test profile** still rings.
 
