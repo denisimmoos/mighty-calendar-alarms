@@ -12,7 +12,6 @@ import android.content.SharedPreferences;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
-import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.KeyEvent;
@@ -134,11 +133,7 @@ public class AlarmNotificationReminderDialogFragment extends DialogFragment {
         mBinding.editHours.selectAll();
         mBinding.editHours.requestFocus();
         mBinding.editHours.addTextChangedListener(mTextWatcher);
-        mBinding.editHours.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) {
-                mBinding.editHours.selectAll();
-            }
-        });
+        DurationFields.selectAllOnFocus(mBinding.editHours);
 
         mBinding.editMinutes.setTypeface(mTypeFace);
         mBinding.editMinutes.setText(String.valueOf(editMinutes));
@@ -146,11 +141,7 @@ public class AlarmNotificationReminderDialogFragment extends DialogFragment {
         mBinding.editMinutes.setInputType(InputType.TYPE_CLASS_NUMBER);
         mBinding.editMinutes.setOnEditorActionListener(new ImeDoneListener());
         mBinding.editMinutes.addTextChangedListener(mTextWatcher);
-        mBinding.editMinutes.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) {
-                mBinding.editMinutes.selectAll();
-            }
-        });
+        DurationFields.selectAllOnFocus(mBinding.editMinutes);
 
         return CustomDialog.create(
             requireContext(),
@@ -183,24 +174,13 @@ public class AlarmNotificationReminderDialogFragment extends DialogFragment {
     public void onResume() {
         super.onResume();
 
-        mBinding.editHours.requestFocus();
-        mBinding.editHours.postDelayed(() -> {
-            if (mInput != null) {
-                mInput.showSoftInput(mBinding.editHours, InputMethodManager.SHOW_IMPLICIT);
-            }
-        }, 200);
+        DurationFields.showKeyboardSoon(mBinding.editHours, () -> mInput);
     }
 
     @Override
     public void onDestroyView() {
         // Stop callbacks from the IME since there is no view to process them.
-        mBinding.editHours.setOnEditorActionListener(null);
-        mBinding.editHours.removeTextChangedListener(mTextWatcher);
-        mBinding.editHours.setOnFocusChangeListener(null);
-
-        mBinding.editMinutes.setOnEditorActionListener(null);
-        mBinding.editMinutes.removeTextChangedListener(mTextWatcher);
-        mBinding.editMinutes.setOnFocusChangeListener(null);
+        DurationFields.release(mTextWatcher, mBinding.editHours, mBinding.editMinutes);
 
         mInput = null;
 
@@ -389,7 +369,7 @@ public class AlarmNotificationReminderDialogFragment extends DialogFragment {
      * <p>Note: In the hours field, if the hours are equal to 24, the entry can be validated with
      * the enter key, otherwise the enter key will switch to the seconds field.</p>
      */
-    private class TextChangeListener implements TextWatcher {
+    private class TextChangeListener extends DurationFields.TextChangeWatcher {
 
         @Override
         public void onTextChanged(CharSequence charSequence, int start, int before, int count) {
@@ -424,14 +404,6 @@ public class AlarmNotificationReminderDialogFragment extends DialogFragment {
 
             mBinding.editHours.setInputType(InputType.TYPE_CLASS_NUMBER);
             mInput.restartInput(mBinding.editHours);
-        }
-
-        @Override
-        public void beforeTextChanged(CharSequence charSequence, int start, int count, int after) {
-        }
-
-        @Override
-        public void afterTextChanged(Editable editable) {
         }
     }
 

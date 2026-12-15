@@ -9,7 +9,6 @@ import android.content.Context;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
 import android.os.Bundle;
-import android.text.Editable;
 import android.text.InputFilter;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -128,11 +127,7 @@ public class TimerSetNewDurationDialogFragment extends DialogFragment {
         mBinding.editHours.selectAll();
         mBinding.editHours.requestFocus();
         mBinding.editHours.addTextChangedListener(mTextWatcher);
-        mBinding.editHours.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) {
-                mBinding.editHours.selectAll();
-            }
-        });
+        DurationFields.selectAllOnFocus(mBinding.editHours);
 
         mBinding.editMinutes.setImeOptions(EditorInfo.IME_ACTION_NEXT);
         mBinding.editMinutes.setText(String.valueOf(editMinutes));
@@ -140,11 +135,7 @@ public class TimerSetNewDurationDialogFragment extends DialogFragment {
         mBinding.editMinutes.selectAll();
         mBinding.editMinutes.setInputType(InputType.TYPE_CLASS_NUMBER);
         mBinding.editMinutes.addTextChangedListener(mTextWatcher);
-        mBinding.editMinutes.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) {
-                mBinding.editMinutes.selectAll();
-            }
-        });
+        DurationFields.selectAllOnFocus(mBinding.editMinutes);
 
         mBinding.editSeconds.setText(String.valueOf(editSeconds));
         mBinding.editSeconds.setTypeface(typeFace);
@@ -152,11 +143,7 @@ public class TimerSetNewDurationDialogFragment extends DialogFragment {
         mBinding.editSeconds.setInputType(InputType.TYPE_CLASS_NUMBER);
         mBinding.editSeconds.setOnEditorActionListener(new ImeDoneListener());
         mBinding.editSeconds.addTextChangedListener(mTextWatcher);
-        mBinding.editSeconds.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) {
-                mBinding.editSeconds.selectAll();
-            }
-        });
+        DurationFields.selectAllOnFocus(mBinding.editSeconds);
 
         return CustomDialog.create(
             context,
@@ -180,28 +167,13 @@ public class TimerSetNewDurationDialogFragment extends DialogFragment {
     public void onResume() {
         super.onResume();
 
-        mBinding.editHours.requestFocus();
-        mBinding.editHours.postDelayed(() -> {
-            if (mInput != null) {
-                mInput.showSoftInput(mBinding.editHours, InputMethodManager.SHOW_IMPLICIT);
-            }
-        }, 200);
+        DurationFields.showKeyboardSoon(mBinding.editHours, () -> mInput);
     }
 
     @Override
     public void onDestroyView() {
         // Stop callbacks from the IME since there is no view to process them.
-        mBinding.editHours.setOnEditorActionListener(null);
-        mBinding.editHours.removeTextChangedListener(mTextWatcher);
-        mBinding.editHours.setOnFocusChangeListener(null);
-
-        mBinding.editMinutes.setOnEditorActionListener(null);
-        mBinding.editMinutes.removeTextChangedListener(mTextWatcher);
-        mBinding.editMinutes.setOnFocusChangeListener(null);
-
-        mBinding.editSeconds.setOnEditorActionListener(null);
-        mBinding.editSeconds.removeTextChangedListener(mTextWatcher);
-        mBinding.editSeconds.setOnFocusChangeListener(null);
+        DurationFields.release(mTextWatcher, mBinding.editHours, mBinding.editMinutes, mBinding.editSeconds);
 
         mInput = null;
 
@@ -266,7 +238,7 @@ public class TimerSetNewDurationDialogFragment extends DialogFragment {
      * Note: In the hours field, if the hours are equal to 24, the entry can be validated with
      * the enter key, otherwise the enter key will switch to the seconds field.
      */
-    private class TextChangeListener implements TextWatcher {
+    private class TextChangeListener extends DurationFields.TextChangeWatcher {
 
         @Override
         public void onTextChanged(CharSequence charSequence, int start, int before, int count) {
@@ -282,14 +254,6 @@ public class TimerSetNewDurationDialogFragment extends DialogFragment {
             if ("100".equals(hoursText)) {
                 mBinding.editHours.setText(String.valueOf(99));
             }
-        }
-
-        @Override
-        public void beforeTextChanged(CharSequence charSequence, int start, int count, int after) {
-        }
-
-        @Override
-        public void afterTextChanged(Editable editable) {
         }
     }
 

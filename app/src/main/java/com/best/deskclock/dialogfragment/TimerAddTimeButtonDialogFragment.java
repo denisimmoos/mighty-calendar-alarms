@@ -4,17 +4,14 @@
 
 package com.best.deskclock.dialogfragment;
 
-import static androidx.core.util.TypedValueCompat.dpToPx;
 import static com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences;
 import static com.best.deskclock.settings.PreferencesDefaultValues.DEFAULT_TIMER_ADD_TIME_BUTTON_VALUE;
 
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
-import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.KeyEvent;
@@ -26,7 +23,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.content.res.AppCompatResources;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentManager;
 
@@ -38,7 +34,6 @@ import com.best.deskclock.databinding.TimerDialogEditAddTimeBinding;
 import com.best.deskclock.uicomponents.CustomDialog;
 import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.utils.Utils;
-import com.google.android.material.color.MaterialColors;
 
 import java.util.Objects;
 
@@ -67,6 +62,7 @@ public class TimerAddTimeButtonDialogFragment extends DialogFragment {
     private Button mOkButton;
     private Button mDefaultButton;
     private int mTimerId;
+    private MinutesSecondsFields mFields;
     private final TextWatcher mTextWatcher = new TextChangeListener();
     private InputMethodManager mInput;
 
@@ -153,6 +149,9 @@ public class TimerAddTimeButtonDialogFragment extends DialogFragment {
 
         mBinding = TimerDialogEditAddTimeBinding.inflate(getLayoutInflater());
 
+        mFields = new MinutesSecondsFields(mBinding.dialogInputLayoutMinutes, mBinding.editMinutes,
+            mBinding.dialogInputLayoutSeconds, mBinding.editSeconds);
+
         mBinding.dialogInputLayoutMinutes.setTypeface(typeFace);
         mBinding.dialogInputLayoutMinutes.setHelperText(getString(R.string.timer_button_time_minutes_warning_box_text));
         TextView minutesHelper = mBinding.dialogInputLayoutMinutes.findViewById(com.google.android.material.R.id.textinput_helper_text);
@@ -177,11 +176,7 @@ public class TimerAddTimeButtonDialogFragment extends DialogFragment {
         mBinding.editMinutes.selectAll();
         mBinding.editMinutes.requestFocus();
         mBinding.editMinutes.addTextChangedListener(mTextWatcher);
-        mBinding.editMinutes.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) {
-                mBinding.editMinutes.selectAll();
-            }
-        });
+        DurationFields.selectAllOnFocus(mBinding.editMinutes);
 
         mBinding.editSeconds.setText(String.valueOf(editSeconds));
         mBinding.editSeconds.setTypeface(typeFace);
@@ -189,11 +184,7 @@ public class TimerAddTimeButtonDialogFragment extends DialogFragment {
         mBinding.editSeconds.setInputType(InputType.TYPE_CLASS_NUMBER);
         mBinding.editSeconds.setOnEditorActionListener(new ImeDoneListener());
         mBinding.editSeconds.addTextChangedListener(mTextWatcher);
-        mBinding.editSeconds.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) {
-                mBinding.editSeconds.selectAll();
-            }
-        });
+        DurationFields.selectAllOnFocus(mBinding.editSeconds);
 
         String inputMinutesText = Objects.requireNonNull(mBinding.editMinutes.getText()).toString();
         String inputSecondsText = Objects.requireNonNull(mBinding.editSeconds.getText()).toString();
@@ -215,7 +206,7 @@ public class TimerAddTimeButtonDialogFragment extends DialogFragment {
                 mOkButton = alertDialog.getButton(AlertDialog.BUTTON_POSITIVE);
                 mDefaultButton = alertDialog.getButton(AlertDialog.BUTTON_NEUTRAL);
 
-                mOkButton.setEnabled(!isInvalidInput(inputMinutesText, inputSecondsText));
+                mOkButton.setEnabled(!MinutesSecondsFields.isInvalid(inputMinutesText, inputSecondsText));
                 mDefaultButton.setEnabled(isNotDefaultDuration(inputMinutesText, inputSecondsText));
             },
             CustomDialog.SoftInputMode.SHOW_KEYBOARD
@@ -226,24 +217,13 @@ public class TimerAddTimeButtonDialogFragment extends DialogFragment {
     public void onResume() {
         super.onResume();
 
-        mBinding.editMinutes.requestFocus();
-        mBinding.editMinutes.postDelayed(() -> {
-            if (mInput != null) {
-                mInput.showSoftInput(mBinding.editMinutes, InputMethodManager.SHOW_IMPLICIT);
-            }
-        }, 200);
+        DurationFields.showKeyboardSoon(mBinding.editMinutes, () -> mInput);
     }
 
     @Override
     public void onDestroyView() {
         // Stop callbacks from the IME since there is no view to process them.
-        mBinding.editMinutes.setOnEditorActionListener(null);
-        mBinding.editMinutes.removeTextChangedListener(mTextWatcher);
-        mBinding.editMinutes.setOnFocusChangeListener(null);
-
-        mBinding.editSeconds.setOnEditorActionListener(null);
-        mBinding.editSeconds.removeTextChangedListener(mTextWatcher);
-        mBinding.editSeconds.setOnFocusChangeListener(null);
+        DurationFields.release(mTextWatcher, mBinding.editMinutes, mBinding.editSeconds);
 
         mInput = null;
 
@@ -295,64 +275,13 @@ public class TimerAddTimeButtonDialogFragment extends DialogFragment {
         }
     }
 
-    /**
-     * @return {@code true} if:
-     * <ul>
-     *     <li>minutes are less than 0 or greater than 60</li>
-     *     <li>seconds are less than 0 or greater than 59</li>
-     * </ul>
-     * {@code false} otherwise.
-     */
-    private boolean isInvalidInput(String minutesText, String secondsText) {
-        int minutes = 0;
-        int seconds = 0;
-
-        if (!minutesText.isEmpty()) {
-            minutes = Integer.parseInt(minutesText);
-        }
-
-        if (!secondsText.isEmpty()) {
-            seconds = Integer.parseInt(secondsText);
-        }
-
-        return minutes < 0 || minutes > 60 || seconds < 0 || seconds > 59;
-    }
 
     /**
      * Update the dialog icon, title, and OK button for invalid entries.
      * The outline color of the edit box and the hint color are also changed.
      */
     private void updateDialogForInvalidInput() {
-        AlertDialog alertDialog = (AlertDialog) requireDialog();
-
-        TextView titleText = alertDialog.findViewById(R.id.dialog_title);
-        if (titleText != null) {
-            titleText.setCompoundDrawablesWithIntrinsicBounds(AppCompatResources.getDrawable(
-                requireContext(), R.drawable.ic_error), null, null, null);
-            if (mPrefKey != null) {
-                titleText.setCompoundDrawablePadding((int) dpToPx(18, getResources().getDisplayMetrics()));
-            }
-            titleText.setText(getString(R.string.timer_time_warning_box_title));
-        }
-
-        String minutesText = Objects.requireNonNull(mBinding.editMinutes.getText()).toString();
-        String secondsText = Objects.requireNonNull(mBinding.editSeconds.getText()).toString();
-        boolean minutesInvalid = (!minutesText.isEmpty() && Integer.parseInt(minutesText) < 0)
-            || (!minutesText.isEmpty() && Integer.parseInt(minutesText) > 60);
-        boolean secondsInvalid = (!secondsText.isEmpty() && Integer.parseInt(secondsText) < 0)
-            || (!secondsText.isEmpty() && Integer.parseInt(secondsText) > 59);
-        int invalidColor = ContextCompat.getColor(requireContext(), R.color.md_theme_error);
-        int validColor = MaterialColors.getColor(requireContext(), androidx.appcompat.R.attr.colorPrimary, Color.BLACK);
-
-        DurationFields.tint(mBinding.dialogInputLayoutMinutes, minutesInvalid ? invalidColor : validColor);
-        mBinding.dialogInputLayoutMinutes.setEnabled(!secondsInvalid);
-
-        DurationFields.tint(mBinding.dialogInputLayoutSeconds, secondsInvalid ? invalidColor : validColor);
-        mBinding.dialogInputLayoutSeconds.setEnabled(!minutesInvalid);
-
-        if (mOkButton != null) {
-            mOkButton.setEnabled(false);
-        }
+        mFields.showInvalid(requireContext(), (AlertDialog) requireDialog(), mPrefKey != null, mOkButton);
     }
 
     /**
@@ -361,26 +290,11 @@ public class TimerAddTimeButtonDialogFragment extends DialogFragment {
      * The outline color of the edit box and the hint color are also changed.
      */
     private void updateDialogForValidInput() {
-        AlertDialog alertDialog = (AlertDialog) requireDialog();
+        MinutesSecondsFields.showTitle((AlertDialog) requireDialog(), mPrefKey != null
+            ? null
+            : AppCompatResources.getDrawable(requireContext(), R.drawable.ic_hourglass_top), getString(R.string.timer_button_time_box_title));
 
-        TextView titleText = alertDialog.findViewById(R.id.dialog_title);
-        if (titleText != null) {
-            if (mPrefKey != null) {
-                titleText.setCompoundDrawablesWithIntrinsicBounds(null, null, null, null);
-            } else {
-                titleText.setCompoundDrawablesWithIntrinsicBounds(AppCompatResources.getDrawable(
-                    requireContext(), R.drawable.ic_hourglass_top), null, null, null);
-            }
-            titleText.setText(getString(R.string.timer_button_time_box_title));
-        }
-
-        int validColor = MaterialColors.getColor(requireContext(), androidx.appcompat.R.attr.colorPrimary, Color.BLACK);
-
-        DurationFields.tint(mBinding.dialogInputLayoutMinutes, validColor);
-        mBinding.dialogInputLayoutMinutes.setEnabled(true);
-
-        DurationFields.tint(mBinding.dialogInputLayoutSeconds, validColor);
-        mBinding.dialogInputLayoutSeconds.setEnabled(true);
+        mFields.showValid(requireContext(), true);
 
         if (mOkButton != null) {
             mOkButton.setEnabled(true);
@@ -411,49 +325,12 @@ public class TimerAddTimeButtonDialogFragment extends DialogFragment {
      * Note: In the minutes field, if the minutes are equal to 60, the entry can be validated with
      * the enter key, otherwise the enter key will switch to the seconds field.
      */
-    private class TextChangeListener implements TextWatcher {
+    private class TextChangeListener extends DurationFields.TextChangeWatcher {
 
         @Override
         public void onTextChanged(CharSequence charSequence, int start, int before, int count) {
-            String minutesText = mBinding.editMinutes.getText() != null ? mBinding.editMinutes.getText().toString() : "";
-            String secondsText = mBinding.editSeconds.getText() != null ? mBinding.editSeconds.getText().toString() : "";
-
-            if (isInvalidInput(minutesText, secondsText)) {
-                updateDialogForInvalidInput();
-                return;
-            }
-
-            updateDialogForValidInput();
-
-            int minutes = 0;
-
-            if (!minutesText.isEmpty()) {
-                minutes = Integer.parseInt(minutesText);
-            }
-
-            if (minutes == 60) {
-                mBinding.editMinutes.setImeOptions(EditorInfo.IME_ACTION_DONE);
-                mBinding.editMinutes.setOnEditorActionListener(new ImeDoneListener());
-                mBinding.dialogInputLayoutSeconds.setEnabled(false);
-
-                if (!"0".equals(secondsText)) {
-                    mBinding.editSeconds.setText("0");
-                }
-            } else {
-                mBinding.editMinutes.setImeOptions(EditorInfo.IME_ACTION_NEXT);
-                mBinding.dialogInputLayoutSeconds.setEnabled(true);
-            }
-
-            mBinding.editMinutes.setInputType(InputType.TYPE_CLASS_NUMBER);
-            mInput.restartInput(mBinding.editMinutes);
-        }
-
-        @Override
-        public void beforeTextChanged(CharSequence charSequence, int start, int count, int after) {
-        }
-
-        @Override
-        public void afterTextChanged(Editable editable) {
+            mFields.onTyped(TimerAddTimeButtonDialogFragment.this::updateDialogForInvalidInput,
+                TimerAddTimeButtonDialogFragment.this::updateDialogForValidInput, mInput, new ImeDoneListener());
         }
     }
 
@@ -464,19 +341,11 @@ public class TimerAddTimeButtonDialogFragment extends DialogFragment {
 
         @Override
         public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                String inputMinutesText = Objects.requireNonNull(mBinding.editMinutes.getText()).toString();
-                String inputSecondsText = Objects.requireNonNull(mBinding.editSeconds.getText()).toString();
-                if (isInvalidInput(inputMinutesText, inputSecondsText)) {
-                    updateDialogForInvalidInput();
-                } else {
-                    setDurationInSeconds();
-                    dismiss();
-                }
-                return true;
-            }
-
-            return false;
+            return mFields.onDoneKey(actionId,
+                TimerAddTimeButtonDialogFragment.this::updateDialogForInvalidInput, () -> {
+                setDurationInSeconds();
+                dismiss();
+            });
         }
     }
 

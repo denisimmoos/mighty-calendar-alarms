@@ -2,21 +2,17 @@
 
 package com.best.deskclock.dialogfragment;
 
-import static androidx.core.util.TypedValueCompat.dpToPx;
 import static com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences;
 import static com.best.deskclock.settings.PreferencesDefaultValues.DEFAULT_VOLUME_CRESCENDO_DURATION;
 
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
-import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.KeyEvent;
-import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.Button;
 import android.widget.TextView;
@@ -24,7 +20,6 @@ import android.widget.TextView;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.content.res.AppCompatResources;
-import androidx.core.content.ContextCompat;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentManager;
 
@@ -34,9 +29,7 @@ import com.best.deskclock.databinding.VolumeCrescendoDurationDialogBinding;
 import com.best.deskclock.uicomponents.CustomDialog;
 import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.utils.Utils;
-import com.google.android.material.color.MaterialColors;
 
-import java.util.Objects;
 
 /**
  * DialogFragment to set the volume crescendo duration for alarms and timers.
@@ -65,6 +58,7 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
     private Button mOkButton;
     private Button mDefaultButton;
     private Typeface mTypeFace;
+    private MinutesSecondsFields mFields;
     private final TextWatcher mTextWatcher = new TextChangeListener();
     private InputMethodManager mInput;
     private boolean isUpdatingCheckboxes = false;
@@ -174,6 +168,9 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
 
         mBinding = VolumeCrescendoDurationDialogBinding.inflate(getLayoutInflater());
 
+        mFields = new MinutesSecondsFields(mBinding.textInputLayoutMinutes, mBinding.editMinutes,
+            mBinding.textInputLayoutSeconds, mBinding.editSeconds);
+
         mBinding.crescendoOffButton.setTypeface(mTypeFace);
         mBinding.crescendoOffButton.setChecked(isOff);
 
@@ -185,11 +182,7 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
         mBinding.editMinutes.selectAll();
         mBinding.editMinutes.requestFocus();
         mBinding.editMinutes.addTextChangedListener(mTextWatcher);
-        mBinding.editMinutes.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) {
-                mBinding.editMinutes.selectAll();
-            }
-        });
+        DurationFields.selectAllOnFocus(mBinding.editMinutes);
 
         if (!isOff) {
             mBinding.editSeconds.setText(String.valueOf(editSeconds));
@@ -199,11 +192,7 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
         mBinding.editSeconds.setInputType(InputType.TYPE_CLASS_NUMBER);
         mBinding.editSeconds.setOnEditorActionListener(new ImeDoneListener());
         mBinding.editSeconds.addTextChangedListener(mTextWatcher);
-        mBinding.editSeconds.setOnFocusChangeListener((v, hasFocus) -> {
-            if (hasFocus) {
-                mBinding.editSeconds.selectAll();
-            }
-        });
+        DurationFields.selectAllOnFocus(mBinding.editSeconds);
 
         mBinding.crescendoOffButton.setOnCheckedChangeListener((buttonView, isChecked) -> {
             if (isUpdatingCheckboxes) {
@@ -239,7 +228,7 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
                 String inputMinutesText = mBinding.editMinutes.getText() != null ? mBinding.editMinutes.getText().toString() : "";
                 String inputSecondsText = mBinding.editSeconds.getText() != null ? mBinding.editSeconds.getText().toString() : "";
 
-                mOkButton.setEnabled(!isInvalidInput(inputMinutesText, inputSecondsText));
+                mOkButton.setEnabled(!MinutesSecondsFields.isInvalid(inputMinutesText, inputSecondsText));
                 mDefaultButton.setEnabled(isNotDefaultVolumeCrescendoDuration(inputMinutesText, inputSecondsText));
             },
             CustomDialog.SoftInputMode.SHOW_KEYBOARD
@@ -251,25 +240,14 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
         super.onResume();
 
         if (!mBinding.crescendoOffButton.isChecked()) {
-            mBinding.editMinutes.requestFocus();
-            mBinding.editMinutes.postDelayed(() -> {
-                if (mInput != null) {
-                    mInput.showSoftInput(mBinding.editMinutes, InputMethodManager.SHOW_IMPLICIT);
-                }
-            }, 200);
+            DurationFields.showKeyboardSoon(mBinding.editMinutes, () -> mInput);
         }
     }
 
     @Override
     public void onDestroyView() {
         // Stop callbacks from the IME since there is no view to process them.
-        mBinding.editMinutes.setOnEditorActionListener(null);
-        mBinding.editMinutes.removeTextChangedListener(mTextWatcher);
-        mBinding.editMinutes.setOnFocusChangeListener(null); // Ne pas oublier le focus !
-
-        mBinding.editSeconds.setOnEditorActionListener(null);
-        mBinding.editSeconds.removeTextChangedListener(mTextWatcher);
-        mBinding.editSeconds.setOnFocusChangeListener(null);
+        DurationFields.release(mTextWatcher, mBinding.editMinutes, mBinding.editSeconds);
 
         mBinding.crescendoOffButton.setOnCheckedChangeListener(null);
 
@@ -294,41 +272,7 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
      */
     private void updateInputSate() {
         boolean disable = mBinding.crescendoOffButton.isChecked();
-
-        mBinding.textInputLayoutMinutes.setTypeface(mTypeFace);
-        mBinding.textInputLayoutSeconds.setTypeface(mTypeFace);
-
-        mBinding.textInputLayoutMinutes.setEnabled(!disable);
-        mBinding.textInputLayoutSeconds.setEnabled(!disable);
-
-        if (disable) {
-            mBinding.textInputLayoutMinutes.setHelperText(null);
-            mBinding.textInputLayoutSeconds.setHelperText(null);
-            mBinding.editMinutes.setText("");
-            mBinding.editSeconds.setText("");
-        } else {
-            mBinding.textInputLayoutMinutes.setHelperText(getString(R.string.timer_button_time_minutes_warning_box_text));
-            mBinding.textInputLayoutSeconds.setHelperText(getString(R.string.timer_button_time_seconds_warning_box_text));
-
-            TextView minutesHelper = mBinding.textInputLayoutMinutes.findViewById(com.google.android.material.R.id.textinput_helper_text);
-            minutesHelper.setTypeface(mTypeFace);
-
-            TextView secondsHelper = mBinding.textInputLayoutSeconds.findViewById(com.google.android.material.R.id.textinput_helper_text);
-            secondsHelper.setTypeface(mTypeFace);
-
-            String minutesText = mBinding.editMinutes.getText() != null ? mBinding.editMinutes.getText().toString() : "";
-
-            if ("60".equals(minutesText)) {
-                mBinding.editMinutes.setImeOptions(EditorInfo.IME_ACTION_DONE);
-                mBinding.editMinutes.setOnEditorActionListener(new ImeDoneListener());
-                mBinding.textInputLayoutSeconds.setEnabled(false);
-            } else {
-                mBinding.editMinutes.setImeOptions(EditorInfo.IME_ACTION_NEXT);
-                mBinding.textInputLayoutSeconds.setEnabled(true);
-            }
-
-            mBinding.editMinutes.setInputType(InputType.TYPE_CLASS_NUMBER);
-        }
+        mFields.applyOff(requireContext(), mTypeFace, disable, new ImeDoneListener());
     }
 
     /**
@@ -392,64 +336,13 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
         getParentFragmentManager().setFragmentResult(REQUEST_KEY, result);
     }
 
-    /**
-     * @return {@code true} if:
-     * <ul>
-     *     <li>minutes are less than 0 or greater than 60</li>
-     *     <li>seconds are less than 0 or greater than 59</li>
-     * </ul>
-     * {@code false} otherwise.
-     */
-    private boolean isInvalidInput(String minutesText, String secondsText) {
-        int minutes = 0;
-        int seconds = 0;
-
-        if (!minutesText.isEmpty()) {
-            minutes = Integer.parseInt(minutesText);
-        }
-
-        if (!secondsText.isEmpty()) {
-            seconds = Integer.parseInt(secondsText);
-        }
-
-        return minutes < 0 || minutes > 60 || seconds < 0 || seconds > 59;
-    }
 
     /**
      * Update the dialog icon, title, and OK button for invalid entries.
      * The outline color of the edit box and the hint color are also changed.
      */
     private void updateDialogForInvalidInput() {
-        AlertDialog alertDialog = (AlertDialog) requireDialog();
-
-        TextView titleText = alertDialog.findViewById(R.id.dialog_title);
-        if (titleText != null) {
-            titleText.setCompoundDrawablesWithIntrinsicBounds(AppCompatResources.getDrawable(
-                requireContext(), R.drawable.ic_error), null, null, null);
-            if (mPrefKey != null) {
-                titleText.setCompoundDrawablePadding((int) dpToPx(18, getResources().getDisplayMetrics()));
-            }
-            titleText.setText(getString(R.string.timer_time_warning_box_title));
-        }
-
-        String minutesText = Objects.requireNonNull(mBinding.editMinutes.getText()).toString();
-        String secondsText = Objects.requireNonNull(mBinding.editSeconds.getText()).toString();
-        boolean minutesInvalid = (!minutesText.isEmpty() && Integer.parseInt(minutesText) < 0)
-            || (!minutesText.isEmpty() && Integer.parseInt(minutesText) > 60);
-        boolean secondsInvalid = (!secondsText.isEmpty() && Integer.parseInt(secondsText) < 0)
-            || (!secondsText.isEmpty() && Integer.parseInt(secondsText) > 59);
-        int invalidColor = ContextCompat.getColor(requireContext(), R.color.md_theme_error);
-        int validColor = MaterialColors.getColor(requireContext(), androidx.appcompat.R.attr.colorPrimary, Color.BLACK);
-
-        DurationFields.tint(mBinding.textInputLayoutMinutes, minutesInvalid ? invalidColor : validColor);
-        mBinding.textInputLayoutMinutes.setEnabled(!secondsInvalid);
-
-        DurationFields.tint(mBinding.textInputLayoutSeconds, secondsInvalid ? invalidColor : validColor);
-        mBinding.textInputLayoutSeconds.setEnabled(!minutesInvalid);
-
-        if (mOkButton != null) {
-            mOkButton.setEnabled(false);
-        }
+        mFields.showInvalid(requireContext(), (AlertDialog) requireDialog(), mPrefKey != null, mOkButton);
     }
 
     /**
@@ -458,26 +351,11 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
      * The outline color of the edit box and the hint color are also changed.
      */
     private void updateDialogForValidInput() {
-        AlertDialog alertDialog = (AlertDialog) requireDialog();
+        MinutesSecondsFields.showTitle((AlertDialog) requireDialog(), mPrefKey != null
+            ? null
+            : AppCompatResources.getDrawable(requireContext(), R.drawable.ic_crescendo), getString(R.string.crescendo_duration_title));
 
-        TextView titleText = alertDialog.findViewById(R.id.dialog_title);
-        if (titleText != null) {
-            if (mPrefKey != null) {
-                titleText.setCompoundDrawables(null, null, null, null);
-            } else {
-                titleText.setCompoundDrawablesWithIntrinsicBounds(AppCompatResources.getDrawable(
-                    requireContext(), R.drawable.ic_crescendo), null, null, null);
-            }
-            titleText.setText(getString(R.string.crescendo_duration_title));
-        }
-
-        int validColor = MaterialColors.getColor(requireContext(), androidx.appcompat.R.attr.colorPrimary, Color.BLACK);
-
-        DurationFields.tint(mBinding.textInputLayoutMinutes, validColor);
-        mBinding.textInputLayoutMinutes.setEnabled(!mBinding.crescendoOffButton.isChecked());
-
-        DurationFields.tint(mBinding.textInputLayoutSeconds, validColor);
-        mBinding.textInputLayoutSeconds.setEnabled(!mBinding.crescendoOffButton.isChecked());
+        mFields.showValid(requireContext(), !mBinding.crescendoOffButton.isChecked());
 
         if (mOkButton != null) {
             mOkButton.setEnabled(true);
@@ -508,7 +386,7 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
      * Note: In the hours field, if the hours are equal to 24, the entry can be validated with
      * the enter key, otherwise the enter key will switch to the seconds field.
      */
-    private class TextChangeListener implements TextWatcher {
+    private class TextChangeListener extends DurationFields.TextChangeWatcher {
 
         @Override
         public void onTextChanged(CharSequence charSequence, int start, int before, int count) {
@@ -517,45 +395,8 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
                 return;
             }
 
-            String minutesText = mBinding.editMinutes.getText() != null ? mBinding.editMinutes.getText().toString() : "";
-            String secondsText = mBinding.editSeconds.getText() != null ? mBinding.editSeconds.getText().toString() : "";
-
-            if (isInvalidInput(minutesText, secondsText)) {
-                updateDialogForInvalidInput();
-                return;
-            }
-
-            updateDialogForValidInput();
-
-            int minutes = 0;
-
-            if (!minutesText.isEmpty()) {
-                minutes = Integer.parseInt(minutesText);
-            }
-
-            if (minutes == 60) {
-                mBinding.editMinutes.setImeOptions(EditorInfo.IME_ACTION_DONE);
-                mBinding.editMinutes.setOnEditorActionListener(new ImeDoneListener());
-                mBinding.textInputLayoutSeconds.setEnabled(false);
-
-                if (!"0".equals(secondsText)) {
-                    mBinding.editSeconds.setText("0");
-                }
-            } else {
-                mBinding.editMinutes.setImeOptions(EditorInfo.IME_ACTION_NEXT);
-                mBinding.textInputLayoutSeconds.setEnabled(true);
-            }
-
-            mBinding.editMinutes.setInputType(InputType.TYPE_CLASS_NUMBER);
-            mInput.restartInput(mBinding.editMinutes);
-        }
-
-        @Override
-        public void beforeTextChanged(CharSequence charSequence, int start, int count, int after) {
-        }
-
-        @Override
-        public void afterTextChanged(Editable editable) {
+            mFields.onTyped(VolumeCrescendoDurationDialogFragment.this::updateDialogForInvalidInput,
+                VolumeCrescendoDurationDialogFragment.this::updateDialogForValidInput, mInput, new ImeDoneListener());
         }
     }
 
@@ -566,19 +407,11 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
 
         @Override
         public boolean onEditorAction(TextView v, int actionId, KeyEvent event) {
-            if (actionId == EditorInfo.IME_ACTION_DONE) {
-                String inputMinutesText = Objects.requireNonNull(mBinding.editMinutes.getText()).toString();
-                String inputSecondsText = Objects.requireNonNull(mBinding.editSeconds.getText()).toString();
-                if (isInvalidInput(inputMinutesText, inputSecondsText)) {
-                    updateDialogForInvalidInput();
-                } else {
-                    setVolumeCrescendoDurationInSeconds();
-                    dismiss();
-                }
-                return true;
-            }
-
-            return false;
+            return mFields.onDoneKey(actionId,
+                VolumeCrescendoDurationDialogFragment.this::updateDialogForInvalidInput, () -> {
+                setVolumeCrescendoDurationInSeconds();
+                dismiss();
+            });
         }
     }
 
