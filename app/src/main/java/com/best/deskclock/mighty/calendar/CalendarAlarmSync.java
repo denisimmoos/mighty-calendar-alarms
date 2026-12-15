@@ -90,24 +90,29 @@ public final class CalendarAlarmSync {
     /**
      * Brings the calendar alarms of every profile up to date. Must not run on the main thread.
      * Never throws: a failure is logged so a background sync can never crash the app.
+     *
+     * @return {@code false} if the check or the check of a profile failed (#101)
      */
-    public static void syncAll(Context context) {
-        syncAll(context, CalendarAlarmLog.TRIGGER_OTHER);
+    public static boolean syncAll(Context context) {
+        return syncAll(context, CalendarAlarmLog.TRIGGER_OTHER);
     }
 
     /**
      * Same, and says in the alarm log why the check ran.
      *
      * @param trigger one of the TRIGGER_ constants of {@link CalendarAlarmLog}
+     * @return {@code false} if the check or the check of a profile failed; it is in the alarm log
      */
-    public static void syncAll(Context context, String trigger) {
+    public static boolean syncAll(Context context, String trigger) {
         synchronized (LOCK) {
             // The alarms this check sets or removes update the widgets once, at the end (#86).
             AlarmStateManager.beginBatch();
             try {
-                syncAllLocked(context.getApplicationContext(), trigger);
+                return syncAllLocked(context.getApplicationContext(), trigger);
             } catch (Throwable e) {
                 LogUtils.e("CalendarAlarmSync: sync failed", e);
+                CalendarAlarmLog.recordCheckFailed(context.getApplicationContext(), null);
+                return false;
             } finally {
                 try {
                     AlarmStateManager.endBatch(context.getApplicationContext());
@@ -122,7 +127,8 @@ public final class CalendarAlarmSync {
         syncAllLocked(appContext, CalendarAlarmLog.TRIGGER_OTHER);
     }
 
-    private static void syncAllLocked(Context appContext, String trigger) {
+    /** @return {@code false} if the check of a profile failed */
+    private static boolean syncAllLocked(Context appContext, String trigger) {
         final ContentResolver cr = appContext.getContentResolver();
         final long now = System.currentTimeMillis();
         final boolean canReadCalendar = DeviceCalendars.hasPermission(appContext);
@@ -143,6 +149,7 @@ public final class CalendarAlarmSync {
         sSnapshot = Snapshot.load(cr);
         // The alarms before the check, to tell the alarm log what it changed.
         final Map<Long, Alarm> before = sSnapshot == null ? null : new HashMap<>(sSnapshot.mAlarms);
+        boolean allChecked = true;
         try {
             for (CalendarProfile profile : profiles) {
                 profileIds.add(profile.id);
@@ -150,6 +157,8 @@ public final class CalendarAlarmSync {
                     syncProfile(appContext, profile, now, canReadCalendar, claimedKeys, reader);
                 } catch (Throwable e) {
                     LogUtils.e("CalendarAlarmSync: failed to sync profile " + profile.id, e);
+                    CalendarAlarmLog.recordCheckFailed(appContext, profile);
+                    allChecked = false;
                 }
             }
         } finally {
@@ -178,6 +187,7 @@ public final class CalendarAlarmSync {
         if (before != null) {
             logChanges(appContext, trigger, before, canReadCalendar, !profiles.isEmpty());
         }
+        return allChecked;
     }
 
     /**

@@ -971,6 +971,7 @@
     <string name="alarm_log_check_title">Kalenderprüfung</string>
     <string name="alarm_log_check_no_changes">Keine Änderungen</string>
     <string name="alarm_log_check_unreadable">Kalender konnten nicht gelesen werden</string>
+    <string name="alarm_log_check_failed">Prüfung fehlgeschlagen</string>
     <plurals name="alarm_log_check_added">
         <item quantity="one">%d Alarm hinzugefügt</item>
         <item quantity="other">%d Alarme hinzugefügt</item>

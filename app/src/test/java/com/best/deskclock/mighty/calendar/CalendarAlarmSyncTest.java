@@ -180,6 +180,11 @@ public class CalendarAlarmSyncTest {
                 return deleted;
             }
             INSTANCE_QUERIES++;
+            if ((selection == null || !selection.startsWith(CalendarContract.Instances.EVENT_ID + "="))
+                && args != null && BROKEN_CALENDARS.contains(Long.parseLong(args[0]))) {
+                // An Error, not an Exception: DeviceCalendars catches exceptions itself.
+                throw new Error("broken calendar " + args[0]);
+            }
             if (CHANGES_DURING_QUERY > 0) {
                 CHANGES_DURING_QUERY--;
                 getContext().getContentResolver().notifyChange(CalendarContract.CONTENT_URI, null);
@@ -337,7 +342,11 @@ public class CalendarAlarmSyncTest {
     /** Rooms booked for an event, as resource attendees: name and address. */
     static final java.util.Map<Long, List<String[]>> ROOMS = new java.util.HashMap<>();
 
+    /** Calendars whose events can't be read: reading them throws every time. */
+    static final java.util.Set<Long> BROKEN_CALENDARS = new java.util.HashSet<>();
+
     static void clearEvents() {
+        BROKEN_CALENDARS.clear();
         INSTANCE_QUERIES = 0;
         ROOM_QUERIES = 0;
         CHANGES_DURING_QUERY = 0;
@@ -412,6 +421,118 @@ public class CalendarAlarmSyncTest {
 
         // Calendar alarms stay out of the normal alarm list.
         assertTrue(Alarm.getUserAlarms(mCr).isEmpty());
+    }
+
+    private List<CalendarAlarmLog.Entry> checkFailures() {
+        final List<CalendarAlarmLog.Entry> failures = new ArrayList<>();
+        for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(mContext, CalendarProfile.INVALID_ID)) {
+            if (CalendarAlarmLog.CHECK_FAILED.equals(entry.type)) {
+                failures.add(entry);
+            }
+        }
+        return failures;
+    }
+
+    /** #101: a profile whose check throws every time leaves a trace, once a day. */
+    @Test
+    public void aFailingProfileCheckIsLoggedOnceADayAndTheOtherProfilesAreStillChecked() {
+        final CalendarProfile broken = new CalendarProfile();
+        broken.name = "Gym";
+        broken.calendarId = OTHER_CALENDAR_ID;
+        broken.calendarName = "Calendar " + OTHER_CALENDAR_ID;
+        broken.accountName = "someone@example.com";
+        broken.titleRegex = "^Alarm:";
+        broken.addProfile(mCr);
+        BROKEN_CALENDARS.add(OTHER_CALENDAR_ID);
+        addEvent(1, CALENDAR_ID, inHours(3), "Alarm: Dentist");
+        addEvent(2, OTHER_CALENDAR_ID, inHours(4), "Alarm: Gym");
+
+        assertFalse(CalendarAlarmSync.syncAll(mContext));
+
+        // The other profile still got its alarm.
+        assertEquals(1, events().size());
+        final List<CalendarAlarmLog.Entry> failures = checkFailures();
+        assertEquals(1, failures.size());
+        final CalendarAlarmLog.Entry failure = failures.get(0);
+        assertEquals(broken.id, failure.profileId);
+        assertEquals("Gym", CalendarAlarmLog.title(mContext, failure));
+        assertEquals("Check failed", CalendarAlarmLog.describeOutcome(mContext, failure));
+        assertTrue(CalendarAlarmLog.isProblem(failure));
+        // It shows in the profile's own history too.
+        assertEquals(1, CalendarAlarmLog.getEntries(mContext, broken.id).size());
+
+        // Failing again the same day adds nothing.
+        assertFalse(CalendarAlarmSync.syncAll(mContext));
+        assertEquals(1, checkFailures().size());
+
+        // A day later it is written again.
+        final ContentValues older = new ContentValues();
+        older.put(com.best.deskclock.provider.EventLogStore.TIMESTAMP,
+            failure.time - TimeUnit.HOURS.toMillis(25));
+        mCr.update(com.best.deskclock.provider.EventLogStore.CONTENT_URI, older,
+            com.best.deskclock.provider.EventLogStore._ID + "=?", new String[]{String.valueOf(failure.id)});
+        assertFalse(CalendarAlarmSync.syncAll(mContext));
+        assertEquals(2, checkFailures().size());
+
+        // Once the calendar can be read, the check succeeds and the alarm is set.
+        BROKEN_CALENDARS.clear();
+        assertTrue(CalendarAlarmSync.syncAll(mContext));
+        assertEquals(1, CalendarAlarmEvent.getEventsForProfile(mCr, broken.id).size());
+        assertEquals(2, checkFailures().size());
+    }
+
+    /** #101: the background check is retried when a profile's check failed. */
+    @Test
+    public void theWorkerRetriesAFailedCheck() {
+        mProfile.calendarId = OTHER_CALENDAR_ID;
+        mProfile.calendarName = "Calendar " + OTHER_CALENDAR_ID;
+        mProfile.updateCalendar(mCr);
+        BROKEN_CALENDARS.add(OTHER_CALENDAR_ID);
+
+        assertEquals(androidx.work.ListenableWorker.Result.retry(),
+            worker(CalendarAlarmWorker.TAG_NOW).doWork());
+
+        BROKEN_CALENDARS.clear();
+        assertEquals(androidx.work.ListenableWorker.Result.success(),
+            worker(CalendarAlarmWorker.TAG_NOW).doWork());
+    }
+
+    /** #101: the 15-minute check and the change watch are never put on the retry backoff. */
+    @Test
+    public void thePeriodicAndChangeChecksDoNotRetry() {
+        mProfile.calendarId = OTHER_CALENDAR_ID;
+        mProfile.calendarName = "Calendar " + OTHER_CALENDAR_ID;
+        mProfile.updateCalendar(mCr);
+        BROKEN_CALENDARS.add(OTHER_CALENDAR_ID);
+
+        // The periodic request carries no tag of its own.
+        assertEquals(androidx.work.ListenableWorker.Result.success(), worker().doWork());
+        assertEquals(androidx.work.ListenableWorker.Result.success(), CalendarAlarmWorker.resultOf(
+            false, java.util.Collections.singleton(CalendarAlarmWorker.TAG_CHANGE_TRIGGER)));
+        assertEquals(androidx.work.ListenableWorker.Result.retry(), CalendarAlarmWorker.resultOf(
+            false, java.util.Collections.singleton(CalendarAlarmWorker.TAG_NOW)));
+    }
+
+    private CalendarAlarmWorker worker(String... tags) {
+        final androidx.work.WorkerParameters params = new androidx.work.WorkerParameters(
+            java.util.UUID.randomUUID(), androidx.work.Data.EMPTY, java.util.Arrays.asList(tags),
+            new androidx.work.WorkerParameters.RuntimeExtras(), 0, 0, null, null, null, null, null, null);
+        return new CalendarAlarmWorker(mContext, params);
+    }
+
+    /** #101: a check that fails as a whole is logged without a profile, once a day. */
+    @Test
+    public void aFailedWholeCheckIsLoggedWithoutAProfile() {
+        CalendarAlarmLog.recordCheckFailed(mContext, null);
+        CalendarAlarmLog.recordCheckFailed(mContext, null);
+
+        final List<CalendarAlarmLog.Entry> failures = checkFailures();
+        assertEquals(1, failures.size());
+        final CalendarAlarmLog.Entry failure = failures.get(0);
+        assertEquals(CalendarProfile.INVALID_ID, failure.profileId);
+        assertEquals("Calendar check", CalendarAlarmLog.title(mContext, failure));
+        assertEquals(-1, CalendarAlarmLog.describeLine(mContext, failure,
+            CalendarAlarmLog.currentProfileNames(mCr), true).indexOf("profile"));
     }
 
     @Test

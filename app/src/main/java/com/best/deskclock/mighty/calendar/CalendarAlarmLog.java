@@ -71,6 +71,11 @@ public final class CalendarAlarmLog {
 
     /** A calendar check. Details: why it ran and what it changed, see {@link #recordCheck}. */
     public static final String CHECK = "CAL_CHECK";
+    /**
+     * The check of a profile failed (#101), or the whole check if there is no profile. Written
+     * at most once a day per profile, see {@link #recordCheckFailed}.
+     */
+    public static final String CHECK_FAILED = "CAL_CHECK_FAILED";
     /** Snoozing the alarm at the end extended the event; minutes = by how much, details = new end. */
     public static final String EXTENDED = "CAL_EXTENDED";
     /** Snoozing the alarm at the start moved the event's start; details: the new start. */
@@ -552,6 +557,42 @@ public final class CalendarAlarmLog {
         }
     }
 
+    /**
+     * Writes that the check of a profile failed, or the whole check for {@code null}. At most
+     * once a day per profile, so a check that fails every time does not fill the log. Never throws.
+     */
+    public static void recordCheckFailed(Context context, @Nullable CalendarProfile profile) {
+        try {
+            final long now = System.currentTimeMillis();
+            final long profileId = profile == null ? CalendarProfile.INVALID_ID : profile.id;
+            try (Cursor c = context.getContentResolver().query(EventLogStore.CONTENT_URI,
+                new String[]{EventLogStore._ID},
+                EventLogStore.EVENT_TYPE + "=? AND " + EventLogStore.PROFILE_ID + "=? AND "
+                    + EventLogStore.TIMESTAMP + ">?",
+                new String[]{CHECK_FAILED, String.valueOf(profileId),
+                    String.valueOf(now - TimeUnit.DAYS.toMillis(1))}, null)) {
+                if (c != null && c.moveToFirst()) {
+                    return;
+                }
+            }
+            final Entry entry = new Entry();
+            entry.time = now;
+            entry.type = CHECK_FAILED;
+            entry.title = profile == null ? "" : displayName(profile);
+            entry.profileId = profileId;
+            entry.profileName = profile == null ? null : displayName(profile);
+            insert(context, entry);
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not write a failed check", e);
+        }
+    }
+
+    /** @return {@code true} for a failed check that belongs to no profile. */
+    private static boolean isWholeCheckFailure(Entry entry) {
+        return CHECK_FAILED.equals(entry.type) && entry.profileId == CalendarProfile.INVALID_ID
+            && entry.profileName == null;
+    }
+
     private static boolean lastCheckWasUnreadable(Context context) {
         try (Cursor c = context.getContentResolver().query(EventLogStore.CONTENT_URI,
             new String[]{EventLogStore.DETAILS}, EventLogStore.EVENT_TYPE + "=?", new String[]{CHECK},
@@ -882,7 +923,7 @@ public final class CalendarAlarmLog {
     /** @return the event title of the entry, or a placeholder for an event without one */
     @NonNull
     public static String title(Context context, Entry entry) {
-        if (isCheck(entry)) {
+        if (isCheck(entry) || isWholeCheckFailure(entry)) {
             return context.getString(R.string.alarm_log_check_title);
         }
         return entry.title == null || entry.title.isEmpty()
@@ -905,7 +946,7 @@ public final class CalendarAlarmLog {
         if (isCheck(entry)) {
             // All profiles: says why the check ran instead.
             line.append(" · ").append(describeTrigger(context, entry.details));
-        } else if (withProfile) {
+        } else if (withProfile && !isWholeCheckFailure(entry)) {
             line.append(" · ").append(profileLabel(context, entry, names));
         }
         line.append(" · ").append(describeOutcome(context, entry));
@@ -974,6 +1015,7 @@ public final class CalendarAlarmLog {
             case MISSED -> context.getString(R.string.alarm_log_missed);
             case REPLACED -> context.getString(R.string.alarm_log_replaced);
             case CHECK -> describeCheck(context, entry.details);
+            case CHECK_FAILED -> context.getString(R.string.alarm_log_check_failed);
             case EXTENDED -> context.getString(R.string.alarm_log_extended, entry.minutes,
                 formatTime(context, parseLong(entry.details)));
             case NOT_EXTENDED -> describeNotExtended(context, entry.details);
@@ -1167,6 +1209,7 @@ public final class CalendarAlarmLog {
             return entry.details != null && entry.details.endsWith(";1");
         }
         return SKIPPED.equals(entry.type) || MISSED.equals(entry.type) || NOT_ANSWERED.equals(entry.type)
+            || CHECK_FAILED.equals(entry.type)
             || (RANG.equals(entry.type) && entry.minutes > 0)
             || (TASKER.equals(entry.type) && taskerStatus(entry.details) != TaskerBridge.Status.OK);
     }

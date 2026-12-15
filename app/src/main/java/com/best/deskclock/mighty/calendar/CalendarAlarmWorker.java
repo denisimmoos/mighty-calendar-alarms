@@ -3,6 +3,7 @@
 package com.best.deskclock.mighty.calendar;
 
 import android.content.Context;
+import android.database.ContentObserver;
 import android.provider.CalendarContract;
 
 import androidx.annotation.NonNull;
@@ -18,7 +19,9 @@ import androidx.work.WorkerParameters;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.LogUtils;
 
+import java.util.Set;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * Runs {@link CalendarAlarmSync} in the background: every 15 minutes, and soon after anything in
@@ -30,7 +33,8 @@ public final class CalendarAlarmWorker extends Worker {
     private static final String CHANGE_WORK_NAME = "calendar_alarm_sync_on_change";
     private static final String NOW_WORK_NAME = "calendar_alarm_sync_now";
 
-    private static final String TAG_CHANGE_TRIGGER = "calendar_alarm_change_trigger";
+    static final String TAG_CHANGE_TRIGGER = "calendar_alarm_change_trigger";
+    static final String TAG_NOW = "calendar_alarm_sync_now";
 
     /**
      * Work scheduled by builds from before the rename to "Calendar Alarm". It names a worker
@@ -49,12 +53,12 @@ public final class CalendarAlarmWorker extends Worker {
     public Result doWork() {
         try {
             final boolean onChange = getTags().contains(TAG_CHANGE_TRIGGER);
-            syncWhileWatching(getApplicationContext(),
-                onChange ? CalendarAlarmLog.TRIGGER_CHANGE : CalendarAlarmLog.TRIGGER_OTHER, onChange);
-            return Result.success();
+            return resultOf(syncWhileWatching(getApplicationContext(),
+                onChange ? CalendarAlarmLog.TRIGGER_CHANGE : CalendarAlarmLog.TRIGGER_OTHER, onChange),
+                getTags());
         } catch (Throwable e) {
             LogUtils.e("CalendarAlarmWorker: sync failed", e);
-            return Result.retry();
+            return resultOf(false, getTags());
         } finally {
             if (getTags().contains(TAG_CHANGE_TRIGGER) && hasEnabledProfile(getApplicationContext())) {
                 // A content trigger fires once, so watch the calendar again. This work is still
@@ -64,6 +68,15 @@ public final class CalendarAlarmWorker extends Worker {
         }
     }
 
+    /**
+     * The result of a run. A failed check is in the alarm log (#101). Only the one-time check of
+     * {@link #syncNow} is retried: a retry would put the 15-minute check and the change watch on
+     * the backoff (up to 5 hours) until it succeeds, and both run again soon anyway.
+     */
+    static Result resultOf(boolean checked, Set<String> tags) {
+        return checked || !tags.contains(TAG_NOW) ? Result.success() : Result.retry();
+    }
+
     /** How often a check runs again at most, for changes made in the calendar while it ran. */
     static final int MAX_REPEATS = 2;
 
@@ -71,14 +84,15 @@ public final class CalendarAlarmWorker extends Worker {
      * Runs a calendar check. For a check started by a calendar change, a change made while it runs
      * is not seen by the change watch, which is only set up again afterwards: the check runs again
      * for it.
+     *
+     * @return {@code false} if the last check, or the check of a profile in it, failed
      */
-    static void syncWhileWatching(Context context, String trigger, boolean watch) {
+    static boolean syncWhileWatching(Context context, String trigger, boolean watch) {
         if (!watch) {
-            CalendarAlarmSync.syncAll(context, trigger);
-            return;
+            return CalendarAlarmSync.syncAll(context, trigger);
         }
-        final java.util.concurrent.atomic.AtomicBoolean changed = new java.util.concurrent.atomic.AtomicBoolean();
-        final android.database.ContentObserver observer = new android.database.ContentObserver(null) {
+        final AtomicBoolean changed = new AtomicBoolean();
+        final ContentObserver observer = new ContentObserver(null) {
             @Override
             public void onChange(boolean selfChange) {
                 changed.set(true);
@@ -93,11 +107,13 @@ public final class CalendarAlarmWorker extends Worker {
         }
         try {
             int runs = 0;
+            boolean checked;
             do {
                 changed.set(false);
-                CalendarAlarmSync.syncAll(context, trigger);
+                checked = CalendarAlarmSync.syncAll(context, trigger);
                 runs++;
             } while (registered && changed.get() && runs <= MAX_REPEATS);
+            return checked;
         } finally {
             if (registered) {
                 context.getContentResolver().unregisterContentObserver(observer);
@@ -151,7 +167,9 @@ public final class CalendarAlarmWorker extends Worker {
      * Runs a sync as soon as possible, for example after a profile was edited.
      */
     public static void syncNow(Context context) {
-        final OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(CalendarAlarmWorker.class).build();
+        final OneTimeWorkRequest request = new OneTimeWorkRequest.Builder(CalendarAlarmWorker.class)
+            .addTag(TAG_NOW)
+            .build();
         WorkManager.getInstance(context.getApplicationContext())
             .enqueueUniqueWork(NOW_WORK_NAME, ExistingWorkPolicy.REPLACE, request);
     }

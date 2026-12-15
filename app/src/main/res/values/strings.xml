@@ -1775,6 +1775,7 @@
     <string name="alarm_log_check_title">Calendar check</string>
     <string name="alarm_log_check_no_changes">No changes</string>
     <string name="alarm_log_check_unreadable">Calendars could not be read</string>
+    <string name="alarm_log_check_failed">Check failed</string>
     <plurals name="alarm_log_check_added">
         <item quantity="one">%d alarm added</item>
         <item quantity="other">%d alarms added</item>
