@@ -20,10 +20,13 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
+import androidx.annotation.VisibleForTesting;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.PlaybackException;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.ExoPlayer;
@@ -162,7 +165,43 @@ public final class RingtonePlayer {
                 }
             }
         }
+
+        @Override
+        public void onPlayerError(@NonNull PlaybackException error) {
+            onPlaybackError(error);
+        }
     };
+
+    /** The sound that is playing or being prepared, {@code null} when stopped. */
+    private Uri mPlayingUri;
+
+    @VisibleForTesting
+    Uri getPlayingUri() {
+        return mPlayingUri;
+    }
+
+    /**
+     * A sound that opens but can't be played (damaged file, unsupported format) would leave the
+     * alarm or timer silent: play the fallback sound instead, on the same player, so the audio
+     * routing stays and the volume or crescendo starts again when it is ready (#100). Only once:
+     * if the fallback itself fails, it isn't tried again.
+     *
+     * @return {@code true} if the fallback sound is now being prepared
+     */
+    @VisibleForTesting
+    boolean onPlaybackError(PlaybackException error) {
+        final Uri fallback = RingtoneUtils.getFallbackRingtoneUri(mContext);
+        if (mExoPlayer == null || fallback.equals(mPlayingUri)) {
+            LOGGER.e("RingtonePlayer - Can't play the sound " + mPlayingUri, error);
+            return false;
+        }
+        LOGGER.e("RingtonePlayer - Can't play the sound " + mPlayingUri + ", playing the fallback sound", error);
+        mVolumeHandler.removeCallbacks(mVolumeAdjustmentRunnable);
+        mPlayingUri = fallback;
+        mExoPlayer.setMediaItem(MediaItem.fromUri(fallback));
+        mExoPlayer.prepare();
+        return true;
+    }
 
     /**
      * Starts playback of the specified alarm ringtone, handling output routing,
@@ -252,6 +291,7 @@ public final class RingtonePlayer {
 
         LOGGER.d("RingtonePlayer - Playing ringtone URI: " + ringtoneUri);
 
+        mPlayingUri = ringtoneUri;
         mExoPlayer.setMediaItem(MediaItem.fromUri(ringtoneUri));
 
         mExoPlayer.setRepeatMode(REPEAT_MODE_ONE);
@@ -286,6 +326,7 @@ public final class RingtonePlayer {
             mExoPlayer.release();
             mExoPlayer = null;
         }
+        mPlayingUri = null;
 
         mVolumeHandler.removeCallbacks(mVolumeAdjustmentRunnable);
 
