@@ -17,15 +17,11 @@ import android.widget.LinearLayout;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
-import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.MultiSelectListPreference;
-import androidx.preference.Preference;
-import androidx.preference.PreferenceFragmentCompat;
 
 import com.best.deskclock.R;
 import com.best.deskclock.data.SettingsDAO;
-import com.best.deskclock.uicomponents.CustomDialog;
 import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.utils.Utils;
 import com.google.android.material.checkbox.MaterialCheckBox;
@@ -146,26 +142,12 @@ public class CustomMultiSelectListPreferenceDialogFragment extends DialogFragmen
 
         updateCheckBoxesState(checkBoxes);
 
-        return CustomDialog.create(
-            context,
-            null,
-            null,
-            title,
-            null,
-            listView,
-            getString(android.R.string.ok),
+        return PreferenceDialogs.listDialog(context, title, listView, getString(android.R.string.ok),
             (d, w) -> {
                 if (preference.callChangeListener(mNewValues)) {
                     preference.setValues(mNewValues);
                 }
-            },
-            getString(android.R.string.cancel),
-            null,
-            null,
-            null,
-            null,
-            CustomDialog.SoftInputMode.NONE
-        );
+            });
     }
 
     @Override
@@ -176,19 +158,8 @@ public class CustomMultiSelectListPreferenceDialogFragment extends DialogFragmen
     }
 
     private void resolvePreferenceIfNeeded() {
-        if (preference != null) {
-            return;
-        }
-
-        String key = requireArguments().getString(ARG_PREF_KEY);
-        Fragment parent = getParentFragment();
-        if (!(parent instanceof PreferenceFragmentCompat preferenceFragmentCompat) || key == null) {
-            return;
-        }
-
-        Preference pref = preferenceFragmentCompat.findPreference(key);
-        if (pref instanceof MultiSelectListPreference multiSelectListPreference) {
-            preference = multiSelectListPreference;
+        if (preference == null) {
+            preference = PreferenceDialogs.findRow(this, ARG_PREF_KEY, MultiSelectListPreference.class);
         }
     }
 

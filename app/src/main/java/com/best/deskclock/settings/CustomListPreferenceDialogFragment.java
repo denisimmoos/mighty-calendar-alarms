@@ -18,15 +18,11 @@ import android.widget.RadioGroup;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
-import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.preference.ListPreference;
-import androidx.preference.Preference;
-import androidx.preference.PreferenceFragmentCompat;
 
 import com.best.deskclock.R;
 import com.best.deskclock.data.SettingsDAO;
-import com.best.deskclock.uicomponents.CustomDialog;
 import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.utils.Utils;
 import com.google.android.material.radiobutton.MaterialRadioButton;
@@ -146,22 +142,7 @@ public class CustomListPreferenceDialogFragment extends DialogFragment {
             radioGroup.addView(radioButton);
         }
 
-        return CustomDialog.create(
-            context,
-            null,
-            null,
-            title,
-            null,
-            listView,
-            null,
-            null,
-            getString(android.R.string.cancel),
-            null,
-            null,
-            null,
-            null,
-            CustomDialog.SoftInputMode.NONE
-        );
+        return PreferenceDialogs.listDialog(context, title, listView, null, null);
     }
 
     @Override
@@ -172,19 +153,8 @@ public class CustomListPreferenceDialogFragment extends DialogFragment {
     }
 
     private void resolvePreferenceIfNeeded() {
-        if (preference != null) {
-            return;
-        }
-
-        String key = requireArguments().getString(ARG_PREF_KEY);
-        Fragment parent = getParentFragment();
-        if (!(parent instanceof PreferenceFragmentCompat preferenceFragmentCompat) || key == null) {
-            return;
-        }
-
-        Preference pref = preferenceFragmentCompat.findPreference(key);
-        if (pref instanceof ListPreference ListPreference) {
-            preference = ListPreference;
+        if (preference == null) {
+            preference = PreferenceDialogs.findRow(this, ARG_PREF_KEY, ListPreference.class);
         }
     }
 

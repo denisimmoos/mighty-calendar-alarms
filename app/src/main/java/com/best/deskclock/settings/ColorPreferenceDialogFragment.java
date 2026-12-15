@@ -13,10 +13,7 @@ import android.widget.EditText;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
-import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
-import androidx.preference.Preference;
-import androidx.preference.PreferenceFragmentCompat;
 
 import com.best.deskclock.R;
 import com.best.deskclock.data.SettingsDAO;
@@ -124,19 +121,8 @@ public class ColorPreferenceDialogFragment extends DialogFragment {
     }
 
     private void resolvePreferenceIfNeeded() {
-        if (preference != null) {
-            return;
-        }
-
-        String key = requireArguments().getString(ARG_PREF_KEY);
-        Fragment parent = getParentFragment();
-        if (!(parent instanceof PreferenceFragmentCompat preferenceFragmentCompat) || key == null) {
-            return;
-        }
-
-        Preference pref = preferenceFragmentCompat.findPreference(key);
-        if (pref instanceof ColorPickerPreference colorPickerPreference) {
-            preference = colorPickerPreference;
+        if (preference == null) {
+            preference = PreferenceDialogs.findRow(this, ARG_PREF_KEY, ColorPickerPreference.class);
         }
     }
 
