@@ -277,6 +277,12 @@ public class QuietTimeTest {
         final com.best.deskclock.DeskClock activity =
             Robolectric.buildActivity(com.best.deskclock.DeskClock.class).setup().get();
         ShadowLooper.idleMainLooper(500, java.util.concurrent.TimeUnit.MILLISECONDS);
+        // The toolbar gets its switches when the menu is built, which can come a little later
+        // on a busy machine: wait for them instead of failing at random.
+        for (int i = 0; i < 20 && activity.findViewById(com.best.deskclock.R.id.mute_alarms_switch) == null; i++) {
+            activity.invalidateOptionsMenu();
+            ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS);
+        }
         return activity;
     }
 

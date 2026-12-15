@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.best.deskclock.R;
+import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.provider.CalendarProfile;
 
 import org.junit.Before;
@@ -57,8 +58,10 @@ public class SilenceBellTest {
     }
 
     private static void drain() throws Exception {
+        // The profile list loads on the disk executor, the checks run on the calendar one.
         for (int i = 0; i < 3; i++) {
             CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+            AppExecutors.getDiskIO().submit(() -> { }).get();
             ShadowLooper.idleMainLooper();
         }
     }
