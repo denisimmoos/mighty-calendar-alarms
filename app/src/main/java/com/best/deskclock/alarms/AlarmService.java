@@ -421,10 +421,16 @@ public class AlarmService extends Service {
                 FIRE_DECISIONS.execute(() -> {
                     AlarmInstance instance = null;
                     try {
-                        AlarmStateManager.handleIntent(this, fire);
+                        sDecide.accept(this, fire);
                         instance = AlarmInstance.getInstance(getContentResolver(), instanceId);
                     } catch (RuntimeException e) {
-                        LogUtils.e("Could not decide whether alarm " + instanceId + " rings", e);
+                        // Still unknown means ring and log it (#99).
+                        LogUtils.e("Could not decide whether alarm " + instanceId + " rings; it rings", e);
+                        try {
+                            instance = AlarmStateManager.setFiredAfterFailedDecision(this, instanceId);
+                        } catch (RuntimeException again) {
+                            LogUtils.e("Could not read alarm " + instanceId + " again", again);
+                        }
                     }
                     final AlarmInstance decided = instance;
                     mMainHandler.post(() -> {
@@ -487,8 +493,10 @@ public class AlarmService extends Service {
             // service again for it (it is already FIRED, so it isn't decided again).
             if (instance != null && instance.mAlarmState == AlarmInstance.FIRED_STATE) {
                 try {
-                    startService(AlarmStateManager.createStateChangeIntent(this, "ALARM_SERVICE_RESTART",
-                        instance, AlarmInstance.FIRED_STATE));
+                    // A plain startService is refused from the background (#76, #99).
+                    androidx.core.content.ContextCompat.startForegroundService(this,
+                        AlarmStateManager.createStateChangeIntent(this, "ALARM_SERVICE_RESTART",
+                            instance, AlarmInstance.FIRED_STATE));
                 } catch (RuntimeException e) {
                     LogUtils.e("Could not start the alarm again: " + instanceId, e);
                 }
@@ -517,6 +525,10 @@ public class AlarmService extends Service {
         }
         startAlarm(instance);
     }
+
+    /** The decision before ringing; a test can make it throw (#99). */
+    @androidx.annotation.VisibleForTesting
+    static volatile java.util.function.BiConsumer<Context, Intent> sDecide = AlarmStateManager::handleIntent;
 
     private static final String DECIDING_CHANNEL_ID = "alarm_check";
     /**

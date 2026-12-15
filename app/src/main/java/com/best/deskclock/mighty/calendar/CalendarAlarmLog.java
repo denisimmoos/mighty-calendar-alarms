@@ -161,6 +161,8 @@ public final class CalendarAlarmLog {
     public static final String RANG_FALLBACK_PREFIX = "fallback:";
     /** It rang although its profile's Wi-Fi couldn't be checked: no scan possible (deep sleep). */
     public static final String RANG_WIFI_UNCHECKED = "wifi_unchecked";
+    /** It rang because the decision before ringing failed with an error (#99). */
+    public static final String RANG_DECISION_FAILED = "decision_failed";
 
     /** Which alarm of the event an entry is about. */
     public static final int SLOT_UNKNOWN = 0;
@@ -956,6 +958,8 @@ public final class CalendarAlarmLog {
                         entry.details.substring(RANG_FALLBACK_PREFIX.length()))
                     : RANG_WIFI_UNCHECKED.equals(entry.details)
                     ? " · " + context.getString(R.string.alarm_log_rang_wifi_unchecked)
+                    : RANG_DECISION_FAILED.equals(entry.details)
+                    ? " · " + context.getString(R.string.alarm_log_rang_decision_failed)
                     : "");
             case DISMISSED -> describeDismissed(context, entry);
             case DISMISSED_EARLY -> context.getString(R.string.alarm_log_dismissed_early);

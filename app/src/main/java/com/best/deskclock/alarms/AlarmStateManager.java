@@ -627,6 +627,45 @@ public final class AlarmStateManager extends BroadcastReceiver {
     }
 
     /**
+     * The decision before ringing threw (#99): "still unknown means ring and log it". Reads the
+     * instance again and, unless it is gone or dismissed, sets it FIRED without the calendar
+     * decisions, with its normal timeout, and writes a "rang" log entry that says why. Runs off
+     * the main thread.
+     *
+     * @return the instance to ring, or {@code null} if it is gone or dismissed
+     */
+    static AlarmInstance setFiredAfterFailedDecision(Context context, long instanceId) {
+        final ContentResolver cr = context.getContentResolver();
+        final AlarmInstance instance = AlarmInstance.getInstance(cr, instanceId);
+        if (instance == null || instance.mAlarmState == AlarmInstance.DISMISSED_STATE
+            || instance.mAlarmState == AlarmInstance.PREDISMISSED_STATE) {
+            return null;
+        }
+        if (instance.mAlarmState == AlarmInstance.FIRED_STATE) {
+            // The decision got as far as setting it FIRED (and logging it) before it threw.
+            return instance;
+        }
+        try {
+            final long lateMillis = System.currentTimeMillis() - instance.getAlarmTime().getTimeInMillis();
+            CalendarAlarmLog.record(context, instance, CalendarAlarmLog.RANG,
+                lateMillis >= LATE_AFTER_MS ? (int) (lateMillis / 60000L) : 0,
+                CalendarAlarmLog.RANG_DECISION_FAILED);
+            instance.mAlarmState = AlarmInstance.FIRED_STATE;
+            instance.updateInstance(cr);
+            final Calendar timeout = timeoutOf(context, instance);
+            if (timeout != null) {
+                scheduleInstanceStateChange(context, timeout, instance, AlarmInstance.MISSED_STATE);
+            }
+            updateNextAlarm(context);
+        } catch (RuntimeException e) {
+            // Rings anyway with what is known.
+            LogUtils.e("Could not set alarm " + instanceId + " FIRED after a failed decision", e);
+            instance.mAlarmState = AlarmInstance.FIRED_STATE;
+        }
+        return instance;
+    }
+
+    /**
      * This will set the alarm instance to the FIRED_STATE and update
      * the application notifications and schedule any state changes that need
      * to occur in the future.

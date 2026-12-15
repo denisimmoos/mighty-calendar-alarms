@@ -122,6 +122,43 @@ public class AlarmServiceFireTest {
         controller.destroy();
     }
 
+    /**
+     * #99: a decision that throws (Wi-Fi, calendar, database) still rings the alarm, and the
+     * alarm log says why.
+     */
+    @Test
+    public void aDecisionThatThrowsStillRingsAndIsLogged() throws Exception {
+        final AlarmInstance instance = dueInstance();
+        final ServiceController<AlarmService> controller = Robolectric.buildService(AlarmService.class).create();
+        final AlarmService service = controller.get();
+        AlarmService.sDecide = (context, intent) -> {
+            throw new IllegalStateException("decision failed");
+        };
+        try {
+            service.onStartCommand(AlarmStateManager.createStateChangeIntent(mContext, "TEST", instance,
+                AlarmInstance.FIRED_STATE), 0, 1);
+            awaitDecisions();
+        } finally {
+            AlarmService.sDecide = AlarmStateManager::handleIntent;
+        }
+
+        assertEquals(AlarmInstance.FIRED_STATE, AlarmInstance.getInstance(mCr, instance.mId).mAlarmState);
+        assertFalse("nothing rings", Shadows.shadowOf(service).isStoppedBySelf());
+        boolean logged = false;
+        for (com.best.deskclock.mighty.calendar.CalendarAlarmLog.Entry entry
+                : com.best.deskclock.mighty.calendar.CalendarAlarmLog.getEntries(mContext,
+                    com.best.deskclock.provider.CalendarProfile.INVALID_ID)) {
+            if (com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG.equals(entry.type)
+                && com.best.deskclock.mighty.calendar.CalendarAlarmLog.RANG_DECISION_FAILED.equals(entry.details)) {
+                logged = true;
+                assertTrue(com.best.deskclock.mighty.calendar.CalendarAlarmLog.describeOutcome(mContext, entry)
+                    .contains(mContext.getString(com.best.deskclock.R.string.alarm_log_rang_decision_failed)));
+            }
+        }
+        assertTrue("no log entry for the failed decision", logged);
+        controller.destroy();
+    }
+
     @Test
     public void whenNothingRingsTheCheckingNoticeGoesAway() throws Exception {
         final ServiceController<AlarmService> controller = Robolectric.buildService(AlarmService.class).create();
