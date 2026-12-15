@@ -11,7 +11,6 @@ import static com.best.deskclock.settings.PreferencesDefaultValues.DEFAULT_TIMER
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -345,16 +344,10 @@ public class TimerAddTimeButtonDialogFragment extends DialogFragment {
         int invalidColor = ContextCompat.getColor(requireContext(), R.color.md_theme_error);
         int validColor = MaterialColors.getColor(requireContext(), androidx.appcompat.R.attr.colorPrimary, Color.BLACK);
 
-        mBinding.dialogInputLayoutMinutes.setBoxStrokeColor(minutesInvalid ? invalidColor : validColor);
-        mBinding.dialogInputLayoutMinutes.setHintTextColor(minutesInvalid
-            ? ColorStateList.valueOf(invalidColor)
-            : ColorStateList.valueOf(validColor));
+        DurationFields.tint(mBinding.dialogInputLayoutMinutes, minutesInvalid ? invalidColor : validColor);
         mBinding.dialogInputLayoutMinutes.setEnabled(!secondsInvalid);
 
-        mBinding.dialogInputLayoutSeconds.setBoxStrokeColor(secondsInvalid ? invalidColor : validColor);
-        mBinding.dialogInputLayoutSeconds.setHintTextColor(secondsInvalid
-            ? ColorStateList.valueOf(invalidColor)
-            : ColorStateList.valueOf(validColor));
+        DurationFields.tint(mBinding.dialogInputLayoutSeconds, secondsInvalid ? invalidColor : validColor);
         mBinding.dialogInputLayoutSeconds.setEnabled(!minutesInvalid);
 
         if (mOkButton != null) {
@@ -383,12 +376,10 @@ public class TimerAddTimeButtonDialogFragment extends DialogFragment {
 
         int validColor = MaterialColors.getColor(requireContext(), androidx.appcompat.R.attr.colorPrimary, Color.BLACK);
 
-        mBinding.dialogInputLayoutMinutes.setBoxStrokeColor(validColor);
-        mBinding.dialogInputLayoutMinutes.setHintTextColor(ColorStateList.valueOf(validColor));
+        DurationFields.tint(mBinding.dialogInputLayoutMinutes, validColor);
         mBinding.dialogInputLayoutMinutes.setEnabled(true);
 
-        mBinding.dialogInputLayoutSeconds.setBoxStrokeColor(validColor);
-        mBinding.dialogInputLayoutSeconds.setHintTextColor(ColorStateList.valueOf(validColor));
+        DurationFields.tint(mBinding.dialogInputLayoutSeconds, validColor);
         mBinding.dialogInputLayoutSeconds.setEnabled(true);
 
         if (mOkButton != null) {

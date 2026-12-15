@@ -9,7 +9,6 @@ import static com.best.deskclock.settings.PreferencesDefaultValues.DEFAULT_VOLUM
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -442,16 +441,10 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
         int invalidColor = ContextCompat.getColor(requireContext(), R.color.md_theme_error);
         int validColor = MaterialColors.getColor(requireContext(), androidx.appcompat.R.attr.colorPrimary, Color.BLACK);
 
-        mBinding.textInputLayoutMinutes.setBoxStrokeColor(minutesInvalid ? invalidColor : validColor);
-        mBinding.textInputLayoutMinutes.setHintTextColor(minutesInvalid
-            ? ColorStateList.valueOf(invalidColor)
-            : ColorStateList.valueOf(validColor));
+        DurationFields.tint(mBinding.textInputLayoutMinutes, minutesInvalid ? invalidColor : validColor);
         mBinding.textInputLayoutMinutes.setEnabled(!secondsInvalid);
 
-        mBinding.textInputLayoutSeconds.setBoxStrokeColor(secondsInvalid ? invalidColor : validColor);
-        mBinding.textInputLayoutSeconds.setHintTextColor(secondsInvalid
-            ? ColorStateList.valueOf(invalidColor)
-            : ColorStateList.valueOf(validColor));
+        DurationFields.tint(mBinding.textInputLayoutSeconds, secondsInvalid ? invalidColor : validColor);
         mBinding.textInputLayoutSeconds.setEnabled(!minutesInvalid);
 
         if (mOkButton != null) {
@@ -480,12 +473,10 @@ public class VolumeCrescendoDurationDialogFragment extends DialogFragment {
 
         int validColor = MaterialColors.getColor(requireContext(), androidx.appcompat.R.attr.colorPrimary, Color.BLACK);
 
-        mBinding.textInputLayoutMinutes.setBoxStrokeColor(validColor);
-        mBinding.textInputLayoutMinutes.setHintTextColor(ColorStateList.valueOf(validColor));
+        DurationFields.tint(mBinding.textInputLayoutMinutes, validColor);
         mBinding.textInputLayoutMinutes.setEnabled(!mBinding.crescendoOffButton.isChecked());
 
-        mBinding.textInputLayoutSeconds.setBoxStrokeColor(validColor);
-        mBinding.textInputLayoutSeconds.setHintTextColor(ColorStateList.valueOf(validColor));
+        DurationFields.tint(mBinding.textInputLayoutSeconds, validColor);
         mBinding.textInputLayoutSeconds.setEnabled(!mBinding.crescendoOffButton.isChecked());
 
         if (mOkButton != null) {

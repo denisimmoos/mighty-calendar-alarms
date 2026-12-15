@@ -9,7 +9,6 @@ import static com.best.deskclock.settings.PreferencesDefaultValues.DEFAULT_ALARM
 import android.app.Dialog;
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.os.Bundle;
@@ -330,16 +329,10 @@ public class AlarmNotificationReminderDialogFragment extends DialogFragment {
         int invalidColor = ContextCompat.getColor(requireContext(), R.color.md_theme_error);
         int validColor = MaterialColors.getColor(requireContext(), androidx.appcompat.R.attr.colorPrimary, Color.BLACK);
 
-        mBinding.textInputLayoutHours.setBoxStrokeColor(hoursInvalid ? invalidColor : validColor);
-        mBinding.textInputLayoutHours.setHintTextColor(hoursInvalid
-            ? ColorStateList.valueOf(invalidColor)
-            : ColorStateList.valueOf(validColor));
+        DurationFields.tint(mBinding.textInputLayoutHours, hoursInvalid ? invalidColor : validColor);
         mBinding.textInputLayoutHours.setEnabled(!minutesInvalid);
 
-        mBinding.textInputLayoutMinutes.setBoxStrokeColor(minutesInvalid ? invalidColor : validColor);
-        mBinding.textInputLayoutMinutes.setHintTextColor(minutesInvalid
-            ? ColorStateList.valueOf(invalidColor)
-            : ColorStateList.valueOf(validColor));
+        DurationFields.tint(mBinding.textInputLayoutMinutes, minutesInvalid ? invalidColor : validColor);
         mBinding.textInputLayoutMinutes.setEnabled(!hoursInvalid);
 
         if (mOkButton != null) {
@@ -363,11 +356,9 @@ public class AlarmNotificationReminderDialogFragment extends DialogFragment {
 
         int validColor = MaterialColors.getColor(requireContext(), androidx.appcompat.R.attr.colorPrimary, Color.BLACK);
 
-        mBinding.textInputLayoutHours.setBoxStrokeColor(validColor);
-        mBinding.textInputLayoutHours.setHintTextColor(ColorStateList.valueOf(validColor));
+        DurationFields.tint(mBinding.textInputLayoutHours, validColor);
 
-        mBinding.textInputLayoutMinutes.setBoxStrokeColor(validColor);
-        mBinding.textInputLayoutMinutes.setHintTextColor(ColorStateList.valueOf(validColor));
+        DurationFields.tint(mBinding.textInputLayoutMinutes, validColor);
 
         if (mOkButton != null) {
             mOkButton.setEnabled(true);
