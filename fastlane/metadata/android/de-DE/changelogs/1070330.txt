@@ -1,0 +1,6 @@
+• Behoben: Timer klingelte nicht nach „Beenden erzwingen“ oder erneutem Erlauben von „Wecker und Erinnerungen“.
+• Behoben: Android 8 öffnete den Weckerbildschirm bei ausgeschaltetem Bildschirm nicht.
+• Behoben: Wecker blieben nach einem Fehler oder mit defekter Tondatei stumm.
+• Oranger Balken bei ausgeschalteten Benachrichtigungen; der Weckerbildschirm öffnet trotzdem.
+• Das Alarm-Protokoll zeigt fehlgeschlagene Kalenderprüfungen.
+• Weniger Arbeit beim App-Start, Aufräumen, mehr Tests.

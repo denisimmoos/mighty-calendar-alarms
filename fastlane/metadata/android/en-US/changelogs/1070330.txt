@@ -1,0 +1,6 @@
+• Fixed: a timer did not ring after Force stop or after allowing Alarms & reminders again.
+• Fixed: Android 8 alarm screen did not open with the screen off.
+• Fixed: alarms that stayed silent after an error or with a broken sound file.
+• Orange bar when notifications are off; the ringing screen opens anyway.
+• Alarm log shows failed calendar checks.
+• Less work at app start, cleanup, more tests.
