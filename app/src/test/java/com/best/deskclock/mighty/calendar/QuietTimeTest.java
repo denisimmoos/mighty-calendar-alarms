@@ -385,6 +385,42 @@ public class QuietTimeTest {
         assertFalse(GlobalMuteController.isActive(mContext));
         assertEquals(android.view.View.GONE, note.getVisibility());
     }
+    /** Global mute crosses out every profile bell, whichever switch turned it on. */
+    @Test
+    public void globalMuteCrossesOutTheProfileBells() throws Exception {
+        final com.best.deskclock.DeskClock activity = openCalendarTab(mContext);
+        final com.google.android.material.materialswitch.MaterialSwitch mute =
+            activity.findViewById(com.best.deskclock.R.id.mute_alarms_switch);
+        final androidx.recyclerview.widget.RecyclerView list = activity.findViewById(com.best.deskclock.R.id.profiles_list);
+        drain(list);
+        assertEquals(com.best.deskclock.R.drawable.ic_bell, bellOf(list));
+        mute.performClick();
+        ShadowLooper.idleMainLooper();
+        drain(list);
+        assertEquals("toolbar Mute", com.best.deskclock.R.drawable.ic_bell_off, bellOf(list));
+        final android.widget.TextView line = list.getChildAt(0).findViewById(com.best.deskclock.R.id.profile_silent);
+        assertEquals(android.view.View.VISIBLE, line.getVisibility());
+        assertEquals("Silent: Global mute", line.getText().toString());
+        assertFalse("the profile's own silence stays off", CalendarProfile.getProfile(mCr, mProfile.id)
+            .isSilent(System.currentTimeMillis()));
+        mute.performClick();
+        ShadowLooper.idleMainLooper();
+        drain(list);
+        assertEquals(com.best.deskclock.R.drawable.ic_bell, bellOf(list));
+        // Turned on elsewhere (Settings, widget): shows when the tab comes back.
+        GlobalMuteController.setMuted(mContext, true);
+        activity.getCalendarAllSwitch().refresh();
+        final ActivityController<com.best.deskclock.DeskClock> c =
+            Robolectric.buildActivity(com.best.deskclock.DeskClock.class).setup();
+        ShadowLooper.idleMainLooper(500, java.util.concurrent.TimeUnit.MILLISECONDS);
+        final androidx.recyclerview.widget.RecyclerView list2 = c.get().findViewById(com.best.deskclock.R.id.profiles_list);
+        drain(list2);
+        assertEquals("Settings or widget", com.best.deskclock.R.drawable.ic_bell_off, bellOf(list2));
+    }
+    private static int bellOf(androidx.recyclerview.widget.RecyclerView list) {
+        final android.widget.ImageView bell = list.getChildAt(0).findViewById(com.best.deskclock.R.id.profile_bell);
+        return Shadows.shadowOf(bell.getDrawable()).getCreatedFromResId();
+    }
     @Test
     public void muteSwitchLongPressOpensTheMuteUntilSheet() {
         final com.best.deskclock.DeskClock activity = openCalendarTab(mContext);
