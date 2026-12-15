@@ -13,13 +13,17 @@ mkdir -p "$OUT"
 api() { $ADB shell getprop ro.build.version.sdk | tr -d '\r'; }
 
 # `logcat -c` fails on API 26 ("failed to clear the 'main' log"), so log reads start at a mark.
-mark() { MARK=$($ADB shell date '+%m-%d %H:%M:%S.000' | tr -d '\r'); }
+# The whole date command is one quoted string: adb joins the arguments and the device shell
+# splits them again, so an unquoted format with a space reached `date` as two arguments
+# ("date: Max 1 argument" on API 36/37, and an empty mark).
+mark() { MARK=$($ADB shell "date '+%m-%d %H:%M:%S.000'" | tr -d '\r'); }
 log() { $ADB logcat -d -T "$MARK" "$@"; }
 
 # Crashes of the app only (System UI crashes on the API 26 image are not the app's).
 crashes() { log | grep -A1 'FATAL EXCEPTION' | grep -c "Process: $P"; }
 # Started activities of the app since the mark, e.g. `started AlarmActivity`.
-started() { log -b events | grep 'am_create_activity' | grep -c "$P/.*$1"; }
+# API 26-35 log `am_create_activity`, API 36+ `wm_create_activity`.
+started() { log -b events | grep -E '(am|wm)_create_activity' | grep -c "$P/.*$1"; }
 player() {
   local u
   u=$($ADB shell dumpsys package $P | grep -m1 -oE '(userId|appId)=[0-9]+' | cut -d= -f2)

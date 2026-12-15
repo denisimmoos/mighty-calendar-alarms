@@ -36,9 +36,9 @@ Every script reads `ANDROID_SERIAL`; set it before each call, never run `adb` wi
 
 - `emu_start.sh <avd> <port>`: headless cold boot (`-no-snapshot`), waits for boot plus 60 s (clock correction, see below).
 - `alarm_test.sh <apk>`: installs, `pm clear`, local calendar, profile, event on the next full minute, screen off; prints the alarm state (3 = ringing), the player (`state:started usage=USAGE_ALARM`, on API 26 `usage=4`), how often `AlarmActivity` was started (events log), `TIME_SET` count, app crashes, and saves `build/emu-<api>-alarm.png`.
-- `timer_test.sh`: 15 s timer (started through `run-as`, the shell lacks `SET_ALARM`), expires with the screen off; prints how often `ExpiredTimersActivity` was started, the activity on top, the player, app crashes, saves `build/emu-<api>-timer.png`.
+- `timer_test.sh`: 15 s timer (a plain `am start` first; `run-as` as fallback for API 26, where the shell lacks `SET_ALARM`; API 36/37 refuse `run-as am start`), expires with the screen off; prints how often `ExpiredTimersActivity` was started, the activity on top, the player, app crashes, saves `build/emu-<api>-timer.png`.
 
-Log reads start at a mark (`mark` in `env.sh`), because `logcat -c` fails on API 26. `crashes` counts only the app's own crashes.
+Log reads start at a mark (`mark` in `env.sh`), because `logcat -c` fails on API 26. Commands with spaces go to `adb shell` as one quoted string, or the device shell splits them. `started` counts `am_create_activity` (API 26-35) and `wm_create_activity` (API 36+). `crashes` counts only the app's own crashes.
 - `settings_test.sh`: Settings opens and closes; prints the activity on top before and after Back, crashes, saves `build/emu-<api>-settings.png`.
 
 `build/` is git-ignored: reports and screenshots never get committed.
