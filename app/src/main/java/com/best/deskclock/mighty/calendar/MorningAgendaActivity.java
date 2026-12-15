@@ -13,8 +13,12 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.core.content.ContextCompat;
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
@@ -40,6 +44,7 @@ public class MorningAgendaActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.morning_agenda_popup);
         final View root = findViewById(R.id.agendaPopupScrim);
+        keepClearOfSystemBars(root);
         root.setOnClickListener(v -> finish());
         findViewById(R.id.agendaPopupClose).setOnClickListener(v -> finish());
         findViewById(R.id.agendaPopupProfiles).setOnClickListener(v -> {
@@ -59,6 +64,26 @@ public class MorningAgendaActivity extends AppCompatActivity {
                 }
             });
         });
+    }
+
+    /**
+     * Keeps the window clear of Android's bars: since Android 15 the app is drawn behind the
+     * navigation bar (back button or gesture line), which covered the Close button. The dimmed
+     * area still fills the whole screen; only its padding grows by the bars.
+     */
+    @VisibleForTesting
+    static void keepClearOfSystemBars(View root) {
+        final int left = root.getPaddingLeft();
+        final int top = root.getPaddingTop();
+        final int right = root.getPaddingRight();
+        final int bottom = root.getPaddingBottom();
+        ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
+            final Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars()
+                | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(left + bars.left, top + bars.top, right + bars.right, bottom + bars.bottom);
+            return insets;
+        });
+        ViewCompat.requestApplyInsets(root);
     }
 
     /** The taps of the rows, as in the Today widget: see {@link TodayAlarmTaps}. */
