@@ -387,8 +387,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
          * @return {@code true} if at least one calendar profile only rings near a chosen Wi-Fi.
          */
         public static boolean isLocationPermissionNeeded(Context context) {
-            for (com.best.deskclock.provider.CalendarProfile profile
-                : com.best.deskclock.provider.CalendarProfile.getProfiles(context.getContentResolver())) {
+            for (CalendarProfile profile
+                : CalendarProfile.getProfiles(context.getContentResolver())) {
                 if (profile.wifiCheck) {
                     return true;
                 }
@@ -504,7 +504,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             } else if (!TaskerBridge.isInstalled(context)) {
                 try {
                     startActivity(TaskerBridge.createWebsiteIntent());
-                } catch (android.content.ActivityNotFoundException ignored) {
+                } catch (ActivityNotFoundException ignored) {
                     // No browser: nothing to open.
                 }
             } else if (mPrefs.getBoolean(KEY_TASKER_PERMISSION_ASKED, false)
@@ -573,7 +573,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
         }
 
         // Only reached on Android 12 and 12L, where "Alarms & reminders" can be switched off.
-        @android.annotation.SuppressLint("InlinedApi")
+        @SuppressLint("InlinedApi")
         private Intent getExactAlarmIntent() {
             return new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM)
                 .setData(Uri.fromParts("package", requireContext().getPackageName(), null))

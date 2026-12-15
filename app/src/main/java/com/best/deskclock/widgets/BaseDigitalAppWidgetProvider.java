@@ -52,6 +52,7 @@ import androidx.annotation.RequiresApi;
 
 import com.best.deskclock.DeskClock;
 import com.best.deskclock.R;
+import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.data.City;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
@@ -262,7 +263,7 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
      */
     protected void relayoutWidget(Context context, AppWidgetManager wm, int widgetId, Bundle options) {
         // Both orientations and all their lines show the same next alarm: work it out once (#87).
-        com.best.deskclock.alarms.AlarmStateManager.withNextRingingAlarm(context,
+        AlarmStateManager.withNextRingingAlarm(context,
             () -> relayoutWidgetNow(context, wm, widgetId, options));
     }
 

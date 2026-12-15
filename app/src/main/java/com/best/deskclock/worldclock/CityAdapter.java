@@ -20,7 +20,6 @@ import android.widget.CompoundButton;
 import android.widget.SectionIndexer;
 import android.widget.TextView;
 
-import com.best.deskclock.R;
 import com.best.deskclock.data.City;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;

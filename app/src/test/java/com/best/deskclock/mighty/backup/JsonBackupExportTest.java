@@ -10,7 +10,6 @@ import static org.junit.Assert.assertTrue;
 
 import android.content.Context;
 import android.content.pm.ProviderInfo;
-import android.net.Uri;
 import android.provider.DocumentsContract;
 
 import androidx.test.core.app.ApplicationProvider;

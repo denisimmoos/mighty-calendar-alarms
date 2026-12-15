@@ -8,6 +8,9 @@ import static com.best.deskclock.settings.PreferencesKeys.KEY_MIGHTY_GLOBAL_MUTE
 import android.content.Context;
 import android.os.Bundle;
 
+import android.os.Handler;
+import android.os.Looper;
+import android.text.format.DateUtils;
 import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.R;
@@ -26,7 +29,7 @@ public class QuietTimeSettingsFragment extends ScreenFragment {
     private GlobalSwitchPreference mOffPref;
     private CalendarPauseSheet mSheet;
     /** Switches a row off on screen when its end time comes while the screen is open. */
-    private final android.os.Handler mHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final Runnable mRefresh = this::refresh;
 
     @Override
@@ -113,7 +116,7 @@ public class QuietTimeSettingsFragment extends ScreenFragment {
         if (off) {
             nextEnd = Math.min(nextEnd, GlobalMuteController.getOffEndTime(context));
         }
-        if (nextEnd != Long.MAX_VALUE && nextEnd - now < android.text.format.DateUtils.DAY_IN_MILLIS) {
+        if (nextEnd != Long.MAX_VALUE && nextEnd - now < DateUtils.DAY_IN_MILLIS) {
             mHandler.postDelayed(mRefresh, Math.max(0, nextEnd - now) + 500);
         }
         mOffPref.setChecked(off);

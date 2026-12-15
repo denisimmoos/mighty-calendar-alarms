@@ -33,9 +33,12 @@ import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.events.LogEventTracker;
 import com.best.deskclock.mighty.backup.BackupWorker;
+import com.best.deskclock.mighty.backup.PreferenceCleanup;
 import com.best.deskclock.mighty.calendar.CalendarAlarmWorker;
 import com.best.deskclock.mighty.backup.JsonBackupManager;
+import com.best.deskclock.mighty.calendar.MorningAgenda;
 import com.best.deskclock.mighty.calendar.NextAlarmWifiRefresher;
+import com.best.deskclock.timer.TimerSignals;
 import com.best.deskclock.uidata.UiDataModel;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.LogUtils;
@@ -43,7 +46,10 @@ import com.best.deskclock.utils.NotificationUtils;
 import com.best.deskclock.utils.SdkUtils;
 
 import java.io.File;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 
 public class DeskClockApplication extends Application implements Application.ActivityLifecycleCallbacks {
 
@@ -60,7 +66,7 @@ public class DeskClockApplication extends Application implements Application.Act
 
         migrateDebugAccentToOrange(getDefaultSharedPreferences(this), BuildConfig.IS_DEBUG_BUILD);
         // Renamed settings and leftovers of removed features.
-        com.best.deskclock.mighty.backup.PreferenceCleanup.cleanUp(getDefaultSharedPreferences(this));
+        PreferenceCleanup.cleanUp(getDefaultSharedPreferences(this));
 
         String theme = SettingsDAO.getTheme(getDefaultSharedPreferences(this));
         applySystemNightMode(theme);
@@ -71,7 +77,7 @@ public class DeskClockApplication extends Application implements Application.Act
         Controller.getController().addEventTracker(new LogEventTracker());
         Controller.getController().updateShortcuts();
         // Minute and 5-minute signals of the 60-minute timer, also with the screen off.
-        com.best.deskclock.timer.TimerSignals.start(this);
+        TimerSignals.start(this);
 
         NotificationUtils.updateNotificationChannels(this);
 
@@ -91,7 +97,7 @@ public class DeskClockApplication extends Application implements Application.Act
             }
             CalendarAlarmWorker.ensureScheduled(this);
             // Settings > Morning agenda and the Today widget's refresh at midnight.
-            com.best.deskclock.mighty.calendar.MorningAgenda.schedule(this);
+            MorningAgenda.schedule(this);
             rescheduleAlarmsAfterForceStop();
             // The next alarm shown in the widgets follows the Wi-Fi of profiles with a Wi-Fi condition.
             NextAlarmWifiRefresher.start(this);
@@ -189,8 +195,8 @@ public class DeskClockApplication extends Application implements Application.Act
     }
 
     /** Names of the small preference files already moved to device storage in this process. */
-    private static final java.util.Set<String> sMovedPreferences =
-        java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+    private static final Set<String> sMovedPreferences =
+        Collections.synchronizedSet(new HashSet<>());
 
     /**
      * Returns a named {@link SharedPreferences} file in the device protected storage, the storage
@@ -204,7 +210,7 @@ public class DeskClockApplication extends Application implements Application.Act
         final Context storageContext = appContext.createDeviceProtectedStorageContext();
         if (!sMovedPreferences.contains(name)) {
             try {
-                if (com.best.deskclock.utils.DeviceUtils.isUserUnlocked(appContext)) {
+                if (DeviceUtils.isUserUnlocked(appContext)) {
                     final File target = new File(storageContext.getDataDir(), "shared_prefs/" + name + ".xml");
                     if (!target.exists()) {
                         final File source = new File(appContext.getDataDir(), "shared_prefs/" + name + ".xml");

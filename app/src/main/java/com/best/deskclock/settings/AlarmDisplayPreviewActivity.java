@@ -30,6 +30,7 @@ import android.os.Looper;
 import android.util.TypedValue;
 import android.widget.ImageView;
 
+import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.view.WindowCompat;
@@ -39,12 +40,14 @@ import com.best.deskclock.base.BaseActivity;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.AlarmActivityBinding;
+import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.BackgroundImages;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.ClockUtils;
 import com.best.deskclock.utils.FormattedTextUtils;
 import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.ThemeUtils;
+import com.google.android.material.button.MaterialButton;
 
 
 public class AlarmDisplayPreviewActivity extends BaseActivity {
@@ -217,7 +220,7 @@ public class AlarmDisplayPreviewActivity extends BaseActivity {
      * with the default snooze lengths of a new profile.
      */
     private void initCalendarActions() {
-        final com.google.android.material.button.MaterialButton dismiss = mBinding.calendarDismissButton;
+        final MaterialButton dismiss = mBinding.calendarDismissButton;
         dismiss.setBackgroundColor(SettingsDAO.getDismissButtonColor(mPrefs, this));
         dismiss.setTypeface(mGeneralBoldTypeface);
         dismiss.setContentDescription(getString(R.string.description_dismiss_button));
@@ -227,16 +230,16 @@ public class AlarmDisplayPreviewActivity extends BaseActivity {
         final int snoozeZoneColor = SettingsDAO.getSnoozeZoneColor(mPrefs);
         final int snoozeTextColor = SettingsDAO.getSnoozeSelectorTextColor(mPrefs);
         final int[] minutes = {
-            com.best.deskclock.provider.CalendarProfile.DEFAULT_SNOOZE_MINUTES,
-            com.best.deskclock.provider.CalendarProfile.DEFAULT_SNOOZE_MINUTES_2,
-            com.best.deskclock.provider.CalendarProfile.DEFAULT_SNOOZE_MINUTES_3
+            CalendarProfile.DEFAULT_SNOOZE_MINUTES,
+            CalendarProfile.DEFAULT_SNOOZE_MINUTES_2,
+            CalendarProfile.DEFAULT_SNOOZE_MINUTES_3
         };
-        final android.widget.TextView[] buttons = {
+        final TextView[] buttons = {
             mBinding.calendarSnoozeChoice1, mBinding.calendarSnoozeChoice2, mBinding.calendarSnoozeChoice3
         };
         for (int i = 0; i < buttons.length; i++) {
             final int length = minutes[i];
-            final android.widget.TextView button = buttons[i];
+            final TextView button = buttons[i];
             button.setText(getString(R.string.calendar_alarm_snooze_button, length));
             button.setContentDescription(getResources().getQuantityString(R.plurals.alarm_alert_snooze_set, length, length));
             button.setBackground(ThemeUtils.pillRippleDrawable(this, snoozeZoneColor));

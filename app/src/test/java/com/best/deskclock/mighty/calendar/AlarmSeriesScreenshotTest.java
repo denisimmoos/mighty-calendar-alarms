@@ -35,7 +35,6 @@ import org.robolectric.shadows.ShadowLooper;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.util.List;
-import java.util.concurrent.TimeUnit;
 
 /** Screenshots of the word board and the calendar picker. Runs only with -DscreenshotDir=... */
 @RunWith(RobolectricTestRunner.class)

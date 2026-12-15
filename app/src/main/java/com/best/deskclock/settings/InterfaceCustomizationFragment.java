@@ -36,6 +36,7 @@ import com.best.deskclock.widgets.DigitalAppWidgetProvider;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
@@ -165,7 +166,7 @@ public class InterfaceCustomizationFragment extends ScreenFragment
             case KEY_VISIBLE_TABS -> {
                 @SuppressWarnings("unchecked")
                 // The Calendar tab is always shown, so it is not in the list to choose from.
-                Set<String> newSelectedTabs = new java.util.HashSet<>((Set<String>) newValue);
+                Set<String> newSelectedTabs = new HashSet<>((Set<String>) newValue);
                 newSelectedTabs.add(VISIBLE_TAB_CALENDAR_ALARM);
                 Set<String> oldSelectedTabs = SettingsDAO.getVisibleTabs(mPrefs);
 

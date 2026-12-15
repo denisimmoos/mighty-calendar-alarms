@@ -12,6 +12,10 @@ import static com.best.deskclock.utils.WidgetUtils.METHOD_SET_IMAGE_ICON;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
 import android.content.ComponentName;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.content.Context;
 import android.content.Intent;
@@ -24,13 +28,20 @@ import android.widget.TextView;
 
 import androidx.annotation.Keep;
 
+import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
+import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
+import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.mighty.calendar.CalendarAlarmInfo;
 import com.best.deskclock.mighty.calendar.DeviceCalendars;
 import com.best.deskclock.mighty.calendar.NextAlarmMenuActivity;
 import com.best.deskclock.data.WidgetDAO;
+import com.best.deskclock.provider.AlarmInstance;
+import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.ClockUtils;
+import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.Utils;
 import com.best.deskclock.utils.WidgetUtils;
@@ -72,19 +83,19 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
      */
     public static String getNextAlarmLocation(Context context) {
         try {
-            final com.best.deskclock.provider.AlarmInstance instance =
-                com.best.deskclock.alarms.AlarmStateManager.getNextRingingAlarm(context);
+            final AlarmInstance instance =
+                AlarmStateManager.getNextRingingAlarm(context);
             if (instance == null) {
                 return "";
             }
-            final com.best.deskclock.provider.CalendarAlarmEvent event =
-                com.best.deskclock.provider.CalendarAlarmEvent.getEventForAlarm(context.getContentResolver(), instance.mAlarmId);
+            final CalendarAlarmEvent event =
+                CalendarAlarmEvent.getEventForAlarm(context.getContentResolver(), instance.mAlarmId);
             if (event == null || event.isTest()) {
                 return "";
             }
             return DeviceCalendars.getEventLocation(context, event.eventId);
         } catch (RuntimeException e) {
-            com.best.deskclock.utils.LogUtils.e("Next alarm widget: could not read the event's place", e);
+            LogUtils.e("Next alarm widget: could not read the event's place", e);
             return "";
         }
     }
@@ -255,8 +266,8 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         // A calendar alarm says when it rings relative to its event, like the alarm screen and
         // the upcoming alarms of the profile.
         try {
-            final com.best.deskclock.provider.AlarmInstance instance =
-                com.best.deskclock.alarms.AlarmStateManager.getNextRingingAlarm(context);
+            final AlarmInstance instance =
+                AlarmStateManager.getNextRingingAlarm(context);
             final long id = instance == null ? -1 : instance.mId;
             // Portrait and landscape show the same alarm: read its calendar event once (#87),
             // ideally already off the main thread (#93).
@@ -270,7 +281,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
                 mInfoFor = id;
             }
         } catch (RuntimeException e) {
-            com.best.deskclock.utils.LogUtils.e("Next alarm widget: could not read the calendar alarm", e);
+            LogUtils.e("Next alarm widget: could not read the calendar alarm", e);
             mInfo = null;
             mInfoFor = -1;
         }
@@ -437,7 +448,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             rv.setColorStateList(textId, "setTextColor", R.color.next_alarm_widget_title_color);
             return;
         }
-        final int color = androidx.core.content.ContextCompat.getColor(mContext, R.color.next_alarm_widget_title_color);
+        final int color = ContextCompat.getColor(mContext, R.color.next_alarm_widget_title_color);
         rv.setTextColor(textId, (color & 0x00FFFFFF) | (alpha << 24));
     }
 
@@ -462,10 +473,10 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         if (mContext == null) {
             return;
         }
-        final SharedPreferences prefs = com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(mContext);
+        final SharedPreferences prefs = DeskClockApplication.getDefaultSharedPreferences(mContext);
         final boolean defaultColor = WidgetDAO.isNextAlarmWidgetDefaultAlarmTitleColor(prefs);
         // The default icon is tinted by the layout, so it follows light and dark mode.
-        final int color = defaultColor ? android.graphics.Color.WHITE
+        final int color = defaultColor ? Color.WHITE
             : WidgetDAO.getNextAlarmWidgetCustomAlarmTitleColor(prefs);
         final int size = Math.max(1, sizes.mIconFontSizePx);
         if (!TextUtils.isEmpty(mLocation)) {
@@ -479,7 +490,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         }
     }
 
-    private static void setRowIcon(RemoteViews rv, DigitalWidgetSizes sizes, android.graphics.Bitmap icon, int iconId) {
+    private static void setRowIcon(RemoteViews rv, DigitalWidgetSizes sizes, Bitmap icon, int iconId) {
         if (icon != null) {
             rv.setImageViewBitmap(iconId, icon);
             rv.setViewPadding(iconId, sizes.mIconPaddingPx, 0, sizes.mIconPaddingPx, 0);
@@ -487,18 +498,18 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     }
 
     /** Draws a line icon as large as the text next to it. */
-    private static android.graphics.Bitmap createIcon(Context context, int drawableId, int sizePx, int color) {
-        final android.graphics.drawable.Drawable drawable = androidx.core.content.ContextCompat.getDrawable(
+    private static Bitmap createIcon(Context context, int drawableId, int sizePx, int color) {
+        final Drawable drawable = ContextCompat.getDrawable(
             context, drawableId);
         if (drawable == null) {
             return null;
         }
-        final android.graphics.drawable.Drawable icon = drawable.mutate();
+        final Drawable icon = drawable.mutate();
         icon.setTint(color);
-        final android.graphics.Bitmap bitmap = android.graphics.Bitmap.createBitmap(sizePx, sizePx,
-            android.graphics.Bitmap.Config.ARGB_8888);
+        final Bitmap bitmap = Bitmap.createBitmap(sizePx, sizePx,
+            Bitmap.Config.ARGB_8888);
         icon.setBounds(0, 0, sizePx, sizePx);
-        icon.draw(new android.graphics.Canvas(bitmap));
+        icon.draw(new Canvas(bitmap));
         return bitmap;
     }
 
@@ -772,7 +783,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     }
 
     /** The calendar info of the next alarm, read off the main thread just before an update (#93). */
-    private record Prefetched(long id, long at, @androidx.annotation.Nullable CalendarAlarmInfo.Info info) {
+    private record Prefetched(long id, long at, @Nullable CalendarAlarmInfo.Info info) {
     }
 
     /** A prefetched info is used only this soon after: its text says how long until it rings. */
@@ -783,7 +794,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
      * Reads the calendar info of the next alarm for the coming widget update. Runs off the main
      * thread, only when a Next alarm widget exists.
      */
-    public static void prefetch(Context context, @androidx.annotation.Nullable com.best.deskclock.provider.AlarmInstance next) {
+    public static void prefetch(Context context, @Nullable AlarmInstance next) {
         if (next == null) {
             sPrefetched = null;
             return;
@@ -797,7 +808,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             sPrefetched = new Prefetched(next.mId, now, CalendarAlarmInfo.forAlarm(context, next, now));
         } catch (RuntimeException e) {
             sPrefetched = null;
-            com.best.deskclock.utils.LogUtils.w("Next alarm widget: could not read the calendar alarm ahead: " + e);
+            LogUtils.w("Next alarm widget: could not read the calendar alarm ahead: " + e);
         }
     }
 

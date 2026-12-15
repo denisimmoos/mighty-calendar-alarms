@@ -9,7 +9,6 @@ import android.view.View;
 
 import androidx.test.core.app.ApplicationProvider;
 
-import com.best.deskclock.DeskClock;
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.Timer;

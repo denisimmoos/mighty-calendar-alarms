@@ -6,6 +6,8 @@ import static com.best.deskclock.settings.PreferencesKeys.*;
 
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.drawable.Drawable;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.os.Bundle;
@@ -39,6 +41,7 @@ import com.best.deskclock.uicomponents.CustomDialog;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.Utils;
 
+import com.google.android.material.color.MaterialColors;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -110,12 +113,12 @@ public class TimerSettingsFragment extends ScreenFragment
 
     /** The warning that the disk view keeps the screen on: always shown, below Timer style. */
     private void tintWarningIcon() {
-        final android.graphics.drawable.Drawable icon =
-            androidx.appcompat.content.res.AppCompatResources.getDrawable(requireContext(), R.drawable.ic_error);
+        final Drawable icon =
+            AppCompatResources.getDrawable(requireContext(), R.drawable.ic_error);
         if (icon != null && mDiskScreenOnWarningPref != null) {
-            final android.graphics.drawable.Drawable tinted = icon.mutate();
-            tinted.setTint(com.google.android.material.color.MaterialColors.getColor(
-                requireContext(), androidx.appcompat.R.attr.colorError, android.graphics.Color.RED));
+            final Drawable tinted = icon.mutate();
+            tinted.setTint(MaterialColors.getColor(
+                requireContext(), androidx.appcompat.R.attr.colorError, Color.RED));
             mDiskScreenOnWarningPref.setIcon(tinted);
         }
     }

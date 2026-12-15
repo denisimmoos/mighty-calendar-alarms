@@ -8,20 +8,35 @@ import static android.view.View.VISIBLE;
 import static com.best.deskclock.uidata.UiDataModel.Tab.CALENDAR_ALARM;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
+import android.content.ActivityNotFoundException;
+import android.content.BroadcastReceiver;
+import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
+import android.content.res.ColorStateList;
 import android.database.ContentObserver;
+import android.graphics.Typeface;
+import android.net.wifi.WifiManager;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.provider.CalendarContract;
 import android.text.format.DateUtils;
+import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 
+import android.widget.PopupWindow;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -33,10 +48,17 @@ import com.best.deskclock.databinding.CalendarAlarmFragmentBinding;
 import com.best.deskclock.databinding.CalendarProfileItemBinding;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.settings.PermissionsManagementActivity;
+import com.best.deskclock.settings.SettingsActivity;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 
+import com.best.deskclock.utils.LogUtils;
+import com.google.android.material.color.MaterialColors;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 
 /**
  * The Calendar Alarm tab: lists the calendar profiles. Each profile turns matching calendar
@@ -47,30 +69,30 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
     private CalendarAlarmFragmentBinding mBinding;
     private ProfileAdapter mAdapter;
     /** Moves profiles by their drag handle. */
-    private androidx.recyclerview.widget.ItemTouchHelper mDragHelper;
+    private ItemTouchHelper mDragHelper;
     /** While a profile is dragged, reloads wait, so the list doesn't jump under the finger. */
     private boolean mDragging;
     private boolean mReloadAfterDrag;
     /** The Clone / Test bubbles of a long-pressed profile, while they are shown. */
-    private android.widget.PopupWindow mActionBubbles;
+    private PopupWindow mActionBubbles;
 
     /** @return whether the Clone/Test bubbles of a profile are showing */
-    @androidx.annotation.VisibleForTesting
+    @VisibleForTesting
     /** The "Turn off until..." picker, while open. */
     private CalendarPauseSheet mPauseSheet;
 
-    @androidx.annotation.VisibleForTesting
+    @VisibleForTesting
     CalendarPauseSheet getPauseSheet() {
         return mPauseSheet != null && mPauseSheet.getDialog().isShowing() ? mPauseSheet : null;
     }
 
-    @androidx.annotation.VisibleForTesting
+    @VisibleForTesting
     boolean isShowingProfileActions() {
         return mActionBubbles != null && mActionBubbles.isShowing();
     }
 
     /** @return whether a profile is being dragged by its handle */
-    @androidx.annotation.VisibleForTesting
+    @VisibleForTesting
     boolean isDraggingProfile() {
         return mDragging;
     }
@@ -92,13 +114,13 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
     private long mLastScanReload;
 
     /** Updates the Wi-Fi line when the phone's Wi-Fi is turned on or off, connects or scanned. */
-    private final android.content.BroadcastReceiver mWifiReceiver = new android.content.BroadcastReceiver() {
+    private final BroadcastReceiver mWifiReceiver = new BroadcastReceiver() {
         @Override
-        public void onReceive(android.content.Context context, android.content.Intent intent) {
+        public void onReceive(Context context, Intent intent) {
             // Scan results come every half minute or so while the screen is on: reload for them
             // at most every 30 seconds, for a change of the Wi-Fi state right away.
-            final long now = android.os.SystemClock.elapsedRealtime();
-            if (android.net.wifi.WifiManager.SCAN_RESULTS_AVAILABLE_ACTION.equals(intent.getAction())) {
+            final long now = SystemClock.elapsedRealtime();
+            if (WifiManager.SCAN_RESULTS_AVAILABLE_ACTION.equals(intent.getAction())) {
                 if (now - mLastScanReload < SCAN_RELOAD_MS) {
                     return;
                 }
@@ -109,11 +131,11 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         }
     };
 
-    private static android.content.IntentFilter wifiFilter() {
-        final android.content.IntentFilter filter = new android.content.IntentFilter(
-            android.net.wifi.WifiManager.WIFI_STATE_CHANGED_ACTION);
-        filter.addAction(android.net.wifi.WifiManager.NETWORK_STATE_CHANGED_ACTION);
-        filter.addAction(android.net.wifi.WifiManager.SCAN_RESULTS_AVAILABLE_ACTION);
+    private static IntentFilter wifiFilter() {
+        final IntentFilter filter = new IntentFilter(
+            WifiManager.WIFI_STATE_CHANGED_ACTION);
+        filter.addAction(WifiManager.NETWORK_STATE_CHANGED_ACTION);
+        filter.addAction(WifiManager.SCAN_RESULTS_AVAILABLE_ACTION);
         return filter;
     }
 
@@ -142,7 +164,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         mAdapter = new ProfileAdapter();
         mBinding.profilesList.setLayoutManager(new LinearLayoutManager(requireContext()));
         mBinding.profilesList.setAdapter(mAdapter);
-        mDragHelper = new androidx.recyclerview.widget.ItemTouchHelper(new DragCallback());
+        mDragHelper = new ItemTouchHelper(new DragCallback());
         mDragHelper.attachToRecyclerView(mBinding.profilesList);
 
         mBinding.permissionButton.setOnClickListener(v ->
@@ -174,7 +196,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
      * alarm would do now, not what an old scan said. The results reload the list.
      */
     private void requestWifiScan() {
-        final android.content.Context appContext = requireContext().getApplicationContext();
+        final Context appContext = requireContext().getApplicationContext();
         if (!CalendarWifi.hasForegroundPermission(appContext)) {
             return;
         }
@@ -182,8 +204,8 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             try {
                 for (CalendarProfile profile : CalendarProfile.getProfiles(appContext.getContentResolver())) {
                     if (profile.wifiCheck || profile.vibrateWifi || profile.flashWifi) {
-                        final android.net.wifi.WifiManager wifi =
-                            appContext.getSystemService(android.net.wifi.WifiManager.class);
+                        final WifiManager wifi =
+                            appContext.getSystemService(WifiManager.class);
                         if (wifi != null && wifi.isWifiEnabled()) {
                             CalendarWifi.requestScan(wifi);
                         }
@@ -191,7 +213,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                     }
                 }
             } catch (RuntimeException e) {
-                com.best.deskclock.utils.LogUtils.e("Could not ask for a Wi-Fi scan", e);
+                LogUtils.e("Could not ask for a Wi-Fi scan", e);
             }
         });
     }
@@ -242,7 +264,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         if (mBinding == null || getContext() == null) {
             return;
         }
-        final android.content.Context context = requireContext();
+        final Context context = requireContext();
         final long lastCheck = CalendarAlarmStatus.getLastCheck(context);
         final StringBuilder status = new StringBuilder(lastCheck > 0
             ? getString(R.string.calendar_alarm_last_check, DateUtils.formatDateTime(context, lastCheck,
@@ -257,14 +279,14 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         updateQuietTimeNote(context);
         mBinding.statusText.setClickable(batteryOptimized);
         mBinding.statusText.setOnClickListener(batteryOptimized ? v -> startActivity(
-            new Intent(context, com.best.deskclock.settings.PermissionsManagementActivity.class)) : null);
+            new Intent(context, PermissionsManagementActivity.class)) : null);
     }
 
     /**
      * A red line while Settings > Quiet time is on, so no one forgets that alarms are off or
      * silent. Global off wins: while it is on, nothing rings.
      */
-    private void updateQuietTimeNote(android.content.Context context) {
+    private void updateQuietTimeNote(Context context) {
         final String text;
         if (GlobalMuteController.isOffActive(context)) {
             final long end = GlobalMuteController.getOffEndTime(context);
@@ -280,8 +302,8 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         mBinding.quietTimeNote.setVisibility(text == null ? GONE : VISIBLE);
         mBinding.quietTimeNote.setText(text);
         mBinding.quietTimeNote.setOnClickListener(text == null ? null : v -> startActivity(
-            new Intent(context, com.best.deskclock.settings.SettingsActivity.class)
-                .putExtra(com.best.deskclock.settings.SettingsActivity.EXTRA_OPEN_QUIET_TIME, true)));
+            new Intent(context, SettingsActivity.class)
+                .putExtra(SettingsActivity.EXTRA_OPEN_QUIET_TIME, true)));
     }
 
     /**
@@ -301,7 +323,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
      */
     private void syncAndReload() {
         reload();
-        final android.content.Context appContext = requireContext().getApplicationContext();
+        final Context appContext = requireContext().getApplicationContext();
         CalendarAlarmSync.EXECUTOR.execute(() -> {
             // Also fetch the latest changes others made (shared calendars).
             DeviceCalendars.requestSyncForProfiles(appContext);
@@ -313,7 +335,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         if (getContext() == null) {
             return;
         }
-        final android.content.Context appContext = requireContext().getApplicationContext();
+        final Context appContext = requireContext().getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             final List<ProfileRow> rows = new ArrayList<>();
             final long now = System.currentTimeMillis();
@@ -345,10 +367,10 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                 // Matching events that a profile higher in the list takes: the user should
                 // change the title filter or move this profile up.
                 int taken = 0;
-                final java.util.LinkedHashSet<String> takenBy = new java.util.LinkedHashSet<>();
+                final LinkedHashSet<String> takenBy = new LinkedHashSet<>();
                 if (profile.enabled) {
                     try {
-                        final java.util.Set<String> ownKeys = new java.util.HashSet<>();
+                        final Set<String> ownKeys = new HashSet<>();
                         for (CalendarAlarmEvent event : CalendarAlarmEvent.getEventsForProfile(
                             appContext.getContentResolver(), profile.id)) {
                             ownKeys.add(event.eventKey);
@@ -359,7 +381,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                             takenBy.add(other.profileName());
                         }
                     } catch (RuntimeException e) {
-                        com.best.deskclock.utils.LogUtils.e("Could not check overlapping profiles", e);
+                        LogUtils.e("Could not check overlapping profiles", e);
                     }
                 }
                 rows.add(new ProfileRow(profile, count, next, isCalendarMissing(profile, calendars),
@@ -389,7 +411,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
     }
 
     private void setProfileEnabled(CalendarProfile profile, boolean enabled) {
-        final android.content.Context appContext = requireContext().getApplicationContext();
+        final Context appContext = requireContext().getApplicationContext();
         final long profileId = profile.id;
         CalendarAlarmSync.EXECUTOR.execute(() -> {
             // Change only the switch. The list's copy may be older than what the profile settings
@@ -433,19 +455,19 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
     }
 
     /** The bubbles of a long press on +, for screenshots. */
-    private android.widget.PopupWindow mFabBubbles;
+    private PopupWindow mFabBubbles;
 
-    @androidx.annotation.VisibleForTesting
-    android.widget.PopupWindow getFabBubbles() {
+    @VisibleForTesting
+    PopupWindow getFabBubbles() {
         return mFabBubbles;
     }
 
     /** Opens the calendar app to create a new event. */
     private void openNewCalendarEvent() {
-        final Intent insert = new Intent(Intent.ACTION_INSERT, android.provider.CalendarContract.Events.CONTENT_URI);
+        final Intent insert = new Intent(Intent.ACTION_INSERT, CalendarContract.Events.CONTENT_URI);
         try {
             startActivity(insert);
-        } catch (android.content.ActivityNotFoundException e) {
+        } catch (ActivityNotFoundException e) {
             CustomToast.showLong(requireContext(), getString(R.string.calendar_alarm_no_calendar_app));
         }
     }
@@ -483,12 +505,12 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
      * Drag a profile by its handle to change the order: when several profiles match an event,
      * the one higher up rings. Long press stays with Clone and Test.
      */
-    private final class DragCallback extends androidx.recyclerview.widget.ItemTouchHelper.Callback {
+    private final class DragCallback extends ItemTouchHelper.Callback {
 
         @Override
         public int getMovementFlags(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder holder) {
-            return makeMovementFlags(androidx.recyclerview.widget.ItemTouchHelper.UP
-                | androidx.recyclerview.widget.ItemTouchHelper.DOWN, 0);
+            return makeMovementFlags(ItemTouchHelper.UP
+                | ItemTouchHelper.DOWN, 0);
         }
 
         @Override
@@ -511,11 +533,11 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         @Override
         public void onSelectedChanged(RecyclerView.ViewHolder holder, int actionState) {
             super.onSelectedChanged(holder, actionState);
-            if (actionState == androidx.recyclerview.widget.ItemTouchHelper.ACTION_STATE_DRAG) {
+            if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
                 mDragging = true;
                 dismissActionBubbles();
                 if (holder != null) {
-                    holder.itemView.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                    holder.itemView.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 }
             }
         }
@@ -531,7 +553,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
     /** Saves the order on screen and checks the calendar again, as another profile may now ring. */
     private void saveOrder() {
         final List<Long> ids = mAdapter.profileIds();
-        final android.content.Context appContext = requireContext().getApplicationContext();
+        final Context appContext = requireContext().getApplicationContext();
         mReloadAfterDrag = false;
         CalendarAlarmSync.EXECUTOR.execute(() -> {
             CalendarAlarmSync.runExclusive(() -> CalendarProfile.saveOrder(appContext.getContentResolver(), ids));
@@ -560,7 +582,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             return ids;
         }
 
-        @android.annotation.SuppressLint("NotifyDataSetChanged")
+        @SuppressLint("NotifyDataSetChanged")
         void setRows(List<ProfileRow> rows) {
             mRows.clear();
             mRows.addAll(rows);
@@ -598,7 +620,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
          * The bell below the switch (#36): tap rings silently / with sound again, long press
          * opens "Silence until...". A switched-off profile shows it grayed out: off wins.
          */
-        private void bindBell(CalendarProfile profile, android.content.Context context,
+        private void bindBell(CalendarProfile profile, Context context,
                 boolean globalMuted) {
             // The profile's own silence; the tap and long press change only that.
             final boolean silent = profile.isSilent(System.currentTimeMillis());
@@ -606,8 +628,8 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             // every bell shows crossed out while it is on.
             final boolean shownSilent = silent || globalMuted;
             mItem.profileBell.setImageResource(shownSilent ? R.drawable.ic_bell_off : R.drawable.ic_bell);
-            mItem.profileBell.setImageTintList(android.content.res.ColorStateList.valueOf(
-                com.google.android.material.color.MaterialColors.getColor(mItem.profileBell,
+            mItem.profileBell.setImageTintList(ColorStateList.valueOf(
+                MaterialColors.getColor(mItem.profileBell,
                     shownSilent ? androidx.appcompat.R.attr.colorPrimary
                         : com.google.android.material.R.attr.colorOnSurfaceVariant)));
             mItem.profileBell.setAlpha(profile.enabled || profile.isPaused() ? 1f : 0.38f);
@@ -617,8 +639,8 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             mItem.profileBell.setEnabled(!noSound);
             if (noSound) {
                 mItem.profileBell.setImageResource(R.drawable.ic_bell_off);
-                mItem.profileBell.setImageTintList(android.content.res.ColorStateList.valueOf(
-                    com.google.android.material.color.MaterialColors.getColor(mItem.profileBell,
+                mItem.profileBell.setImageTintList(ColorStateList.valueOf(
+                    MaterialColors.getColor(mItem.profileBell,
                         com.google.android.material.R.attr.colorOnSurface)));
                 mItem.profileBell.setContentDescription(context.getString(R.string.calendar_silence_no_sound));
                 // Removing the listeners last: setting one makes the view clickable again.
@@ -646,43 +668,43 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             final String name = CalendarAlarmLog.displayName(profile);
             mItem.profileBell.setOnClickListener(v -> {
                 dismissActionBubbles();
-                v.performHapticFeedback(android.view.HapticFeedbackConstants.CLOCK_TICK);
+                v.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK);
                 if (silent) {
                     CalendarProfilePause.unsilence(context, profile.id);
-                    com.best.deskclock.uicomponents.toast.CustomToast.show(context,
+                    CustomToast.show(context,
                         context.getString(R.string.calendar_silence_off, name));
                 } else {
                     CalendarProfilePause.silence(context, profile.id, CalendarProfile.SILENT_FOREVER);
-                    com.best.deskclock.uicomponents.toast.CustomToast.show(context,
+                    CustomToast.show(context,
                         context.getString(R.string.calendar_silence_on, name));
                 }
             });
             mItem.profileBell.setOnLongClickListener(v -> {
                 dismissActionBubbles();
-                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 mPauseSheet = CalendarPauseSheet.show(requireContext(), getChildFragmentManager(), profile, true);
                 return true;
             });
         }
 
-        @android.annotation.SuppressLint("ClickableViewAccessibility")
+        @SuppressLint("ClickableViewAccessibility")
         void bind(ProfileRow row) {
             final CalendarProfile profile = row.profile();
-            final android.content.Context context = itemView.getContext();
+            final Context context = itemView.getContext();
 
             mItem.profileName.setText(profile.name.isEmpty() ? profile.calendarName : profile.name);
             if (profile.isPaused()) {
                 // Off until a set time: says when it is on again, the next alarm is the one after.
                 mItem.profileEventCount.setText(context.getString(R.string.calendar_pause_off_until,
                     CalendarProfilePause.formatEnd(context, profile.offUntil)));
-                mItem.profileEventCount.setTypeface(null, android.graphics.Typeface.BOLD);
+                mItem.profileEventCount.setTypeface(null, Typeface.BOLD);
                 mItem.profileEventCount.setCompoundDrawablesRelativeWithIntrinsicBounds(
                     R.drawable.ic_calendar_pause_small, 0, 0, 0);
             } else {
                 mItem.profileEventCount.setText(context.getResources().getQuantityString(
                     R.plurals.calendar_alarm_event_count, row.upcomingCount(), row.upcomingCount(),
                     CalendarProfile.clampLookaheadDays(profile.lookaheadDays)));
-                mItem.profileEventCount.setTypeface(null, android.graphics.Typeface.NORMAL);
+                mItem.profileEventCount.setTypeface(null, Typeface.NORMAL);
                 mItem.profileEventCount.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, 0, 0);
             }
 
@@ -740,7 +762,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             // touch, so the long press of the row (Clone/Test) doesn't open.
             mItem.profileSwitch.setOnLongClickListener(v -> {
                 dismissActionBubbles();
-                v.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS);
+                v.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS);
                 mPauseSheet = CalendarPauseSheet.show(requireContext(), getChildFragmentManager(), profile);
                 return true;
             });
@@ -763,7 +785,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             // holding it never opens the Clone/Test bubbles of the row. A long press anywhere else
             // on the row opens them and never starts a drag (long-press drag is turned off).
             mItem.profileDragHandle.setOnTouchListener((v, event) -> {
-                if (event.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                if (event.getActionMasked() == MotionEvent.ACTION_DOWN) {
                     mDragHelper.startDrag(this);
                 }
                 return true;

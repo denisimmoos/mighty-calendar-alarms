@@ -4,6 +4,9 @@ package com.best.deskclock.mighty.mute;
 
 import android.content.Context;
 import android.content.SharedPreferences;
+import com.best.deskclock.DeskClockApplication;
+import org.json.JSONException;
+import org.json.JSONObject;
 
 /**
  * Settings > Quiet time, for the alarms of all profiles:
@@ -41,7 +44,7 @@ public final class GlobalMuteController {
     }
 
     private static SharedPreferences prefs(Context context) {
-        return com.best.deskclock.DeskClockApplication.getDeviceSharedPreferences(context, PREFS_NAME);
+        return DeskClockApplication.getDeviceSharedPreferences(context, PREFS_NAME);
     }
 
     /**
@@ -155,9 +158,9 @@ public final class GlobalMuteController {
     // Backup ("Mighty settings" > "globalMute")
 
     /** Global mute and Global off, with their end times and modes, for the backup. */
-    public static org.json.JSONObject exportForBackup(Context context) throws org.json.JSONException {
+    public static JSONObject exportForBackup(Context context) throws JSONException {
         final SharedPreferences prefs = prefs(context);
-        final org.json.JSONObject json = new org.json.JSONObject();
+        final JSONObject json = new JSONObject();
         json.put(KEY_END_TIME, prefs.getLong(KEY_END_TIME, 0L));
         json.put(KEY_MODE, prefs.getString(KEY_MODE, Mode.SILENT.name()));
         json.put(KEY_LAST_MODE, getLastMode(context).name());
@@ -169,7 +172,7 @@ public final class GlobalMuteController {
      * Restores what {@link #exportForBackup} saved. An end that has passed means off. Older
      * backups ({@code null}) leave everything as it is.
      */
-    public static void restoreFromBackup(Context context, org.json.JSONObject json) {
+    public static void restoreFromBackup(Context context, JSONObject json) {
         if (json == null) {
             return;
         }

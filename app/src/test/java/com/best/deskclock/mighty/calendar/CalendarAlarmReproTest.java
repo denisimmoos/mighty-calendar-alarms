@@ -7,7 +7,6 @@ import static org.junit.Assert.assertEquals;
 import android.Manifest;
 import android.app.Application;
 import android.content.ContentResolver;
-import android.net.Uri;
 import android.provider.CalendarContract;
 
 import androidx.test.core.app.ApplicationProvider;

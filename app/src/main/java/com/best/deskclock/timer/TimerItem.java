@@ -16,17 +16,25 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
+import android.text.TextPaint;
 import android.util.AttributeSet;
+import android.util.TypedValue;
 import android.view.View;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
 
 import com.best.deskclock.R;
+import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.Timer;
 import com.best.deskclock.databinding.TimerItemBinding;
+import com.best.deskclock.settings.PreferencesDefaultValues;
+import com.best.deskclock.uicomponents.CircleButtonsLayout;
 import com.best.deskclock.utils.ThemeUtils;
+import com.best.deskclock.utils.Utils;
+import com.google.android.material.button.MaterialButton;
 import com.google.android.material.color.MaterialColors;
 
 import java.util.Locale;
@@ -131,8 +139,8 @@ public class TimerItem extends BaseTimerItem {
         if (mBinding.timerDisk == null) {
             return;
         }
-        final boolean disk = com.best.deskclock.settings.PreferencesDefaultValues.TIMER_STYLE_DISK.equals(style);
-        final boolean digital = com.best.deskclock.settings.PreferencesDefaultValues.TIMER_STYLE_DIGITAL.equals(style);
+        final boolean disk = PreferencesDefaultValues.TIMER_STYLE_DISK.equals(style);
+        final boolean digital = PreferencesDefaultValues.TIMER_STYLE_DIGITAL.equals(style);
         mIsDiskStyle = disk;
         mBinding.timerDisk.setVisibility(disk ? VISIBLE : GONE);
         updateResetButtonBackground(disk);
@@ -165,7 +173,7 @@ public class TimerItem extends BaseTimerItem {
     }
 
     /** The reset/edit button's own background, before the disk style changed it. */
-    private android.content.res.ColorStateList mResetButtonTint;
+    private ColorStateList mResetButtonTint;
 
     /**
      * On the 60-minute face the reset/edit button sits inside the face, where the filled sector
@@ -173,22 +181,22 @@ public class TimerItem extends BaseTimerItem {
      * at any timer position (issue #4). The button next to the circle in the list keeps its look.
      */
     private void updateResetButtonBackground(boolean disk) {
-        final com.google.android.material.button.MaterialButton button = mBinding.resetOrEditButton;
-        if (!(button.getParent() instanceof com.best.deskclock.uicomponents.CircleButtonsLayout)) {
+        final MaterialButton button = mBinding.resetOrEditButton;
+        if (!(button.getParent() instanceof CircleButtonsLayout)) {
             return;
         }
         if (mResetButtonTint == null) {
             mResetButtonTint = button.getBackgroundTintList();
         }
         if (disk) {
-            button.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+            button.setBackgroundTintList(ColorStateList.valueOf(
                 TimerDiskView.hubColor(getContext())));
         } else {
             button.setBackgroundTintList(mResetButtonTint);
         }
     }
 
-    public void setOnViewSwitchListener(@androidx.annotation.Nullable OnClickListener listener) {
+    public void setOnViewSwitchListener(@Nullable OnClickListener listener) {
         if (mBinding.timerViewButton != null) {
             mBinding.timerViewButton.setOnClickListener(listener);
             mBinding.timerViewButton.setVisibility(listener == null ? GONE : VISIBLE);
@@ -225,7 +233,7 @@ public class TimerItem extends BaseTimerItem {
             mBinding.timerTimeText.setPadding(padding, 0, padding, 0);
         }
         if (Math.abs(mBinding.timerTimeText.getTextSize() - size) > 0.5f) {
-            mBinding.timerTimeText.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, size);
+            mBinding.timerTimeText.setTextSize(TypedValue.COMPLEX_UNIT_PX, size);
         }
     }
 
@@ -239,7 +247,7 @@ public class TimerItem extends BaseTimerItem {
         }
         // Called every second while a timer runs: measure only when the shape of the text changes.
         final String shape = text.toString().replaceAll("[0-9]", "0");
-        final android.graphics.Typeface typeface = mBinding.timerTimeText.getTypeface();
+        final Typeface typeface = mBinding.timerTimeText.getTypeface();
         if (!shape.equals(mFitShape) || width != mFitWidth || typeface != mFitTypeface) {
             mFitPaint.set(mBinding.timerTimeText.getPaint());
             mFitPaint.setTextSize(mDefaultTextSize);
@@ -252,26 +260,26 @@ public class TimerItem extends BaseTimerItem {
         return mFitSize;
     }
 
-    private final android.text.TextPaint mFitPaint = new android.text.TextPaint();
+    private final TextPaint mFitPaint = new TextPaint();
     private String mFitShape;
     private float mFitWidth;
-    private android.graphics.Typeface mFitTypeface;
+    private Typeface mFitTypeface;
     private float mFitSize;
 
     private void applyDraggedTime(long millis) {
-        final com.best.deskclock.data.DataModel model = com.best.deskclock.data.DataModel.getDataModel();
+        final DataModel model = DataModel.getDataModel();
         final Timer timer = model.getTimer(mTimerId);
         if (timer == null) {
             return;
         }
         if (timer.isReset()) {
-            final String oldDefaultLabel = com.best.deskclock.utils.Utils.buildDefaultTimerLabel(getContext(), timer.getLength());
+            final String oldDefaultLabel = Utils.buildDefaultTimerLabel(getContext(), timer.getLength());
             final boolean updateLabel = oldDefaultLabel.equals(timer.getLabel());
             model.setTimerRemainingTimeTo(timer, millis);
             if (updateLabel) {
                 final Timer updated = model.getTimer(mTimerId);
                 model.setTimerLabel(updated != null ? updated : timer,
-                    com.best.deskclock.utils.Utils.buildDefaultTimerLabel(getContext(), millis));
+                    Utils.buildDefaultTimerLabel(getContext(), millis));
             }
         } else {
             model.setTimerRemainingTimeTo(timer, millis);

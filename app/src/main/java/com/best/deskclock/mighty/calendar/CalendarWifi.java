@@ -4,7 +4,9 @@ package com.best.deskclock.mighty.calendar;
 
 import android.Manifest;
 import android.annotation.SuppressLint;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.IntentFilter;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.location.LocationManager;
@@ -142,8 +144,8 @@ public final class CalendarWifi {
      * permission that ContextCompat puts there instead is not needed for system broadcasts.
      */
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
-    static void registerSystemReceiver(Context context, android.content.BroadcastReceiver receiver,
-            android.content.IntentFilter filter) {
+    static void registerSystemReceiver(Context context, BroadcastReceiver receiver,
+            IntentFilter filter) {
         if (SdkUtils.isAtLeastAndroid13()) {
             context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
         } else {

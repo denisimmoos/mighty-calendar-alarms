@@ -14,6 +14,7 @@ import static com.best.deskclock.settings.PreferencesDefaultValues.ALARM_SNOOZE_
 import static com.best.deskclock.settings.PreferencesDefaultValues.AMOLED_DARK_MODE;
 
 import android.annotation.SuppressLint;
+import android.app.KeyguardManager;
 import android.content.BroadcastReceiver;
 import android.content.ComponentName;
 import android.content.Context;
@@ -43,9 +44,11 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.view.WindowCompat;
 
+import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.mighty.calendar.CalendarAlarmLog;
 import com.best.deskclock.R;
 import com.best.deskclock.base.BaseActivity;
@@ -56,6 +59,7 @@ import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.AlarmActivityBinding;
 import com.best.deskclock.events.Events;
 import com.best.deskclock.mighty.calendar.CalendarAlarmRules;
+import com.best.deskclock.mighty.tasklist.CalendarTaskList;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarProfile;
@@ -69,6 +73,7 @@ import com.best.deskclock.utils.RingtoneUtils;
 import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.utils.Utils;
+import com.google.android.material.button.MaterialButton;
 
 
 public class AlarmActivity extends BaseActivity {
@@ -77,9 +82,9 @@ public class AlarmActivity extends BaseActivity {
 
     private static final long POWER_BUTTON_ACTIVATION_DELAY = 1500;
     // The "Alarm off" / "Snoozed" message: a short fade, then about a second to read it (#51).
-    @androidx.annotation.VisibleForTesting
+    @VisibleForTesting
     static final int ALERT_REVEAL_DURATION_MILLIS = 200;
-    @androidx.annotation.VisibleForTesting
+    @VisibleForTesting
     static final int ALERT_DISMISS_DELAY_MILLIS = 800;
 
     private final ServiceConnection mConnection = new ServiceConnection() {
@@ -299,7 +304,7 @@ public class AlarmActivity extends BaseActivity {
 
         // An unfinished task list of this alarm opens on top of the alarm screen.
         if (mAlarmInstance.mAlarmId != null) {
-            com.best.deskclock.mighty.tasklist.CalendarTaskList.onAlarmScreenShown(this, mAlarmInstance.mAlarmId);
+            CalendarTaskList.onAlarmScreenShown(this, mAlarmInstance.mAlarmId);
         }
     }
 
@@ -439,7 +444,7 @@ public class AlarmActivity extends BaseActivity {
      * Shows the big Dismiss bubble. The snooze bubbles below it are set up by {@link #initCalendarSnoozeChoices()}.
      */
     private void initCalendarActionsUI() {
-        final com.google.android.material.button.MaterialButton dismiss = mBinding.calendarDismissButton;
+        final MaterialButton dismiss = mBinding.calendarDismissButton;
         dismiss.setBackgroundColor(SettingsDAO.getDismissButtonColor(mPrefs, this));
         dismiss.setTypeface(mGeneralBoldTypeface);
         dismiss.setContentDescription(getString(R.string.description_dismiss_button));
@@ -517,7 +522,7 @@ public class AlarmActivity extends BaseActivity {
         if (!mHideCalendarDetailsLocked) {
             return false;
         }
-        final android.app.KeyguardManager keyguard = getSystemService(android.app.KeyguardManager.class);
+        final KeyguardManager keyguard = getSystemService(KeyguardManager.class);
         return keyguard != null && keyguard.isKeyguardLocked();
     }
 
@@ -629,9 +634,9 @@ public class AlarmActivity extends BaseActivity {
             // A button or gesture asked for a snooze, but this calendar alarm may not be snoozed
             // (any more): it keeps ringing, and its end moves by the snooze length and the
             // maximum ring time. Only Dismiss ends it.
-            final android.content.Context appContext = getApplicationContext();
+            final Context appContext = getApplicationContext();
             final AlarmInstance instance = mAlarmInstance;
-            com.best.deskclock.base.AppExecutors.getDiskIO().execute(() ->
+            AppExecutors.getDiskIO().execute(() ->
                 AlarmStateManager.keepRingingInsteadOfSnooze(appContext, instance));
             return;
         }
@@ -798,7 +803,7 @@ public class AlarmActivity extends BaseActivity {
     /**
      * Display a message after snoozing or dismissing the alarm.
      */
-    @androidx.annotation.VisibleForTesting
+    @VisibleForTesting
     void displayAlarmActionMessage(final int titleResId, final String descriptionText, final String accessibilityText) {
         if (SettingsDAO.isAlarmActionMessageHidden(mPrefs)) {
             finish();

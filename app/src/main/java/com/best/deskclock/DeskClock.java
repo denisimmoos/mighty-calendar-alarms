@@ -51,6 +51,7 @@ import android.view.MenuItem;
 import android.view.View;
 
 import androidx.annotation.StringRes;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.content.ContextCompat;
 import androidx.core.graphics.Insets;
@@ -58,6 +59,7 @@ import androidx.core.graphics.drawable.DrawableCompat;
 import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
+import androidx.lifecycle.Lifecycle;
 import androidx.viewpager.widget.ViewPager.OnPageChangeListener;
 
 import com.best.deskclock.base.AppExecutors;
@@ -65,7 +67,10 @@ import com.best.deskclock.base.BaseActivity;
 import com.best.deskclock.base.DeskClockFragment;
 import com.best.deskclock.base.KeepAliveService;
 import com.best.deskclock.base.RunnableFragment;
+import com.best.deskclock.controller.Controller;
 import com.best.deskclock.data.DataModel;
+import com.best.deskclock.mighty.calendar.CalendarAlarmFragment;
+import com.best.deskclock.mighty.calendar.CalendarAllSwitch;
 import com.best.deskclock.mighty.calendar.CalendarSyncButton;
 import com.best.deskclock.data.DataModel.SilentSetting;
 import com.best.deskclock.data.OnSilentSettingsListener;
@@ -121,7 +126,7 @@ public class DeskClock extends BaseActivity implements FabContainer {
     /** The round sync button in the toolbar of the Calendar tab. */
     private CalendarSyncButton mCalendarSyncButton;
     /** The black and white "All" switch after the settings button, on the Calendar tab only. */
-    private com.best.deskclock.mighty.calendar.CalendarAllSwitch mCalendarAllSwitch;
+    private CalendarAllSwitch mCalendarAllSwitch;
     private Typeface mRegularTypeface;
     private String mFontPath;
     private boolean mIsToolBarDisplayed;
@@ -281,7 +286,7 @@ public class DeskClock extends BaseActivity implements FabContainer {
         DataModel.getDataModel().addSilentSettingsListener(mSilentSettingChangeWatcher);
         // Android limits shortcut changes from the background: while the app is on screen they
         // always go through, so an update shows its new shortcuts after the first start.
-        com.best.deskclock.controller.Controller.getController().updateShortcuts();
+        Controller.getController().updateShortcuts();
     }
 
     @Override
@@ -376,8 +381,8 @@ public class DeskClock extends BaseActivity implements FabContainer {
         final MenuItem allItem = menu.add(0, MENU_CALENDAR_ALL, 3, R.string.all_alarms_switch_description)
             .setShowAsActionFlags(MenuItem.SHOW_AS_ACTION_ALWAYS);
         if (mCalendarAllSwitch == null) {
-            mCalendarAllSwitch = new com.best.deskclock.mighty.calendar.CalendarAllSwitch(this, () -> {
-                if (getSelectedDeskClockFragment() instanceof com.best.deskclock.mighty.calendar.CalendarAlarmFragment f) {
+            mCalendarAllSwitch = new CalendarAllSwitch(this, () -> {
+                if (getSelectedDeskClockFragment() instanceof CalendarAlarmFragment f) {
                     f.onQuietTimeChanged();
                 }
             });
@@ -400,8 +405,8 @@ public class DeskClock extends BaseActivity implements FabContainer {
     private static final int MENU_CALENDAR_SYNC = 2;
     private static final int MENU_CALENDAR_ALL = 3;
 
-    @androidx.annotation.VisibleForTesting
-    public com.best.deskclock.mighty.calendar.CalendarAllSwitch getCalendarAllSwitch() {
+    @VisibleForTesting
+    public CalendarAllSwitch getCalendarAllSwitch() {
         return mCalendarAllSwitch;
     }
 
@@ -420,7 +425,7 @@ public class DeskClock extends BaseActivity implements FabContainer {
             mCalendarAllSwitch.refresh();
         }
         item.setVisible(show);
-        if (show && getLifecycle().getCurrentState().isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) {
+        if (show && getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.RESUMED)) {
             mCalendarSyncButton.start();
         } else if (!show) {
             mCalendarSyncButton.stop();

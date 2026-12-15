@@ -2,6 +2,7 @@
 
 package com.best.deskclock.mighty.calendar;
 
+import android.annotation.SuppressLint;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.format.DateUtils;
@@ -18,6 +19,7 @@ import androidx.fragment.app.FragmentActivity;
 import com.best.deskclock.R;
 import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.google.android.material.materialswitch.MaterialSwitch;
+import java.util.function.Consumer;
 
 /**
  * The black and white "All" and "Mute" switches in the toolbar of the Calendar tab, after sync
@@ -50,7 +52,7 @@ public final class CalendarAllSwitch {
     }
 
     /** Puts the switches into the toolbar item. An action view has no parent yet, like the sync button. */
-    @android.annotation.SuppressLint("InflateParams")
+    @SuppressLint("InflateParams")
     public void attach(@NonNull MenuItem item, @NonNull LayoutInflater inflater) {
         final View view = inflater.inflate(R.layout.calendar_all_switch_action, null, false);
         bind(view);
@@ -98,7 +100,7 @@ public final class CalendarAllSwitch {
 
     /** Shows the saved state without running the tap action, then listens for taps again. */
     private static void show(@NonNull MaterialSwitch view, boolean checked,
-            @NonNull java.util.function.Consumer<Boolean> onTap) {
+            @NonNull Consumer<Boolean> onTap) {
         view.setOnCheckedChangeListener(null);
         view.setChecked(checked);
         view.setOnCheckedChangeListener((button, isChecked) -> onTap.accept(isChecked));

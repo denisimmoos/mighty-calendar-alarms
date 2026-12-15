@@ -42,14 +42,20 @@ import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 
 import com.best.deskclock.R;
+import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.City;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.WidgetDAO;
 import com.best.deskclock.events.Events;
+import com.best.deskclock.mighty.calendar.MorningAgenda;
+import com.best.deskclock.mighty.calendar.NextAlarmWifiRefresher;
+import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.widgets.AnalogAppWidgetProvider;
 import com.best.deskclock.widgets.DigitalAppWidgetProvider;
 import com.best.deskclock.widgets.NextAlarmAppWidgetProvider;
+import com.best.deskclock.widgets.QuietTimeAppWidgetProvider;
+import com.best.deskclock.widgets.TodayAppWidgetProvider;
 import com.best.deskclock.widgets.VerticalAppWidgetProvider;
 
 import java.text.SimpleDateFormat;
@@ -444,7 +450,7 @@ public class WidgetUtils {
      * (issue #50). A widget update a little late is fine; a crash is not.
      */
     public static void setExactIfAllowed(Context context, AlarmManager am, int type, long time,
-                                         android.app.PendingIntent operation) {
+                                         PendingIntent operation) {
         if (PermissionUtils.canScheduleExactAlarms(context)) {
             try {
                 am.setExact(type, time, operation);
@@ -494,8 +500,8 @@ public class WidgetUtils {
             DigitalAppWidgetProvider.class,
             NextAlarmAppWidgetProvider.class,
             VerticalAppWidgetProvider.class,
-            com.best.deskclock.widgets.TodayAppWidgetProvider.class,
-            com.best.deskclock.widgets.QuietTimeAppWidgetProvider.class
+            TodayAppWidgetProvider.class,
+            QuietTimeAppWidgetProvider.class
         };
 
         for (Class<?> provider : widgetProviders) {
@@ -508,9 +514,9 @@ public class WidgetUtils {
      */
     public static void updateAllDigitalWidgets(Context context) {
         // The Today widget lists the calendar alarms of the day.
-        com.best.deskclock.widgets.TodayAppWidgetProvider.refresh(context);
+        TodayAppWidgetProvider.refresh(context);
         // And the morning agenda, while today's is shown.
-        com.best.deskclock.mighty.calendar.MorningAgenda.refreshIfShown(context);
+        MorningAgenda.refreshIfShown(context);
 
         Class<?>[] widgetProviders = {
             DigitalAppWidgetProvider.class,
@@ -527,13 +533,13 @@ public class WidgetUtils {
         // built on it, as their clock and city data need (#93).
         final Context appContext = context.getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
-            final com.best.deskclock.provider.AlarmInstance next =
-                com.best.deskclock.alarms.AlarmStateManager.getNextRingingAlarm(appContext);
+            final AlarmInstance next =
+                AlarmStateManager.getNextRingingAlarm(appContext);
             NextAlarmAppWidgetProvider.prefetch(appContext, next);
             AppExecutors.getMainThread().post(() ->
-                com.best.deskclock.alarms.AlarmStateManager.withNextRingingAlarm(next, () -> {
+                AlarmStateManager.withNextRingingAlarm(next, () -> {
                     // What the widgets show now, so the Wi-Fi listener knows it too (#89).
-                    com.best.deskclock.mighty.calendar.NextAlarmWifiRefresher.noteShown(appContext,
+                    NextAlarmWifiRefresher.noteShown(appContext,
                         next == null ? -1 : next.mId);
                     for (Class<?> provider : widgetProviders) {
                         updateWidget(appContext, provider);

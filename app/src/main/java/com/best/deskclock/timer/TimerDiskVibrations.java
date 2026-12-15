@@ -5,6 +5,11 @@ package com.best.deskclock.timer;
 import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 
 import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
+import android.os.VibrationAttributes;
+import android.os.VibrationEffect;
 import android.os.Vibrator;
 import android.util.SparseIntArray;
 
@@ -12,6 +17,7 @@ import com.best.deskclock.data.Timer;
 import com.best.deskclock.utils.SdkUtils;
 
 import java.util.List;
+import java.util.function.IntFunction;
 
 /**
  * Disk view: short vibrations while a timer runs. With "every minute" on, one short vibration at
@@ -109,7 +115,7 @@ public final class TimerDiskVibrations {
      *
      * @return the number of short vibrations played (0, 1 or 2)
      */
-    public int check(Context context, List<Timer> timers, java.util.function.IntFunction<TimerDiskVibrationChoice> choices) {
+    public int check(Context context, List<Timer> timers, IntFunction<TimerDiskVibrationChoice> choices) {
         int result = 0;
         boolean vibrate = false;
         final SparseIntArray now = new SparseIntArray();
@@ -151,16 +157,16 @@ public final class TimerDiskVibrations {
         mLastMinutes.clear();
     }
 
-    private android.media.ToneGenerator mTone;
+    private ToneGenerator mTone;
 
     /** One or two short beeps on the alarm stream, so they follow the alarm volume. */
     private void beep(int count) {
         try {
             if (mTone == null) {
-                mTone = new android.media.ToneGenerator(android.media.AudioManager.STREAM_ALARM, 100);
+                mTone = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
             }
-            mTone.startTone(count == 2 ? android.media.ToneGenerator.TONE_PROP_BEEP2
-                : android.media.ToneGenerator.TONE_PROP_BEEP, 400);
+            mTone.startTone(count == 2 ? ToneGenerator.TONE_PROP_BEEP2
+                : ToneGenerator.TONE_PROP_BEEP, 400);
         } catch (RuntimeException e) {
             // No tone generator on this device; stay silent.
         }
@@ -180,16 +186,16 @@ public final class TimerDiskVibrations {
         if (vibrator == null || !vibrator.hasVibrator()) {
             return;
         }
-        final android.os.VibrationEffect effect = vibrator.hasAmplitudeControl()
-            ? android.os.VibrationEffect.createWaveform(pattern, amplitudes, -1)
-            : android.os.VibrationEffect.createWaveform(pattern, -1);
+        final VibrationEffect effect = vibrator.hasAmplitudeControl()
+            ? VibrationEffect.createWaveform(pattern, amplitudes, -1)
+            : VibrationEffect.createWaveform(pattern, -1);
         // Alarm usage: not damped or blocked like touch feedback.
         if (SdkUtils.isAtLeastAndroid13()) {
-            vibrator.vibrate(effect, android.os.VibrationAttributes.createForUsage(
-                android.os.VibrationAttributes.USAGE_ALARM));
+            vibrator.vibrate(effect, VibrationAttributes.createForUsage(
+                VibrationAttributes.USAGE_ALARM));
         } else {
-            vibrator.vibrate(effect, new android.media.AudioAttributes.Builder()
-                .setUsage(android.media.AudioAttributes.USAGE_ALARM).build());
+            vibrator.vibrate(effect, new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM).build());
         }
     }
 }
