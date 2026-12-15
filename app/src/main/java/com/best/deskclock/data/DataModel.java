@@ -137,6 +137,22 @@ public final class DataModel {
     }
 
     /**
+     * Sets the expiry alarm of a running timer again if "Force stop" deleted it (#97).
+     */
+    public void rearmTimersIfLost() {
+        enforceMainLooper();
+        mTimerModel.rearmIfLost();
+    }
+
+    /**
+     * Sets the expiry alarm of a running timer again after exact alarms are allowed again (#97).
+     */
+    public void rearmTimers() {
+        enforceMainLooper();
+        mTimerModel.rearm();
+    }
+
+    /**
      * Updates all timers and stopwatches after the device's time has changed.
      */
     public void updateAfterTimeSet() {

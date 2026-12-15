@@ -8,6 +8,8 @@ import android.content.Intent;
 
 import androidx.core.content.ContextCompat;
 
+import com.best.deskclock.utils.LogUtils;
+
 /**
  * A {@link BroadcastReceiver} to safely launch {@link TimerService} when a timer expires.
  *
@@ -22,6 +24,12 @@ public class TimerAlertReceiver extends BroadcastReceiver {
         Intent serviceIntent = new Intent(intent);
         serviceIntent.setClass(context, TimerService.class);
 
-        ContextCompat.startForegroundService(context, serviceIntent);
+        try {
+            ContextCompat.startForegroundService(context, serviceIntent);
+        } catch (RuntimeException e) {
+            // The exemption of the exact alarm is not reliable (#76): refused, the receiver would
+            // crash the app. Logged instead (#97).
+            LogUtils.e("TimerAlertReceiver: the timer service could not be started", e);
+        }
     }
 }

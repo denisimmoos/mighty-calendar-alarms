@@ -79,15 +79,23 @@ public class PermissionUtils {
      * close as Android allows. For work that must happen on time but is no alarm itself.
      */
     public static void setWakeUp(Context context, AlarmManager am, long time, PendingIntent operation) {
+        setWakeUp(context, am, AlarmManager.RTC_WAKEUP, time, operation);
+    }
+
+    /**
+     * Like {@link #setWakeUp(Context, AlarmManager, long, PendingIntent)}, with the alarm
+     * {@code type} of {@code time} (for example {@link AlarmManager#ELAPSED_REALTIME_WAKEUP}).
+     */
+    public static void setWakeUp(Context context, AlarmManager am, int type, long time, PendingIntent operation) {
         if (canScheduleExactAlarms(context)) {
             try {
-                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, operation);
+                am.setExactAndAllowWhileIdle(type, time, operation);
                 return;
             } catch (SecurityException e) {
                 // Revoked right now: inexact below.
             }
         }
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, time, operation);
+        am.setAndAllowWhileIdle(type, time, operation);
     }
 
     /**

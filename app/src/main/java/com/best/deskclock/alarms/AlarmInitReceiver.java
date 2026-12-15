@@ -82,6 +82,11 @@ public class AlarmInitReceiver extends BroadcastReceiver {
             }
 
             DataModel.getDataModel().updateAfterReboot();
+        } else if (Intent.ACTION_BOOT_COMPLETED.equals(action)) {
+            // Android 15+ also sends it when the app runs again after "Force stop", which
+            // deleted a running timer's expiry alarm (#97). After a restart the locked boot
+            // broadcast already set it, so this sets the same alarm once more.
+            DataModel.getDataModel().rearmTimersIfLost();
         } else if (ACTION_TIME_CHANGED.equals(action)) {
             // Stopwatch and timer data need to be updated on time change so the reboot
             // functionality works as expected.

@@ -118,6 +118,9 @@ public class DeskClockApplication extends Application implements Application.Act
             || !DeviceUtils.isUserUnlocked(this)) {
             return;
         }
+        // A running timer lost its expiry alarm too (#97). Only with a running timer it sets
+        // that alarm again, on the main thread.
+        DataModel.getDataModel().rearmTimersIfLost();
         final Context context = getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             try {

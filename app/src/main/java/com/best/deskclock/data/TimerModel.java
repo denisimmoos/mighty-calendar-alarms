@@ -48,6 +48,7 @@ import com.best.deskclock.timer.TimerAlertReceiver;
 import com.best.deskclock.timer.TimerKlaxon;
 import com.best.deskclock.timer.TimerService;
 import com.best.deskclock.utils.LogUtils;
+import com.best.deskclock.utils.PermissionUtils;
 import com.best.deskclock.utils.RingtoneUtils;
 import com.best.deskclock.utils.SdkUtils;
 
@@ -179,9 +180,10 @@ final class TimerModel {
         }
     }
 
-    static void schedulePendingIntent(AlarmManager am, long triggerTime, PendingIntent pi) {
-        // Ensure the timer fires even if the device is dozing.
-        am.setExactAndAllowWhileIdle(ELAPSED_REALTIME_WAKEUP, triggerTime, pi);
+    static void schedulePendingIntent(Context context, AlarmManager am, long triggerTime, PendingIntent pi) {
+        // Ensure the timer fires even if the device is dozing. Without exact alarm access
+        // (Android 12/12L) setExactAndAllowWhileIdle throws: then as close as Android allows (#97).
+        PermissionUtils.setWakeUp(context, am, ELAPSED_REALTIME_WAKEUP, triggerTime, pi);
     }
 
     /**
@@ -677,6 +679,30 @@ final class TimerModel {
     }
 
     /**
+     * Sets the expiry alarm of the next running timer again: "Force stop" deletes all of the app's
+     * alarms, and the timer would count down without ringing (#97). Android can't be asked whether
+     * the alarm is still set, and the PendingIntent is no sign: on the Android 8 and 14 emulators it
+     * survives the stop. The process starts many times a day: without a running timer this is a
+     * look at the timer list only, with one it sets the same alarm again, which replaces it.
+     */
+    void rearmIfLost() {
+        for (Timer timer : getMutableTimers()) {
+            if (timer.isRunning()) {
+                updateAlarmManager();
+                return;
+            }
+        }
+    }
+
+    /**
+     * Sets the expiry alarm of the next running timer again, also if its PendingIntent still exists:
+     * on Android 12/12L turning "Alarms & reminders" off deletes the alarm but keeps it (#97).
+     */
+    void rearm() {
+        updateAlarmManager();
+    }
+
+    /**
      * Updates the callback given to this application from the {@link AlarmManager} that signals the
      * expiration of the next timer. If no timers are currently set to expire (i.e. no running
      * timers exist) then this method clears the expiration callback from AlarmManager.
@@ -712,23 +738,20 @@ final class TimerModel {
 
         final long remainingTime = nextExpiringTimer.getRemainingTime();
 
-        if (remainingTime <= 0) {
-            ContextCompat.startForegroundService(mContext, intent);
-            return;
-        }
-
-        // Update the existing timer expiration callback.
+        // Update the existing timer expiration callback. A timer that is already due (its time
+        // passed while the app was stopped) gets an alarm for its past time, which fires at once:
+        // starting the timer service directly is refused from the background on Android 12+ (#97).
         intent.setClass(mContext, TimerAlertReceiver.class);
         final PendingIntent pi = PendingIntent.getBroadcast(mContext, 0, intent,
             PendingIntent.FLAG_ONE_SHOT | PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        if (remainingTime <= WAKELOCK_THRESHOLD_MS) {
+        if (remainingTime > 0 && remainingTime <= WAKELOCK_THRESHOLD_MS) {
             PowerManager.WakeLock wl = AlarmAlertWakeLock.createPartialWakeLock(mContext);
             wl.acquire(remainingTime + 1500L);
             AppExecutors.getMainThread().postDelayed(this::updateAlarmManager, remainingTime);
         }
 
-        schedulePendingIntent(mAlarmManager, nextExpiringTimer.getExpirationTime(), pi);
+        schedulePendingIntent(mContext, mAlarmManager, nextExpiringTimer.getExpirationTime(), pi);
     }
 
     /**
@@ -912,7 +935,18 @@ final class TimerModel {
             foregroundServiceType = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE;
         }
 
-        ServiceCompat.startForeground(mService, notificationId, notification, foregroundServiceType);
+        try {
+            ServiceCompat.startForeground(mService, notificationId, notification, foregroundServiceType);
+        } catch (RuntimeException e) {
+            // Refused from the background on Android 12+ (ForegroundServiceStartNotAllowedException):
+            // show the same notification normally, as the alarm does. Its full-screen intent opens
+            // the expired timer screen, so the app doesn't crash silently (#97).
+            LogUtils.e("Timer could not enter the foreground; shown as a notification instead", e);
+            if (ContextCompat.checkSelfPermission(mContext, Manifest.permission.POST_NOTIFICATIONS)
+                    == PackageManager.PERMISSION_GRANTED) {
+                mNotificationManager.notify(notificationId, notification);
+            }
+        }
     }
 
     /**

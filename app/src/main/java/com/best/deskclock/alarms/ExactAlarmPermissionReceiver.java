@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 
 import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.data.DataModel;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.PermissionUtils;
 
@@ -25,6 +26,8 @@ public class ExactAlarmPermissionReceiver extends BroadcastReceiver {
             return;
         }
         LogUtils.i("Exact alarm access granted: setting the waiting alarms again");
+        // A running timer lost its expiry alarm too (#97); its PendingIntent stays, so no lookup.
+        DataModel.getDataModel().rearmTimers();
         final PendingResult result = goAsync();
         final Context appContext = context.getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
