@@ -598,12 +598,17 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
          * The bell below the switch (#36): tap rings silently / with sound again, long press
          * opens "Silence until...". A switched-off profile shows it grayed out: off wins.
          */
-        private void bindBell(CalendarProfile profile, android.content.Context context) {
+        private void bindBell(CalendarProfile profile, android.content.Context context,
+                boolean globalMuted) {
+            // The profile's own silence; the tap and long press change only that.
             final boolean silent = profile.isSilent(System.currentTimeMillis());
-            mItem.profileBell.setImageResource(silent ? R.drawable.ic_bell_off : R.drawable.ic_bell);
+            // Global mute (toolbar, Settings > Quiet time, widget) silences every profile, so
+            // every bell shows crossed out while it is on.
+            final boolean shownSilent = silent || globalMuted;
+            mItem.profileBell.setImageResource(shownSilent ? R.drawable.ic_bell_off : R.drawable.ic_bell);
             mItem.profileBell.setImageTintList(android.content.res.ColorStateList.valueOf(
                 com.google.android.material.color.MaterialColors.getColor(mItem.profileBell,
-                    silent ? androidx.appcompat.R.attr.colorPrimary
+                    shownSilent ? androidx.appcompat.R.attr.colorPrimary
                         : com.google.android.material.R.attr.colorOnSurfaceVariant)));
             mItem.profileBell.setAlpha(profile.enabled || profile.isPaused() ? 1f : 0.38f);
             // Without a sound there is nothing to silence: a dark crossed-out bell that can't be
@@ -631,6 +636,9 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                     ? context.getString(R.string.calendar_silence_until,
                         CalendarProfilePause.formatEnd(context, profile.silentUntil))
                     : context.getString(R.string.calendar_silence_forever));
+                mItem.profileSilent.setVisibility(VISIBLE);
+            } else if (globalMuted) {
+                mItem.profileSilent.setText(R.string.calendar_silence_global);
                 mItem.profileSilent.setVisibility(VISIBLE);
             } else {
                 mItem.profileSilent.setVisibility(GONE);
@@ -737,7 +745,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                 return true;
             });
 
-            bindBell(profile, context);
+            bindBell(profile, context, GlobalMuteController.isActive(context));
 
             mItem.getRoot().setOnClickListener(v -> openProfileEvents(profile));
             mItem.profileSettings.setOnClickListener(v -> openProfileEditor(profile.id));

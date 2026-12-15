@@ -1319,6 +1319,7 @@
     <string name="calendar_silence_off">%s klingelt wieder mit Ton</string>
     <string name="calendar_silence_until">Lautlos bis %s</string>
     <string name="calendar_silence_forever">Lautlos: tippe auf die Glocke für Ton</string>
+    <string name="calendar_silence_global">Lautlos: Globaler Stummmodus</string>
     <plurals name="calendar_silence_silent">
         <item quantity="one">%1$d Wecker von „%2$s“ klingelt in dieser Zeit lautlos</item>
         <item quantity="other">%1$d Wecker von „%2$s“ klingeln in dieser Zeit lautlos</item>

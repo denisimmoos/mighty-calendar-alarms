@@ -2114,6 +2114,7 @@
     <string name="calendar_silence_off">%s rings with sound again</string>
     <string name="calendar_silence_until">Silent until %s</string>
     <string name="calendar_silence_forever">Silent: tap the bell for sound</string>
+    <string name="calendar_silence_global">Silent: Global mute</string>
     <plurals name="calendar_silence_silent">
         <item quantity="one">%1$d alarm of “%2$s” rings silently in this time</item>
         <item quantity="other">%1$d alarms of “%2$s” ring silently in this time</item>
