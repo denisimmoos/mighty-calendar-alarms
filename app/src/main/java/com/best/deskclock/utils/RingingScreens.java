@@ -20,8 +20,8 @@ import com.best.deskclock.timer.ExpiredTimersActivity;
  *
  * <p>Android opens these screens only through the full-screen intent of the ringing
  * notification. Without notification permission that intent never fires: the alarm or timer
- * rings with no screen and no Stop. With "Display over other apps" an app may start an activity
- * from the background, so the screen is opened directly then.
+ * rings with no screen and no Stop. While the app is in front, or with "Display over other apps"
+ * (which lets an app start an activity from the background), the screen is opened directly.
  */
 public final class RingingScreens {
 
@@ -29,13 +29,15 @@ public final class RingingScreens {
     private static long sOpenedAlarmId = -1;
     /** Whether the app opened the timer screen for the timers that are expired now. */
     private static boolean sOpenedTimers;
+    /** Whether a screen of the app is shown; set on the main thread, read by the services. */
+    private static volatile boolean sAppShown;
 
     private RingingScreens() {
     }
 
     /** Called when an alarm starts ringing. */
     public static void onAlarmRinging(Context context, AlarmInstance instance) {
-        if (mayOnlyOpenDirectly(context)) {
+        if (mayOpenDirectly(context)) {
             sOpenedAlarmId = instance.mId;
             open(context, alarmScreen(context, instance.mId));
         }
@@ -43,7 +45,7 @@ public final class RingingScreens {
 
     /** Called when a timer expires. */
     public static void onTimerExpired(Context context) {
-        if (mayOnlyOpenDirectly(context)) {
+        if (mayOpenDirectly(context)) {
             sOpenedTimers = true;
             open(context, timerScreen(context));
         } else {
@@ -58,8 +60,14 @@ public final class RingingScreens {
      * with Home would ring on with no Stop anywhere.
      */
     public static void onAppHidden() {
+        sAppShown = false;
         sOpenedAlarmId = -1;
         sOpenedTimers = false;
+    }
+
+    /** Called when a screen of the app is shown. */
+    public static void onAppShown() {
+        sAppShown = true;
     }
 
     /**
@@ -87,10 +95,12 @@ public final class RingingScreens {
 
     /**
      * @return {@code true} when the full-screen intent can't open the ringing screen (notifications
-     * are off) but the app may start it from the background itself.
+     * are off) but the app may start it itself: it is in front (#106), or it may start activities
+     * from the background ("Display over other apps").
      */
-    private static boolean mayOnlyOpenDirectly(Context context) {
-        return !PermissionUtils.areNotificationsEnabled(context) && Settings.canDrawOverlays(context);
+    private static boolean mayOpenDirectly(Context context) {
+        return !PermissionUtils.areNotificationsEnabled(context)
+            && (sAppShown || Settings.canDrawOverlays(context));
     }
 
     /** The intent of the alarm screen, also the full-screen intent of the ringing notification. */
@@ -118,6 +128,7 @@ public final class RingingScreens {
 
     @VisibleForTesting
     public static void resetForTest() {
+        sAppShown = false;
         sOpenedAlarmId = -1;
         sOpenedTimers = false;
     }

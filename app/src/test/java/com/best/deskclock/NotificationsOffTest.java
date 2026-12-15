@@ -205,6 +205,54 @@ public class NotificationsOffTest {
         controller.destroy();
     }
 
+    /** #106: the app is open when the alarm starts: its screen opens at once, no overlay needed. */
+    @Test
+    public void anAlarmThatRingsWhileTheAppIsOpenOpensItsScreenAtOnce() throws Exception {
+        final AlarmInstance instance = dueInstance();
+        final ActivityController<DeskClock> app = Robolectric.buildActivity(DeskClock.class).setup();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        clearStartedActivities();
+
+        final ServiceController<AlarmService> service = ring(instance);
+
+        final Intent intent = nextStartedScreen();
+        assertNotNull("no alarm screen while the app is open", intent);
+        assertEquals(AlarmActivity.class.getName(), intent.getComponent().getClassName());
+        assertEquals(instance.mId, AlarmInstance.getId(intent.getData()));
+        // Coming back to the app does not open it a second time.
+        app.pause().resume();
+        assertNull(nextStartedScreen());
+        service.destroy();
+    }
+
+    /** #106: the same for a timer that expires while the app is open. */
+    @Test
+    public void aTimerThatExpiresWhileTheAppIsOpenOpensItsScreenAtOnce() {
+        openApp(UiDataModel.Tab.TIMERS);
+        clearStartedActivities();
+
+        expireTimer();
+
+        final Intent intent = nextStartedScreen();
+        assertNotNull("no timer screen while the app is open", intent);
+        assertEquals(ExpiredTimersActivity.class.getName(), intent.getComponent().getClassName());
+    }
+
+    /** #106: after Home nothing is started from the background without the overlay permission. */
+    @Test
+    public void afterHomeAnAlarmStillOpensNothingFromTheBackground() throws Exception {
+        final AlarmInstance instance = dueInstance();
+        final ActivityController<DeskClock> app = Robolectric.buildActivity(DeskClock.class).setup();
+        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        app.pause().stop();
+        clearStartedActivities();
+
+        final ServiceController<AlarmService> service = ring(instance);
+
+        assertNull(nextStartedScreen());
+        service.destroy();
+    }
+
     @Test
     public void withNotificationsAllowedTheFullScreenIntentOpensTheScreenInstead() throws Exception {
         mShadowApp.grantPermissions(Manifest.permission.POST_NOTIFICATIONS);

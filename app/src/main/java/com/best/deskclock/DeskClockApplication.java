@@ -206,6 +206,8 @@ public class DeskClockApplication extends Application implements Application.Act
 
         mIsChangingConfiguration = false;
         mStartedActivities++;
+        // An alarm or timer that rings now may open its screen at once (#106).
+        RingingScreens.onAppShown();
     }
 
     @Override
