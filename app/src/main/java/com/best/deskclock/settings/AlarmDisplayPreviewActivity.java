@@ -8,42 +8,28 @@ package com.best.deskclock.settings;
 
 import static android.view.View.GONE;
 import static android.view.View.VISIBLE;
-import static androidx.core.util.TypedValueCompat.dpToPx;
 import static com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences;
-import static com.best.deskclock.settings.PreferencesDefaultValues.AMOLED_DARK_MODE;
 
 import android.content.SharedPreferences;
 import android.content.pm.ActivityInfo;
-import android.graphics.Bitmap;
-import android.graphics.BlurMaskFilter;
-import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.Typeface;
-import android.graphics.drawable.ColorDrawable;
-import android.graphics.drawable.Drawable;
-import android.media.Ringtone;
 import android.media.RingtoneManager;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.TypedValue;
-import android.widget.ImageView;
 
 import android.widget.TextView;
 import androidx.activity.OnBackPressedCallback;
-import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.view.WindowCompat;
 
 import com.best.deskclock.R;
+import com.best.deskclock.alarms.AlarmScreenLook;
 import com.best.deskclock.base.BaseActivity;
-import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.AlarmActivityBinding;
 import com.best.deskclock.provider.CalendarProfile;
-import com.best.deskclock.utils.BackgroundImages;
 import com.best.deskclock.utils.AlarmUtils;
-import com.best.deskclock.utils.ClockUtils;
 import com.best.deskclock.utils.FormattedTextUtils;
 import com.best.deskclock.utils.ScreenTransitions;
 import com.best.deskclock.utils.ThemeUtils;
@@ -133,45 +119,15 @@ public class AlarmDisplayPreviewActivity extends BaseActivity {
      * Initializes the background.
      */
     private void initAlarmBackground() {
-        final String getDarkMode = SettingsDAO.getDarkMode(mPrefs);
-        final boolean isAmoledMode = ThemeUtils.isNight(getResources()) && getDarkMode.equals(AMOLED_DARK_MODE);
-        int alarmBackgroundColor = isAmoledMode
-            ? SettingsDAO.getAlarmBackgroundAmoledColor(mPrefs)
-            : SettingsDAO.getAlarmBackgroundColor(mPrefs);
-        final String imagePath = SettingsDAO.getAlarmBackgroundImage(mPrefs);
-
-        // Apply a background image and a blur effect, or the plain background colour.
-        if (!BackgroundImages.show(mBinding.alarmBackgroundImage, imagePath, alarmBackgroundColor,
-            SettingsDAO.isAlarmBlurEffectEnabled(mPrefs), SettingsDAO.getAlarmBlurIntensity(mPrefs))) {
-            getWindow().setBackgroundDrawable(new ColorDrawable(alarmBackgroundColor));
-        }
+        AlarmScreenLook.showBackground(this, mPrefs, mBinding.alarmBackgroundImage);
     }
 
     /**
      * Initializes the digital or analog clock.
      */
     private void initAlarmClock() {
-        final DataModel.ClockStyle alarmClockStyle = SettingsDAO.getAlarmClockStyle(mPrefs);
-        final boolean isAlarmSecondHandDisplayed = SettingsDAO.isAlarmSecondHandDisplayed(mPrefs);
-        int alarmClockColor = SettingsDAO.getAlarmClockColor(mPrefs);
-        float alarmDigitalClockFontSize = SettingsDAO.getAlarmDigitalClockFontSize(mPrefs);
-
-        ClockUtils.setClockStyle(alarmClockStyle, mBinding.digitalClock, mBinding.analogClock);
-
-        if (alarmClockStyle == DataModel.ClockStyle.DIGITAL) {
-            ClockUtils.setDigitalClockFont(mBinding.digitalClock, SettingsDAO.getAlarmFont(mPrefs));
-            ClockUtils.setDigitalClockTimeFormat(mBinding.digitalClock, 0.4f, false, true, false, false);
-            mBinding.digitalClock.applyUserPreferredTextSizeSp(alarmDigitalClockFontSize);
-            mBinding.digitalClock.setTextColor(alarmClockColor);
-
-            // Display a shadow if enabled in the settings
-            if (mIsTextShadowDisplayed) {
-                mBinding.digitalClock.setShadowLayer(mShadowRadius, mShadowOffset, mShadowOffset, mShadowColor);
-            }
-        } else {
-            ClockUtils.adjustAnalogClockSize(mBinding.analogClock, SettingsDAO.getAlarmAnalogClockSize(mPrefs));
-            ClockUtils.setAnalogClockSecondsEnabled(alarmClockStyle, mBinding.analogClock, isAlarmSecondHandDisplayed);
-        }
+        AlarmScreenLook.showClock(mPrefs, mBinding.digitalClock, mBinding.analogClock,
+            mIsTextShadowDisplayed, mShadowRadius, mShadowOffset, mShadowColor);
     }
 
     /**
@@ -179,29 +135,18 @@ public class AlarmDisplayPreviewActivity extends BaseActivity {
      */
     private void initAlarmTitle() {
         mBinding.alarmTitle.setText(R.string.app_label);
-        mBinding.alarmTitle.setTypeface(mGeneralBoldTypeface);
-        mBinding.alarmTitle.setTextSize(TypedValue.COMPLEX_UNIT_SP, mAlarmTitleFontSize);
-        mBinding.alarmTitle.setTextColor(mAlarmTitleColor);
-        // Allow text scrolling (all other attributes are indicated in the "alarm_activity.xml" file)
-        mBinding.alarmTitle.setSelected(true);
-
-        // Display a shadow if enabled in the settings
-        if (mIsTextShadowDisplayed) {
-            mBinding.alarmTitle.setShadowLayer(mShadowRadius, mShadowOffset, mShadowOffset, mShadowColor);
-        }
+        AlarmScreenLook.styleTitle(mBinding.alarmTitle, mGeneralBoldTypeface, mAlarmTitleFontSize, mAlarmTitleColor,
+            mIsTextShadowDisplayed, mShadowRadius, mShadowOffset, mShadowColor);
     }
 
     /**
      * Initializes the ringtone title.
      */
     private void initRingtoneTitle() {
-        if (SettingsDAO.isRingtoneTitleDisplayed(mPrefs)) {
-            mBinding.ringtoneLayout.setVisibility(VISIBLE);
-
-            displayRingtoneTitle();
-        } else {
-            mBinding.ringtoneLayout.setVisibility(GONE);
-        }
+        AlarmScreenLook.showRingtoneLine(this, mPrefs, mBinding.ringtoneLayout, mBinding.ringtoneIcon,
+            mBinding.ringtoneTitle, false, () -> RingtoneManager.getRingtone(this,
+                RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)).getTitle(this),
+            mGeneralBoldTypeface, mIsTextShadowDisplayed, mShadowOffset, mShadowColor);
     }
 
     private String buildTimeString(int totalMinutes) {
@@ -269,59 +214,6 @@ public class AlarmDisplayPreviewActivity extends BaseActivity {
         displayAlarmActionMessage(R.string.alarm_alert_off_text, null);
     }
 
-    /**
-     * Display ringtone title if enabled in <i>"Customize alarm display"</i> settings.
-     */
-    private void displayRingtoneTitle() {
-        final Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-        final Ringtone ringtone = RingtoneManager.getRingtone(this, ringtoneUri);
-        final Drawable musicIcon = AppCompatResources.getDrawable(this, R.drawable.ic_music_note);
-        int iconSize = (int) dpToPx(24, getResources().getDisplayMetrics());
-        final int ringtoneTitleColor = SettingsDAO.getRingtoneTitleColor(mPrefs);
-
-        if (musicIcon != null) {
-            musicIcon.setTint(ringtoneTitleColor);
-
-            if (mIsTextShadowDisplayed) {
-                // Convert the drawable to a bitmap
-                Bitmap iconBitmap = Bitmap.createBitmap(iconSize, iconSize, Bitmap.Config.ARGB_8888);
-                Canvas iconCanvas = new Canvas(iconBitmap);
-                musicIcon.setBounds(0, 0, iconSize, iconSize);
-                musicIcon.draw(iconCanvas);
-
-                // Create the alpha mask for the shadow
-                Bitmap shadowBitmap = iconBitmap.extractAlpha();
-                Paint shadowPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
-                shadowPaint.setColor(mShadowColor);
-                shadowPaint.setMaskFilter(new BlurMaskFilter(mShadowRadius * 1.5f, BlurMaskFilter.Blur.NORMAL));
-
-                // Create the final bitmap with space for the shadow
-                int finalWidth = iconSize + mShadowOffset;
-                int finalHeight = iconSize + mShadowOffset;
-                Bitmap finalBitmap = Bitmap.createBitmap(finalWidth, finalHeight, Bitmap.Config.ARGB_8888);
-                Canvas finalCanvas = new Canvas(finalBitmap);
-
-                // Draw the blurred shadow with an offset
-                finalCanvas.drawBitmap(shadowBitmap, mShadowOffset, mShadowOffset, shadowPaint);
-
-                // Draw the normal icon on top
-                finalCanvas.drawBitmap(iconBitmap, 0, 0, null);
-
-                // Apply the result to the ImageView
-                mBinding.ringtoneIcon.setImageBitmap(finalBitmap);
-
-                mBinding.ringtoneTitle.setShadowLayer(mShadowRadius, mShadowOffset, mShadowOffset, mShadowColor);
-            } else {
-                mBinding.ringtoneIcon.setImageDrawable(musicIcon);
-            }
-        }
-
-        mBinding.ringtoneTitle.setText(ringtone.getTitle(this));
-        mBinding.ringtoneTitle.setTypeface(mGeneralBoldTypeface);
-        mBinding.ringtoneTitle.setTextColor(ringtoneTitleColor);
-        // Allow text scrolling (all other attributes are indicated in the "alarm_activity.xml" file)
-        mBinding.ringtoneTitle.setSelected(true);
-    }
 
     /**
      * Display a message after snoozing or dismissing the alarm.

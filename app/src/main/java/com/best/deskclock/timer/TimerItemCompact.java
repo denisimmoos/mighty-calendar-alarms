@@ -105,6 +105,7 @@ public class TimerItemCompact extends BaseTimerItem {
     /**
      * Initializes the {@code timer} static visual elements when binding to a ViewHolder.
      */
+    @Override
     public void bindTimer(Timer timer, boolean animate) {
 
         // Initialize the timer bar

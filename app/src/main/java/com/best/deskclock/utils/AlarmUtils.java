@@ -8,11 +8,13 @@ package com.best.deskclock.utils;
 
 import static com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences;
 
+import android.app.Activity;
 import android.content.Context;
 import android.text.TextUtils;
 import android.text.format.DateFormat;
 import android.view.View;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -47,6 +49,23 @@ public class AlarmUtils {
     /**
      * Hide system bars when alarm goes off or timer expires.
      */
+    /**
+     * Lets a ringing screen turn the screen on, show over the lock screen and keep the screen on.
+     */
+    public static void showOverLockScreen(Activity activity) {
+        if (SdkUtils.isAtLeastAndroid81()) {
+            activity.setTurnScreenOn(true);
+            activity.setShowWhenLocked(true);
+            activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                | WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON);
+        } else {
+            activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                | WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+                | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+                | WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON);
+        }
+    }
+
     public static void hideSystemBarsOfTriggeredAlarms(Window window, View view) {
         if (SdkUtils.isAtLeastAndroid10()) {
             WindowInsetsControllerCompat controller = WindowCompat.getInsetsController(window, view);

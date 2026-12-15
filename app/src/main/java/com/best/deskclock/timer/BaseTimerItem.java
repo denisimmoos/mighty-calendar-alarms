@@ -138,6 +138,9 @@ public abstract class BaseTimerItem extends ConstraintLayout {
         return mIndicator;
     }
 
+    /** Shows the timer in this row. */
+    public abstract void bindTimer(Timer timer, boolean animate);
+
     /** Shows the remaining time and the progress in the row's own way. */
     abstract void updateTimeDisplay(Timer timer, boolean animateProgress);
 
