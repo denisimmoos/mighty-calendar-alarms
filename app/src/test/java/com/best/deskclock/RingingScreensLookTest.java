@@ -130,7 +130,7 @@ public class RingingScreensLookTest {
         assertEquals(name + " label shown", View.VISIBLE, row.findViewById(R.id.timer_label).getVisibility());
         assertEquals(name + " no reset", View.GONE, row.findViewById(R.id.reset_or_edit_button).getVisibility());
         assertEquals(name + " no delete", View.GONE, row.findViewById(R.id.delete_timer_button).getVisibility());
-        c.destroy();
+        c.pause().stop().destroy();
     }
 
     // ---- alarm screens ----
@@ -208,7 +208,7 @@ public class RingingScreensLookTest {
         } else {
             assertEquals(name + " no ringtone line", View.GONE, ringtoneLayout.getVisibility());
         }
-        c.destroy();
+        c.pause().stop().destroy();
     }
 
     private static void checkRingtoneLine(Activity a, int color, boolean shadow, int offset, int shadowColor,
@@ -245,7 +245,7 @@ public class RingingScreensLookTest {
         timerPrefs(false, false, false);
         final ActivityController<ExpiredTimersActivity> t = startExpiredTimers();
         assertEquals(all, t.get().getWindow().getAttributes().flags & all);
-        t.destroy();
+        t.pause().stop().destroy();
         final ActivityController<AlarmActivity> alarm = startAlarm();
         assertEquals(all, alarm.get().getWindow().getAttributes().flags & all);
         alarm.destroy();
@@ -261,7 +261,7 @@ public class RingingScreensLookTest {
         assertEquals(flags, t.get().getWindow().getAttributes().flags & flags);
         assertTrue(shadowOf(t.get()).getTurnScreenOn());
         assertTrue(shadowOf(t.get()).getShowWhenLocked());
-        t.destroy();
+        t.pause().stop().destroy();
         final ActivityController<AlarmActivity> alarm = startAlarm();
         assertEquals(flags, alarm.get().getWindow().getAttributes().flags & flags);
         assertTrue(shadowOf(alarm.get()).getTurnScreenOn());
