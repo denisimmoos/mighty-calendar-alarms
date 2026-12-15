@@ -20,7 +20,6 @@ import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.net.Uri;
-import android.os.Build;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
@@ -41,6 +40,7 @@ import com.best.deskclock.uidata.UiDataModel;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.NotificationUtils;
+import com.best.deskclock.utils.SdkUtils;
 
 import java.io.File;
 import java.util.Objects;
@@ -108,7 +108,7 @@ public class DeskClockApplication extends Application implements Application.Act
      * Waits for the unlocked storage: before that, the database can't be read.
      */
     private void rescheduleAlarmsAfterForceStop() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM
+        if (SdkUtils.isAtLeastAndroid15()
             || !DeviceUtils.isUserUnlocked(this)) {
             return;
         }

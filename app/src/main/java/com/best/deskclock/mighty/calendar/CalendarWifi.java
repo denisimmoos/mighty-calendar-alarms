@@ -144,7 +144,7 @@ public final class CalendarWifi {
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     static void registerSystemReceiver(Context context, android.content.BroadcastReceiver receiver,
             android.content.IntentFilter filter) {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+        if (SdkUtils.isAtLeastAndroid13()) {
             context.registerReceiver(receiver, filter, Context.RECEIVER_NOT_EXPORTED);
         } else {
             context.registerReceiver(receiver, filter);

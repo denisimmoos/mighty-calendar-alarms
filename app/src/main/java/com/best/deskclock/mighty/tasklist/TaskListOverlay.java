@@ -21,6 +21,7 @@ import androidx.annotation.RequiresApi;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.utils.LogUtils;
+import com.best.deskclock.utils.SdkUtils;
 
 /**
  * The task list pop-up over other apps, while the phone is unlocked: Android lets an app open a
@@ -105,7 +106,7 @@ final class TaskListOverlay {
      * the key, see {@code dispatchKeyEvent}.
      */
     private static void closeOnBack(View frame, Runnable close) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        if (SdkUtils.isAtLeastAndroid13()) {
             BackCallback.register(frame, close);
         }
     }

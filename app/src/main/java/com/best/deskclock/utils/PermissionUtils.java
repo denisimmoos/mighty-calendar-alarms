@@ -7,8 +7,8 @@ import static android.Manifest.permission.POST_NOTIFICATIONS;
 import android.app.AlarmManager;
 import android.app.NotificationManager;
 import android.content.Context;
-import android.content.pm.PackageManager;
 import android.os.Build;
+import android.content.pm.PackageManager;
 import android.os.PowerManager;
 
 import androidx.core.app.NotificationManagerCompat;
@@ -57,7 +57,7 @@ public class PermissionUtils {
      * (SCHEDULE_EXACT_ALARM). From Android 13 on, USE_EXACT_ALARM is granted and can't be revoked.
      */
     public static boolean isExactAlarmPermissionRevocable() {
-        return Build.VERSION.SDK_INT == Build.VERSION_CODES.S || Build.VERSION.SDK_INT == Build.VERSION_CODES.S_V2;
+        return SdkUtils.isAndroid12Only();
     }
 
     /**
@@ -65,6 +65,7 @@ public class PermissionUtils {
      * with "Alarms & reminders" allowed or the app exempt from battery optimization.
      */
     public static boolean canScheduleExactAlarms(Context context) {
+        // A plain SDK_INT check, so lint sees that canScheduleExactAlarms() runs on Android 12+ only.
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
             return true;
         }

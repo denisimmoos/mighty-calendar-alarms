@@ -83,6 +83,22 @@ public class SdkUtils {
         return isAtLeastVersion(Build.VERSION_CODES.UPSIDE_DOWN_CAKE);
     }
 
+    /**
+     * @return {@code true} if the API version is greater than or equal to 35 (Android 15).
+     * {@code false} otherwise.
+     */
+    public static boolean isAtLeastAndroid15() {
+        return isAtLeastVersion(Build.VERSION_CODES.VANILLA_ICE_CREAM);
+    }
+
+    /**
+     * @return {@code true} on Android 12 and 12L (API 31 and 32) only, where the user can revoke
+     * "Alarms & reminders" and the app is not told.
+     */
+    public static boolean isAndroid12Only() {
+        return Build.VERSION.SDK_INT == Build.VERSION_CODES.S || Build.VERSION.SDK_INT == Build.VERSION_CODES.S_V2;
+    }
+
     /** API level of Android 17. */
     public static final int ANDROID_17 = 37;
 

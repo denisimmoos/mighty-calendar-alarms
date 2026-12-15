@@ -5,11 +5,11 @@ package com.best.deskclock.timer;
 import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 
 import android.content.Context;
-import android.os.Build;
 import android.os.Vibrator;
 import android.util.SparseIntArray;
 
 import com.best.deskclock.data.Timer;
+import com.best.deskclock.utils.SdkUtils;
 
 import java.util.List;
 
@@ -184,7 +184,7 @@ public final class TimerDiskVibrations {
             ? android.os.VibrationEffect.createWaveform(pattern, amplitudes, -1)
             : android.os.VibrationEffect.createWaveform(pattern, -1);
         // Alarm usage: not damped or blocked like touch feedback.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        if (SdkUtils.isAtLeastAndroid13()) {
             vibrator.vibrate(effect, android.os.VibrationAttributes.createForUsage(
                 android.os.VibrationAttributes.USAGE_ALARM));
         } else {
