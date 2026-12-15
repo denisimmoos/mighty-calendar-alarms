@@ -127,15 +127,18 @@ public class DeskClockApplication extends Application implements Application.Act
         }
         Controller.getController().updateShortcuts();
         NotificationUtils.updateNotificationChannels(context);
+        boolean backupScheduled = true;
         try {
             if (JsonBackupManager.isScheduleEnabled(context)) {
                 BackupWorker.schedulePeriodic(context, JsonBackupManager.getIntervalHours(context));
             }
         } catch (Exception e) {
+            // Keep the old stamp, so the next start tries again (#107).
+            backupScheduled = false;
             LogUtils.e("DeskClockApplication: failed to schedule the backup", e);
         }
         // Before the first unlock the shortcuts can't be set: try again at the next start.
-        if (DeviceUtils.isUserUnlocked(context)) {
+        if (backupScheduled && DeviceUtils.isUserUnlocked(context)) {
             prefs.edit().putString(KEY_LAST_START, stamp).apply();
         }
         return true;

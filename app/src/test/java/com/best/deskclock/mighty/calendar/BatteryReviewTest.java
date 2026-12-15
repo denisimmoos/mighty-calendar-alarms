@@ -31,6 +31,7 @@ import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.alarms.ExactAlarmPermissionReceiver;
 import com.best.deskclock.backup.DeskClockBackupAgent;
 import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.mighty.backup.JsonBackupManager;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.AlarmUtils;
@@ -433,6 +434,24 @@ public class BatteryReviewTest {
             ReflectionHelpers.ClassParameter.from(Context.class, mContext));
         agent.onRestoreFinished();
         assertTrue(DeskClockApplication.updateAfterChange(mContext));
+        AppExecutors.getDiskIO().submit(() -> { }).get();
+    }
+
+    /**
+     * #107: when the backup work can't be set after an update, the next start tries again. Here
+     * WorkManager is not started, so setting the work throws, as it can on a device.
+     */
+    @Test
+    public void failedBackupScheduleIsTriedAgainAtTheNextStart() throws Exception {
+        AppExecutors.getDiskIO().submit(() -> { }).get();
+        JsonBackupManager.setScheduleEnabled(mContext, true);
+        DeskClockApplication.getDeviceSharedPreferences(mContext, "app_start").edit().clear().commit();
+        assertTrue(DeskClockApplication.updateAfterChange(mContext));
+        assertTrue(DeskClockApplication.updateAfterChange(mContext));
+        // Once it works (no schedule to set), the stamp is saved and later starts skip it.
+        JsonBackupManager.setScheduleEnabled(mContext, false);
+        assertTrue(DeskClockApplication.updateAfterChange(mContext));
+        assertFalse(DeskClockApplication.updateAfterChange(mContext));
         AppExecutors.getDiskIO().submit(() -> { }).get();
     }
 }
