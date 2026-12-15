@@ -112,6 +112,12 @@
         <item name="android:background">@drawable/bg_snackbar</item>
     </style>
 
+    <!-- Tab title in the top bar (Calendar, Clock, Timer, Stopwatch): a bit larger than Title
+         Large, so it holds its own next to the "All" and "Mute" switches. -->
+    <style name="DeskClockToolbarTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">26sp</item>
+    </style>
+
     <!-- The black and white "All" and "Mute" switches in the toolbar of the Calendar tab:
          small, so both fit one above the other in the toolbar's height. -->
     <style name="QuietToolbarSwitch">
