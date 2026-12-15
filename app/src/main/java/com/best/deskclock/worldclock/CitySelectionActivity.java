@@ -37,7 +37,7 @@ import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.CitiesActivityBinding;
 import com.best.deskclock.databinding.CityListHeaderMainTitleBinding;
 import com.best.deskclock.utils.InsetsUtils;
-import com.best.deskclock.utils.SdkUtils;
+import com.best.deskclock.utils.ScreenTransitions;
 import com.best.deskclock.utils.ThemeUtils;
 
 /**
@@ -155,20 +155,7 @@ public final class CitySelectionActivity extends BaseActivity {
             @Override
             public void handleOnBackPressed() {
                 finish();
-                if (SettingsDAO.isFadeTransitionsEnabled(mPrefs)) {
-                    if (SdkUtils.isAtLeastAndroid14()) {
-                        overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.fade_in, R.anim.fade_out);
-                    } else {
-                        overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
-                    }
-                } else {
-                    if (SdkUtils.isAtLeastAndroid14()) {
-                        overrideActivityTransition(
-                            OVERRIDE_TRANSITION_CLOSE, R.anim.activity_slide_from_left, R.anim.activity_slide_to_right);
-                    } else {
-                        overridePendingTransition(R.anim.activity_slide_from_left, R.anim.activity_slide_to_right);
-                    }
-                }
+                ScreenTransitions.close(CitySelectionActivity.this, SettingsDAO.isFadeTransitionsEnabled(mPrefs));
             }
         });
     }

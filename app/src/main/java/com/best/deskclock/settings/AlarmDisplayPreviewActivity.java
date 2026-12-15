@@ -45,7 +45,7 @@ import com.best.deskclock.utils.BackgroundImages;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.ClockUtils;
 import com.best.deskclock.utils.FormattedTextUtils;
-import com.best.deskclock.utils.SdkUtils;
+import com.best.deskclock.utils.ScreenTransitions;
 import com.best.deskclock.utils.ThemeUtils;
 import com.google.android.material.button.MaterialButton;
 
@@ -359,19 +359,7 @@ public class AlarmDisplayPreviewActivity extends BaseActivity {
 
     private void finishActivity() {
         finish();
-        if (mIsFadeTransitionsEnabled) {
-            if (SdkUtils.isAtLeastAndroid14()) {
-                overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.fade_in, R.anim.fade_out);
-            } else {
-                overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
-            }
-        } else {
-            if (SdkUtils.isAtLeastAndroid14()) {
-                overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.activity_slide_from_left, R.anim.activity_slide_to_right);
-            } else {
-                overridePendingTransition(R.anim.activity_slide_from_left, R.anim.activity_slide_to_right);
-            }
-        }
+        ScreenTransitions.close(this, mIsFadeTransitionsEnabled);
     }
 
 }

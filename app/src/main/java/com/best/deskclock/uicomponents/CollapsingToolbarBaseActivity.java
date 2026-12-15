@@ -29,7 +29,7 @@ import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.databinding.CollapsingToolbarBaseLayoutBinding;
 import com.best.deskclock.settings.SettingsActivity;
 import com.best.deskclock.utils.InsetsUtils;
-import com.best.deskclock.utils.SdkUtils;
+import com.best.deskclock.utils.ScreenTransitions;
 import com.best.deskclock.utils.ThemeUtils;
 import com.google.android.material.appbar.AppBarLayout;
 
@@ -57,19 +57,7 @@ public abstract class CollapsingToolbarBaseActivity extends BaseActivity {
         final SharedPreferences prefs = getDefaultSharedPreferences(this);
         boolean isFadeTransitionEnabled = SettingsDAO.isFadeTransitionsEnabled(prefs);
 
-        if (isFadeTransitionEnabled) {
-            if (SdkUtils.isAtLeastAndroid14()) {
-                overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, R.anim.fade_in, R.anim.fade_out);
-            } else {
-                overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
-            }
-        } else {
-            if (SdkUtils.isAtLeastAndroid14()) {
-                overrideActivityTransition(OVERRIDE_TRANSITION_OPEN, R.anim.activity_slide_from_right, R.anim.activity_slide_to_left);
-            } else {
-                overridePendingTransition(R.anim.activity_slide_from_right, R.anim.activity_slide_to_left);
-            }
-        }
+        ScreenTransitions.open(this, isFadeTransitionEnabled);
 
         super.onCreate(savedInstanceState);
 
@@ -105,20 +93,7 @@ public abstract class CollapsingToolbarBaseActivity extends BaseActivity {
                 @Override
                 public void handleOnBackPressed() {
                     finish();
-                    if (isFadeTransitionEnabled) {
-                        if (SdkUtils.isAtLeastAndroid14()) {
-                            overrideActivityTransition(OVERRIDE_TRANSITION_CLOSE, R.anim.fade_in, R.anim.fade_out);
-                        } else {
-                            overridePendingTransition(R.anim.fade_in, R.anim.fade_out);
-                        }
-                    } else {
-                        if (SdkUtils.isAtLeastAndroid14()) {
-                            overrideActivityTransition(
-                                OVERRIDE_TRANSITION_CLOSE, R.anim.activity_slide_from_left, R.anim.activity_slide_to_right);
-                        } else {
-                            overridePendingTransition(R.anim.activity_slide_from_left, R.anim.activity_slide_to_right);
-                        }
-                    }
+                    ScreenTransitions.close(CollapsingToolbarBaseActivity.this, isFadeTransitionEnabled);
                 }
             });
         }
