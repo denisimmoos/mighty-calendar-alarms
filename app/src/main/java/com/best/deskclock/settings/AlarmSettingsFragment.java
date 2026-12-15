@@ -2,7 +2,6 @@
 
 package com.best.deskclock.settings;
 
-import static android.app.Activity.RESULT_OK;
 import static com.best.deskclock.settings.PreferencesKeys.*;
 
 import android.content.Context;
@@ -12,14 +11,12 @@ import android.hardware.SensorManager;
 import android.media.AudioDeviceCallback;
 import android.media.AudioDeviceInfo;
 import android.media.AudioManager;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.View;
 
 import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.HapticFeedbackConstantsCompat;
@@ -42,10 +39,8 @@ import com.best.deskclock.settings.custompreference.AlarmNotificationReminderPre
 import com.best.deskclock.settings.custompreference.AlarmVolumePreference;
 import com.best.deskclock.settings.custompreference.CustomSliderPreference;
 import com.best.deskclock.settings.custompreference.VibrationPatternPreference;
-import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.RingtoneUtils;
-import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.utils.Utils;
 
 
@@ -74,59 +69,7 @@ public class AlarmSettingsFragment extends ScreenFragment
     CustomSliderPreference mShakeIntensityPref;
 
     private final ActivityResultLauncher<Intent> fontPickerLauncher =
-        registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-            if (result.getResultCode() != RESULT_OK) {
-                return;
-            }
-
-            Intent intent = result.getData();
-            final Uri sourceUri = intent == null ? null : intent.getData();
-            if (sourceUri == null) {
-                return;
-            }
-
-            final Context appContext = requireContext().getApplicationContext();
-
-            // Take persistent permission
-            appContext.getContentResolver().takePersistableUriPermission(sourceUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-
-            String safeTitle = Utils.toSafeFileName(FILE_ALARM_FONT);
-            String oldFontPath = mPrefs.getString(KEY_ALARM_FONT, null);
-
-            AppExecutors.getDiskIO().execute(() -> {
-                // Delete the old font if it exists
-                clearFile(oldFontPath);
-
-                // Clear the font cache
-                ThemeUtils.removeFontFromCache(oldFontPath);
-
-                // Copy the new font to the device's protected storage
-                Uri copiedUri = Utils.copyFileToDeviceProtectedStorage(appContext, sourceUri, safeTitle);
-
-                // Save the new path
-                if (copiedUri != null) {
-                    mPrefs.edit().putString(KEY_ALARM_FONT, copiedUri.getPath()).apply();
-                }
-
-                AppExecutors.getMainThread().post(() -> {
-                    if (copiedUri != null) {
-                        CustomToast.show(appContext, R.string.custom_font_toast_message_selected);
-                    } else {
-                        CustomToast.show(appContext, "Error importing font");
-                    }
-
-                    if (!isAdded() || mAlarmFontPref == null) {
-                        return;
-                    }
-
-                    if (copiedUri != null) {
-                        mAlarmFontPref.setTitle(getString(R.string.custom_font_title_variant));
-                    }else {
-                        mAlarmFontPref.setTitle(getString(R.string.custom_font_title));
-                    }
-                });
-            });
-        });
+        registerFontPicker(KEY_ALARM_FONT, FILE_ALARM_FONT, () -> mAlarmFontPref);
 
     @Override
     protected String getFragmentTitle() {

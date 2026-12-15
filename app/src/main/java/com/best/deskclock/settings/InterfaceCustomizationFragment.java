@@ -2,20 +2,16 @@
 
 package com.best.deskclock.settings;
 
-import static android.app.Activity.RESULT_OK;
 import static com.best.deskclock.settings.PreferencesDefaultValues.*;
 import static com.best.deskclock.settings.PreferencesKeys.*;
 
 import android.content.ComponentName;
-import android.content.Context;
 import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.provider.Settings;
 import android.service.quicksettings.TileService;
 
 import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
@@ -26,17 +22,14 @@ import androidx.preference.Preference;
 import androidx.preference.SwitchPreferenceCompat;
 
 import com.best.deskclock.R;
-import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.base.KeepAliveService;
 import com.best.deskclock.controller.Controller;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.data.WidgetDAO;
 import com.best.deskclock.tiles.StopwatchTileService;
 import com.best.deskclock.tiles.TimerTileService;
-import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.NotificationUtils;
-import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.utils.Utils;
 import com.best.deskclock.utils.WidgetUtils;
 import com.best.deskclock.widgets.DigitalAppWidgetProvider;
@@ -72,59 +65,7 @@ public class InterfaceCustomizationFragment extends ScreenFragment
     SwitchPreferenceCompat mKeepScreenOnPref;
 
     private final ActivityResultLauncher<Intent> fontPickerLauncher =
-        registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
-            if (result.getResultCode() != RESULT_OK) {
-                return;
-            }
-
-            Intent intent = result.getData();
-            final Uri sourceUri = intent == null ? null : intent.getData();
-            if (sourceUri == null) {
-                return;
-            }
-
-            final Context appContext = requireContext().getApplicationContext();
-
-            // Take persistent permission
-            appContext.getContentResolver().takePersistableUriPermission(sourceUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
-
-            String safeTitle = Utils.toSafeFileName(FILE_GENERAL_FONT);
-            String oldFontPath = mPrefs.getString(KEY_GENERAL_FONT, null);
-
-            AppExecutors.getDiskIO().execute(() -> {
-                // Delete the old font if it exists
-                clearFile(oldFontPath);
-
-                // Clear the font cache
-                ThemeUtils.removeFontFromCache(oldFontPath);
-
-                // Copy the new font to the device's protected storage
-                Uri copiedUri = Utils.copyFileToDeviceProtectedStorage(appContext, sourceUri, safeTitle);
-
-                // Save the new path
-                if (copiedUri != null) {
-                    mPrefs.edit().putString(KEY_GENERAL_FONT, copiedUri.getPath()).apply();
-                }
-
-                AppExecutors.getMainThread().post(() -> {
-                    if (copiedUri != null) {
-                        CustomToast.show(appContext, R.string.custom_font_toast_message_selected);
-                    } else {
-                        CustomToast.show(appContext, "Error importing font");
-                    }
-
-                    if (!isAdded() || mGeneralFontPref == null) {
-                        return;
-                    }
-
-                    if (copiedUri != null) {
-                        mGeneralFontPref.setTitle(getString(R.string.custom_font_title_variant));
-                    } else {
-                        mGeneralFontPref.setTitle(getString(R.string.custom_font_title));
-                    }
-                });
-            });
-        });
+        registerFontPicker(KEY_GENERAL_FONT, FILE_GENERAL_FONT, () -> mGeneralFontPref);
 
     @Override
     protected String getFragmentTitle() {

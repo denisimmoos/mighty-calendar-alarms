@@ -13,10 +13,12 @@ import static com.best.deskclock.utils.NotificationUtils.EXTRA_UPDATE_ALARM_NOTI
 import static com.best.deskclock.utils.WidgetUtils.EXTRA_UPDATE_WIDGETS;
 
 import android.annotation.SuppressLint;
+import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.graphics.Typeface;
+import android.net.Uri;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.util.DisplayMetrics;
@@ -28,6 +30,7 @@ import android.view.View;
 import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AlertDialog;
@@ -68,6 +71,7 @@ import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.utils.Utils;
 
 import java.io.File;
+import java.util.function.Supplier;
 
 public abstract class ScreenFragment extends PreferenceFragmentCompat {
 
@@ -575,6 +579,57 @@ public abstract class ScreenFragment extends PreferenceFragmentCompat {
                 }
             }
         }
+    }
+
+    /**
+     * Registers the file picker for a custom font. A picked font is copied into the app's
+     * protected storage (in the background), its path is stored under {@code prefKey}, the old
+     * font file and its cached typeface are removed, and the row's title says whether a custom
+     * font is set. Call it in a field initializer, like any {@code registerForActivityResult}.
+     *
+     * @param prefKey   where the font path is stored
+     * @param fileTitle the base name of the copied file
+     * @param row       the settings row of the font, read when the result comes back
+     */
+    protected ActivityResultLauncher<Intent> registerFontPicker(String prefKey, String fileTitle,
+                                                                Supplier<Preference> row) {
+        return registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+            if (result.getResultCode() != Activity.RESULT_OK) {
+                return;
+            }
+            final Intent intent = result.getData();
+            final Uri sourceUri = intent == null ? null : intent.getData();
+            if (sourceUri == null) {
+                return;
+            }
+            final Context appContext = requireContext().getApplicationContext();
+            // Take persistent permission
+            appContext.getContentResolver().takePersistableUriPermission(sourceUri, Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            final String safeTitle = Utils.toSafeFileName(fileTitle);
+            final String oldFontPath = mPrefs.getString(prefKey, null);
+            AppExecutors.getDiskIO().execute(() -> {
+                clearFile(oldFontPath);
+                ThemeUtils.removeFontFromCache(oldFontPath);
+                final Uri copiedUri = Utils.copyFileToDeviceProtectedStorage(appContext, sourceUri, safeTitle);
+                if (copiedUri != null) {
+                    mPrefs.edit().putString(prefKey, copiedUri.getPath()).apply();
+                }
+                AppExecutors.getMainThread().post(() -> {
+                    if (copiedUri != null) {
+                        CustomToast.show(appContext, R.string.custom_font_toast_message_selected);
+                    } else {
+                        CustomToast.show(appContext, "Error importing font");
+                    }
+                    final Preference pref = row.get();
+                    if (!isAdded() || pref == null) {
+                        return;
+                    }
+                    pref.setTitle(getString(copiedUri != null
+                        ? R.string.custom_font_title_variant
+                        : R.string.custom_font_title));
+                });
+            });
+        });
     }
 
     /**
