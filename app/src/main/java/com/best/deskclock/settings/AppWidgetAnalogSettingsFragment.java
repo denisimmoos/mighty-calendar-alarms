@@ -2,15 +2,12 @@
 
 package com.best.deskclock.settings;
 
-import static android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID;
 import static android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
 import static com.best.deskclock.settings.PreferencesDefaultValues.ANALOG_WIDGET_CLOCK_DIAL_FLOWER;
 import static com.best.deskclock.settings.PreferencesDefaultValues.ANALOG_WIDGET_CLOCK_DIAL_SUN;
 import static com.best.deskclock.settings.PreferencesKeys.*;
 
-import android.app.Activity;
 import android.appwidget.AppWidgetManager;
-import android.content.Intent;
 import android.os.Bundle;
 
 import androidx.core.view.HapticFeedbackConstantsCompat;
@@ -78,17 +75,7 @@ public class AppWidgetAnalogSettingsFragment extends ScreenFragment implements P
 
         setupPreferences();
 
-        WidgetUtils.addFinishOnBackPressedIfLaunchedFromWidget(this);
-
-        requireActivity().setResult(Activity.RESULT_CANCELED);
-
-        Intent intent = requireActivity().getIntent();
-        if (intent != null) {
-            Bundle extras = intent.getExtras();
-            if (extras != null) {
-                mAppWidgetId = extras.getInt(EXTRA_APPWIDGET_ID, INVALID_APPWIDGET_ID);
-            }
-        }
+        mAppWidgetId = WidgetUtils.startWidgetSettings(this);
     }
 
     @Override
@@ -220,9 +207,7 @@ public class AppWidgetAnalogSettingsFragment extends ScreenFragment implements P
         AppWidgetManager wm = AppWidgetManager.getInstance(requireContext());
         AnalogAppWidgetProvider.updateAppWidget(requireContext(), wm, mAppWidgetId);
 
-        Intent result = new Intent();
-        result.putExtra(EXTRA_APPWIDGET_ID, mAppWidgetId);
-        requireActivity().setResult(Activity.RESULT_OK, result);
+        WidgetUtils.confirmWidgetSettings(this, mAppWidgetId);
     }
 
     private void nullifyAllPrefs() {

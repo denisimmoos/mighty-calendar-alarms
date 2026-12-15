@@ -12,6 +12,7 @@ import static android.graphics.Bitmap.Config.ARGB_8888;
 import static androidx.core.util.TypedValueCompat.dpToPx;
 import static com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences;
 
+import android.app.Activity;
 import android.app.AlarmManager;
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
@@ -83,6 +84,30 @@ public class WidgetUtils {
      *
      * @param fragment The fragment in which to add the back-press behavior.
      */
+    /**
+     * Starts a widget settings screen: Back closes it when the launcher opened it, the launcher
+     * is told "cancelled" until a change is confirmed, and the widget's id is read from the
+     * launch intent.
+     *
+     * @return the widget's id, or {@link AppWidgetManager#INVALID_APPWIDGET_ID}
+     */
+    public static int startWidgetSettings(@NonNull Fragment fragment) {
+        addFinishOnBackPressedIfLaunchedFromWidget(fragment);
+        fragment.requireActivity().setResult(Activity.RESULT_CANCELED);
+        final Intent intent = fragment.requireActivity().getIntent();
+        final Bundle extras = intent == null ? null : intent.getExtras();
+        return extras == null
+            ? AppWidgetManager.INVALID_APPWIDGET_ID
+            : extras.getInt(AppWidgetManager.EXTRA_APPWIDGET_ID, AppWidgetManager.INVALID_APPWIDGET_ID);
+    }
+
+    /** Tells the launcher that the widget {@code appWidgetId} is set up. */
+    public static void confirmWidgetSettings(@NonNull Fragment fragment, int appWidgetId) {
+        final Intent result = new Intent();
+        result.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, appWidgetId);
+        fragment.requireActivity().setResult(Activity.RESULT_OK, result);
+    }
+
     public static void addFinishOnBackPressedIfLaunchedFromWidget(@NonNull Fragment fragment) {
         if (isLaunchedFromWidget(fragment.getArguments())) {
             fragment.requireActivity()

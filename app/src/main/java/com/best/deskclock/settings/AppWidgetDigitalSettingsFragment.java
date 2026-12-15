@@ -2,13 +2,10 @@
 
 package com.best.deskclock.settings;
 
-import static android.appwidget.AppWidgetManager.EXTRA_APPWIDGET_ID;
 import static android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
 import static com.best.deskclock.settings.PreferencesKeys.*;
 
-import android.app.Activity;
 import android.appwidget.AppWidgetManager;
-import android.content.Intent;
 import android.os.Bundle;
 import android.text.format.DateFormat;
 
@@ -109,17 +106,7 @@ public class AppWidgetDigitalSettingsFragment extends ScreenFragment implements 
 
         setupPreferences();
 
-        WidgetUtils.addFinishOnBackPressedIfLaunchedFromWidget(this);
-
-        requireActivity().setResult(Activity.RESULT_CANCELED);
-
-        Intent intent = requireActivity().getIntent();
-        if (intent != null) {
-            Bundle extras = intent.getExtras();
-            if (extras != null) {
-                mAppWidgetId = extras.getInt(EXTRA_APPWIDGET_ID, INVALID_APPWIDGET_ID);
-            }
-        }
+        mAppWidgetId = WidgetUtils.startWidgetSettings(this);
     }
 
     @Override
@@ -439,9 +426,7 @@ public class AppWidgetDigitalSettingsFragment extends ScreenFragment implements 
         AppWidgetManager wm = AppWidgetManager.getInstance(requireContext());
         DigitalAppWidgetProvider.updateAppWidget(requireContext(), wm, mAppWidgetId);
 
-        Intent result = new Intent();
-        result.putExtra(EXTRA_APPWIDGET_ID, mAppWidgetId);
-        requireActivity().setResult(Activity.RESULT_OK, result);
+        WidgetUtils.confirmWidgetSettings(this, mAppWidgetId);
     }
 
     private void nullifyAllPrefs() {
