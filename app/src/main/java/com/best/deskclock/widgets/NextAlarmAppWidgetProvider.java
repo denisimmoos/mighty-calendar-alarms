@@ -165,11 +165,6 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     }
 
     @Override
-    protected int getWorldCityListViewId() {
-        return 0;
-    }
-
-    @Override
     protected int getClockCustomViewId() {
         return 0;
     }
@@ -290,46 +285,6 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     /** @return the profile line, empty if none */
     private String profileText() {
         return mInfo == null ? "" : mInfo.profile();
-    }
-
-    @Override
-    protected Class<?> getCityServiceClass() {
-        return null;
-    }
-
-    @Override
-    protected int getCityLayoutId() {
-        return 0;
-    }
-
-    @Override
-    protected boolean isDefaultCityClockColor(SharedPreferences prefs) {
-        return true;
-    }
-
-    @Override
-    protected int getCityClockColor(SharedPreferences prefs) {
-        return 0;
-    }
-
-    @Override
-    protected boolean isDefaultCityNameColor(SharedPreferences prefs) {
-        return true;
-    }
-
-    @Override
-    protected int getCityNameColor(SharedPreferences prefs) {
-        return 0;
-    }
-
-    @Override
-    protected boolean isDefaultCityNoteColor(SharedPreferences prefs) {
-        return true;
-    }
-
-    @Override
-    protected int getCityNoteColor(SharedPreferences prefs) {
-        return 0;
     }
 
     @Override

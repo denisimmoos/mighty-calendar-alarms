@@ -129,11 +129,6 @@ public class VerticalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     }
 
     @Override
-    protected int getWorldCityListViewId() {
-        return 0;
-    }
-
-    @Override
     protected int getClockCustomViewId() {
         return 0;
     }
@@ -216,46 +211,6 @@ public class VerticalAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     @Override
     protected String getNextAlarmTime(Context context) {
         return AlarmUtils.getMultiLineNextAlarm(context);
-    }
-
-    @Override
-    protected Class<?> getCityServiceClass() {
-        return null;
-    }
-
-    @Override
-    protected int getCityLayoutId() {
-        return 0;
-    }
-
-    @Override
-    protected boolean isDefaultCityClockColor(SharedPreferences prefs) {
-        return true;
-    }
-
-    @Override
-    protected int getCityClockColor(SharedPreferences prefs) {
-        return 0;
-    }
-
-    @Override
-    protected boolean isDefaultCityNameColor(SharedPreferences prefs) {
-        return true;
-    }
-
-    @Override
-    protected int getCityNameColor(SharedPreferences prefs) {
-        return 0;
-    }
-
-    @Override
-    protected boolean isDefaultCityNoteColor(SharedPreferences prefs) {
-        return true;
-    }
-
-    @Override
-    protected int getCityNoteColor(SharedPreferences prefs) {
-        return 0;
     }
 
     @Override

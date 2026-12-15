@@ -130,7 +130,14 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
 
     protected abstract int getNextAlarmTitleViewId();
 
-    protected abstract int getWorldCityListViewId();
+
+
+    // City list hooks: the defaults are for a widget without cities (next alarm, vertical);
+    // the digital widget overrides them.
+
+    protected int getWorldCityListViewId() {
+        return 0;
+    }
 
     protected abstract int getClockCustomViewId();
 
@@ -166,21 +173,37 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
 
     protected abstract String getNextAlarmTime(Context context);
 
-    protected abstract Class<?> getCityServiceClass();
+    protected Class<?> getCityServiceClass() {
+        return null;
+    }
 
-    protected abstract int getCityLayoutId();
+    protected int getCityLayoutId() {
+        return 0;
+    }
 
-    protected abstract boolean isDefaultCityClockColor(SharedPreferences prefs);
+    protected boolean isDefaultCityClockColor(SharedPreferences prefs) {
+        return true;
+    }
 
-    protected abstract int getCityClockColor(SharedPreferences prefs);
+    protected int getCityClockColor(SharedPreferences prefs) {
+        return 0;
+    }
 
-    protected abstract boolean isDefaultCityNameColor(SharedPreferences prefs);
+    protected boolean isDefaultCityNameColor(SharedPreferences prefs) {
+        return true;
+    }
 
-    protected abstract int getCityNameColor(SharedPreferences prefs);
+    protected int getCityNameColor(SharedPreferences prefs) {
+        return 0;
+    }
 
-    protected abstract boolean isDefaultCityNoteColor(SharedPreferences prefs);
+    protected boolean isDefaultCityNoteColor(SharedPreferences prefs) {
+        return true;
+    }
 
-    protected abstract int getCityNoteColor(SharedPreferences prefs);
+    protected int getCityNoteColor(SharedPreferences prefs) {
+        return 0;
+    }
 
     /**
      * @return what tapping the widget opens: the app, unless a widget shows something else.
