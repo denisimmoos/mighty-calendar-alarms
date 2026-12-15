@@ -16,18 +16,16 @@ import android.graphics.Typeface;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.os.SystemClock;
-import android.text.TextUtils;
-import android.text.format.DateFormat;
-import android.text.format.DateUtils;
 import android.util.AttributeSet;
+import android.view.View;
+import android.widget.TextView;
 
+import androidx.annotation.NonNull;
 import androidx.appcompat.content.res.AppCompatResources;
-import androidx.constraintlayout.widget.ConstraintLayout;
 
 import com.best.deskclock.R;
 import com.best.deskclock.data.Timer;
 import com.best.deskclock.databinding.TimerItemBinding;
-import com.best.deskclock.utils.FormattedTextUtils;
 import com.best.deskclock.utils.ThemeUtils;
 import com.google.android.material.color.MaterialColors;
 
@@ -36,17 +34,10 @@ import java.util.Locale;
 /**
  * This view is a visual representation of a {@link Timer}.
  */
-public class TimerItem extends ConstraintLayout {
+public class TimerItem extends BaseTimerItem {
 
     private TimerItemBinding mBinding;
 
-    Typeface mRegularTypeface;
-    Typeface mBoldTypeface;
-
-    private CharSequence mTimerEndTimeFormatPattern;
-
-    private boolean mIsTimerEndTimeDisplayed;
-    private boolean mIsIndicatorStateDisplayed;
     private boolean mIsDiskStyle;
     private int mTimerId = -1;
     private int mDefaultTextPadding;
@@ -56,11 +47,6 @@ public class TimerItem extends ConstraintLayout {
     private Drawable mIconStop;
     private Drawable mIconEdit;
     private Drawable mIconReset;
-
-    private int mColorPaused;
-    private int mColorRunning;
-    private int mColorExpired;
-    private int mColorMissed;
 
     private String mLastButtonTimeRaw;
     private String mCachedAddButtonText;
@@ -72,11 +58,6 @@ public class TimerItem extends ConstraintLayout {
      */
     private TimerTextController mTimerTextController;
     private float mDefaultTextSize;
-
-    /**
-     * Drawable used to style the timer state indicator as a circle with dynamic fill.
-     */
-    private GradientDrawable mGradientDrawable;
 
     /**
      * The last state of the timer that was rendered; used to avoid expensive operations.
@@ -140,42 +121,6 @@ public class TimerItem extends ConstraintLayout {
             new int[][]{{-state_activated, -state_pressed}, {}},
             new int[]{textColorPrimary, colorAccent});
         mBinding.timerTimeText.setTextColor(timeTextColor);
-    }
-
-    public void setGeneralFonts(Typeface regular, Typeface bold) {
-        mRegularTypeface = regular;
-        mBoldTypeface = bold;
-
-        mBinding.timerAddTimeButton.setTypeface(bold);
-
-        mBinding.timerEndTime.setTypeface(regular, Typeface.ITALIC);
-    }
-
-    public void setTimerTimeFont(Typeface timerTime) {
-        mBinding.timerTimeText.setTypeface(timerTime);
-    }
-
-    public void setTimerEndTimeFormatPattern(CharSequence formatPattern) {
-        mTimerEndTimeFormatPattern = formatPattern;
-    }
-
-    public void displayTimerEndTime(boolean isTimerEndTimeDisplayed) {
-        mIsTimerEndTimeDisplayed = isTimerEndTimeDisplayed;
-    }
-
-    public void setButtonPosition(boolean areTimerButtonPositionsInverted) {
-        if (areTimerButtonPositionsInverted) {
-            mBinding.timerControlsContainer.setLayoutDirection(ThemeUtils.isRTL(getContext())
-                ? LAYOUT_DIRECTION_LTR
-                : LAYOUT_DIRECTION_RTL
-            );
-        } else {
-            mBinding.timerControlsContainer.setLayoutDirection(LAYOUT_DIRECTION_LOCALE);
-        }
-    }
-
-    public void setIndicatorStateDisplay(boolean isIndicatorStateDisplayed) {
-        mIsIndicatorStateDisplayed = isIndicatorStateDisplayed;
     }
 
     /**
@@ -331,13 +276,6 @@ public class TimerItem extends ConstraintLayout {
         } else {
             model.setTimerRemainingTimeTo(timer, millis);
         }
-    }
-
-    public void setIndicatorColors(int colorPaused, int colorRunning, int colorExpired, int colorMissed) {
-        mColorPaused = colorPaused;
-        mColorRunning = colorRunning;
-        mColorExpired = colorExpired;
-        mColorMissed = colorMissed;
     }
 
     /**
@@ -501,56 +439,33 @@ public class TimerItem extends ConstraintLayout {
         updateTimeDisplay(timer, animate);
     }
 
-    private void updateIndicator(Timer.State state) {
-        if (!mIsIndicatorStateDisplayed || state == Timer.State.RESET) {
-            mBinding.timerIndicatorState.setVisibility(GONE);
-            return;
-        }
-
-        int color = switch (state) {
-            case PAUSED -> mColorPaused;
-            case RUNNING -> mColorRunning;
-            case EXPIRED -> mColorExpired;
-            case MISSED -> mColorMissed;
-            default -> Color.TRANSPARENT;
-        };
-
-        mGradientDrawable.setColor(color);
-        mBinding.timerIndicatorState.setVisibility(VISIBLE);
+    @NonNull
+    @Override
+    TextView addTimeButton() {
+        return mBinding.timerAddTimeButton;
     }
 
-    private void updateEndTimeDisplay(Timer timer) {
-        if (!mIsTimerEndTimeDisplayed) {
-            mBinding.timerEndTime.setVisibility(GONE);
-            return;
-        }
-
-        if (timer.getState() == Timer.State.RUNNING) {
-            long endTimeMillis = timer.getWallClockExpirationTime();
-
-            CharSequence formattedTime;
-
-            if (!DateUtils.isToday(endTimeMillis)) {
-                String dayString = DateFormat.format("EEE", endTimeMillis).toString();
-                String capitalizedDay = FormattedTextUtils.capitalizeFirstLetter(dayString, Locale.getDefault());
-                CharSequence timeCharSequence = DateFormat.format(mTimerEndTimeFormatPattern, endTimeMillis);
-                formattedTime = TextUtils.concat(capitalizedDay, ", ", timeCharSequence);
-            } else {
-                formattedTime = DateFormat.format(mTimerEndTimeFormatPattern, endTimeMillis);
-            }
-
-            CharSequence expandedText = TextUtils.expandTemplate(getContext().getText(R.string.timer_end_time_label), formattedTime);
-
-            // Add a "No-Break Space" before and after the text to center it properly and prevent it
-            // from being cut off at the end due to the italic formatting.
-            CharSequence finalText = TextUtils.concat("\u00A0", expandedText, "\u00A0");
-
-            mBinding.timerEndTime.setText(finalText);
-
-            mBinding.timerEndTime.setVisibility(VISIBLE);
-        } else {
-            mBinding.timerEndTime.setVisibility(INVISIBLE);
-        }
+    @NonNull
+    @Override
+    TextView endTimeView() {
+        return mBinding.timerEndTime;
     }
 
+    @NonNull
+    @Override
+    TextView timeText() {
+        return mBinding.timerTimeText;
+    }
+
+    @NonNull
+    @Override
+    View controlsContainer() {
+        return mBinding.timerControlsContainer;
+    }
+
+    @NonNull
+    @Override
+    View indicatorView() {
+        return mBinding.timerIndicatorState;
+    }
 }
