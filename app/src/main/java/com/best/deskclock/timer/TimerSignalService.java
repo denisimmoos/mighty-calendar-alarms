@@ -14,6 +14,7 @@ import android.os.IBinder;
 import android.os.PowerManager;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.app.NotificationCompat;
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
@@ -28,7 +29,7 @@ import com.best.deskclock.utils.SdkUtils;
  * Chosen over setAlarmClock, which would show the beeps as the phone's next alarm.
  * Started and stopped only by {@link TimerSignals}.
  */
-public final class TimerSignalService extends Service {
+public class TimerSignalService extends Service {
 
     private static final String CHANNEL_ID = "timer_signals";
     private static final int NOTIFICATION_ID = 0x7153;
@@ -75,8 +76,17 @@ public final class TimerSignalService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(),
-            SdkUtils.isAtLeastAndroid14() ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
+        try {
+            enterForeground();
+        } catch (RuntimeException e) {
+            // Refused (ForegroundServiceStartNotAllowedException on Android 12+): stop instead of
+            // crashing the app. The signals then only play while the app runs, as when the start
+            // itself is refused; the next timer tries again (#108).
+            LogUtils.w("TimerSignalService: could not enter the foreground", e);
+            sRunning = false;
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         if (sWakeLock == null) {
             final PowerManager pm = getSystemService(PowerManager.class);
             sWakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "MCA:TimerSignals");
@@ -85,6 +95,13 @@ public final class TimerSignalService extends Service {
         sWakeLock.acquire(WAKE_LOCK_TIMEOUT_MS);
         // Started again with the next timer if Android stops it.
         return START_NOT_STICKY;
+    }
+
+    /** Overridden by a test to act as Android refusing the foreground start. */
+    @VisibleForTesting
+    void enterForeground() {
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, buildNotification(),
+            SdkUtils.isAtLeastAndroid14() ? ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE : 0);
     }
 
     @Override
