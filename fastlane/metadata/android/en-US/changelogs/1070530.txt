@@ -1,0 +1,3 @@
+• Fixed: switching the app off now stops every ringing and snoozed alarm at once (All switch, Settings, widget, Off until). Timers keep ringing.
+• Fixed: switching one profile off stops its ringing and snoozed alarms too.
+• The alarm log says why the alarm stopped.

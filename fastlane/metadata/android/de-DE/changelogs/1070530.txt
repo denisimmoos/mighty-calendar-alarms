@@ -1,0 +1,3 @@
+• Behoben: Wird die App ausgeschaltet, stoppen jetzt alle klingelnden und schlummernden Wecker sofort (Schalter „Alle“, Einstellungen, Widget, „Aus bis“). Timer klingeln weiter.
+• Behoben: Wird ein Profil ausgeschaltet, stoppen auch seine klingelnden und schlummernden Wecker.
+• Das Alarm-Protokoll zeigt, warum der Wecker gestoppt hat.
