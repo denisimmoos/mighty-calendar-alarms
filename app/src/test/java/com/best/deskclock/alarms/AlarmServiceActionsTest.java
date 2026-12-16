@@ -17,6 +17,7 @@ import android.os.Looper;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.best.deskclock.DeskClockApplication;
+import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.settings.PreferencesKeys;
@@ -51,10 +52,12 @@ public class AlarmServiceActionsTest {
     private AlarmInstance mInstance;
 
     @After
-    public void tearDown() {
+    public void tearDown() throws Exception {
         if (mController != null) {
             mController.destroy();
         }
+        // Nothing of this test may still run in the next one.
+        idle();
     }
 
     private AlarmInstance dueInstance() {
@@ -69,8 +72,14 @@ public class AlarmServiceActionsTest {
         return instance;
     }
 
+    /**
+     * Waits for the work the service hands to other threads: the decision before ringing, and the
+     * ring count on the shared disk executor. Left running, the ring count wrote to the database
+     * while a test checked it, and leftovers of an earlier test could still be queued there.
+     */
     private static void idle() throws Exception {
         AlarmService.FIRE_DECISIONS.submit(() -> { }).get(10, TimeUnit.SECONDS);
+        AppExecutors.getDiskIO().submit(() -> { }).get(10, TimeUnit.SECONDS);
         Shadows.shadowOf(Looper.getMainLooper()).idle();
     }
 
