@@ -274,6 +274,11 @@ public class QuietTimeTest {
             .putBoolean(com.best.deskclock.settings.PreferencesKeys.KEY_ESSENTIAL_PERMISSIONS_GRANTED, true)
             .putInt("selected_tab", com.best.deskclock.uidata.UiDataModel.Tab.CALENDAR_ALARM.ordinal())
             .commit();
+        return openDeskClock();
+    }
+
+    /** The app opened again, with the toolbar switches built. */
+    static com.best.deskclock.DeskClock openDeskClock() {
         final com.best.deskclock.DeskClock activity =
             Robolectric.buildActivity(com.best.deskclock.DeskClock.class).setup().get();
         ShadowLooper.idleMainLooper(500, java.util.concurrent.TimeUnit.MILLISECONDS);
@@ -284,6 +289,18 @@ public class QuietTimeTest {
             ShadowLooper.idleMainLooper(100, java.util.concurrent.TimeUnit.MILLISECONDS);
         }
         return activity;
+    }
+
+    /**
+     * An end time that has not passed yet when the switches are refreshed, also on a busy
+     * machine: 300 ms could pass before the refresh in a full run, and the test then failed.
+     */
+    private static final long SOON_MS = 2_000L;
+
+    /** Waits on the real clock until the end has passed, then runs the main looper past it. */
+    private static void passTheEnd(long end) throws InterruptedException {
+        Thread.sleep(Math.max(0L, end - System.currentTimeMillis()) + 100L);
+        ShadowLooper.idleMainLooper(SOON_MS + 1_000L, java.util.concurrent.TimeUnit.MILLISECONDS);
     }
 
     /** Waits for the profile list to load in the background and lays it out. */
@@ -323,13 +340,10 @@ public class QuietTimeTest {
 
     @Test
     public void allSwitchShowsGlobalOffFromQuietTimeAfterResume() {
-        final org.robolectric.android.controller.ActivityController<com.best.deskclock.DeskClock> c;
         openCalendarTab(mContext);
         GlobalMuteController.offUntil(mContext, System.currentTimeMillis() + HOUR);
-        c = Robolectric.buildActivity(com.best.deskclock.DeskClock.class).setup();
-        ShadowLooper.idleMainLooper(500, java.util.concurrent.TimeUnit.MILLISECONDS);
         final com.google.android.material.materialswitch.MaterialSwitch all =
-            c.get().findViewById(com.best.deskclock.R.id.all_alarms_switch);
+            openDeskClock().findViewById(com.best.deskclock.R.id.all_alarms_switch);
         assertFalse(all.isChecked());
     }
 
@@ -360,11 +374,11 @@ public class QuietTimeTest {
         final com.google.android.material.materialswitch.MaterialSwitch all =
             activity.findViewById(com.best.deskclock.R.id.all_alarms_switch);
         // The app reads the real clock, the main looper runs on Robolectric's clock.
-        GlobalMuteController.offUntil(mContext, System.currentTimeMillis() + 300L);
+        final long end = System.currentTimeMillis() + SOON_MS;
+        GlobalMuteController.offUntil(mContext, end);
         activity.getCalendarAllSwitch().refresh();
         assertFalse(all.isChecked());
-        Thread.sleep(500L);
-        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        passTheEnd(end);
         assertTrue(all.isChecked());
     }
     @Test
@@ -416,10 +430,8 @@ public class QuietTimeTest {
         // Turned on elsewhere (Settings, widget): shows when the tab comes back.
         GlobalMuteController.setMuted(mContext, true);
         activity.getCalendarAllSwitch().refresh();
-        final ActivityController<com.best.deskclock.DeskClock> c =
-            Robolectric.buildActivity(com.best.deskclock.DeskClock.class).setup();
-        ShadowLooper.idleMainLooper(500, java.util.concurrent.TimeUnit.MILLISECONDS);
-        final androidx.recyclerview.widget.RecyclerView list2 = c.get().findViewById(com.best.deskclock.R.id.profiles_list);
+        final androidx.recyclerview.widget.RecyclerView list2 =
+            openDeskClock().findViewById(com.best.deskclock.R.id.profiles_list);
         drain(list2);
         assertEquals("Settings or widget", com.best.deskclock.R.drawable.ic_bell_off, bellOf(list2));
     }
@@ -452,11 +464,8 @@ public class QuietTimeTest {
     public void muteSwitchShowsGlobalMuteFromQuietTimeAfterResume() {
         openCalendarTab(mContext);
         GlobalMuteController.enableUntil(mContext, System.currentTimeMillis() + HOUR, Mode.SILENT);
-        final ActivityController<com.best.deskclock.DeskClock> c =
-            Robolectric.buildActivity(com.best.deskclock.DeskClock.class).setup();
-        ShadowLooper.idleMainLooper(500, java.util.concurrent.TimeUnit.MILLISECONDS);
         final com.google.android.material.materialswitch.MaterialSwitch mute =
-            c.get().findViewById(com.best.deskclock.R.id.mute_alarms_switch);
+            openDeskClock().findViewById(com.best.deskclock.R.id.mute_alarms_switch);
         assertTrue(mute.isChecked());
     }
     @Test
@@ -465,11 +474,11 @@ public class QuietTimeTest {
         final com.google.android.material.materialswitch.MaterialSwitch mute =
             activity.findViewById(com.best.deskclock.R.id.mute_alarms_switch);
         // The app reads the real clock, the main looper runs on Robolectric's clock.
-        GlobalMuteController.enableUntil(mContext, System.currentTimeMillis() + 300L, Mode.VIBRATE);
+        final long end = System.currentTimeMillis() + SOON_MS;
+        GlobalMuteController.enableUntil(mContext, end, Mode.VIBRATE);
         activity.getCalendarAllSwitch().refresh();
         assertTrue(mute.isChecked());
-        Thread.sleep(500L);
-        ShadowLooper.idleMainLooper(2, java.util.concurrent.TimeUnit.SECONDS);
+        passTheEnd(end);
         assertFalse(mute.isChecked());
     }
 }
