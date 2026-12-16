@@ -3,9 +3,14 @@
 package com.best.deskclock.timer;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
+import android.app.Application;
+import android.content.ComponentName;
 import android.content.Context;
+import android.content.ContextWrapper;
 import android.content.Intent;
 import android.os.PowerManager;
 
@@ -18,6 +23,7 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.android.controller.ServiceController;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowApplication;
 import org.robolectric.shadows.ShadowPowerManager;
 
 /**
@@ -45,6 +51,35 @@ public class TimerSignalServiceTest {
         assertTrue(lock.isHeld());
         assertEquals(before + 2, Shadows.shadowOf(lock).getTimesHeld());
         controller.destroy();
+    }
+
+    /**
+     * #108: Android 12+ refuses the foreground start from the background. The timer goes on
+     * without crashing, and the next start tries again instead of thinking the service runs.
+     */
+    @Test
+    public void aRefusedStartDoesNotCrashAndTheNextStartTriesAgain() {
+        TimerSignalService.stop(mContext);
+        final ContextWrapper refusing = new ContextWrapper(mContext) {
+            @Override
+            public ComponentName startForegroundService(Intent service) {
+                // What Android 12+ throws: ForegroundServiceStartNotAllowedException.
+                throw new IllegalStateException("not allowed");
+            }
+        };
+        final ShadowApplication app = Shadows.shadowOf((Application) mContext);
+        app.clearStartedServices();
+        try {
+            TimerSignalService.start(refusing);
+            assertNull("nothing started", app.getNextStartedService());
+
+            TimerSignalService.start(mContext);
+            final Intent started = app.getNextStartedService();
+            assertNotNull("the next start was skipped after the refusal", started);
+            assertEquals(TimerSignalService.class.getName(), started.getComponent().getClassName());
+        } finally {
+            TimerSignalService.stop(mContext);
+        }
     }
 
     @Test
