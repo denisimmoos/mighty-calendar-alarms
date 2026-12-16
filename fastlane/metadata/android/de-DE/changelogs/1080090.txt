@@ -1,0 +1,4 @@
+• Neu: Stumm-Schalter oben, durchgestrichene Glocken im Stumm-Modus, Warnung bei ausgeschalteten Mitteilungen.
+• App oder Profil ausschalten stoppt klingelnde Wecker sofort.
+• Behoben: stumme Wecker bei nicht prüfbaren Regeln oder defekter Tondatei, Timer nach „Stopp erzwingen“, Weckbildschirm auf Android 8, Klingeln ohne Mitteilungsrecht, Absturz der Timer-Signale.
+• Mehr Tests, schnellerer App-Start.

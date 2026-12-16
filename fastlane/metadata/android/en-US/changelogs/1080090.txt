@@ -1,0 +1,4 @@
+• New: Mute switch in the top bar, crossed-out bells while muted, a warning when notifications are off.
+• Switching the app or a profile off stops its ringing alarms at once.
+• Fixed: silent alarms when rules could not be checked or a sound file failed, timers after Force stop, the Android 8 alarm screen, ringing without notification permission, a timer signal crash.
+• More tests and faster app start.
