@@ -82,6 +82,42 @@ public class TimerSignalServiceTest {
         }
     }
 
+    /** A service whose foreground start Android refuses, as from the background on 12+. */
+    public static class RefusedTimerSignalService extends TimerSignalService {
+        @Override
+        void enterForeground() {
+            // What Android 12+ throws: ForegroundServiceStartNotAllowedException.
+            throw new IllegalStateException("not allowed");
+        }
+    }
+
+    /**
+     * #108: the service started, but Android refuses its foreground start. It stops without
+     * crashing, keeps no wake lock, and the next timer starts it again.
+     */
+    @Test
+    public void aRefusedForegroundStopsTheServiceWithoutCrashing() {
+        final ShadowApplication app = Shadows.shadowOf((Application) mContext);
+        TimerSignalService.start(mContext);
+        final ServiceController<RefusedTimerSignalService> controller =
+            Robolectric.buildService(RefusedTimerSignalService.class).create();
+        try {
+            assertEquals(android.app.Service.START_NOT_STICKY,
+                controller.get().onStartCommand(new Intent(), 0, 1));
+            assertTrue(Shadows.shadowOf(controller.get()).isStoppedBySelf());
+            TimerSignalService.renew();
+            final PowerManager.WakeLock lock = ShadowPowerManager.getLatestWakeLock();
+            assertTrue("a wake lock is held after the refusal", lock == null || !lock.isHeld());
+
+            app.clearStartedServices();
+            TimerSignalService.start(mContext);
+            assertNotNull("the next timer did not start the service again", app.getNextStartedService());
+        } finally {
+            controller.destroy();
+            TimerSignalService.stop(mContext);
+        }
+    }
+
     @Test
     public void renewDoesNothingWhileTheServiceIsNotRunning() {
         TimerSignalService.stop(mContext);
