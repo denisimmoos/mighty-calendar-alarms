@@ -1,0 +1,1 @@
+• First beta after 1.8.0: same app; links open the beta branch.
