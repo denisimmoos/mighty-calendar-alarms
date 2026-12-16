@@ -1,7 +1,7 @@
 # R8 rules for the release build (minifyEnabled, see app/build.gradle).
 
-# Readable stack traces: keep line numbers, hide the source file names. Each full release (not
-# betas) attaches its mapping.txt, which turns the shortened names back into the real ones.
+# Readable stack traces: keep line numbers, hide the source file names. The mapping.txt is never
+# uploaded; build the release at its tag locally to get it and retrace a stack trace.
 -keepattributes SourceFile,LineNumberTable
 -renamesourcefileattribute SourceFile
 
