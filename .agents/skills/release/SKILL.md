@@ -34,7 +34,7 @@ Ask the user which one. Never release without an explicit ok.
 4. Add the new version on top of the **App version** dropdown in `.github/ISSUE_TEMPLATE/bug_report.yml` and `feature_request.yml` (same list in both; check the YAML parses, a broken form disappears without an error).
 5. One commit, push after ok, to the release branch (see Branches). `tests.yml` tests the commit; when it is green on `feature/development` or `main`, it starts `release.yml`, which sees the new version, builds the signed APK (no second test run), creates the tag and the release. A red Tests run means no release: fix, push again.
 6. Check the run: `gh run list --workflow release.yml --limit 1` (REST: `gh api 'repos/{owner}/{repo}/actions/workflows/release.yml/runs?per_page=1'`).
-7. Each release also carries `MightyCalendarAlarms-v<version>-mapping.txt`, R8's name map. A stack trace from a user's release app: `retrace` from the Android SDK (`cmdline-tools/latest/bin/retrace mapping.txt trace.txt`) turns it back into real class names and lines.
+7. Each full release (no dash) also carries `MightyCalendarAlarms-v<version>-mapping.txt`, R8's name map. Betas get none; `release.yml` skips it for a version with a dash. A stack trace from a user's release app: `retrace` from the Android SDK (`cmdline-tools/latest/bin/retrace mapping.txt trace.txt`) turns it back into real class names and lines.
 8. Deliver only the release APK (`MightyCalendarAlarms-v<version>.apk` from the release), no debug APK.
 
 ## Branches

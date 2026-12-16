@@ -163,19 +163,24 @@ jobs:
         run: |
           APK="app/build/outputs/apk/release/MightyCalendarAlarms-v${{ steps.version.outputs.name }}.apk"
           test -f "$APK"
+          ASSETS=("$APK")
           # R8's name map: turns the shortened names in a user's stack trace back into real ones.
-          MAPPING="app/build/outputs/MightyCalendarAlarms-v${{ steps.version.outputs.name }}-mapping.txt"
-          cp app/build/outputs/mapping/release/mapping.txt "$MAPPING"
+          # Full releases only; betas ship without it.
+          if [[ "$TAG" != *-* ]]; then
+            MAPPING="app/build/outputs/MightyCalendarAlarms-v${{ steps.version.outputs.name }}-mapping.txt"
+            cp app/build/outputs/mapping/release/mapping.txt "$MAPPING"
+            ASSETS+=("$MAPPING")
+          fi
           if gh release view "$TAG" > /dev/null 2>&1; then
             # A release written by hand already exists: only add or replace the APK.
-            gh release upload "$TAG" "$APK" "$MAPPING" --clobber
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
           else
             # Release text: docs/release-notes/<tag>.md if it exists, otherwise GitHub's list of
             # changes since the last release.
             NOTES="docs/release-notes/$TAG.md"
             if [ -f "$NOTES" ]; then NOTES_ARGS=(--notes-file "$NOTES"); else NOTES_ARGS=(--generate-notes); fi
             # Also creates the tag on this commit when it does not exist yet.
-            gh release create "$TAG" "$APK" "$MAPPING" --target "${{ steps.version.outputs.sha }}" \
+            gh release create "$TAG" "${ASSETS[@]}" --target "${{ steps.version.outputs.sha }}" \
               --title "Mighty Calendar Alarms $TAG" \
               "${NOTES_ARGS[@]}" ${{ steps.version.outputs.prerelease }}
           fi
