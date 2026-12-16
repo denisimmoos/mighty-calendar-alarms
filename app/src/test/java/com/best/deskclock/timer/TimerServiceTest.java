@@ -225,6 +225,29 @@ public class TimerServiceTest {
             .getAllNotifications().isEmpty());
     }
 
+    /**
+     * #97, #108: Android 12+ refuses startForeground from the background. The expired timer is
+     * then shown as a normal notification whose full-screen intent opens the timer screen.
+     */
+    @Test
+    public void aRefusedForegroundShowsTheExpiredTimerAsANormalNotification() {
+        Shadows.shadowOf(mController.get()).setThrowInStartForeground(
+            new android.app.ForegroundServiceStartNotAllowedException("startForeground not allowed"));
+        final int id = add(false);
+        send(TimerService.ACTION_START_TIMER, id);
+        pass(Duration.ofMillis(LENGTH));
+        send(TimerService.createTimerExpiredIntent(mContext, timer(id)));
+
+        assertTrue(timer(id).isExpired());
+        assertNull(Shadows.shadowOf(mController.get()).getLastForegroundNotification());
+        boolean fullScreen = false;
+        for (android.service.notification.StatusBarNotification n
+                : mContext.getSystemService(NotificationManager.class).getActiveNotifications()) {
+            fullScreen |= n.getNotification().fullScreenIntent != null;
+        }
+        assertTrue("the expired timer is not shown", fullScreen);
+    }
+
     @Test
     public void anUnknownTimerIsIgnored() {
         final int id = add(false);
