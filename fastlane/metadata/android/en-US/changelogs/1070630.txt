@@ -1,0 +1,2 @@
+• Fixed: a timer with minute signals could crash the app when Android refused to keep the signals running in the background. The timer now goes on.
+• New tests: an alarm still rings and an expired timer still shows when Android refuses the foreground.

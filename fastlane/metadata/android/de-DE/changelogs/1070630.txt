@@ -1,0 +1,2 @@
+• Behoben: Ein Timer mit Minutensignalen konnte die App abstürzen lassen, wenn Android die Signale im Hintergrund nicht zuliess. Der Timer läuft jetzt weiter.
+• Neue Tests: Ein Wecker klingelt und ein abgelaufener Timer erscheint auch dann, wenn Android den Vordergrund verweigert.
