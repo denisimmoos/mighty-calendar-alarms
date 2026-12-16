@@ -40,11 +40,19 @@ public class ProfileOffStopsAlarmsTest {
     private final ContentResolver mCr = mContext.getContentResolver();
     private long mEventId = 1000;
 
+    /**
+     * Waits until the background work of the switch is done, as SilenceBellTest does. One pass
+     * can miss work that the main looper queues on the executors again; read after the test,
+     * the database provider of the next test can be made without its database (seen once in a
+     * full run).
+     */
     @After
     public void drain() throws Exception {
-        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
-        AppExecutors.getDiskIO().submit(() -> { }).get();
-        Shadows.shadowOf(Looper.getMainLooper()).idle();
+        for (int i = 0; i < 3; i++) {
+            CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+            AppExecutors.getDiskIO().submit(() -> { }).get();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+        }
     }
 
     private CalendarProfile profile(String name) {
