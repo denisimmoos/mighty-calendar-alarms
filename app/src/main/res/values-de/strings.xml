@@ -925,6 +925,7 @@
     <string name="alarm_log_rang_late_after_other">Hat %d Min. zu spät geklingelt, nach einem anderen Alarm</string>
     <string name="alarm_log_dismissed">Verworfen</string>
     <string name="alarm_log_dismissed_snooze_limit">Verworfen: Schlummer-Grenze erreicht</string>
+    <string name="alarm_log_dismissed_app_off">Verworfen: App ausgeschaltet</string>
     <string name="alarm_log_dismissed_early">Vor dem Klingeln verworfen</string>
     <string name="alarm_log_snoozed">Schlummern für %d Min.</string>
     <string name="alarm_log_dismissed_after">Verworfen nach %s Klingeln</string>

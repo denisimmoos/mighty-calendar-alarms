@@ -53,6 +53,7 @@ import com.best.deskclock.utils.RingtoneUtils;
 import com.best.deskclock.utils.Utils;
 import com.best.deskclock.utils.WidgetUtils;
 
+import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
@@ -1177,6 +1178,32 @@ public final class AlarmStateManager extends BroadcastReceiver {
 
         // Instance is not valid anymore, so find next alarm that will fire and notify system
         updateNextAlarm(context);
+    }
+
+    /**
+     * The app was switched off (#109): every ringing, waiting and snoozed alarm stops now, as
+     * dismissed, with "app switched off" in the alarm log. Timers are not affected. Reads the
+     * database: call it off the main thread.
+     *
+     * @return how many alarms were stopped
+     */
+    public static int dismissAllForAppOff(Context context) {
+        final ContentResolver cr = context.getContentResolver();
+        final List<AlarmInstance> stop = new ArrayList<>(
+            AlarmInstance.getInstancesByState(cr, AlarmInstance.FIRED_STATE));
+        stop.addAll(AlarmInstance.getInstancesByState(cr, AlarmInstance.SNOOZE_STATE));
+        // The ringing one last: stopping it starts the next queued alarm, which by then is gone.
+        final long ringing = AlarmService.getRingingInstanceId();
+        stop.sort((a, b) -> Boolean.compare(a.mId == ringing, b.mId == ringing));
+        for (AlarmInstance instance : stop) {
+            CalendarAlarmLog.record(context, instance, CalendarAlarmLog.DISMISSED, 0,
+                CalendarAlarmLog.DISMISSED_APP_OFF);
+            deleteInstanceAndUpdateParent(context, instance, false, false);
+        }
+        if (!stop.isEmpty()) {
+            LogUtils.i("App switched off: stopped %d alarm(s)", stop.size());
+        }
+        return stop.size();
     }
 
     /**

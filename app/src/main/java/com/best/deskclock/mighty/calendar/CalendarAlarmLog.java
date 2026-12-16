@@ -134,6 +134,8 @@ public final class CalendarAlarmLog {
 
     public static final String DISMISSED_BY_USER = "user";
     public static final String DISMISSED_SNOOZE_LIMIT = "snooze_limit";
+    /** Stopped because the app was switched off (Global off, #109). */
+    public static final String DISMISSED_APP_OFF = "app_off";
 
     // How the user snoozed or dismissed an alarm, kept in the details of the entry.
     // Older entries have no source (dismissed: "user").
@@ -1094,6 +1096,8 @@ public final class CalendarAlarmLog {
         String text;
         if (DISMISSED_SNOOZE_LIMIT.equals(entry.details)) {
             text = context.getString(R.string.alarm_log_dismissed_snooze_limit);
+        } else if (DISMISSED_APP_OFF.equals(entry.details)) {
+            text = context.getString(R.string.alarm_log_dismissed_app_off);
         } else if (entry.rangSeconds > 0) {
             text = context.getString(R.string.alarm_log_dismissed_after, describeDuration(context, entry.rangSeconds));
         } else {

@@ -5,6 +5,8 @@ package com.best.deskclock.mighty.mute;
 import android.content.Context;
 import android.content.SharedPreferences;
 import com.best.deskclock.DeskClockApplication;
+import com.best.deskclock.alarms.AlarmStateManager;
+import com.best.deskclock.base.AppExecutors;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -134,9 +136,17 @@ public final class GlobalMuteController {
     // Global off: no alarm rings at all. Runs on its own clock; a mute that lasts longer goes on
     // after the off ends.
 
-    /** Turns all alarms off until the given time, or until switched on again with {@link #FOREVER}. */
+    /**
+     * Turns all alarms off until the given time, or until switched on again with {@link #FOREVER}.
+     * Every way of switching off ends here (Settings, the "All" switch, the widget, "Off until"),
+     * so a ringing or snoozed alarm stops here too (#109), off the main thread.
+     */
     public static void offUntil(Context context, long endTimeMillis) {
         prefs(context).edit().putLong(KEY_OFF_END_TIME, endTimeMillis).apply();
+        if (endTimeMillis > System.currentTimeMillis()) {
+            final Context app = context.getApplicationContext();
+            AppExecutors.getDiskIO().execute(() -> AlarmStateManager.dismissAllForAppOff(app));
+        }
     }
 
     /** Ends "Global off" now. */
