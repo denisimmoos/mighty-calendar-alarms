@@ -26,6 +26,7 @@ Ask the user which one. Never release without an explicit ok.
    - fix messy code (dead code, duplicates, unclear names, stale comments, leftovers from earlier attempts);
    - write tests for the changed logic (`.agents/skills/test-coverage`);
    - then run the **full** unit suite (`./gradlew :app:testDebugUnitTest`, about 5 min) and `:app:lintRelease` locally, also for a small release. CI fails on lint errors. A test that passes alone can fail in the full run, because tests share app-wide state (1.7.4-beta: a test relied on WorkManager not being started; an earlier test started it, and the release failed on CI).
+   - Check the release build itself: `./gradlew :app:assembleRelease` (unsigned without the keystore), install it on `mca36` (`adb install -r app/build/outputs/apk/release/*.apk`, uninstall the release app first if the signature differs), open it and let one alarm ring. R8 shrinks only the release build; a missing keep rule in `app/proguard-rules.pro` crashed the release app at launch (2026-11-28) while every debug check passed.
    - When the user asks for it, also test on Android 8, 12, 14, 16 and 17 (emulators `mca26`, `mca31`, `mca34`, `mca36`, `mca37` of `.agents/skills/emulator-testing`; in the cloud, Robolectric with `@Config(sdk = …)` and say that no emulator ran).
 1. Raise `versionName` and `versionCode` in `app/build.gradle`. Both stay literal values (F-Droid reads them). Code = (major*10000 + minor*100 + patch)*100 + stage; stage beta = 30+n, rc = 50+n, final = 90. Examples: 1.1.0-beta → 1010030, 1.2.0 → 1020090. Which minor (even stable, odd pre-release) comes from `.agents/skills/branches`. The build stops with the right code if they don't match.
 2. `docs/release-notes/v<version>.md`: short, for users, what changed.
@@ -33,7 +34,8 @@ Ask the user which one. Never release without an explicit ok.
 4. Add the new version on top of the **App version** dropdown in `.github/ISSUE_TEMPLATE/bug_report.yml` and `feature_request.yml` (same list in both; check the YAML parses, a broken form disappears without an error).
 5. One commit, push after ok, to the release branch (see Branches). `tests.yml` tests the commit; when it is green on `feature/development` or `main`, it starts `release.yml`, which sees the new version, builds the signed APK (no second test run), creates the tag and the release. A red Tests run means no release: fix, push again.
 6. Check the run: `gh run list --workflow release.yml --limit 1` (REST: `gh api 'repos/{owner}/{repo}/actions/workflows/release.yml/runs?per_page=1'`).
-7. Deliver only the release APK (`MightyCalendarAlarms-v<version>.apk` from the release), no debug APK.
+7. Each release also carries `MightyCalendarAlarms-v<version>-mapping.txt`, R8's name map. A stack trace from a user's release app: `retrace` from the Android SDK (`cmdline-tools/latest/bin/retrace mapping.txt trace.txt`) turns it back into real class names and lines.
+8. Deliver only the release APK (`MightyCalendarAlarms-v<version>.apk` from the release), no debug APK.
 
 ## Branches
 

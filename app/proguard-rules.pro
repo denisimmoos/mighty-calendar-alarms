@@ -1,26 +1,13 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# R8 rules for the release build (minifyEnabled, see app/build.gradle).
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Readable stack traces: keep line numbers, hide the source file names. Each release attaches
+# its mapping.txt, which turns the shortened names back into the real ones.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
 # WorkManager creates its Room database and the app's workers by reflection. Without these
-# rules R8 removes their constructors and the release app closes right at launch.
+# rules the release app closed right at launch (2026-11-28). The libraries now ship the same
+# rules; these stay as a safety net.
 -keep class * extends androidx.room.RoomDatabase { <init>(); }
 -keep class * extends androidx.work.ListenableWorker {
     public <init>(android.content.Context, androidx.work.WorkerParameters);
