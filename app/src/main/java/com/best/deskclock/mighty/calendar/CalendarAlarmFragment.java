@@ -41,6 +41,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.best.deskclock.R;
+import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.base.DeskClockFragment;
 import com.best.deskclock.mighty.mute.GlobalMuteController;
@@ -428,6 +429,10 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             // A tap switches off until switched on again; only a long press sets an end.
             current.offUntil = 0;
             current.updateProfile(appContext.getContentResolver());
+            if (!enabled) {
+                // Its ringing and snoozed alarms stop now (#109).
+                AlarmStateManager.dismissAllForProfileOff(appContext, profileId);
+            }
             CalendarAlarmSync.syncProfile(appContext, profileId);
             CalendarAlarmWorker.ensureScheduled(appContext);
         });

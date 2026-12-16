@@ -20,6 +20,7 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 
 import com.best.deskclock.R;
+import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.DataModel;
 import com.best.deskclock.databinding.CalendarProfileEditActivityBinding;
@@ -1466,6 +1467,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                 }
                 keepConcurrentChanges(profile, current, openedEnabled, openedCalendarId);
                 profile.updateProfile(appContext.getContentResolver());
+                if (!profile.enabled) {
+                    // Switched off (or kept off) here: its ringing and snoozed alarms stop (#109).
+                    AlarmStateManager.dismissAllForProfileOff(appContext, profile.id);
+                }
             }
             CalendarAlarmSync.syncProfile(appContext, profile.id);
             CalendarAlarmWorker.ensureScheduled(appContext);

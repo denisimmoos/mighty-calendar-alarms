@@ -1729,6 +1729,7 @@
     <string name="alarm_log_dismissed">Dismissed</string>
     <string name="alarm_log_dismissed_snooze_limit">Dismissed: snooze limit reached</string>
     <string name="alarm_log_dismissed_app_off">Dismissed: app switched off</string>
+    <string name="alarm_log_dismissed_profile_off">Dismissed: profile switched off</string>
     <string name="alarm_log_dismissed_early">Dismissed before it rang</string>
     <string name="alarm_log_snoozed">Snoozed for %d min</string>
     <string name="alarm_log_dismissed_after">Dismissed after %s of ringing</string>

@@ -9,6 +9,7 @@ import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 
+import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.LogUtils;
@@ -148,6 +149,8 @@ public final class CalendarProfilePause {
             }
             CalendarAlarmLog.recordPause(appContext, profile, CalendarAlarmLog.PAUSED,
                 String.valueOf(profile.offUntil));
+            // "Off until" stops the profile's ringing and snoozed alarms too (#109).
+            AlarmStateManager.dismissAllForProfileOff(appContext, profileId);
             // Also plans the wake-up at the end of the pause.
             CalendarAlarmSync.syncProfile(appContext, profileId);
             CalendarAlarmWorker.ensureScheduled(appContext);

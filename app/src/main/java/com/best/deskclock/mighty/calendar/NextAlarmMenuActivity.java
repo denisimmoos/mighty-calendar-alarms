@@ -267,6 +267,10 @@ public class NextAlarmMenuActivity extends BaseActivity {
         // Switched off here: off until switched on again, not until a set time.
         current.offUntil = 0;
         current.updateProfile(context.getContentResolver());
+        if (!enabled) {
+            // Its ringing and snoozed alarms stop now (#109).
+            AlarmStateManager.dismissAllForProfileOff(context, profileId);
+        }
         CalendarAlarmSync.syncProfile(context, profileId);
         CalendarAlarmWorker.ensureScheduled(context);
     }

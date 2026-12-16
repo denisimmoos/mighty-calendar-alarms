@@ -44,6 +44,7 @@ import com.best.deskclock.mighty.stats.DeviceStats;
 import com.best.deskclock.mighty.tasker.CalendarTasker;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
+import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.DeviceUtils;
@@ -1192,16 +1193,45 @@ public final class AlarmStateManager extends BroadcastReceiver {
         final List<AlarmInstance> stop = new ArrayList<>(
             AlarmInstance.getInstancesByState(cr, AlarmInstance.FIRED_STATE));
         stop.addAll(AlarmInstance.getInstancesByState(cr, AlarmInstance.SNOOZE_STATE));
+        return dismissForSwitchOff(context, stop, CalendarAlarmLog.DISMISSED_APP_OFF);
+    }
+
+    /**
+     * A profile was switched off, also "Off until" (#109): its ringing, waiting and snoozed
+     * alarms stop now, as dismissed, with "profile switched off" in the alarm log. Test alarms
+     * and other profiles are not affected. Reads the database: call it off the main thread.
+     *
+     * @return how many alarms were stopped
+     */
+    public static int dismissAllForProfileOff(Context context, long profileId) {
+        final ContentResolver cr = context.getContentResolver();
+        final List<AlarmInstance> stop = new ArrayList<>();
+        for (CalendarAlarmEvent event : CalendarAlarmEvent.getEventsForProfile(cr, profileId)) {
+            for (long alarmId : event.getAlarmIds()) {
+                if (alarmId < 0) {
+                    continue;
+                }
+                for (AlarmInstance instance : AlarmInstance.getInstancesByAlarmId(cr, alarmId)) {
+                    if (instance.mAlarmState == AlarmInstance.FIRED_STATE
+                        || instance.mAlarmState == AlarmInstance.SNOOZE_STATE) {
+                        stop.add(instance);
+                    }
+                }
+            }
+        }
+        return dismissForSwitchOff(context, stop, CalendarAlarmLog.DISMISSED_PROFILE_OFF);
+    }
+
+    private static int dismissForSwitchOff(Context context, List<AlarmInstance> stop, String reason) {
         // The ringing one last: stopping it starts the next queued alarm, which by then is gone.
         final long ringing = AlarmService.getRingingInstanceId();
         stop.sort((a, b) -> Boolean.compare(a.mId == ringing, b.mId == ringing));
         for (AlarmInstance instance : stop) {
-            CalendarAlarmLog.record(context, instance, CalendarAlarmLog.DISMISSED, 0,
-                CalendarAlarmLog.DISMISSED_APP_OFF);
+            CalendarAlarmLog.record(context, instance, CalendarAlarmLog.DISMISSED, 0, reason);
             deleteInstanceAndUpdateParent(context, instance, false, false);
         }
         if (!stop.isEmpty()) {
-            LogUtils.i("App switched off: stopped %d alarm(s)", stop.size());
+            LogUtils.i("Switched off (%s): stopped %d alarm(s)", reason, stop.size());
         }
         return stop.size();
     }
