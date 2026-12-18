@@ -112,12 +112,17 @@ public class QuietTileServicesTest {
         final long end = System.currentTimeMillis() + 3_600_000L;
         final JSONObject backup = new JSONObject().put("off_end_time_millis", end);
         final ShadowAlarmManager shadow = Shadows.shadowOf(mContext.getSystemService(AlarmManager.class));
-        final int before = shadow.getScheduledAlarms().size();
 
         GlobalMuteController.restoreFromBackup(mContext, backup);
 
         assertTrue("the restored off is not active; check the backup key", GlobalMuteController.isOffActive(mContext));
-        assertEquals("no refresh planned at the restored end", before + 1, shadow.getScheduledAlarms().size());
+        // Look for the refresh at the restored end itself, not at the number of alarms: a refresh
+        // planned by an earlier test uses the same PendingIntent and is replaced, not added.
+        boolean planned = false;
+        for (ShadowAlarmManager.ScheduledAlarm alarm : shadow.getScheduledAlarms()) {
+            planned |= alarm.getTriggerAtMs() == end + 1000;
+        }
+        assertTrue("no refresh planned at the restored end", planned);
     }
 
     @Test
