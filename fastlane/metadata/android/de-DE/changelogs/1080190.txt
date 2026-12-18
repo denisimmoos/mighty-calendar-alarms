@@ -1,0 +1,2 @@
+• Neue Schnelleinstellungen „MCA Wecker“ und „MCA Stumm“: Tippen schaltet alle Wecker aus oder stumm, nochmals Tippen macht es rückgängig. Lange drücken für „Aus bis“ mit den üblichen Vorgaben.
+• Behoben: Nach einer Wiederherstellung zeigt das Ruhezeit-Widget „Global aus“ und den globalen Stummmodus sofort.

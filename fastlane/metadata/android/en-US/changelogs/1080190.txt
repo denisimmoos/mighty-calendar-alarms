@@ -1,0 +1,2 @@
+• New Quick Settings tiles "MCA Alarms" and "MCA Mute": tap to turn all alarms off or mute them, tap again to undo. Long press for "Off until" with the usual presets.
+• Fixed: after a restore, the Quiet time widget shows Global off and Global mute at once.
