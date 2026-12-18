@@ -13,6 +13,8 @@ import android.service.quicksettings.Tile;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.best.deskclock.R;
+import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.mighty.calendar.CalendarAlarmSync;
 import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.mighty.mute.GlobalMuteController.Mode;
 import com.best.deskclock.widgets.QuietTimeAppWidgetProvider;
@@ -27,6 +29,8 @@ import org.robolectric.RobolectricTestRunner;
 import org.robolectric.Shadows;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowAlarmManager;
+
+import java.util.concurrent.TimeUnit;
 
 /**
  * The All alarms and Mute Quick Settings tiles (#110): a tap switches Global off or Global mute
@@ -46,8 +50,21 @@ public class QuietTileServicesTest {
     }
 
     @After
-    public void tearDown() {
+    public void tearDown() throws Exception {
+        // A tap on MCA Alarms dismisses ringing alarms in the background (#109), and every change
+        // plans the alarms again on the calendar thread. Left running, that work changed the
+        // alarms of the next test class (#111).
+        drain();
         reset();
+        drain();
+    }
+
+    /** Waits until the background work of the tiles is done, also work that queued more work. */
+    private static void drain() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            CalendarAlarmSync.EXECUTOR.submit(() -> { }).get(10, TimeUnit.SECONDS);
+            AppExecutors.getDiskIO().submit(() -> { }).get(10, TimeUnit.SECONDS);
+        }
     }
 
     private void reset() {
