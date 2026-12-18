@@ -226,6 +226,10 @@
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_CONFIGURE" />
             </intent-filter>
+            <!-- A long press on the All alarms or Mute tile: the same sheet (#110). -->
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE_PREFERENCES" />
+            </intent-filter>
         </activity>
 
         <!-- Task list pop-up of a profile: over the lock screen and from its notification. -->
@@ -654,6 +658,38 @@
             android:exported="true"
             android:label="@string/menu_stopwatch"
             android:icon="@drawable/ic_tab_stopwatch_static"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
+
+        <!-- All alarms tile -->
+        <service
+            android:name="com.best.deskclock.tiles.AllAlarmsTileService"
+            android:exported="true"
+            android:label="@string/quiet_tile_all_alarms"
+            android:icon="@drawable/ic_quiet_bell"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
+            <intent-filter>
+                <action android:name="android.service.quicksettings.action.QS_TILE" />
+            </intent-filter>
+
+            <meta-data
+                android:name="android.service.quicksettings.ACTIVE_TILE"
+                android:value="true" />
+        </service>
+
+        <!-- Mute tile -->
+        <service
+            android:name="com.best.deskclock.tiles.MuteTileService"
+            android:exported="true"
+            android:label="@string/quiet_tile_mute"
+            android:icon="@drawable/ic_quiet_volume_up"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
             <intent-filter>
                 <action android:name="android.service.quicksettings.action.QS_TILE" />

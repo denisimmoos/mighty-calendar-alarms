@@ -7,6 +7,7 @@ import android.content.SharedPreferences;
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.widgets.QuietTimeAppWidgetProvider;
 import org.json.JSONException;
 import org.json.JSONObject;
 
@@ -202,5 +203,8 @@ public final class GlobalMuteController {
             editor.remove(KEY_OFF_END_TIME);
         }
         editor.apply();
+        // The Quick Settings tiles (#110) and the Quiet time widget only change when asked, and
+        // their refresh at the restored end time has to be planned.
+        QuietTimeAppWidgetProvider.refresh(context);
     }
 }
