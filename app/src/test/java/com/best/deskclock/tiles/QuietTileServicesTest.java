@@ -1,0 +1,162 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.best.deskclock.tiles;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
+
+import android.app.AlarmManager;
+import android.content.Context;
+import android.service.quicksettings.Tile;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import com.best.deskclock.R;
+import com.best.deskclock.mighty.mute.GlobalMuteController;
+import com.best.deskclock.mighty.mute.GlobalMuteController.Mode;
+import com.best.deskclock.widgets.QuietTimeAppWidgetProvider;
+
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.Robolectric;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.Shadows;
+import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlarmManager;
+
+/**
+ * The All alarms and Mute Quick Settings tiles (#110): a tap switches Global off or Global mute
+ * without an end and back; the tile follows a change made elsewhere (top bar, Settings, an
+ * "Off until"), also when its end time has passed.
+ */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 33)
+public class QuietTileServicesTest {
+
+    private Context mContext;
+
+    @Before
+    public void setUp() {
+        mContext = ApplicationProvider.getApplicationContext();
+        reset();
+    }
+
+    @After
+    public void tearDown() {
+        reset();
+    }
+
+    private void reset() {
+        GlobalMuteController.disable(mContext);
+        GlobalMuteController.disableOff(mContext);
+    }
+
+    @Test
+    public void allAlarmsTapTurnsAllAlarmsOffWithoutEndAndOnAgain() {
+        final AllAlarmsTileService service = Robolectric.setupService(AllAlarmsTileService.class);
+        final Tile tile = service.getQsTile();
+
+        service.onStartListening();
+        assertEquals(Tile.STATE_INACTIVE, tile.getState());
+        assertEquals(mContext.getString(R.string.quiet_tile_all_alarms), tile.getLabel().toString());
+        assertEquals(mContext.getString(R.string.quiet_tile_on), tile.getSubtitle().toString());
+
+        service.onClick();
+        assertTrue(GlobalMuteController.isOffActive(mContext));
+        assertEquals(GlobalMuteController.FOREVER, GlobalMuteController.getOffEndTime(mContext));
+        assertFalse("off leaves mute alone", GlobalMuteController.isActive(mContext));
+        assertEquals(Tile.STATE_ACTIVE, tile.getState());
+        assertEquals(mContext.getString(R.string.quiet_tile_off), tile.getSubtitle().toString());
+
+        service.onClick();
+        assertFalse(GlobalMuteController.isOffActive(mContext));
+        assertEquals(Tile.STATE_INACTIVE, tile.getState());
+        assertEquals(mContext.getString(R.string.quiet_tile_on), tile.getSubtitle().toString());
+    }
+
+    @Test
+    public void muteTapMutesWithoutEndInTheLastModeAndSoundsAgain() {
+        GlobalMuteController.enableUntil(mContext, System.currentTimeMillis() + 60_000L, Mode.SILENT);
+        GlobalMuteController.disable(mContext);
+        final MuteTileService service = Robolectric.setupService(MuteTileService.class);
+        final Tile tile = service.getQsTile();
+
+        service.onStartListening();
+        assertEquals(Tile.STATE_INACTIVE, tile.getState());
+        assertEquals(mContext.getString(R.string.quiet_tile_mute), tile.getLabel().toString());
+        // Sound on reads "Mute · Off".
+        assertEquals(mContext.getString(R.string.quiet_tile_off), tile.getSubtitle().toString());
+
+        service.onClick();
+        assertTrue(GlobalMuteController.isActive(mContext));
+        assertEquals(GlobalMuteController.FOREVER, GlobalMuteController.getEndTime(mContext));
+        assertEquals(Mode.SILENT, GlobalMuteController.getMode(mContext));
+        assertFalse("mute leaves off alone", GlobalMuteController.isOffActive(mContext));
+        assertEquals(Tile.STATE_ACTIVE, tile.getState());
+        // Muted reads "Mute · On".
+        assertEquals(mContext.getString(R.string.quiet_tile_on), tile.getSubtitle().toString());
+
+        service.onClick();
+        assertFalse(GlobalMuteController.isActive(mContext));
+        assertEquals(Tile.STATE_INACTIVE, tile.getState());
+        assertEquals(mContext.getString(R.string.quiet_tile_off), tile.getSubtitle().toString());
+    }
+
+    /** A restored Global off or mute asks the tiles to show it, and plans the refresh at its end. */
+    @Test
+    public void aRestoreRefreshesTheTilesAndPlansTheEnd() throws Exception {
+        final long end = System.currentTimeMillis() + 3_600_000L;
+        final JSONObject backup = new JSONObject().put("off_end_time_millis", end);
+        final ShadowAlarmManager shadow = Shadows.shadowOf(mContext.getSystemService(AlarmManager.class));
+        final int before = shadow.getScheduledAlarms().size();
+
+        GlobalMuteController.restoreFromBackup(mContext, backup);
+
+        assertTrue("the restored off is not active; check the backup key", GlobalMuteController.isOffActive(mContext));
+        assertEquals("no refresh planned at the restored end", before + 1, shadow.getScheduledAlarms().size());
+    }
+
+    @Test
+    public void tilesFollowAChangeMadeElsewhereWithItsEndTime() {
+        final AllAlarmsTileService all = Robolectric.setupService(AllAlarmsTileService.class);
+        final MuteTileService mute = Robolectric.setupService(MuteTileService.class);
+
+        final long end = System.currentTimeMillis() + 3_600_000L;
+        GlobalMuteController.offUntil(mContext, end);
+        GlobalMuteController.enableUntil(mContext, end, Mode.VIBRATE);
+        all.onStartListening();
+        mute.onStartListening();
+
+        final String until = mContext.getString(R.string.quiet_tile_until,
+            QuietTimeAppWidgetProvider.endLabel(mContext, end, System.currentTimeMillis()));
+        assertEquals(Tile.STATE_ACTIVE, all.getQsTile().getState());
+        assertEquals(until, all.getQsTile().getSubtitle().toString());
+        assertEquals(Tile.STATE_ACTIVE, mute.getQsTile().getState());
+        assertEquals(until, mute.getQsTile().getSubtitle().toString());
+    }
+
+    @Test
+    public void tilesTurnBackWhenTheEndTimeIsReached() {
+        final AllAlarmsTileService all = Robolectric.setupService(AllAlarmsTileService.class);
+        final MuteTileService mute = Robolectric.setupService(MuteTileService.class);
+        GlobalMuteController.offUntil(mContext, System.currentTimeMillis() - 1000L);
+        GlobalMuteController.enableUntil(mContext, System.currentTimeMillis() - 1000L, Mode.SILENT);
+
+        all.onStartListening();
+        mute.onStartListening();
+        assertEquals(Tile.STATE_INACTIVE, all.getQsTile().getState());
+        assertEquals(Tile.STATE_INACTIVE, mute.getQsTile().getState());
+        assertEquals(mContext.getString(R.string.quiet_tile_on), all.getQsTile().getSubtitle().toString());
+        assertEquals(mContext.getString(R.string.quiet_tile_off), mute.getQsTile().getSubtitle().toString());
+    }
+
+    @Test
+    public void refreshingTilesThatWereNeverAddedDoesNotCrash() {
+        QuietTileService.refreshAll(mContext);
+        QuietTimeAppWidgetProvider.refresh(mContext);
+    }
+}

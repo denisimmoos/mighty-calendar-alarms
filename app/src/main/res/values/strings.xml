@@ -2246,6 +2246,12 @@
     <string name="quiet_widget_mute_turn_off">Turn Global mute off</string>
     <string name="quiet_widget_off_turn_on">Turn all alarms off</string>
     <string name="quiet_widget_off_turn_off">Turn the alarms on again</string>
+    <!-- Quick Settings tiles for All alarms and Mute (#110) -->
+    <string name="quiet_tile_all_alarms">MCA Alarms</string>
+    <string name="quiet_tile_mute">MCA Mute</string>
+    <string name="quiet_tile_on">On</string>
+    <string name="quiet_tile_off">Off</string>
+    <string name="quiet_tile_until">Until %s</string>
     <string name="today_widget_ringing">Ringing</string>
     <!-- Task lists: Settings > Task lists, the profile's Task list section and the pop-up -->
     <string name="task_lists_title">Task lists</string>

@@ -4,21 +4,28 @@ package com.best.deskclock.mighty.calendar;
 
 import android.app.PendingIntent;
 import android.appwidget.AppWidgetManager;
+import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
+import android.service.quicksettings.TileService;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.core.content.IntentCompat;
 
 import com.best.deskclock.R;
+import com.best.deskclock.tiles.AllAlarmsTileService;
+import com.best.deskclock.tiles.MuteTileService;
 import com.best.deskclock.widgets.QuietTimeAppWidgetProvider;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 /**
  * The "Off until" sheet of the Quiet time widget, over the home screen. From a button's time
  * line it opens for that button; from the launcher's long-press menu ("Widget settings", Android
- * 12+) it first asks which one.
+ * 12+) it first asks which one. A long press on the All alarms or Mute Quick Settings tile opens
+ * the sheet for that tile (#110).
  */
 public class QuietTimeWidgetActivity extends AppCompatActivity {
 
@@ -53,8 +60,11 @@ public class QuietTimeWidgetActivity extends AppCompatActivity {
             finish();
             return;
         }
+        final Boolean tileMute = tileMute(intent);
         if (intent.hasExtra(EXTRA_MUTE)) {
             showSheet(intent.getBooleanExtra(EXTRA_MUTE, true));
+        } else if (tileMute != null) {
+            showSheet(tileMute);
         } else {
             mChooser = new MaterialAlertDialogBuilder(this)
                 .setTitle(R.string.quiet_time_title)
@@ -63,6 +73,29 @@ public class QuietTimeWidgetActivity extends AppCompatActivity {
                 .setOnCancelListener(d -> finish())
                 .show();
         }
+    }
+
+    /**
+     * A long press on a Quick Settings tile opens this activity (#110) with the tile's component.
+     *
+     * @return {@code true} for the Mute tile, {@code false} for the All alarms tile, {@code null}
+     * if the intent is not from a tile
+     */
+    @VisibleForTesting
+    @Nullable
+    static Boolean tileMute(Intent intent) {
+        if (!TileService.ACTION_QS_TILE_PREFERENCES.equals(intent.getAction())) {
+            return null;
+        }
+        final ComponentName tile = IntentCompat.getParcelableExtra(intent, Intent.EXTRA_COMPONENT_NAME,
+            ComponentName.class);
+        if (tile == null) {
+            return null;
+        }
+        if (MuteTileService.class.getName().equals(tile.getClassName())) {
+            return true;
+        }
+        return AllAlarmsTileService.class.getName().equals(tile.getClassName()) ? false : null;
     }
 
     private void showSheet(boolean mute) {

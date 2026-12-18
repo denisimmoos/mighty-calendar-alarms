@@ -19,6 +19,7 @@ import com.best.deskclock.mighty.calendar.CalendarProfilePause;
 import com.best.deskclock.mighty.calendar.QuietTimeWidgetActivity;
 import com.best.deskclock.mighty.calendar.TodayAlarms;
 import com.best.deskclock.mighty.mute.GlobalMuteController;
+import com.best.deskclock.tiles.QuietTileService;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.PermissionUtils;
 
@@ -46,12 +47,15 @@ public class QuietTimeAppWidgetProvider extends AppWidgetProvider {
     public static void refresh(Context context) {
         try {
             final Context appContext = context.getApplicationContext();
+            QuietTileService.refreshAll(appContext);
             final AppWidgetManager wm = AppWidgetManager.getInstance(appContext);
             if (wm == null) {
                 return;
             }
             update(appContext, wm,
                 wm.getAppWidgetIds(new ComponentName(appContext, QuietTimeAppWidgetProvider.class)));
+            // Also without a widget: the Quick Settings tiles (#110) follow the same end times.
+            scheduleRefresh(appContext);
         } catch (Exception e) {
             LogUtils.e("QuietTimeAppWidgetProvider: refresh failed", e);
         }
@@ -115,14 +119,19 @@ public class QuietTimeAppWidgetProvider extends AppWidgetProvider {
         if (!on || end == GlobalMuteController.FOREVER) {
             return context.getString(R.string.quiet_widget_pick);
         }
+        return context.getString(R.string.quiet_widget_until, endLabel(context, end, now));
+    }
+
+    /** @return an end time as "07:00" today, else with the weekday (within 6 days) or the date */
+    public static String endLabel(Context context, long end, long now) {
         if (end < TodayAlarms.endOfDay(now)) {
             // Today: the time as everywhere else in the app.
-            return context.getString(R.string.quiet_widget_until, TodayAlarms.time(context, end));
+            return TodayAlarms.time(context, end);
         }
         final int flags = DateUtils.FORMAT_SHOW_TIME | (end - now < 6 * DateUtils.DAY_IN_MILLIS
             ? DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_ABBREV_WEEKDAY
             : DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_ABBREV_MONTH);
-        return context.getString(R.string.quiet_widget_until, DateUtils.formatDateTime(context, end, flags));
+        return DateUtils.formatDateTime(context, end, flags);
     }
 
     /**
