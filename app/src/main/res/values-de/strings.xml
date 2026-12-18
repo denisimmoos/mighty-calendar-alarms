@@ -1451,8 +1451,8 @@
     <string name="quiet_widget_off_turn_on">Alle Wecker ausschalten</string>
     <string name="quiet_widget_off_turn_off">Wecker wieder einschalten</string>
     <!-- Quick Settings tiles for All alarms and Mute (#110) -->
-    <string name="quiet_tile_all_alarms">Alle Wecker</string>
-    <string name="quiet_tile_mute">Stumm</string>
+    <string name="quiet_tile_all_alarms">MCA Wecker</string>
+    <string name="quiet_tile_mute">MCA Stumm</string>
     <string name="quiet_tile_on">An</string>
     <string name="quiet_tile_off">Aus</string>
     <string name="quiet_tile_until">Bis %s</string>
