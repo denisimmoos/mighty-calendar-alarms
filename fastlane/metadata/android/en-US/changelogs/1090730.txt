@@ -1,0 +1,1 @@
+• New: unfinished task lists come back. After X, a list pops up again every 3 minutes until it is done, with a short beep and vibration. Settings › Task lists › Bring back sets the times and the signal; each list can have its own times or never come back.

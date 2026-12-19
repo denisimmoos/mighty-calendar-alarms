@@ -1,0 +1,1 @@
+• Neu: Unerledigte Aufgabenlisten kommen zurück. Nach X erscheint eine Liste alle 3 Minuten wieder, bis sie erledigt ist, mit kurzem Ton und Vibration. Einstellungen › Aufgabenlisten › Zurückholen legt Zeiten und Signal fest; jede Liste kann eigene Zeiten haben oder nie zurückkommen.
