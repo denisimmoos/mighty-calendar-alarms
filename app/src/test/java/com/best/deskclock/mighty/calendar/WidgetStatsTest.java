@@ -183,11 +183,11 @@ public class WidgetStatsTest {
     }
 
     @Test
-    public void upcomingScreenOfAnEmptyDayLooksAheadWithoutNumbers() {
+    public void upcomingScreenOfAnEmptyDayShowsTheNumbersSinceTheStartAndLooksAhead() {
         WidgetStats.countSinceStart(context, entry(CalendarAlarmLog.MISSED, now - 5 * DAY - 1000, 1, "Work", 0));
         final WidgetStats.Today stats = WidgetStats.forToday(context, now, true, false);
-        assertNull(stats.counts());
-        assertNull(stats.caption());
+        assertEquals(1, stats.counts().missed());
+        assertTrue(stats.caption(), stats.caption().startsWith("Since "));
         final String lines = stats.lines().toString();
         assertTrue(lines, lines.contains("No missed alarm for 5 days"));
     }

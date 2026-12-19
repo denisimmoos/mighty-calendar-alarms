@@ -212,17 +212,13 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
             options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT));
     }
 
-    /** The statistics screen: its header, then the statistics as rows, without a message on top. */
+    /**
+     * The statistics screen: its header, then the statistics as rows, without a message on top.
+     * One adapter only: two adapters in one update made some launchers drop the update (#113).
+     */
     @VisibleForTesting
     static RemoteViews buildStatsScreen(Context context, int widgetId, @Nullable WidgetStats.Today stats) {
-        final RemoteViews rv = build(context, widgetId, List.of(), 0, false, null);
-        rv.setTextViewText(R.id.todayHeader, context.getString(R.string.today_widget_header_stats));
-        rv.setContentDescription(R.id.todayModeToggle, context.getString(R.string.today_widget_show_whole_day));
-        if (stats != null) {
-            RemoteViewsCompat.setRemoteAdapter(context, rv, widgetId, R.id.todayList,
-                TodayWidgetRows.statsCollection(context, null, stats));
-        }
-        return rv;
+        return build(context, widgetId, List.of(), 0, false, true, stats);
     }
 
     /** Builds the widget with these alarms, without reading the database. */
@@ -238,24 +234,32 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
     @VisibleForTesting
     static RemoteViews build(Context context, int widgetId, List<TodayAlarms.Item> items, int count,
                              boolean upcomingOnly, @Nullable WidgetStats.Today stats) {
+        return build(context, widgetId, items, count, upcomingOnly, false, stats);
+    }
+
+    /** @param statsScreen the third screen: the statistics, no message, the bell goes back to the day */
+    private static RemoteViews build(Context context, int widgetId, List<TodayAlarms.Item> items, int count,
+                                     boolean upcomingOnly, boolean statsScreen, @Nullable WidgetStats.Today stats) {
         final RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.appwidget_today);
         final String pattern = DateFormat.getBestDateTimePattern(
             context.getResources().getConfiguration().getLocales().get(0), "EEEdMMM");
-        rv.setTextViewText(R.id.todayHeader, context.getString(upcomingOnly
-            ? R.string.today_widget_header_upcoming : R.string.today_widget_header,
-            DateFormat.format(pattern, new Date())));
+        rv.setTextViewText(R.id.todayHeader, statsScreen
+            ? context.getString(R.string.today_widget_header_stats)
+            : context.getString(upcomingOnly ? R.string.today_widget_header_upcoming : R.string.today_widget_header,
+                DateFormat.format(pattern, new Date())));
         final String empty = context.getString(upcomingOnly
             ? R.string.today_widget_empty_upcoming : R.string.today_widget_empty);
         rv.setTextViewText(R.id.todayEmpty, empty);
-        rv.setContentDescription(R.id.todayModeToggle, context.getString(upcomingOnly
-            ? R.string.today_widget_show_stats : R.string.today_widget_show_upcoming));
+        rv.setContentDescription(R.id.todayModeToggle, context.getString(statsScreen
+            ? R.string.today_widget_show_whole_day
+            : upcomingOnly ? R.string.today_widget_show_stats : R.string.today_widget_show_upcoming));
         rv.setOnClickPendingIntent(R.id.todayModeToggle, PendingIntent.getBroadcast(context, 2,
             new Intent(context, TodayWidgetModeReceiver.class),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         rv.setTextViewText(R.id.todayCount, count > 0 ? String.valueOf(count) : "");
 
         RemoteViewsCompat.setRemoteAdapter(context, rv, widgetId, R.id.todayList, items.isEmpty() && stats != null
-            ? TodayWidgetRows.statsCollection(context, empty, stats)
+            ? TodayWidgetRows.statsCollection(context, statsScreen ? null : empty, stats)
             : TodayWidgetRows.collection(context, items));
         rv.setEmptyView(R.id.todayList, R.id.todayEmpty);
 

@@ -333,8 +333,8 @@ public final class WidgetStats extends BroadcastReceiver {
             return new Today(counts, context.getString(R.string.widget_stats_since_caption, since(context)), lines);
         }
         if (upcomingScreen) {
-            // A day without alarms, Upcoming screen: ahead, and how long nothing was missed.
-            // No numbers here: the Today screen has them.
+            // A day without alarms, Upcoming screen: the numbers since the start, what comes
+            // next, and how long nothing was missed.
             addNextAlarm(context, now, lines);
             final int clean = daysWithoutMiss(context, now);
             if (clean > 0) {
@@ -342,7 +342,7 @@ public final class WidgetStats extends BroadcastReceiver {
                     res.getQuantityString(R.plurals.widget_stats_no_miss, clean, clean)));
             }
             addLastCheck(context, now, lines);
-            return new Today(null, null, lines);
+            return new Today(counts, context.getString(R.string.widget_stats_since_caption, since(context)), lines);
         }
         // A day without alarms, Today screen: everything since the start.
         if (counts.avgRingSeconds() > 0) {
