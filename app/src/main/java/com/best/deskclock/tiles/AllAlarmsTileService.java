@@ -33,7 +33,7 @@ public class AllAlarmsTileService extends QuietTileService {
     }
 
     @Override
-    protected boolean highlightedIsOn() {
+    protected boolean onWhenSwitchedOff() {
         return false;
     }
 

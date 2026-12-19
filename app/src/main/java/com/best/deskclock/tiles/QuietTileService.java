@@ -21,13 +21,14 @@ import com.best.deskclock.widgets.QuietTimeAppWidgetProvider;
 /**
  * A quick-settings tile for one of the switches in the top bar of the Calendar tab (#110): "All
  * alarms" (Global off) or "Mute" (Global mute). A tap switches it off or on without an end; a long
- * press opens the "Off until" sheet (see {@code QuietTimeWidgetActivity}). Grey is normal,
- * highlighted means something is off. The state is the one of Settings &gt; Quiet time, the top
- * bar and the Quiet time widget; {@link #refreshAll} keeps the tiles in step with them.
+ * press opens the "Off until" sheet (see {@code QuietTimeWidgetActivity}). A tile is highlighted
+ * when it reads "On": MCA Alarms while the alarms ring, MCA Mute while muted; grey reads "Off". The
+ * state is the one of Settings &gt; Quiet time, the top bar and the Quiet time widget;
+ * {@link #refreshAll} keeps the tiles in step with them.
  */
 public abstract class QuietTileService extends TileService {
 
-    /** @return whether the alarms are off (or muted) now, so the tile is highlighted */
+    /** @return whether the Quiet time switch is on now: Global off (MCA Alarms) or Global mute */
     protected abstract boolean isSwitchedOff(@NonNull Context context);
 
     /** @return the end of the switch, {@link GlobalMuteController#FOREVER} if none */
@@ -43,10 +44,10 @@ public abstract class QuietTileService extends TileService {
     protected abstract int icon(boolean switchedOff);
 
     /**
-     * @return {@code true} if the highlighted state is the tile's "On" (Mute: muted is "Mute ·
-     * On"), {@code false} if it is its "Off" (All alarms: off is "All alarms · Off")
+     * @return {@code true} if the tile reads "On" while its switch is on (Mute: muted is "MCA Mute
+     * · On"), {@code false} if it reads "Off" then (MCA Alarms: Global off is "MCA Alarms · Off")
      */
-    protected abstract boolean highlightedIsOn();
+    protected abstract boolean onWhenSwitchedOff();
 
     @Override
     public void onTileAdded() {
@@ -80,30 +81,28 @@ public abstract class QuietTileService extends TileService {
             return;
         }
         final boolean switchedOff = isSwitchedOff(this);
+        final boolean on = switchedOff == onWhenSwitchedOff();
         tile.setLabel(getString(label()));
         tile.setIcon(Icon.createWithResource(this, icon(switchedOff)));
-        tile.setState(switchedOff ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
+        // Highlighted (the system's accent, blue) reads "On", grey reads "Off".
+        tile.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         if (SdkUtils.isAtLeastAndroid10()) {
-            tile.setSubtitle(subtitle(this, switchedOff, highlightedIsOn(), endTime(this),
-                System.currentTimeMillis()));
+            final long end = switchedOff ? endTime(this) : GlobalMuteController.FOREVER;
+            tile.setSubtitle(subtitle(this, on, end, System.currentTimeMillis()));
         }
         tile.updateTile();
     }
 
     /**
-     * @return "On" or "Off" as the tile's label reads it, or "Until 18:00" while an end time is
-     * set: "All alarms · On" is normal, "Mute · Off" is normal
+     * @return "On" or "Off", or with an end time "Until 18:00" (muted until) or "Off until 18:00"
+     * (alarms off until): "MCA Alarms · On" and "MCA Mute · Off" are normal
      */
     @NonNull
-    static String subtitle(@NonNull Context context, boolean switchedOff, boolean highlightedIsOn,
-            long end, long now) {
-        if (!switchedOff) {
-            return context.getString(highlightedIsOn ? R.string.quiet_tile_off : R.string.quiet_tile_on);
-        }
+    static String subtitle(@NonNull Context context, boolean on, long end, long now) {
         if (end == GlobalMuteController.FOREVER) {
-            return context.getString(highlightedIsOn ? R.string.quiet_tile_on : R.string.quiet_tile_off);
+            return context.getString(on ? R.string.quiet_tile_on : R.string.quiet_tile_off);
         }
-        return context.getString(R.string.quiet_tile_until,
+        return context.getString(on ? R.string.quiet_tile_until : R.string.quiet_tile_off_until,
             QuietTimeAppWidgetProvider.endLabel(context, end, now));
     }
 
