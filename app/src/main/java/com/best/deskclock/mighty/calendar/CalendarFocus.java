@@ -259,7 +259,9 @@ public final class CalendarFocus {
         // leave it as it is for these events.
         if (!wasActive.isEmpty() && nm != null && endedByUser(nm, prefs)) {
             ended.addAll(wasActive);
-            prefs.edit().remove(KEY_SET_FILTER).remove(KEY_PREVIOUS_FILTER).apply();
+            // Also ends the app's mode on Android 10+: one turned off by hand stays snoozed while
+            // it is on, and would not come back for the next event (phone test of #112).
+            turnOff(context, prefs);
             wasActive.clear();
         }
 
@@ -372,6 +374,12 @@ public final class CalendarFocus {
             if (usesRule()) {
                 final String id = ensureRule(context, nm, prefs, filter);
                 if (id != null) {
+                    if (!alreadyOn) {
+                        // A fresh start: end any earlier state first, so a mode the user turned
+                        // off by hand comes on again.
+                        nm.setAutomaticZenRuleState(id, new Condition(conditionId(context),
+                            context.getString(R.string.focus_off), Condition.STATE_FALSE));
+                    }
                     nm.setAutomaticZenRuleState(id, new Condition(conditionId(context),
                         context.getString(R.string.focus_on_until,
                             CalendarProfilePause.formatEnd(context, plan.activeEnd())), Condition.STATE_TRUE));
