@@ -1,0 +1,1 @@
+• Tap a .mca profile file in a file manager, mail or messenger to import it: MCA asks first, then imports as in Settings.

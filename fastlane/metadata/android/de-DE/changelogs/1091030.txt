@@ -1,0 +1,1 @@
+• Eine .mca-Profildatei im Dateimanager, in Mail oder Messenger antippen, um sie zu importieren: MCA fragt zuerst und importiert dann wie in den Einstellungen.
