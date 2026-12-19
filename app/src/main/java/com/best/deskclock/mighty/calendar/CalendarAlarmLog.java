@@ -115,10 +115,12 @@ public final class CalendarAlarmLog {
     public static final String TASK_LIST = "CAL_TASK_LIST";
     /**
      * Focus turned Do Not Disturb on or off for an event (#112); details = the end in
-     * milliseconds when it went on, empty when it went off. Written without a slot, like
-     * {@link #TASKER}.
+     * milliseconds when it went on, empty when it went off, {@link #FOCUS_OFF_BY_USER} when the
+     * user turned it off. Written without a slot, like {@link #TASKER}.
      */
     public static final String FOCUS = "CAL_FOCUS";
+    /** Details of a {@link #FOCUS} entry: the user turned Do Not Disturb off or tapped "End now". */
+    public static final String FOCUS_OFF_BY_USER = "user";
 
     /**
      * Leaves out the ring-mode note written right after "rang": it says how the alarm rang, not
@@ -431,17 +433,28 @@ public final class CalendarAlarmLog {
         }
     }
 
+    /** Writes that Focus went on until {@code end} for an event. Never throws. */
+    static void recordFocusOn(Context context, @Nullable CalendarProfile profile, @Nullable String title, long end) {
+        recordFocus(context, profile, title, String.valueOf(end));
+    }
+
     /**
-     * Writes that Focus went on until {@code end} for an event, or off ({@code end} 0). The
-     * profile is {@code null} when the event or profile is gone. Never throws.
+     * Writes that Focus went off for an event, turned off by the user or at its end. The profile
+     * is {@code null} when the event or profile is gone. Never throws.
      */
-    static void recordFocus(Context context, @Nullable CalendarProfile profile, @Nullable String title, long end) {
+    static void recordFocusOff(Context context, @Nullable CalendarProfile profile, @Nullable String title,
+                               boolean byUser) {
+        recordFocus(context, profile, title, byUser ? FOCUS_OFF_BY_USER : "");
+    }
+
+    private static void recordFocus(Context context, @Nullable CalendarProfile profile, @Nullable String title,
+                                    String details) {
         try {
             final Entry entry = new Entry();
             entry.time = System.currentTimeMillis();
             entry.type = FOCUS;
             entry.title = title == null ? "" : title;
-            entry.details = end > 0 ? String.valueOf(end) : "";
+            entry.details = details;
             if (profile != null) {
                 entry.profileId = profile.id;
                 entry.profileName = displayName(profile);
@@ -1064,6 +1077,7 @@ public final class CalendarAlarmLog {
             case TASKER -> describeTasker(context, entry.details);
             case FOCUS -> entry.details == null || entry.details.isEmpty()
                 ? context.getString(R.string.focus_off)
+                : FOCUS_OFF_BY_USER.equals(entry.details) ? context.getString(R.string.focus_off_by_user)
                 : context.getString(R.string.focus_on_until, formatTime(context, parseLong(entry.details)));
             case TASK_LIST -> context.getString(R.string.alarm_log_task_list_done,
                 entry.details == null ? "" : entry.details);

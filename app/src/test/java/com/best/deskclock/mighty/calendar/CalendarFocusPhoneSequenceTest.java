@@ -110,17 +110,19 @@ public class CalendarFocusPhoneSequenceTest {
     private int focusOnLines(long profileId) {
         int count = 0;
         for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(mContext, profileId)) {
-            if (CalendarAlarmLog.FOCUS.equals(entry.type) && entry.details != null && !entry.details.isEmpty()) {
+            if (CalendarAlarmLog.FOCUS.equals(entry.type) && entry.details != null && !entry.details.isEmpty()
+                && !CalendarAlarmLog.FOCUS_OFF_BY_USER.equals(entry.details)) {
                 count++;
             }
         }
         return count;
     }
 
-    private int focusOffLines(long profileId) {
+    private int focusOffLines(long profileId, boolean byUser) {
         int count = 0;
         for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(mContext, profileId)) {
-            if (CalendarAlarmLog.FOCUS.equals(entry.type) && (entry.details == null || entry.details.isEmpty())) {
+            if (CalendarAlarmLog.FOCUS.equals(entry.type) && (byUser
+                ? CalendarAlarmLog.FOCUS_OFF_BY_USER.equals(entry.details) : "".equals(entry.details))) {
                 count++;
             }
         }
@@ -162,7 +164,8 @@ public class CalendarFocusPhoneSequenceTest {
             new android.content.Intent(NotificationManager.ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED));
         CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, mNm.getCurrentInterruptionFilter());
-        assertEquals("the log says Focus went off", 1, focusOffLines(profile.id));
+        assertEquals("the log says the user turned Focus off", 1, focusOffLines(profile.id, true));
+        assertEquals(0, focusOffLines(profile.id, false));
 
         // 08:49 a new event B is added a moment ahead; the calendar check runs Focus.
         now = System.currentTimeMillis();
@@ -200,5 +203,23 @@ public class CalendarFocusPhoneSequenceTest {
         CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
         assertEquals(2, focusOnLines(profile.id));
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALARMS, mNm.getCurrentInterruptionFilter());
+
+        // The event is deleted: Focus goes off by itself, a plain "Focus off" line.
+        moved.delete(mCr);
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, mNm.getCurrentInterruptionFilter());
+        assertEquals(1, focusOffLines(profile.id, false));
+        assertEquals(1, focusOffLines(profile.id, true));
+        assertEquals(mContext.getString(com.best.deskclock.R.string.focus_off_by_user),
+            describeOff(profile.id));
+    }
+
+    private String describeOff(long profileId) {
+        for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntries(mContext, profileId)) {
+            if (CalendarAlarmLog.FOCUS_OFF_BY_USER.equals(entry.details)) {
+                return CalendarAlarmLog.describeOutcome(mContext, entry);
+            }
+        }
+        return null;
     }
 }

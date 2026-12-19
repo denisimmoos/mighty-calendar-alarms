@@ -2449,6 +2449,7 @@
     <string name="focus_channel">Focus</string>
     <string name="focus_on_until">Focus on until %s</string>
     <string name="focus_off">Focus off</string>
+    <string name="focus_off_by_user">Focus off · turned off by you</string>
     <string name="focus_next">Focus · next %s</string>
     <string name="focus_on_range">Focus on %s</string>
     <string name="focus_end_now">End now</string>

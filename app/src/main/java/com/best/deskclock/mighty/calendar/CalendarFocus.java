@@ -89,9 +89,21 @@ public final class CalendarFocus {
         }
     }
 
-    /** @return the id of the event's occurrence, see {@link Window} */
+    /**
+     * @return the id of the event's occurrence, see {@link Window}. It starts with the profile
+     * id, so a "Focus off" line still names the profile after the event is gone.
+     */
     static String id(CalendarAlarmEvent event) {
-        return event.id + "/" + event.eventKey;
+        return event.profileId + "/" + event.id + "/" + event.eventKey;
+    }
+
+    /** @return the profile id an {@link #id} starts with, {@link CalendarProfile#INVALID_ID} if none */
+    static long profileOf(String id) {
+        try {
+            return Long.parseLong(id.substring(0, id.indexOf('/')));
+        } catch (RuntimeException e) {
+            return CalendarProfile.INVALID_ID;
+        }
     }
 
     /**
@@ -296,7 +308,7 @@ public final class CalendarFocus {
                 if (!wasActive.contains(id)) {
                     final Window window = find(windows, id);
                     if (window != null) {
-                        CalendarAlarmLog.recordFocus(context, byId.get(window.profileId()), window.title(), window.end());
+                        CalendarAlarmLog.recordFocusOn(context, byId.get(window.profileId()), window.title(), window.end());
                     }
                 }
             }
@@ -310,8 +322,9 @@ public final class CalendarFocus {
         for (String id : logOff) {
             if (!plan.activeIds().contains(id)) {
                 final Window window = find(windows, id);
-                CalendarAlarmLog.recordFocus(context, window == null ? null : byId.get(window.profileId()),
-                    window == null ? null : window.title(), 0);
+                // Ended by the user: turned off by hand or "End now".
+                CalendarAlarmLog.recordFocusOff(context, byId.get(profileOf(id)),
+                    window == null ? null : window.title(), ended.contains(id));
             }
         }
 

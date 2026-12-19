@@ -85,7 +85,7 @@ public class CalendarFocusTest {
         // The calendar check removed the event's row: nothing is left to keep Focus on.
         final CalendarFocus.Plan plan = CalendarFocus.plan(
             CalendarFocus.windows(List.of(profile(1)), new ArrayList<>(), NOW, false), NOW, Set.of(),
-            Set.of("42/7@0"), id -> false);
+            Set.of("1/42/7@0"), id -> false);
         assertFalse(plan.isOn());
         assertEquals(0, plan.nextWake());
     }
@@ -187,5 +187,18 @@ public class CalendarFocusTest {
         final CalendarProfile paused = new CalendarProfile();
         paused.focusOffUntil = NOW;
         assertTrue(CalendarFocus.isUsed(List.of(none, paused)));
+    }
+
+    @Test
+    public void idNamesProfileRowAndOccurrence() {
+        final CalendarAlarmEvent event = event(3, NOW, NOW + MIN);
+        event.eventKey = CalendarAlarmEvent.buildKey(9, NOW);
+        final String id = CalendarFocus.id(event);
+        assertEquals(3, CalendarFocus.profileOf(id));
+        // Moved: same row id, other start, other id.
+        event.eventKey = CalendarAlarmEvent.buildKey(9, NOW + MIN);
+        assertFalse(id.equals(CalendarFocus.id(event)));
+        // Stored by an older build: only a row id.
+        assertEquals(CalendarProfile.INVALID_ID, CalendarFocus.profileOf("42"));
     }
 }
