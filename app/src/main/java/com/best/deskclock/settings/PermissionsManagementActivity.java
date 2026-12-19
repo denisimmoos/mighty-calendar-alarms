@@ -43,6 +43,7 @@ import com.best.deskclock.R;
 import com.best.deskclock.base.KeepAliveService;
 import com.best.deskclock.mighty.calendar.CalendarAlarmStatus;
 import com.best.deskclock.mighty.calendar.CalendarAlarmWorker;
+import com.best.deskclock.mighty.calendar.CalendarFocus;
 import com.best.deskclock.mighty.calendar.CalendarWifi;
 import com.best.deskclock.mighty.calendar.DeviceCalendars;
 import com.best.deskclock.settings.custompreference.PermissionsManagementPreference;
@@ -54,9 +55,10 @@ import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.Utils;
 import com.best.deskclock.mighty.tasklist.CalendarTaskList;
 import com.best.deskclock.mighty.tasklist.TaskListContacts;
-import com.best.deskclock.mighty.calendar.CalendarFocus;
 import com.best.deskclock.mighty.tasker.TaskerBridge;
 import com.best.deskclock.provider.CalendarProfile;
+
+import java.util.List;
 
 /**
  * Manage the permissions required to ensure the application runs properly.
@@ -467,7 +469,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             final Context context = requireContext();
             boolean taskLists = false;
             boolean tasker = false;
-            final java.util.List<CalendarProfile> profiles = CalendarProfile.getProfiles(context.getContentResolver());
+            final List<CalendarProfile> profiles = CalendarProfile.getProfiles(context.getContentResolver());
             for (CalendarProfile profile : profiles) {
                 taskLists |= profile.taskListEnabled || profile.taskListOffUntil > 0;
                 tasker |= profile.taskerEnabled;

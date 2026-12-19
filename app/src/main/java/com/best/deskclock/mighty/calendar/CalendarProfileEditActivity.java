@@ -1709,12 +1709,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private void updateTaskListFields() {
         final boolean on = mBinding.taskListSwitch.isChecked();
         mBinding.taskListFields.setVisibility(on ? VISIBLE : GONE);
-        final boolean paused = !on && mTaskListOffUntil > System.currentTimeMillis();
-        mBinding.taskListOffUntil.setVisibility(paused ? VISIBLE : GONE);
-        if (paused) {
-            mBinding.taskListOffUntil.setText(getString(R.string.calendar_pause_off_until,
-                CalendarProfilePause.formatEnd(this, mTaskListOffUntil)));
-        }
+        showOffUntil(mBinding.taskListOffUntil, on, mTaskListOffUntil);
         updateTaskListOverlay();
     }
 
@@ -1778,6 +1773,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                 startActivity(CalendarFocus.createAccessIntent());
             } catch (android.content.ActivityNotFoundException e) {
                 LogUtils.e("CalendarProfileEditActivity: no Do Not Disturb access screen", e);
+                CustomToast.showLong(this, getString(R.string.focus_no_access));
             }
         });
         updateFocusFields();
@@ -1791,11 +1787,18 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         final boolean on = mBinding.focusSwitch.isChecked();
         mBinding.focusFields.setVisibility(on ? VISIBLE : GONE);
         mBinding.focusAccessFields.setVisibility(on && !CalendarFocus.hasAccess(this) ? VISIBLE : GONE);
-        final boolean paused = !on && mFocusOffUntil > System.currentTimeMillis();
-        mBinding.focusOffUntil.setVisibility(paused ? VISIBLE : GONE);
+        showOffUntil(mBinding.focusOffUntil, on, mFocusOffUntil);
+    }
+
+    /**
+     * The "Off until ..." line under a switch of this screen: shown while the switch is off with
+     * an end still to come.
+     */
+    private void showOffUntil(android.widget.TextView line, boolean on, long offUntil) {
+        final boolean paused = !on && offUntil > System.currentTimeMillis();
+        line.setVisibility(paused ? VISIBLE : GONE);
         if (paused) {
-            mBinding.focusOffUntil.setText(getString(R.string.calendar_pause_off_until,
-                CalendarProfilePause.formatEnd(this, mFocusOffUntil)));
+            line.setText(getString(R.string.calendar_pause_off_until, CalendarProfilePause.formatEnd(this, offUntil)));
         }
     }
 
@@ -1862,12 +1865,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private void updateTaskerFields() {
         final boolean on = mBinding.taskerSwitch.isChecked();
         mBinding.taskerFields.setVisibility(on && mBinding.taskerSwitch.isEnabled() ? VISIBLE : GONE);
-        final boolean paused = !on && mTaskerOffUntil > System.currentTimeMillis();
-        mBinding.taskerOffUntil.setVisibility(paused ? VISIBLE : GONE);
-        if (paused) {
-            mBinding.taskerOffUntil.setText(getString(R.string.calendar_pause_off_until,
-                CalendarProfilePause.formatEnd(this, mTaskerOffUntil)));
-        }
+        showOffUntil(mBinding.taskerOffUntil, on, mTaskerOffUntil);
     }
 
     /** Only the alarms switched on under Timing can start the task: the others are grayed out. */

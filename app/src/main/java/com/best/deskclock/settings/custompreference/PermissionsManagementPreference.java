@@ -38,6 +38,7 @@ import com.best.deskclock.databinding.SettingsPreferencePermissionBinding;
 import com.best.deskclock.mighty.calendar.CalendarWifi;
 import com.best.deskclock.mighty.calendar.DeviceCalendars;
 import com.best.deskclock.mighty.tasklist.TaskListContacts;
+import com.best.deskclock.mighty.calendar.CalendarFocus;
 import com.best.deskclock.mighty.tasker.TaskerBridge;
 import com.best.deskclock.uicomponents.CustomDialog;
 import com.best.deskclock.utils.PermissionUtils;
@@ -97,7 +98,7 @@ public class PermissionsManagementPreference extends Preference {
             } else if (isTaskerPermissionPreference()) {
                 setStatusText(TaskerBridge.hasPermission(getContext()));
             } else if (isFocusPermissionPreference()) {
-                setStatusText(com.best.deskclock.mighty.calendar.CalendarFocus.hasAccess(getContext()));
+                setStatusText(CalendarFocus.hasAccess(getContext()));
             } else if (isContactsPermissionPreference()) {
                 setStatusText(TaskListContacts.hasPermission(getContext()));
             }

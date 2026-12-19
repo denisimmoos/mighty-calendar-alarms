@@ -164,12 +164,8 @@ public final class CalendarPauseSheet {
      */
     public static CalendarPauseSheet showTasker(Context context, FragmentManager fragmentManager, long currentEnd,
             java.util.function.LongConsumer onEnd) {
-        final CalendarPauseSheet sheet = new CalendarPauseSheet(context, fragmentManager, null, false);
-        sheet.mTaskerOnEnd = onEnd;
-        sheet.mTaskerCurrentEnd = currentEnd;
-        sheet.bind();
-        sheet.mDialog.show();
-        return sheet;
+        return showForEditor(context, fragmentManager, currentEnd, onEnd,
+            R.string.tasker_sheet_title, R.string.tasker_sheet_hint);
     }
 
     /**
@@ -178,24 +174,28 @@ public final class CalendarPauseSheet {
      */
     public static CalendarPauseSheet showTaskList(Context context, FragmentManager fragmentManager, long currentEnd,
             java.util.function.LongConsumer onEnd) {
-        final CalendarPauseSheet sheet = new CalendarPauseSheet(context, fragmentManager, null, false);
-        sheet.mTaskerOnEnd = onEnd;
-        sheet.mTaskerCurrentEnd = currentEnd;
-        sheet.mEditorTitle = R.string.task_list_sheet_title;
-        sheet.mEditorHint = R.string.task_list_sheet_hint;
-        sheet.bind();
-        sheet.mDialog.show();
-        return sheet;
+        return showForEditor(context, fragmentManager, currentEnd, onEnd,
+            R.string.task_list_sheet_title, R.string.task_list_sheet_hint);
     }
 
     /** "Off until" for a profile's Focus in the profile editor (#112), like {@link #showTaskList}. */
     public static CalendarPauseSheet showFocus(Context context, FragmentManager fragmentManager, long currentEnd,
             java.util.function.LongConsumer onEnd) {
+        return showForEditor(context, fragmentManager, currentEnd, onEnd,
+            R.string.focus_sheet_title, R.string.focus_sheet_hint);
+    }
+
+    /**
+     * "Off until" for a switch of the profile editor: the chosen end goes to {@code onEnd}, which
+     * the editor saves with the profile.
+     */
+    private static CalendarPauseSheet showForEditor(Context context, FragmentManager fragmentManager,
+            long currentEnd, java.util.function.LongConsumer onEnd, int title, int hint) {
         final CalendarPauseSheet sheet = new CalendarPauseSheet(context, fragmentManager, null, false);
         sheet.mTaskerOnEnd = onEnd;
         sheet.mTaskerCurrentEnd = currentEnd;
-        sheet.mEditorTitle = R.string.focus_sheet_title;
-        sheet.mEditorHint = R.string.focus_sheet_hint;
+        sheet.mEditorTitle = title;
+        sheet.mEditorHint = hint;
         sheet.bind();
         sheet.mDialog.show();
         return sheet;
