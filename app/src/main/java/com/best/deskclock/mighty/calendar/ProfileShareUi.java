@@ -37,7 +37,7 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Share profile (profile editor) and Import profile (Settings > Backup & Restore): a profile as
+ * Share profile (profile editor) and Import profile (Settings > Backup, Restore & Import): a profile as
  * a {@code <name>.json.mca} file ({@link ProfileFile}). An import never overwrites without asking:
  * a profile of the same name brings up Overwrite / Keep both / Cancel.
  */

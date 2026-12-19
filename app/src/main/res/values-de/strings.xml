@@ -378,8 +378,8 @@
     <string name="day_accent_color_title">Akzentfarbe für Tag-Modus</string>
     <string name="indigo_accent_color">Indigo</string>
     <string name="amoled_dark_theme_mode">AMOLED</string>
-    <string name="backup_restore_title">Sichern &amp; Wiederherstellen</string>
-    <string name="backup_restore_summary">Alles sichern und wiederherstellen, in eine Datei oder automatisch</string>
+    <string name="backup_restore_title">Sichern, Wiederherstellen &amp; Importieren</string>
+    <string name="backup_restore_summary">Alles sichern und wiederherstellen, in eine Datei oder automatisch. Ein Profil importieren</string>
     <string name="backup_manual_category_title">Sicherungsdatei</string>
     <string name="backup_to_file_title">In eine Datei sichern</string>
     <string name="backup_to_file_summary">Speichert alles in einer ZIP-Datei deiner Wahl</string>
@@ -603,7 +603,7 @@
     <string name="mighty_backup_last_failed">Letzte Sicherung fehlgeschlagen: %s. Prüfe den Sicherungsordner.</string>
     <string name="mighty_backup_failed_channel">Sicherung</string>
     <string name="mighty_backup_failed_title">Automatische Sicherungen schlagen fehl</string>
-    <string name="mighty_backup_failed_text">Die letzten Sicherungen konnten nicht gespeichert werden. Prüfe den Sicherungsordner unter Einstellungen &gt; Sichern &amp; Wiederherstellen.</string>
+    <string name="mighty_backup_failed_text">Die letzten Sicherungen konnten nicht gespeichert werden. Prüfe den Sicherungsordner unter Einstellungen &gt; Sichern, Wiederherstellen &amp; Importieren.</string>
 
 
     <string name="mighty_display_timezone_globe_title">Zeitzonen-Globus anzeigen</string>
@@ -1736,6 +1736,7 @@
     <string name="profile_share_save">Als Datei speichern</string>
     <string name="profile_share_saved">Profil gespeichert</string>
     <string name="profile_share_failed">Datei konnte nicht geschrieben werden</string>
+    <string name="profile_import_category">Import</string>
     <string name="profile_import_summary">Fügt ein Profil aus einer .json.mca-Datei hinzu. „Profil teilen“ im Profil-Editor erstellt eine.</string>
     <string name="profile_import_not_a_profile">Diese Datei ist kein MCA-Profil.</string>
     <string name="profile_import_newer">Dieses Profil stammt aus einer neueren App-Version. Bitte zuerst die App aktualisieren.</string>

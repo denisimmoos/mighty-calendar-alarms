@@ -1295,9 +1295,9 @@
     Back up & Restore
     -->
     <!-- Back up & Restore preference title in the settings. -->
-    <string name="backup_restore_title">Backup &amp; Restore</string>
+    <string name="backup_restore_title">Backup, Restore &amp; Import</string>
     <!-- Back up & Restore preference summary in the settings. -->
-    <string name="backup_restore_summary">Back up and restore everything, to a file or automatically</string>
+    <string name="backup_restore_summary">Back up and restore everything, to a file or automatically. Import a profile</string>
     <string name="backup_manual_category_title">Backup file</string>
     <string name="backup_to_file_title">Back up to a file</string>
     <string name="backup_to_file_summary">Saves everything in a ZIP file of your choice</string>
@@ -1373,7 +1373,7 @@
     <string name="mighty_backup_last_failed">Last backup failed: %s. Check the backup folder.</string>
     <string name="mighty_backup_failed_channel">Backup</string>
     <string name="mighty_backup_failed_title">Automatic backups are failing</string>
-    <string name="mighty_backup_failed_text">The last backups could not be saved. Check the backup folder in Settings &gt; Backup &amp; Restore.</string>
+    <string name="mighty_backup_failed_text">The last backups could not be saved. Check the backup folder in Settings &gt; Backup, Restore &amp; Import.</string>
 
     <!-- Summary showing the number of configured exchange folders. %1$d = count -->
     <!-- List row: %1$s = folder name, %2$s = import policy label -->
@@ -2532,7 +2532,8 @@
     <string name="profile_share_save">Save as file</string>
     <string name="profile_share_saved">Profile saved</string>
     <string name="profile_share_failed">Could not write the file</string>
-    <string name="profile_import_summary">Adds one profile from a .json.mca file. Share profile in the profile editor makes one.</string>
+    <string name="profile_import_category">Import</string>
+    <string name="profile_import_summary">Adds one profile from a .json.mca file. “Share profile” in the profile editor makes one.</string>
     <string name="profile_import_not_a_profile">This file is not an MCA profile.</string>
     <string name="profile_import_newer">This profile comes from a newer app version. Update the app first.</string>
     <string name="profile_import_unreadable">The file could not be read.</string>

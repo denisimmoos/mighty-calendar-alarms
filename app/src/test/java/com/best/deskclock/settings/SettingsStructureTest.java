@@ -96,7 +96,7 @@ public class SettingsStructureTest {
         for (int i = 1; i < screen.getPreferenceCount(); i++) {
             titles.add(screen.getPreference(i).getTitle().toString());
         }
-        assertEquals(List.of("Alarm log", "Alarms", "Backup & Restore", "Calendars", "Clock",
+        assertEquals(List.of("Alarm log", "Alarms", "Backup, Restore & Import", "Calendars", "Clock",
             "Deleted profiles", "Interface", "Morning agenda", "Permissions management", "Quiet time", "Stopwatch", "Task lists", "Timers", "Wi-Fi", "Widgets"), titles);
         assertNull(screen.findPreference("key_mighty_features"));
         assertNull(screen.findPreference("key_calendar_sync_settings"));
@@ -120,8 +120,9 @@ public class SettingsStructureTest {
     @Test
     public void backupAndRestoreHoldManualAndAutomaticBackup() throws Exception {
         final BackupRestoreFragment fragment = open(new BackupRestoreFragment());
-        assertEquals(List.of("key_backup_to_file", "key_import_profile", "key_restore_from_file", "key_mighty_backup_folder",
-            "key_mighty_backup_schedule_enabled", "key_mighty_backup_interval_hours", "key_mighty_backup_now"),
+        assertEquals(List.of("key_backup_to_file", "key_restore_from_file", "key_mighty_backup_folder",
+            "key_mighty_backup_schedule_enabled", "key_mighty_backup_interval_hours", "key_mighty_backup_now",
+            "key_import_profile"),
             keys(fragment.getPreferenceScreen()));
         assertEquals("Not set", fragment.findPreference("key_mighty_backup_folder").getSummary().toString());
         assertEquals("Every 24 hours",

@@ -101,6 +101,14 @@ public class ProfileShareScreenshotTest {
             ShadowDialog.getLatestDialog().dismiss();
         }
 
+        // 0: the main Settings with "Backup, Restore & Import".
+        try (ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class).setup()) {
+            drain();
+            final View root = c.get().getWindow().getDecorView();
+            layout(root, root.getWidth(), root.getHeight());
+            save(drawWithOverlay(root, null), d, "0-settings-" + lang + ".png");
+        }
+
         // 3 and 4: Import profile in Settings > Backup & Restore, then the same-name question.
         try (ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             drain();
@@ -109,6 +117,10 @@ public class ProfileShareScreenshotTest {
                 .replace(R.id.content_frame, fragment).commitNow();
             drain();
             final View root = c.get().getWindow().getDecorView();
+            layout(root, root.getWidth(), root.getHeight());
+            final androidx.recyclerview.widget.RecyclerView prefs = root.findViewById(androidx.preference.R.id.recycler_view);
+            prefs.scrollBy(0, 10000);
+            drain();
             layout(root, root.getWidth(), root.getHeight());
             save(drawWithOverlay(root, null), d, "3-settings-import-" + lang + ".png");
             final JSONObject imported = ProfileFile.parse(ProfileFile.toText(context, work));
