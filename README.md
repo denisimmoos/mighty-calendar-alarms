@@ -28,6 +28,7 @@ Tap a feature to open it. Deep topics have their own page.
 |---|---|---|
 | [Profiles](#profiles) | Choose which events ring, and how. | |
 | [Quiet and pause](#quiet-and-pause) | Pause a profile. Ring without sound. Mute everything. | [Wi‑Fi and quiet rules](docs/guide/wifi-and-quiet.md) |
+| [Focus](#focus) | Do Not Disturb during your events. | |
 | [Alarm series](#alarm-series) | Repeating alarms from a few words. | |
 | [Task lists](#task-lists) | A checklist pops up when an alarm rings. | [Task lists in depth](docs/guide/task-lists.md) |
 | [Tasker](#tasker) | An alarm starts a Tasker task. | [Tasker in depth](docs/guide/tasker.md) |
@@ -81,6 +82,28 @@ Next to Global mute, and as the switch in the top bar of the Calendar tab. Tappi
 In the profile. They let it ring only near your home Wi‑Fi, or vibrate quietly near the office. They need location "All the time".
 
 Examples with several networks: [Wi‑Fi and quiet rules](docs/guide/wifi-and-quiet.md).
+</details>
+
+### Focus
+A profile can turn on Do Not Disturb for each matching event. Its alarms still ring.
+
+<details>
+<summary><code>Switch, Let through and ending early</code></summary>
+
+**Do Not Disturb during the event**\
+In the profile, under **Focus**. Switching it on silences the phone from the start to the end of each event. Long pressing it turns Focus off until a set time. All-day events get no Focus.
+
+**Let through**\
+**Alarms only** lets only alarms through. **Your Do Not Disturb settings** uses what you set up in Android.
+
+**Allow access**\
+Shows when Android hasn't allowed Do Not Disturb access yet. Tapping it opens the Android screen for it.
+
+**End now**\
+In the Focus notification. Ends Do Not Disturb for the running events. Turning Do Not Disturb off yourself does the same. The alarm log notes it.
+
+**Profile card**\
+Shows when Focus is on, or when it starts next. If the profile has a Wi‑Fi check, Focus only starts where the profile rings.
 </details>
 
 ### Alarm series
@@ -222,6 +245,7 @@ The app has no internet permission. Your accounts sync the calendars. A backup h
 | Location, all the time | Wi‑Fi options |
 | Display over other apps | Task lists on an unlocked phone. The alarm or timer screen while notifications are off |
 | Read contacts | The email address in **Add contact** |
+| Do Not Disturb access | Focus |
 | Run Tasker tasks | Tasker |
 </details>
 

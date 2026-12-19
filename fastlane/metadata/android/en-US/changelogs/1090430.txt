@@ -1,0 +1,3 @@
+• New: Focus turns on Do Not Disturb during a profile's events. Its alarms still ring.
+• A notification with End now, a line on the profile card, and alarm log entries.
+• Turn it off until a set time with a long press.

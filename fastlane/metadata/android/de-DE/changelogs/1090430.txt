@@ -1,0 +1,3 @@
+• Neu: Fokus schaltet „Nicht stören“ während der Termine eines Profils ein. Seine Alarme klingeln trotzdem.
+• Eine Benachrichtigung mit „Jetzt beenden“, eine Zeile auf der Profilkarte und Einträge im Alarm-Protokoll.
+• Mit langem Druck bis zu einer gewählten Zeit ausschalten.
