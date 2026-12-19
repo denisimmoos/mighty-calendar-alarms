@@ -135,6 +135,38 @@ public class ProfileFileTest {
         assertEquals("Work (3)", ProfileFile.freeName(mCr, "Work"));
     }
 
+    /** On another phone the calendar is found by account and name; missing means none (-1). */
+    @Test
+    public void calendarIsFoundByAccountAndNameOrLeftEmpty() throws Exception {
+        org.robolectric.Shadows.shadowOf((android.app.Application) mContext)
+            .grantPermissions(android.Manifest.permission.READ_CALENDAR);
+        org.robolectric.Robolectric.setupContentProvider(CalendarAlarmSyncTest.FakeCalendarProvider.class,
+            android.provider.CalendarContract.AUTHORITY);
+        CalendarAlarmSyncTest.clearEvents();
+        CalendarAlarmSyncTest.CALENDARS.clear();
+        CalendarAlarmSyncTest.CALENDARS.put(7L, "Work account");
+        CalendarAlarmSyncTest.CALENDAR_NAMES.put(7L, "Work");
+        try {
+            final CalendarProfile source = addProfile("Shared");
+            source.calendarId = 3;
+            source.accountName = "Work account";
+            source.calendarName = "Work";
+            source.updateProfile(mCr);
+            final JSONObject found = ProfileFile.parse(ProfileFile.toText(mContext, source));
+            final long foundId = ProfileFile.importProfile(mContext, found, "Found", CalendarProfile.INVALID_ID);
+            assertEquals(7, CalendarProfile.getProfile(mCr, foundId).calendarId);
+
+            source.accountName = "Other account";
+            source.updateProfile(mCr);
+            final JSONObject missing = ProfileFile.parse(ProfileFile.toText(mContext, source));
+            final long missingId = ProfileFile.importProfile(mContext, missing, "Missing", CalendarProfile.INVALID_ID);
+            assertEquals(-1, CalendarProfile.getProfile(mCr, missingId).calendarId);
+        } finally {
+            CalendarAlarmSyncTest.CALENDARS.clear();
+            CalendarAlarmSyncTest.clearEvents();
+        }
+    }
+
     /** Share profile shows only for a saved profile: not for a new one or a clone before saving. */
     @Test
     public void shareButtonOnlyForSavedProfiles() throws Exception {

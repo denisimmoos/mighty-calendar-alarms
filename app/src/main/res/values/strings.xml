@@ -2542,5 +2542,6 @@
     <string name="profile_import_overwrite">Overwrite</string>
     <string name="profile_import_keep_both">Keep both</string>
     <string name="profile_imported">Profile “%1$s” imported</string>
+    <string name="profile_import_pick_calendar">Profile “%1$s” imported. Its calendar is not on this phone: pick one.</string>
     <string name="profile_import_failed">The profile could not be imported.</string>
 </resources>

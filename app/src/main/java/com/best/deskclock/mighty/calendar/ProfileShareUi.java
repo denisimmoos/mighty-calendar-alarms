@@ -15,7 +15,6 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
-import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.FileProvider;
 import androidx.fragment.app.Fragment;
 
@@ -35,6 +34,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.function.Consumer;
+import java.util.function.Supplier;
 
 /**
  * Share profile (profile editor) and Import profile (Settings > Backup, Restore & Import): a profile as
@@ -48,14 +49,12 @@ public final class ProfileShareUi {
     private static final String STATE_SAVE_PROFILE = "profile_share_save_profile";
 
     /** The screen's context while it is shown, else {@code null}. */
-    private final java.util.function.Supplier<Context> mHost;
-    private final java.util.function.Consumer<Intent> mStarter;
+    private final Supplier<Context> mHost;
+    private final Consumer<Intent> mStarter;
     private final ActivityResultLauncher<String> mSaveLauncher;
     private final ActivityResultLauncher<String[]> mOpenLauncher;
     /** The profile "Save as file" writes once the user picked where. */
     private long mSaveProfileId = CalendarProfile.INVALID_ID;
-    @Nullable
-    private AlertDialog mDialog;
 
     /** Must be created while the fragment is created, as it registers for activity results. */
     public ProfileShareUi(Fragment fragment) {
@@ -68,8 +67,7 @@ public final class ProfileShareUi {
             activity::startActivity);
     }
 
-    private ProfileShareUi(ActivityResultCaller caller, java.util.function.Supplier<Context> host,
-                           java.util.function.Consumer<Intent> starter) {
+    private ProfileShareUi(ActivityResultCaller caller, Supplier<Context> host, Consumer<Intent> starter) {
         mHost = host;
         mStarter = starter;
         mSaveLauncher = caller.registerForActivityResult(
@@ -88,13 +86,6 @@ public final class ProfileShareUi {
         }
     }
 
-    /** The last dialog shown, for tests and screenshots. */
-    @Nullable
-    @VisibleForTesting
-    public AlertDialog getDialog() {
-        return mDialog;
-    }
-
     /** Share profile: asks Send or Save as file. The saved profile is shared, not unsaved edits. */
     public void share(CalendarProfile profile) {
         final Context context = mHost.get();
@@ -105,7 +96,7 @@ public final class ProfileShareUi {
             context.getString(R.string.profile_share_send),
             context.getString(R.string.profile_share_save),
         };
-        mDialog = new MaterialAlertDialogBuilder(context)
+        new MaterialAlertDialogBuilder(context)
             .setTitle(context.getString(R.string.profile_share_title, profile.name))
             .setItems(items, (dialog, which) -> {
                 if (which == 0) {
@@ -139,26 +130,26 @@ public final class ProfileShareUi {
             Uri uri = null;
             String name = null;
             try {
-                final CalendarProfile profile = CalendarProfile.getProfile(appContext.getContentResolver(), profileId);
-                if (profile != null) {
-                    final File folder = new File(appContext.getCacheDir(), SEND_FOLDER);
-                    final File[] old = folder.listFiles();
-                    if (old != null) {
-                        for (File file : old) {
-                            //noinspection ResultOfMethodCallIgnored
-                            file.delete();
-                        }
-                    }
-                    if (folder.isDirectory() || folder.mkdirs()) {
-                        final File file = new File(folder, ProfileFile.fileName(profile.name));
-                        try (OutputStream out = new FileOutputStream(file)) {
-                            out.write(ProfileFile.toText(appContext, profile).getBytes(StandardCharsets.UTF_8));
-                        }
-                        uri = FileProvider.getUriForFile(appContext, TaskListFiles.authority(appContext), file);
-                        name = profile.name;
+                final File folder = new File(appContext.getCacheDir(), SEND_FOLDER);
+                final File[] old = folder.listFiles();
+                if (old != null) {
+                    // Only the file of this send stays: earlier ones were already handed over.
+                    for (File file : old) {
+                        //noinspection ResultOfMethodCallIgnored
+                        file.delete();
                     }
                 }
+                final CalendarProfile profile = CalendarProfile.getProfile(appContext.getContentResolver(), profileId);
+                if (profile != null && (folder.isDirectory() || folder.mkdirs())) {
+                    final File file = new File(folder, ProfileFile.fileName(profile.name));
+                    try (OutputStream out = new FileOutputStream(file)) {
+                        write(appContext, profile, out);
+                    }
+                    uri = FileProvider.getUriForFile(appContext, TaskListFiles.authority(appContext), file);
+                    name = profile.name;
+                }
             } catch (Exception e) {
+                // A full disk or an unwritable cache: the toast below says so.
                 uri = null;
             }
             final Uri sent = uri;
@@ -197,7 +188,7 @@ public final class ProfileShareUi {
                 if (out == null || profile == null) {
                     throw new IOException("nothing to write");
                 }
-                out.write(ProfileFile.toText(appContext, profile).getBytes(StandardCharsets.UTF_8));
+                write(appContext, profile, out);
                 ok = true;
             } catch (Exception e) {
                 ok = false;
@@ -206,6 +197,10 @@ public final class ProfileShareUi {
             AppExecutors.getMainThread().post(() ->
                 toast(appContext, saved ? R.string.profile_share_saved : R.string.profile_share_failed));
         });
+    }
+
+    private static void write(Context context, CalendarProfile profile, OutputStream out) throws Exception {
+        out.write(ProfileFile.toText(context, profile).getBytes(StandardCharsets.UTF_8));
     }
 
     /** Reads and checks the picked file, then imports it or asks first. */
@@ -248,9 +243,8 @@ public final class ProfileShareUi {
         });
     }
 
-    @VisibleForTesting
-    void showError(int message) {
-        mDialog = new MaterialAlertDialogBuilder(mHost.get())
+    private void showError(int message) {
+        new MaterialAlertDialogBuilder(mHost.get())
             .setTitle(R.string.profile_import)
             .setMessage(message)
             .setPositiveButton(android.R.string.ok, null)
@@ -261,7 +255,7 @@ public final class ProfileShareUi {
     @VisibleForTesting
     public void askOverwrite(JSONObject profile, CalendarProfile existing) {
         final Context context = mHost.get();
-        mDialog = new MaterialAlertDialogBuilder(context)
+        new MaterialAlertDialogBuilder(context)
             .setTitle(R.string.profile_import_exists_title)
             .setMessage(context.getString(R.string.profile_import_exists, existing.name))
             .setPositiveButton(R.string.profile_import_keep_both,
@@ -291,12 +285,21 @@ public final class ProfileShareUi {
                 id = CalendarProfile.INVALID_ID;
             }
             CalendarAlarmWorker.ensureScheduled(appContext);
-            final boolean ok = id != CalendarProfile.INVALID_ID;
+            final long importedId = id;
+            final CalendarProfile imported = id == CalendarProfile.INVALID_ID ? null
+                : CalendarProfile.getProfile(appContext.getContentResolver(), id);
+            // Not on this phone (or not readable): the profile stays silent until one is picked.
+            final boolean noCalendar = imported != null && imported.calendarId < 0;
             AppExecutors.getMainThread().post(() -> {
-                if (ok) {
-                    CustomToast.show(appContext, appContext.getString(R.string.profile_imported, name));
-                } else {
+                if (imported == null) {
                     toast(appContext, R.string.profile_import_failed);
+                } else if (noCalendar) {
+                    CustomToast.showLong(appContext, appContext.getString(R.string.profile_import_pick_calendar, name));
+                    if (mHost.get() != null) {
+                        mStarter.accept(CalendarProfileEditActivity.createIntent(appContext, importedId));
+                    }
+                } else {
+                    CustomToast.show(appContext, appContext.getString(R.string.profile_imported, name));
                 }
             });
         });

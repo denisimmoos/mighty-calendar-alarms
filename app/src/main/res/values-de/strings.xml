@@ -1746,5 +1746,6 @@
     <string name="profile_import_overwrite">Überschreiben</string>
     <string name="profile_import_keep_both">Beide behalten</string>
     <string name="profile_imported">Profil „%1$s“ importiert</string>
+    <string name="profile_import_pick_calendar">Profil „%1$s“ importiert. Sein Kalender ist nicht auf diesem Handy: bitte einen wählen.</string>
     <string name="profile_import_failed">Das Profil konnte nicht importiert werden.</string>
 </resources>
