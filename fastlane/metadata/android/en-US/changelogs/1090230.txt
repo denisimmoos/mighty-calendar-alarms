@@ -1,0 +1,1 @@
+• Fixed: the "MCA Alarms" tile is blue and reads "On" while your alarms ring, and grey ("Off" or "Off until") when all alarms are off.

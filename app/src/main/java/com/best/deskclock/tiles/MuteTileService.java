@@ -33,7 +33,7 @@ public class MuteTileService extends QuietTileService {
     }
 
     @Override
-    protected boolean highlightedIsOn() {
+    protected boolean onWhenSwitchedOff() {
         return true;
     }
 

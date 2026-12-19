@@ -2252,6 +2252,7 @@
     <string name="quiet_tile_on">On</string>
     <string name="quiet_tile_off">Off</string>
     <string name="quiet_tile_until">Until %s</string>
+    <string name="quiet_tile_off_until">Off until %s</string>
     <string name="today_widget_ringing">Ringing</string>
     <!-- Task lists: Settings > Task lists, the profile's Task list section and the pop-up -->
     <string name="task_lists_title">Task lists</string>

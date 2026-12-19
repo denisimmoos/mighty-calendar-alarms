@@ -33,8 +33,9 @@ import org.robolectric.shadows.ShadowAlarmManager;
 import java.util.concurrent.TimeUnit;
 
 /**
- * The All alarms and Mute Quick Settings tiles (#110): a tap switches Global off or Global mute
- * without an end and back; the tile follows a change made elsewhere (top bar, Settings, an
+ * The MCA Alarms and MCA Mute Quick Settings tiles (#110): a tap switches Global off or Global
+ * mute without an end and back; a tile is highlighted when it reads "On" (alarms ring, or muted);
+ * the tile follows a change made elsewhere (top bar, Settings, an
  * "Off until"), also when its end time has passed.
  */
 @RunWith(RobolectricTestRunner.class)
@@ -77,21 +78,23 @@ public class QuietTileServicesTest {
         final AllAlarmsTileService service = Robolectric.setupService(AllAlarmsTileService.class);
         final Tile tile = service.getQsTile();
 
+        // Alarms on: highlighted (blue), "MCA Alarms · On".
         service.onStartListening();
-        assertEquals(Tile.STATE_INACTIVE, tile.getState());
+        assertEquals(Tile.STATE_ACTIVE, tile.getState());
         assertEquals(mContext.getString(R.string.quiet_tile_all_alarms), tile.getLabel().toString());
         assertEquals(mContext.getString(R.string.quiet_tile_on), tile.getSubtitle().toString());
 
+        // Alarms off: grey, "MCA Alarms · Off".
         service.onClick();
         assertTrue(GlobalMuteController.isOffActive(mContext));
         assertEquals(GlobalMuteController.FOREVER, GlobalMuteController.getOffEndTime(mContext));
         assertFalse("off leaves mute alone", GlobalMuteController.isActive(mContext));
-        assertEquals(Tile.STATE_ACTIVE, tile.getState());
+        assertEquals(Tile.STATE_INACTIVE, tile.getState());
         assertEquals(mContext.getString(R.string.quiet_tile_off), tile.getSubtitle().toString());
 
         service.onClick();
         assertFalse(GlobalMuteController.isOffActive(mContext));
-        assertEquals(Tile.STATE_INACTIVE, tile.getState());
+        assertEquals(Tile.STATE_ACTIVE, tile.getState());
         assertEquals(mContext.getString(R.string.quiet_tile_on), tile.getSubtitle().toString());
     }
 
@@ -153,12 +156,14 @@ public class QuietTileServicesTest {
         all.onStartListening();
         mute.onStartListening();
 
-        final String until = mContext.getString(R.string.quiet_tile_until,
-            QuietTimeAppWidgetProvider.endLabel(mContext, end, System.currentTimeMillis()));
-        assertEquals(Tile.STATE_ACTIVE, all.getQsTile().getState());
-        assertEquals(until, all.getQsTile().getSubtitle().toString());
+        final String endLabel = QuietTimeAppWidgetProvider.endLabel(mContext, end, System.currentTimeMillis());
+        // Alarms off until: grey, "Off until …"; muted until: highlighted, "Until …".
+        assertEquals(Tile.STATE_INACTIVE, all.getQsTile().getState());
+        assertEquals(mContext.getString(R.string.quiet_tile_off_until, endLabel),
+            all.getQsTile().getSubtitle().toString());
         assertEquals(Tile.STATE_ACTIVE, mute.getQsTile().getState());
-        assertEquals(until, mute.getQsTile().getSubtitle().toString());
+        assertEquals(mContext.getString(R.string.quiet_tile_until, endLabel),
+            mute.getQsTile().getSubtitle().toString());
     }
 
     @Test
@@ -170,7 +175,7 @@ public class QuietTileServicesTest {
 
         all.onStartListening();
         mute.onStartListening();
-        assertEquals(Tile.STATE_INACTIVE, all.getQsTile().getState());
+        assertEquals(Tile.STATE_ACTIVE, all.getQsTile().getState());
         assertEquals(Tile.STATE_INACTIVE, mute.getQsTile().getState());
         assertEquals(mContext.getString(R.string.quiet_tile_on), all.getQsTile().getSubtitle().toString());
         assertEquals(mContext.getString(R.string.quiet_tile_off), mute.getQsTile().getSubtitle().toString());

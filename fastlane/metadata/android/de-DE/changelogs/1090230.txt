@@ -1,0 +1,1 @@
+• Behoben: Die Schnelleinstellung „MCA Wecker“ ist blau und zeigt „An“, solange deine Wecker klingeln, und grau („Aus“ oder „Aus bis“), wenn alle Wecker aus sind.
