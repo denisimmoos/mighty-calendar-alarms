@@ -55,6 +55,9 @@ public final class ProfileShareUi {
     private final ActivityResultLauncher<String[]> mOpenLauncher;
     /** The profile "Save as file" writes once the user picked where. */
     private long mSaveProfileId = CalendarProfile.INVALID_ID;
+    /** Runs once an import from outside the app shows nothing more (#116). */
+    @Nullable
+    private Runnable mOnDone;
 
     /** Must be created while the fragment is created, as it registers for activity results. */
     public ProfileShareUi(Fragment fragment) {
@@ -116,6 +119,26 @@ public final class ProfileShareUi {
             mOpenLauncher.launch(new String[]{"*/*"});
         } catch (ActivityNotFoundException e) {
             toast(R.string.profile_import_unreadable);
+        }
+    }
+
+    /**
+     * A .mca file another app opened with MCA (#116): asks "Import profile …?" first, as any app
+     * can open MCA with a file, then goes on as Import profile.
+     *
+     * @param onDone runs when nothing more is shown: imported, cancelled or refused
+     */
+    public void importFromOutside(Uri uri, Runnable onDone) {
+        mOnDone = onDone;
+        read(uri, true);
+    }
+
+    /** Ends an import from outside the app, if one runs. */
+    private void done() {
+        final Runnable onDone = mOnDone;
+        mOnDone = null;
+        if (onDone != null) {
+            onDone.run();
         }
     }
 
@@ -203,10 +226,22 @@ public final class ProfileShareUi {
         out.write(ProfileFile.toText(context, profile).getBytes(StandardCharsets.UTF_8));
     }
 
-    /** Reads and checks the picked file, then imports it or asks first. */
+    /** The file picked with Import profile. */
     private void onOpened(@Nullable Uri uri) {
+        if (uri != null) {
+            read(uri, false);
+        }
+    }
+
+    /**
+     * Reads and checks a file, then imports it or asks first.
+     *
+     * @param confirm ask "Import profile …?" also when no profile has its name
+     */
+    private void read(Uri uri, boolean confirm) {
         final Context context = mHost.get();
-        if (uri == null || context == null) {
+        if (context == null) {
+            done();
             return;
         }
         final Context appContext = context.getApplicationContext();
@@ -230,10 +265,13 @@ public final class ProfileShareUi {
             final CalendarProfile sameName = existing;
             AppExecutors.getMainThread().post(() -> {
                 if (mHost.get() == null) {
+                    done();
                     return;
                 }
                 if (message != 0) {
                     showError(message);
+                } else if (sameName == null && confirm) {
+                    askImport(parsed);
                 } else if (sameName == null) {
                     importProfile(parsed, CalendarProfile.INVALID_ID, false);
                 } else {
@@ -248,6 +286,20 @@ public final class ProfileShareUi {
             .setTitle(R.string.profile_import)
             .setMessage(message)
             .setPositiveButton(android.R.string.ok, null)
+            .setOnDismissListener(dialog -> done())
+            .show();
+    }
+
+    /** An import from outside the app: nothing is imported without a tap. */
+    private void askImport(JSONObject profile) {
+        final Context context = mHost.get();
+        new MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.profile_import)
+            .setMessage(context.getString(R.string.profile_import_confirm, ProfileFile.nameOf(profile)))
+            .setPositiveButton(R.string.profile_import_button,
+                (dialog, which) -> importProfile(profile, CalendarProfile.INVALID_ID, false))
+            .setNegativeButton(android.R.string.cancel, (dialog, which) -> done())
+            .setOnCancelListener(dialog -> done())
             .show();
     }
 
@@ -262,7 +314,8 @@ public final class ProfileShareUi {
                 (dialog, which) -> importProfile(profile, CalendarProfile.INVALID_ID, true))
             .setNegativeButton(R.string.profile_import_overwrite,
                 (dialog, which) -> importProfile(profile, existing.id, false))
-            .setNeutralButton(android.R.string.cancel, null)
+            .setNeutralButton(android.R.string.cancel, (dialog, which) -> done())
+            .setOnCancelListener(dialog -> done())
             .show();
     }
 
@@ -273,6 +326,7 @@ public final class ProfileShareUi {
     private void importProfile(JSONObject profile, long overwriteId, boolean keepBoth) {
         final Context appContext = mHost.get() == null ? null : mHost.get().getApplicationContext();
         if (appContext == null) {
+            done();
             return;
         }
         CalendarAlarmSync.EXECUTOR.execute(() -> {
@@ -301,6 +355,7 @@ public final class ProfileShareUi {
                 } else {
                     CustomToast.show(appContext, appContext.getString(R.string.profile_imported, name));
                 }
+                done();
             });
         });
     }

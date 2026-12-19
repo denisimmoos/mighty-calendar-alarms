@@ -257,6 +257,38 @@
             android:theme="@style/Theme.DeskClock"
             android:windowSoftInputMode="adjustResize" />
 
+        <!-- Opens a tapped .mca profile file and imports it after a question (#116). No label:
+             "Open with" shows the app's name, MCA or MCA Debug. -->
+        <activity
+            android:name="com.best.deskclock.mighty.calendar.ProfileImportActivity"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden"
+            android:excludeFromRecents="true"
+            android:exported="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.DeskClock.Translucent">
+            <!-- A file whose address ends in .mca (file managers). pathPattern stops at the first
+                 dot, so names with more dots (name.json.mca) need the longer patterns. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:host="*" />
+                <data android:mimeType="*/*" />
+                <data android:pathPattern=".*\\.mca" />
+                <data android:pathPattern=".*\\..*\\.mca" />
+                <data android:pathPattern=".*\\..*\\..*\\.mca" />
+                <data android:pathPattern=".*\\..*\\..*\\..*\\.mca" />
+            </intent-filter>
+            <!-- Mail and messenger attachments often hide the name: offered under "Open with" for
+                 files of unknown type. The content is checked before anything is imported. -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+        </activity>
+
         <activity
             android:name="com.best.deskclock.mighty.calendar.NextAlarmMenuActivity"
             android:excludeFromRecents="true"
