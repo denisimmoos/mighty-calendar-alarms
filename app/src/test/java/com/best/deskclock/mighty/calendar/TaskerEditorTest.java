@@ -159,6 +159,7 @@ public class TaskerEditorTest {
         mProfile.taskerWhen = CalendarTasker.WHEN_START;
         mProfile.updateProfile(mCr);
         final long before = System.currentTimeMillis();
+        final String offUntilText;
         try (ActivityController<CalendarProfileEditActivity> c = open()) {
             final MaterialSwitch taskerSwitch = c.get().findViewById(R.id.tasker_switch);
             assertTrue(taskerSwitch.isChecked());
@@ -172,6 +173,7 @@ public class TaskerEditorTest {
             settle();
             assertFalse(taskerSwitch.isChecked());
             assertEquals(View.VISIBLE, c.get().findViewById(R.id.tasker_off_until).getVisibility());
+            offUntilText = ((TextView) c.get().findViewById(R.id.tasker_off_until)).getText().toString();
             assertEquals(View.GONE, c.get().findViewById(R.id.tasker_fields).getVisibility());
             c.get().findViewById(R.id.save_button).performClick();
             settle();
@@ -180,6 +182,8 @@ public class TaskerEditorTest {
         final CalendarProfile saved = CalendarProfile.getProfile(mCr, mProfile.id);
         assertFalse(saved.taskerEnabled);
         assertTrue(saved.taskerOffUntil > before);
+        assertEquals(mContext.getString(R.string.calendar_pause_off_until,
+            CalendarProfilePause.formatEnd(mContext, saved.taskerOffUntil)), offUntilText);
         assertFalse(saved.isTaskerOn(before));
         // It is on again by itself once the time has come; the task and choices stay.
         assertTrue(saved.isTaskerOn(saved.taskerOffUntil));
