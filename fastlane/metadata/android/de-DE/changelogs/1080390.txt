@@ -1,0 +1,1 @@
+• Behoben: Die Schnelleinstellung „MCA Wecker“ zeigt die Glocke, wenn sie blau ist („An“), und die durchgestrichene Glocke, wenn sie grau ist („Aus“).
