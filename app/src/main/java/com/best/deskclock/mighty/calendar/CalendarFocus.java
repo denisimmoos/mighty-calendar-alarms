@@ -213,6 +213,11 @@ public final class CalendarFocus {
         if (end <= System.currentTimeMillis() || !readIds(prefs, KEY_ACTIVE_PROFILES).contains(profileId)) {
             return null;
         }
+        // Turned off by hand since the last look: the card says so right away.
+        final NotificationManager nm = context.getSystemService(NotificationManager.class);
+        if (nm != null && endedByUser(nm, prefs)) {
+            return null;
+        }
         return new Times(prefs.getLong(KEY_ACTIVE_BEGIN, 0), end);
     }
 
@@ -250,9 +255,9 @@ public final class CalendarFocus {
         final Set<Long> ended = readIds(prefs, KEY_ENDED_IDS);
         final NotificationManager nm = context.getSystemService(NotificationManager.class);
 
-        // Android 8 and 9: the user changed Do Not Disturb during Focus: leave it as it is.
-        if (!wasActive.isEmpty() && !usesRule() && nm != null
-            && nm.getCurrentInterruptionFilter() != prefs.getInt(KEY_SET_FILTER, -1)) {
+        // The user turned Do Not Disturb off (or changed it on Android 8 and 9) during Focus:
+        // leave it as it is for these events.
+        if (!wasActive.isEmpty() && nm != null && endedByUser(nm, prefs)) {
             ended.addAll(wasActive);
             prefs.edit().remove(KEY_SET_FILTER).remove(KEY_PREVIOUS_FILTER).apply();
             wasActive.clear();
@@ -323,6 +328,18 @@ public final class CalendarFocus {
             }
         }
         return null;
+    }
+
+    /**
+     * @return {@code true} if Do Not Disturb is no longer what Focus set: off now (the user ended
+     * the mode), or on Android 8 and 9 another filter than the one Focus set.
+     */
+    private static boolean endedByUser(NotificationManager nm, SharedPreferences prefs) {
+        final int current = nm.getCurrentInterruptionFilter();
+        if (usesRule()) {
+            return current == NotificationManager.INTERRUPTION_FILTER_ALL;
+        }
+        return current != prefs.getInt(KEY_SET_FILTER, -1);
     }
 
     /** "End now": Focus ends for the events it is on for now. */
@@ -523,6 +540,28 @@ public final class CalendarFocus {
                     } else {
                         update(appContext, CalendarProfile.getProfiles(appContext.getContentResolver()));
                     }
+                } finally {
+                    result.finish();
+                }
+            });
+        }
+    }
+
+    /**
+     * Android 10+ reports a change of the app's mode, for example the user turned "MCA Focus" off:
+     * Focus looks again, so the notification and the profile card follow.
+     */
+    public static final class ModeReceiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            if (!NotificationManager.ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED.equals(intent.getAction())) {
+                return;
+            }
+            final Context appContext = context.getApplicationContext();
+            final PendingResult result = goAsync();
+            CalendarAlarmSync.EXECUTOR.execute(() -> {
+                try {
+                    update(appContext, CalendarProfile.getProfiles(appContext.getContentResolver()));
                 } finally {
                     result.finish();
                 }

@@ -41,6 +41,7 @@ public class CalendarFocusUpdateTest {
         mCr = mContext.getContentResolver();
         mNm = mContext.getSystemService(NotificationManager.class);
         shadowOf(mNm).setNotificationPolicyAccessGranted(true);
+        shadowOf((android.app.Application) mContext).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS);
     }
 
     private CalendarProfile addProfile(boolean focus) {
@@ -109,7 +110,7 @@ public class CalendarFocusUpdateTest {
 
     @Test
     @Config(sdk = 35)
-    public void android15CreatesItsOwnMode() {
+    public void android15CreatesItsOwnModeAndFollowsTheUsersOff() throws Exception {
         final CalendarProfile profile = addProfile(true);
         profile.focusFilter = CalendarProfile.FOCUS_PRIORITY;
         profile.updateProfile(mCr);
@@ -123,11 +124,26 @@ public class CalendarFocusUpdateTest {
         assertNotNull(rule);
         assertEquals(mContext.getString(com.best.deskclock.R.string.focus_mode_name), rule.getName());
         assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, rule.getInterruptionFilter());
+        // What Android does when the mode goes on.
+        mNm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
         assertEquals(new CalendarFocus.Times(now - 5 * MIN, now + 30 * MIN), CalendarFocus.activeFor(mContext, profile.id));
 
         // A second look reuses the rule.
         CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
         assertEquals(1, mNm.getAutomaticZenRules().size());
+        assertEquals(1, shadowOf(mNm).getAllNotifications().size());
+
+        // The user turns "MCA Focus" off: the card says so at once, the next look ends Focus for
+        // this event and takes the notification away, and it stays off.
+        mNm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
+        assertNull(CalendarFocus.activeFor(mContext, profile.id));
+        new CalendarFocus.ModeReceiver().onReceive(mContext,
+            new android.content.Intent(NotificationManager.ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED));
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+        assertEquals(0, shadowOf(mNm).getAllNotifications().size());
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        assertEquals(0, shadowOf(mNm).getAllNotifications().size());
+        assertNull(CalendarFocus.activeFor(mContext, profile.id));
     }
 
     @Test

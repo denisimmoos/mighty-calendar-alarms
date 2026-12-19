@@ -718,6 +718,16 @@
             android:name="com.best.deskclock.mighty.calendar.CalendarFocus$Receiver"
             android:exported="false" />
 
+        <!-- Sent by Android to the app that owns "MCA Focus" when the user turns it off. It only
+             makes Focus look again, so it may be exported like the other system broadcasts. -->
+        <receiver
+            android:name="com.best.deskclock.mighty.calendar.CalendarFocus$ModeReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.app.action.AUTOMATIC_ZEN_RULE_STATUS_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <receiver
             android:name="com.best.deskclock.mighty.calendar.CalendarWifiPrescan"
             android:exported="false" />
