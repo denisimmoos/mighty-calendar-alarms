@@ -151,6 +151,9 @@ In the pop-up. Closes the list at any time. An unfinished list comes back every 
 **Add contact, Add app, clip**\
 In the editor. They attach a contact, an app or a file to a task. In the pop-up, these open only when you tap them.
 
+**Export, Import**\
+Export is in the list editor. Import is in **Settings > Task lists**. Both use a `.txt` file in the [text format](docs/guide/task-lists.md#text-format).
+
 Text format, regex coupling and limits: [Task lists in depth](docs/guide/task-lists.md).
 
 <img src="docs/screenshots/task-list-popup.jpg" width="240" alt="Task list pop-up" />
