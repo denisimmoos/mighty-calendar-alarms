@@ -1654,6 +1654,7 @@
     <string name="focus_on_until">Fokus an bis %s</string>
     <string name="focus_off">Fokus aus</string>
     <string name="focus_next">Fokus · nächster %s</string>
+    <string name="focus_on_range">Fokus an %s</string>
     <string name="focus_end_now">Jetzt beenden</string>
     <string name="focus_edit_profile">Profil bearbeiten</string>
     <string name="focus_permission_title">ZUGRIFF AUF „NICHT STÖREN“ ERLAUBEN</string>

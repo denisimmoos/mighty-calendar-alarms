@@ -3,6 +3,7 @@ package com.best.deskclock.mighty.calendar;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
@@ -66,14 +67,14 @@ public class CalendarFocusUpdateTest {
 
         CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALARMS, mNm.getCurrentInterruptionFilter());
-        assertTrue(CalendarFocus.activeEndFor(mContext, profile.id) > now);
+        assertEquals(new CalendarFocus.Times(now - 5 * MIN, now + 30 * MIN), CalendarFocus.activeFor(mContext, profile.id));
         assertEquals(1, shadowOf(mNm).getAllNotifications().size());
 
         // The event was deleted in the calendar: the check removed its row.
         event.delete(mCr);
         CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, mNm.getCurrentInterruptionFilter());
-        assertEquals(0, CalendarFocus.activeEndFor(mContext, profile.id));
+        assertNull(CalendarFocus.activeFor(mContext, profile.id));
         assertEquals(0, shadowOf(mNm).getAllNotifications().size());
     }
 
@@ -90,7 +91,7 @@ public class CalendarFocusUpdateTest {
         mNm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
         CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, mNm.getCurrentInterruptionFilter());
-        assertEquals(0, CalendarFocus.activeEndFor(mContext, profile.id));
+        assertNull(CalendarFocus.activeFor(mContext, profile.id));
     }
 
     @Test
@@ -103,7 +104,7 @@ public class CalendarFocusUpdateTest {
         addEvent(profile, now - 5 * MIN, now + 30 * MIN);
         CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, mNm.getCurrentInterruptionFilter());
-        assertEquals(0, CalendarFocus.activeEndFor(mContext, profile.id));
+        assertNull(CalendarFocus.activeFor(mContext, profile.id));
     }
 
     @Test
@@ -122,7 +123,7 @@ public class CalendarFocusUpdateTest {
         assertNotNull(rule);
         assertEquals(mContext.getString(com.best.deskclock.R.string.focus_mode_name), rule.getName());
         assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, rule.getInterruptionFilter());
-        assertTrue(CalendarFocus.activeEndFor(mContext, profile.id) > now);
+        assertEquals(new CalendarFocus.Times(now - 5 * MIN, now + 30 * MIN), CalendarFocus.activeFor(mContext, profile.id));
 
         // A second look reuses the rule.
         CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
@@ -137,6 +138,6 @@ public class CalendarFocusUpdateTest {
         addEvent(profile, now - 5 * MIN, now + 30 * MIN);
         CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
         assertTrue(mNm.getAutomaticZenRules().isEmpty());
-        assertFalse(CalendarFocus.activeEndFor(mContext, profile.id) > 0);
+        assertNull(CalendarFocus.activeFor(mContext, profile.id));
     }
 }

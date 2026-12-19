@@ -61,7 +61,8 @@ public final class CalendarFocus {
     private static final String KEY_ACTIVE_IDS = "active_ids";
     /** Profile ids Focus is on for right now (profile cards). */
     private static final String KEY_ACTIVE_PROFILES = "active_profiles";
-    /** When the current Focus ends, 0 when it is off. */
+    /** When the current Focus began and ends, 0 when it is off. */
+    private static final String KEY_ACTIVE_BEGIN = "active_begin";
     private static final String KEY_ACTIVE_END = "active_end";
     /** Event row ids the user ended Focus for ("End now", or Do Not Disturb turned off by hand). */
     private static final String KEY_ENDED_IDS = "ended_ids";
@@ -89,7 +90,7 @@ public final class CalendarFocus {
      * What Focus does now: on with {@code activeIds} until {@code activeEnd}, or off (empty ids).
      * {@code nextWake} is the next start or end to look again, 0 if none.
      */
-    public record Plan(Set<Long> activeIds, Set<Long> activeProfiles, long activeEnd, int filter,
+    public record Plan(Set<Long> activeIds, Set<Long> activeProfiles, long activeBegin, long activeEnd, int filter,
                        @Nullable Window main, long nextWake) {
         public boolean isOn() {
             return !activeIds.isEmpty();
@@ -139,6 +140,7 @@ public final class CalendarFocus {
         final Set<Long> ids = new HashSet<>();
         final Set<Long> profiles = new HashSet<>();
         final Map<Long, Boolean> wifi = new HashMap<>();
+        long activeBegin = 0;
         long activeEnd = 0;
         long nextWake = 0;
         boolean alarmsOnly = false;
@@ -163,10 +165,11 @@ public final class CalendarFocus {
                 main = window;
             }
             activeEnd = Math.max(activeEnd, window.end);
+            activeBegin = earliest(activeBegin, window.begin);
         }
         final int filter = ids.isEmpty() || alarmsOnly
             ? CalendarProfile.FOCUS_ALARMS_ONLY : CalendarProfile.FOCUS_PRIORITY;
-        return new Plan(ids, profiles, activeEnd, filter, main, nextWake);
+        return new Plan(ids, profiles, activeBegin, activeEnd, filter, main, nextWake);
     }
 
     private static long earliest(long a, long b) {
@@ -195,32 +198,38 @@ public final class CalendarFocus {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
     }
 
-    /**
-     * @return when Focus of the profile ends, if it is on now; 0 otherwise. Reads only the stored
-     * state: cheap enough for the profile cards.
-     */
-    public static long activeEndFor(Context context, long profileId) {
-        final SharedPreferences prefs = prefs(context);
-        final long end = prefs.getLong(KEY_ACTIVE_END, 0);
-        if (end <= System.currentTimeMillis()) {
-            return 0;
-        }
-        return readIds(prefs, KEY_ACTIVE_PROFILES).contains(profileId) ? end : 0;
+    /** When a Focus begins and ends. */
+    public record Times(long begin, long end) {
     }
 
-    /** @return the start of the profile's next Focus, 0 if none is planned. */
-    public static long nextStartFor(CalendarProfile profile, List<CalendarAlarmEvent> events, long now) {
-        if (!profile.enabled || !profile.isFocusOn(now)) {
-            return 0;
+    /**
+     * @return when the profile's Focus began and ends, if it is on now; {@code null} otherwise.
+     * Reads only the stored state: cheap enough for the profile cards.
+     */
+    @Nullable
+    public static Times activeFor(Context context, long profileId) {
+        final SharedPreferences prefs = prefs(context);
+        final long end = prefs.getLong(KEY_ACTIVE_END, 0);
+        if (end <= System.currentTimeMillis() || !readIds(prefs, KEY_ACTIVE_PROFILES).contains(profileId)) {
+            return null;
         }
-        long next = 0;
+        return new Times(prefs.getLong(KEY_ACTIVE_BEGIN, 0), end);
+    }
+
+    /** @return the profile's next Focus, {@code null} if none is planned. */
+    @Nullable
+    public static Times nextFor(CalendarProfile profile, List<CalendarAlarmEvent> events, long now) {
+        if (!profile.enabled || !profile.isFocusOn(now)) {
+            return null;
+        }
+        CalendarAlarmEvent next = null;
         for (CalendarAlarmEvent event : events) {
             if (event.profileId == profile.id && event.userEnabled && event.end > event.begin
-                && event.begin > now) {
-                next = earliest(next, event.begin);
+                && event.begin > now && (next == null || event.begin < next.begin)) {
+                next = event;
             }
         }
-        return next;
+        return next == null ? null : new Times(next.begin, next.end);
     }
 
     /**
@@ -261,7 +270,7 @@ public final class CalendarFocus {
         final boolean access = hasAccess(context);
         if (plan.isOn() && !access) {
             LogUtils.w("CalendarFocus: no Do Not Disturb access, Focus stays off");
-            plan = new Plan(Set.of(), Set.of(), 0, CalendarProfile.FOCUS_ALARMS_ONLY, null, plan.nextWake());
+            plan = new Plan(Set.of(), Set.of(), 0, 0, CalendarProfile.FOCUS_ALARMS_ONLY, null, plan.nextWake());
         }
 
         if (plan.isOn()) {
@@ -299,6 +308,7 @@ public final class CalendarFocus {
         prefs.edit()
             .putStringSet(KEY_ACTIVE_IDS, toStrings(plan.activeIds()))
             .putStringSet(KEY_ACTIVE_PROFILES, toStrings(plan.activeProfiles()))
+            .putLong(KEY_ACTIVE_BEGIN, plan.activeBegin())
             .putLong(KEY_ACTIVE_END, plan.activeEnd())
             .putStringSet(KEY_ENDED_IDS, toStrings(keepEnded))
             .apply();

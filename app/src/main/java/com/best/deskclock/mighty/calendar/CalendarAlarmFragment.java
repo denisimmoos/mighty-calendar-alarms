@@ -386,10 +386,10 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                         LogUtils.e("Could not check overlapping profiles", e);
                     }
                 }
-                final long focusEnd = CalendarFocus.activeEndFor(appContext, profile.id);
+                final CalendarFocus.Times focusNow = CalendarFocus.activeFor(appContext, profile.id);
                 rows.add(new ProfileRow(profile, count, next, isCalendarMissing(profile, calendars),
                     CalendarWifiGate.status(appContext, profile, false), taken, String.join(", ", takenBy),
-                    focusEnd, focusEnd > 0 ? 0 : CalendarFocus.nextStartFor(profile, events, now)));
+                    focusNow, focusNow != null ? null : CalendarFocus.nextFor(profile, events, now)));
             }
             AppExecutors.getMainThread().post(() -> {
                 if (mBinding == null) {
@@ -488,7 +488,7 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
 
     private record ProfileRow(CalendarProfile profile, int upcomingCount, long nextBegin, boolean calendarMissing,
                               CalendarWifiGate.Status wifiStatus, int takenCount, String takenBy,
-                              long focusEnd, long focusNext) {
+                              CalendarFocus.Times focusNow, CalendarFocus.Times focusNext) {
     }
 
     /**
@@ -753,15 +753,16 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                 mItem.profileQuiet.setVisibility(VISIBLE);
             }
 
-            // #112: Focus runs now, or when it starts next.
-            if (row.focusEnd() > 0) {
-                mItem.profileFocus.setText(context.getString(R.string.focus_on_until,
-                    CalendarProfilePause.formatEnd(context, row.focusEnd())));
+            // #112: Focus runs now, or the next one, each with its begin and end.
+            if (row.focusNow() != null) {
+                mItem.profileFocus.setText(context.getString(R.string.focus_on_range,
+                    DateUtils.formatDateRange(context, row.focusNow().begin(), row.focusNow().end(),
+                        DateUtils.FORMAT_SHOW_TIME)));
                 mItem.profileFocus.setVisibility(VISIBLE);
-            } else if (row.focusNext() > 0) {
+            } else if (row.focusNext() != null) {
                 mItem.profileFocus.setText(context.getString(R.string.focus_next,
-                    DateUtils.formatDateTime(context, row.focusNext(), DateUtils.FORMAT_SHOW_WEEKDAY
-                        | DateUtils.FORMAT_ABBREV_WEEKDAY | DateUtils.FORMAT_SHOW_TIME)));
+                    DateUtils.formatDateRange(context, row.focusNext().begin(), row.focusNext().end(),
+                        DateUtils.FORMAT_SHOW_WEEKDAY | DateUtils.FORMAT_ABBREV_WEEKDAY | DateUtils.FORMAT_SHOW_TIME)));
                 mItem.profileFocus.setVisibility(VISIBLE);
             } else {
                 mItem.profileFocus.setVisibility(GONE);

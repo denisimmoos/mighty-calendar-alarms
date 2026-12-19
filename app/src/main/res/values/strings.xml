@@ -2450,6 +2450,7 @@
     <string name="focus_on_until">Focus on until %s</string>
     <string name="focus_off">Focus off</string>
     <string name="focus_next">Focus · next %s</string>
+    <string name="focus_on_range">Focus on %s</string>
     <string name="focus_end_now">End now</string>
     <string name="focus_edit_profile">Edit profile</string>
     <string name="focus_permission_title">ALLOW DO NOT DISTURB ACCESS</string>

@@ -163,13 +163,21 @@ public class CalendarFocusTest {
     }
 
     @Test
-    public void nextStartForTheProfileCard() {
+    public void nextFocusForTheProfileCardHasBeginAndEnd() {
         final CalendarProfile p = profile(1);
         final List<CalendarAlarmEvent> events = List.of(event(1, NOW + 120 * MIN, NOW + 150 * MIN),
             event(1, NOW + 60 * MIN, NOW + 90 * MIN), event(1, NOW + 30 * MIN, 0));
-        assertEquals(NOW + 60 * MIN, CalendarFocus.nextStartFor(p, events, NOW));
+        assertEquals(new CalendarFocus.Times(NOW + 60 * MIN, NOW + 90 * MIN), CalendarFocus.nextFor(p, events, NOW));
         p.focusEnabled = false;
-        assertEquals(0, CalendarFocus.nextStartFor(p, events, NOW));
+        assertNull(CalendarFocus.nextFor(p, events, NOW));
+    }
+
+    @Test
+    public void overlapBeginsAtTheEarliestStart() {
+        final CalendarFocus.Plan plan = plan(List.of(profile(1)),
+            List.of(event(1, NOW - 30 * MIN, NOW + 10 * MIN), event(1, NOW - 5 * MIN, NOW + 45 * MIN)));
+        assertEquals(NOW - 30 * MIN, plan.activeBegin());
+        assertEquals(NOW + 45 * MIN, plan.activeEnd());
     }
 
     @Test
