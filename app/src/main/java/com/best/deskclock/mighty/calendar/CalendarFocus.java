@@ -192,6 +192,21 @@ public final class CalendarFocus {
         return new Plan(ids, profiles, activeBegin, activeEnd, filter, main, nextWake);
     }
 
+    /**
+     * @return when to look again: the plan's next start or end, or earlier the end of a
+     * profile's "Off until" for Focus, so Focus comes on in an event that is already running.
+     */
+    @VisibleForTesting
+    static long nextWake(Plan plan, List<CalendarProfile> profiles, long now) {
+        long next = plan.nextWake();
+        for (CalendarProfile profile : profiles) {
+            if (profile.enabled && !profile.isDeleted() && !profile.focusEnabled && profile.focusOffUntil > now) {
+                next = earliest(next, profile.focusOffUntil);
+            }
+        }
+        return next;
+    }
+
     private static long earliest(long a, long b) {
         return a == 0 ? b : Math.min(a, b);
     }
@@ -244,13 +259,14 @@ public final class CalendarFocus {
     /** @return the profile's next Focus, {@code null} if none is planned. */
     @Nullable
     public static Times nextFor(CalendarProfile profile, List<CalendarAlarmEvent> events, long now) {
-        if (!profile.enabled || !profile.isFocusOn(now)) {
+        if (!profile.enabled) {
             return null;
         }
         CalendarAlarmEvent next = null;
         for (CalendarAlarmEvent event : events) {
+            // Switched off until a time: the first event that starts after it.
             if (event.profileId == profile.id && event.userEnabled && event.end > event.begin
-                && event.begin > now && (next == null || event.begin < next.begin)) {
+                && event.begin > now && profile.isFocusOn(event.begin) && (next == null || event.begin < next.begin)) {
                 next = event;
             }
         }
@@ -276,6 +292,16 @@ public final class CalendarFocus {
         final Set<String> logOff = new HashSet<>(wasActive);
         final Set<String> ended = new HashSet<>(prefs.getStringSet(KEY_ENDED_IDS, Set.of()));
         final NotificationManager nm = context.getSystemService(NotificationManager.class);
+
+        // No profile uses Focus and nothing is left to undo: no event reads, no wake-up (battery).
+        if (!isUsed(profiles) && wasActive.isEmpty() && !prefs.contains(KEY_SET_FILTER)) {
+            final PendingIntent planned = wakeUpIntent(context, PendingIntent.FLAG_NO_CREATE);
+            if (planned != null) {
+                context.getSystemService(AlarmManager.class).cancel(planned);
+                planned.cancel();
+            }
+            return;
+        }
 
         // The user turned Do Not Disturb off (or changed it on Android 8 and 9) during Focus:
         // leave it as it is for these events.
@@ -342,7 +368,7 @@ public final class CalendarFocus {
             .putLong(KEY_ACTIVE_END, plan.activeEnd())
             .putStringSet(KEY_ENDED_IDS, keepEnded)
             .apply();
-        schedule(context, plan.nextWake());
+        schedule(context, nextWake(plan, profiles, now));
     }
 
     @Nullable
@@ -448,6 +474,17 @@ public final class CalendarFocus {
         String id = prefs.getString(KEY_RULE_ID, null);
         AutomaticZenRule rule = id == null ? null : nm.getAutomaticZenRule(id);
         if (rule == null) {
+            // The id was lost (app data cleared, restore): take the app's own mode, not a second one.
+            for (Map.Entry<String, AutomaticZenRule> entry : nm.getAutomaticZenRules().entrySet()) {
+                if (conditionId(context).equals(entry.getValue().getConditionId())) {
+                    id = entry.getKey();
+                    rule = entry.getValue();
+                    prefs.edit().putString(KEY_RULE_ID, id).apply();
+                    break;
+                }
+            }
+        }
+        if (rule == null) {
             final ComponentName settings = new ComponentName(context, DeskClock.class);
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
                 // Android 15+: a mode of its own, shown as a calendar mode in Settings > Modes.
@@ -520,9 +557,7 @@ public final class CalendarFocus {
     private static void schedule(Context context, long time) {
         try {
             final AlarmManager am = context.getSystemService(AlarmManager.class);
-            final PendingIntent intent = PendingIntent.getBroadcast(context, 0,
-                new Intent(context, Receiver.class),
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            final PendingIntent intent = wakeUpIntent(context, PendingIntent.FLAG_UPDATE_CURRENT);
             if (time == 0) {
                 am.cancel(intent);
             } else {
@@ -531,6 +566,12 @@ public final class CalendarFocus {
         } catch (Exception e) {
             LogUtils.e("CalendarFocus: could not plan the next start or end", e);
         }
+    }
+
+    @Nullable
+    private static PendingIntent wakeUpIntent(Context context, int flags) {
+        return PendingIntent.getBroadcast(context, 0, new Intent(context, Receiver.class),
+            flags | PendingIntent.FLAG_IMMUTABLE);
     }
 
     private static SharedPreferences prefs(Context context) {

@@ -168,7 +168,11 @@ public class CalendarFocusTest {
         final List<CalendarAlarmEvent> events = List.of(event(1, NOW + 120 * MIN, NOW + 150 * MIN),
             event(1, NOW + 60 * MIN, NOW + 90 * MIN), event(1, NOW + 30 * MIN, 0));
         assertEquals(new CalendarFocus.Times(NOW + 60 * MIN, NOW + 90 * MIN), CalendarFocus.nextFor(p, events, NOW));
+        // Off until after the first one: the card names the one after it.
         p.focusEnabled = false;
+        p.focusOffUntil = NOW + 100 * MIN;
+        assertEquals(new CalendarFocus.Times(NOW + 120 * MIN, NOW + 150 * MIN), CalendarFocus.nextFor(p, events, NOW));
+        p.focusOffUntil = 0;
         assertNull(CalendarFocus.nextFor(p, events, NOW));
     }
 
@@ -200,5 +204,19 @@ public class CalendarFocusTest {
         assertFalse(id.equals(CalendarFocus.id(event)));
         // Stored by an older build: only a row id.
         assertEquals(CalendarProfile.INVALID_ID, CalendarFocus.profileOf("42"));
+    }
+
+    @Test
+    public void offUntilEndIsAWakeUp() {
+        final CalendarProfile paused = profile(1);
+        paused.focusEnabled = false;
+        paused.focusOffUntil = NOW + 5 * MIN;
+        // The running event gets Focus only after the "Off until" end: look again then.
+        final CalendarFocus.Plan plan = plan(List.of(paused), List.of(event(1, NOW - MIN, NOW + 60 * MIN)));
+        assertFalse(plan.isOn());
+        assertEquals(NOW + 5 * MIN, CalendarFocus.nextWake(plan, List.of(paused), NOW));
+        // Over already, or Focus simply on: no extra wake-up.
+        paused.focusOffUntil = NOW - MIN;
+        assertEquals(plan.nextWake(), CalendarFocus.nextWake(plan, List.of(paused), NOW));
     }
 }

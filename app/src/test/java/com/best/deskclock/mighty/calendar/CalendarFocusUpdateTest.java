@@ -7,13 +7,19 @@ import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.Application;
 import android.app.AutomaticZenRule;
 import android.app.NotificationManager;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import com.best.deskclock.DeskClockApplication;
+import com.best.deskclock.R;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
 
@@ -22,6 +28,7 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.RobolectricTestRunner;
 import org.robolectric.annotation.Config;
+import org.robolectric.shadows.ShadowAlarmManager;
 
 import java.util.Map;
 
@@ -41,7 +48,7 @@ public class CalendarFocusUpdateTest {
         mCr = mContext.getContentResolver();
         mNm = mContext.getSystemService(NotificationManager.class);
         shadowOf(mNm).setNotificationPolicyAccessGranted(true);
-        shadowOf((android.app.Application) mContext).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS);
+        shadowOf((Application) mContext).grantPermissions(Manifest.permission.POST_NOTIFICATIONS);
     }
 
     private CalendarProfile addProfile(boolean focus) {
@@ -122,13 +129,16 @@ public class CalendarFocusUpdateTest {
         assertEquals(1, rules.size());
         final AutomaticZenRule rule = rules.values().iterator().next();
         assertNotNull(rule);
-        assertEquals(mContext.getString(com.best.deskclock.R.string.focus_mode_name), rule.getName());
+        assertEquals(mContext.getString(R.string.focus_mode_name), rule.getName());
         assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, rule.getInterruptionFilter());
         // What Android does when the mode goes on.
         mNm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
         assertEquals(new CalendarFocus.Times(now - 5 * MIN, now + 30 * MIN), CalendarFocus.activeFor(mContext, profile.id));
 
-        // A second look reuses the rule.
+        // A second look reuses the rule, also after the app's data was cleared.
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        assertEquals(1, mNm.getAutomaticZenRules().size());
+        DeskClockApplication.getDeviceSharedPreferences(mContext, "calendar_focus").edit().remove("rule_id").commit();
         CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
         assertEquals(1, mNm.getAutomaticZenRules().size());
         assertEquals(1, shadowOf(mNm).getAllNotifications().size());
@@ -138,7 +148,7 @@ public class CalendarFocusUpdateTest {
         mNm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
         assertNull(CalendarFocus.activeFor(mContext, profile.id));
         new CalendarFocus.ModeReceiver().onReceive(mContext,
-            new android.content.Intent(NotificationManager.ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED));
+            new Intent(NotificationManager.ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED));
         CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
         assertEquals(0, shadowOf(mNm).getAllNotifications().size());
         CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
@@ -155,5 +165,39 @@ public class CalendarFocusUpdateTest {
         CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
         assertTrue(mNm.getAutomaticZenRules().isEmpty());
         assertNull(CalendarFocus.activeFor(mContext, profile.id));
+        // No profile uses Focus: no wake-up for it (battery).
+        addEvent(profile, now + 60 * MIN, now + 90 * MIN);
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        for (ShadowAlarmManager.ScheduledAlarm alarm
+                : shadowOf(mContext.getSystemService(AlarmManager.class)).getScheduledAlarms()) {
+            assertFalse(alarm.operation != null && CalendarFocus.Receiver.class.getName().equals(
+                shadowOf(alarm.operation).getSavedIntent().getComponent().getClassName()));
+        }
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void lastFocusProfileSwitchedOffCancelsTheWakeUp() {
+        final CalendarProfile profile = addProfile(true);
+        final long now = System.currentTimeMillis();
+        addEvent(profile, now + 60 * MIN, now + 90 * MIN);
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        assertEquals(1, focusWakeUps());
+        profile.focusEnabled = false;
+        profile.updateProfile(mCr);
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        assertEquals(0, focusWakeUps());
+    }
+
+    private int focusWakeUps() {
+        int count = 0;
+        for (ShadowAlarmManager.ScheduledAlarm alarm
+                : shadowOf(mContext.getSystemService(AlarmManager.class)).getScheduledAlarms()) {
+            if (alarm.operation != null && CalendarFocus.Receiver.class.getName().equals(
+                shadowOf(alarm.operation).getSavedIntent().getComponent().getClassName())) {
+                count++;
+            }
+        }
+        return count;
     }
 }

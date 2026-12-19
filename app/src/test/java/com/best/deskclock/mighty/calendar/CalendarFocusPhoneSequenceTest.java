@@ -3,15 +3,19 @@ package com.best.deskclock.mighty.calendar;
 import static org.junit.Assert.assertEquals;
 import static org.robolectric.Shadows.shadowOf;
 
+import android.Manifest;
 import android.app.AlarmManager;
+import android.app.Application;
 import android.app.AutomaticZenRule;
 import android.app.NotificationManager;
 import android.content.ContentResolver;
 import android.content.Context;
+import android.content.Intent;
 import android.service.notification.Condition;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import com.best.deskclock.R;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
 
@@ -23,6 +27,7 @@ import org.robolectric.annotation.Config;
 import org.robolectric.annotation.Implementation;
 import org.robolectric.annotation.Implements;
 import org.robolectric.shadow.api.Shadow;
+import org.robolectric.shadows.ShadowAlarmManager;
 import org.robolectric.shadows.ShadowNotificationManager;
 
 import java.util.HashMap;
@@ -97,7 +102,7 @@ public class CalendarFocusPhoneSequenceTest {
         mNm = mContext.getSystemService(NotificationManager.class);
         mZen = Shadow.extract(mNm);
         mZen.setNotificationPolicyAccessGranted(true);
-        shadowOf((android.app.Application) mContext).grantPermissions(android.Manifest.permission.POST_NOTIFICATIONS);
+        shadowOf((Application) mContext).grantPermissions(Manifest.permission.POST_NOTIFICATIONS);
     }
 
     private CalendarAlarmEvent addEvent(CalendarProfile profile, long begin, long end, String title) {
@@ -130,7 +135,7 @@ public class CalendarFocusPhoneSequenceTest {
     }
 
     private long focusWakeUp() {
-        for (org.robolectric.shadows.ShadowAlarmManager.ScheduledAlarm alarm
+        for (ShadowAlarmManager.ScheduledAlarm alarm
                 : shadowOf(mContext.getSystemService(AlarmManager.class)).getScheduledAlarms()) {
             if (alarm.operation != null && CalendarFocus.Receiver.class.getName().equals(
                 shadowOf(alarm.operation).getSavedIntent().getComponent().getClassName())) {
@@ -141,7 +146,7 @@ public class CalendarFocusPhoneSequenceTest {
     }
 
     private void receiverFires() throws Exception {
-        new CalendarFocus.Receiver().onReceive(mContext, new android.content.Intent(mContext, CalendarFocus.Receiver.class));
+        new CalendarFocus.Receiver().onReceive(mContext, new Intent(mContext, CalendarFocus.Receiver.class));
         CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
     }
 
@@ -161,7 +166,7 @@ public class CalendarFocusPhoneSequenceTest {
         // The user turns Do Not Disturb off; Android tells the app.
         mZen.userTurnsOff();
         new CalendarFocus.ModeReceiver().onReceive(mContext,
-            new android.content.Intent(NotificationManager.ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED));
+            new Intent(NotificationManager.ACTION_AUTOMATIC_ZEN_RULE_STATUS_CHANGED));
         CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, mNm.getCurrentInterruptionFilter());
         assertEquals("the log says the user turned Focus off", 1, focusOffLines(profile.id, true));
@@ -210,7 +215,7 @@ public class CalendarFocusPhoneSequenceTest {
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, mNm.getCurrentInterruptionFilter());
         assertEquals(1, focusOffLines(profile.id, false));
         assertEquals(1, focusOffLines(profile.id, true));
-        assertEquals(mContext.getString(com.best.deskclock.R.string.focus_off_by_user),
+        assertEquals(mContext.getString(R.string.focus_off_by_user),
             describeOff(profile.id));
     }
 
