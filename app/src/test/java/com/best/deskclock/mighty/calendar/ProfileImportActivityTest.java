@@ -108,6 +108,16 @@ public class ProfileImportActivityTest {
         }
     }
 
+    /** The new file filters leave the app's launcher icon alone: DeskClock is still the one entry. */
+    @Test
+    public void launcherEntryStays() {
+        final Intent launcher = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER)
+            .setPackage(mContext.getPackageName());
+        final var found = mContext.getPackageManager().queryIntentActivities(launcher, 0);
+        assertEquals(1, found.size());
+        assertEquals(com.best.deskclock.DeskClock.class.getName(), found.get(0).activityInfo.name);
+    }
+
     @Test
     public void mcaFilesOpenWithMca() {
         final Intent view = new Intent(Intent.ACTION_VIEW)
