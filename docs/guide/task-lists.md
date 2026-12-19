@@ -2,7 +2,7 @@
 
 [← Back to the README](../../README.md#task-lists)
 
-A task list is a checklist that pops up when an alarm rings. **OK** works once every task is ticked. **X** closes it. A notification brings it back.
+A task list is a checklist that pops up when an alarm rings. **OK** works once every task is ticked. **X** closes it. An unfinished list comes back every few minutes, until it is done.
 
 <img src="../screenshots/task-list-popup.jpg" width="240" alt="Task list pop-up" /> <img src="../screenshots/task-list-apps-editor.jpg" width="240" alt="Task list editor with apps" />
 

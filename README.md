@@ -54,6 +54,9 @@ Opens two choices. **Clone profile** copies it with all settings. **Test profile
 **Tap on a profile**\
 Shows its upcoming alarms. Switch one off to skip that day. **History** shows what its alarms did.
 
+**Share profile**\
+In the profile editor. Sends the profile as a `.mca` file or saves it. Tapping a `.mca` file imports it, as does **Settings > Backup, Restore & Import**.
+
 **Delete profile**\
 Moves the profile to **Settings > Deleted profiles**. You can restore it from there.
 
@@ -143,7 +146,7 @@ In the profile. Switching it on makes the chosen list pop up when that profile's
 In the pop-up. It works once every task is ticked. Tapping it closes the list and notes it in the alarm log.
 
 **X**\
-In the pop-up. Closes the list at any time. A notification brings it back with your ticks.
+In the pop-up. Closes the list at any time. An unfinished list comes back every few minutes. Set it in **Settings > Task lists > Bring back**.
 
 **Add contact, Add app, clip**\
 In the editor. They attach a contact, an app or a file to a task. In the pop-up, these open only when you tap them.
@@ -185,6 +188,9 @@ Shows the next alarm that will really ring. Tapping it opens a menu. From there 
 
 **Today's alarms widget**\
 Lists today's alarms. Tapping the bell switches between the whole day and only what is still to come.
+
+**Statistics**\
+With no alarm to show, a widget shows your alarms, snoozes and missed alarms. Switch it off in **Settings > Widgets**.
 
 **Quiet time widget**\
 Tapping a half switches Global mute or Global off. **Until…** picks an end time.
