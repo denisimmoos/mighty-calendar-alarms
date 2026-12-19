@@ -72,9 +72,10 @@ jobs:
       # One Gradle call for unit tests, lint and the debug APK: Gradle starts and configures once.
       # Lint errors and warnings fail the run (abortOnError, warningsAsErrors in app/build.gradle);
       # a wanted warning goes into app/lint.xml with its reason.
+      # --continue: lint and the build still run when a test fails, so one run shows every problem.
       - name: Run unit tests, lint and a debug build
         if: steps.tested.outputs.skip != 'true'
-        run: ./gradlew --no-daemon :app:testDebugUnitTest :app:lintRelease :app:assembleDebug
+        run: ./gradlew --no-daemon --continue :app:testDebugUnitTest :app:lintRelease :app:assembleDebug
 
       # The launcher must show the adaptive icon, not a density image (v0.10.3-beta showed a tiny one).
       - name: Check the launcher icon of the debug build

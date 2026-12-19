@@ -46,7 +46,8 @@ Which branch, which version number, the haiku for full releases: `.agents/skills
 - A dash in the version (0.10.3-beta) makes a pre-release.
 - The GitHub release list can hide new releases. The README's release badge links to `releases/latest` (full releases), the beta badge to `/tags`. Check with `gh release view v<version>`.
 - Never reuse or move an existing tag. A failed release gets a new version.
-- A run that fails with HTTP 429 from Maven Central, or on the flaky `CalendarAlarmReproTest.deleteButtonDeletesTheProfileAndItsAlarms`, is rerun: `gh run rerun <id> --failed` (REST: `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`). Never skip the test.
+- Every Robolectric test runs with `TestDeskClockApplication` (`app/src/test/resources/robolectric.properties`): it waits for the app's executors after each test. A new app-wide executor or background thread must be added there, or its work leaks into the next test (random NullPointerException in `addProfile`/`addAlarm`, wrong counts).
+- A run that fails with HTTP 429 from Maven Central, or on a test that passes on rerun, is rerun: `gh run rerun <id> --failed` (REST: `gh api -X POST repos/{owner}/{repo}/actions/runs/<id>/rerun-failed-jobs`). Never skip the test.
 - In scripts that read `gh` output (waiting for a run or release): `gh` can add a "Working..." line to its output. Add `2>/dev/null | grep -v Working` before testing the output for non-empty, or a script takes it for a failure or a result. Run the script's check once by hand before leaving it in the background.
 - Cloud sessions can't create or edit GitHub release pages (HTTP 403). The text comes from `docs/release-notes/`; for a change after the release, give the user the text to paste into the release on GitHub.
 - The project rules in `AGENTS.md` (backup, database upgrades, settings surviving updates) apply to every release.
