@@ -1,0 +1,1 @@
+• Keine Änderung in der App: zuverlässigere automatische Tests, damit neue Versionen ohne zufällig fehlgeschlagene Läufe erscheinen.

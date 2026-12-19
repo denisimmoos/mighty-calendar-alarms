@@ -1,0 +1,1 @@
+• No change in the app: more reliable automatic tests, so new versions come out without random failed runs.
