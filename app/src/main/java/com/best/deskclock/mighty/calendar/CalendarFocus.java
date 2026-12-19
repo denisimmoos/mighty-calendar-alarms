@@ -252,6 +252,8 @@ public final class CalendarFocus {
     private static void updateLocked(Context context, List<CalendarProfile> profiles, long now) {
         final SharedPreferences prefs = prefs(context);
         final Set<Long> wasActive = readIds(prefs, KEY_ACTIVE_IDS);
+        // Every event Focus was on for gets its "Focus off" line, also one the user ended.
+        final Set<Long> logOff = new HashSet<>(wasActive);
         final Set<Long> ended = readIds(prefs, KEY_ENDED_IDS);
         final NotificationManager nm = context.getSystemService(NotificationManager.class);
 
@@ -297,7 +299,7 @@ public final class CalendarFocus {
             }
             cancelNotification(context);
         }
-        for (Long id : wasActive) {
+        for (Long id : logOff) {
             if (!plan.activeIds().contains(id)) {
                 final Window window = find(windows, id);
                 CalendarAlarmLog.recordFocus(context, window == null ? null : byId.get(window.profileId()),
