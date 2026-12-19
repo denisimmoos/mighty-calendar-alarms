@@ -1,0 +1,1 @@
+• New: statistics on the widgets. Empty widgets show your alarms, snoozes and missed alarms. Tap the sun icon of the Today widget a third time for the Statistics screen. Switch: Settings › Widgets › Statistics when empty.

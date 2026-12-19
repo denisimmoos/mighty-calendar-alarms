@@ -1,0 +1,1 @@
+• Neu: Statistik auf den Widgets. Leere Widgets zeigen deine Wecker, Schlummer und verpassten Wecker. Tippe beim Heute-Widget ein drittes Mal auf die Sonne für die Statistik. Schalter: Einstellungen › Widgets › Statistik, wenn leer.
