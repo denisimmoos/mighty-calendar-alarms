@@ -135,6 +135,29 @@ public class ProfileFileTest {
         assertEquals("Work (3)", ProfileFile.freeName(mCr, "Work"));
     }
 
+    /** Share profile shows only for a saved profile: not for a new one or a clone before saving. */
+    @Test
+    public void shareButtonOnlyForSavedProfiles() throws Exception {
+        final CalendarProfile saved = addProfile("Saved");
+        assertEquals(android.view.View.VISIBLE, shareButtonVisibility(
+            CalendarProfileEditActivity.createIntent(mContext, saved.id)));
+        assertEquals(android.view.View.GONE, shareButtonVisibility(
+            CalendarProfileEditActivity.createIntent(mContext, CalendarProfile.INVALID_ID)));
+        assertEquals(android.view.View.GONE, shareButtonVisibility(
+            CalendarProfileEditActivity.createCloneIntent(mContext, saved.id)));
+    }
+
+    private static int shareButtonVisibility(android.content.Intent intent) throws Exception {
+        try (org.robolectric.android.controller.ActivityController<CalendarProfileEditActivity> c =
+                 org.robolectric.Robolectric.buildActivity(CalendarProfileEditActivity.class, intent)) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.setup();
+            ProfileEditTestUtil.awaitLoaded();
+            org.robolectric.shadows.ShadowLooper.idleMainLooper();
+            return c.get().findViewById(R.id.share_button).getVisibility();
+        }
+    }
+
     @Test
     public void wrongFilesAreRefused() {
         assertRefused(null, R.string.profile_import_not_a_profile);
