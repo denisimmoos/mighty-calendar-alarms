@@ -1,6 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- SPDX-License-Identifier: GPL-3.0-only -->
-<!-- Files linked to tasks (copies inside the app), shared read only with the app that opens one. -->
+<!-- Files linked to tasks (copies inside the app), shared read only with the app that opens one,
+     and profile files (.json.mca) sent with Share profile. -->
 <paths>
     <files-path name="task_list_files" path="task_list_files/" />
+    <cache-path name="shared_profiles" path="shared_profiles/" />
 </paths>

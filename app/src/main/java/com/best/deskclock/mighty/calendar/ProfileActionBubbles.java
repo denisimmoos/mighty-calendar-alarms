@@ -11,13 +11,15 @@ import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.PopupWindow;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.R;
 
 /**
  * The bubbles shown when a profile is long-pressed: Clone profile on the left, Test profile on
- * the right, right below the pressed profile. The rest of the screen dims.
+ * the right, Share profile centered below them, right below the pressed profile. The rest of the
+ * screen dims.
  * They go away when one is tapped, when tapping elsewhere, or with Back.
  * <p>
  * For the round + button (long press on the Calendar tab) the bubbles sit above the button, so
@@ -43,16 +45,35 @@ public final class ProfileActionBubbles {
      */
     public static PopupWindow show(View anchor, int leftText, int leftIcon, Runnable onLeft,
                                    int rightText, int rightIcon, Runnable onRight) {
-        final Runnable onClone = onLeft;
-        final Runnable onTest = onRight;
+        return show(anchor, leftText, leftIcon, onLeft, rightText, rightIcon, onRight, null);
+    }
+
+    /**
+     * Same, with a third bubble centered below the two, for example Share profile.
+     *
+     * @param third the third bubble's text, icon and action, or {@code null} for none
+     */
+    public static PopupWindow show(View anchor, int leftText, int leftIcon, Runnable onLeft,
+                                   int rightText, int rightIcon, Runnable onRight, @Nullable Bubble third) {
         final PopupWindow[] popup = new PopupWindow[1];
         final View content = build(anchor, leftText, leftIcon, rightText, rightIcon, () -> {
             popup[0].dismiss();
-            onClone.run();
+            onLeft.run();
         }, () -> {
             popup[0].dismiss();
-            onTest.run();
+            onRight.run();
         }, () -> popup[0].dismiss());
+        if (third != null) {
+            final com.google.android.material.button.MaterialButton button =
+                content.findViewById(R.id.profile_action_third);
+            button.setText(third.text());
+            button.setIconResource(third.icon());
+            button.setVisibility(View.VISIBLE);
+            button.setOnClickListener(v -> {
+                popup[0].dismiss();
+                third.action().run();
+            });
+        }
         popup[0] = new PopupWindow(content,
             ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT, true);
         popup[0].setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
@@ -60,6 +81,10 @@ public final class ProfileActionBubbles {
         popup[0].setClippingEnabled(false);
         popup[0].showAtLocation(anchor, Gravity.NO_GRAVITY, 0, 0);
         return popup[0];
+    }
+
+    /** A bubble's text, icon and what a tap does. */
+    public record Bubble(int text, int icon, Runnable action) {
     }
 
     /** @return the full-screen layer: the dimmed background with the two bubbles below the profile */

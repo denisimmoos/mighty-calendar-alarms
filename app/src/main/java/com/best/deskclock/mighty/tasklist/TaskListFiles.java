@@ -65,7 +65,8 @@ public final class TaskListFiles {
     private TaskListFiles() {
     }
 
-    private static String authority(Context context) {
+    /** @return the app's file provider: linked task files and shared profile files */
+    public static String authority(Context context) {
         return context.getPackageName() + ".taskfiles";
     }
 

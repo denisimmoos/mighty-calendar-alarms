@@ -2523,4 +2523,22 @@
     <string name="task_list_back_signal_both">Short beep and vibration</string>
     <string name="task_list_back_signal_beep">Short beep</string>
     <string name="task_list_back_signal_vibrate">Short vibration</string>
+
+    <!-- Share and import one calendar profile as a .json.mca file (#115). -->
+    <string name="profile_share">Share profile</string>
+    <string name="profile_import">Import profile</string>
+    <string name="profile_share_title">Share “%1$s”</string>
+    <string name="profile_share_send">Send</string>
+    <string name="profile_share_save">Save as file</string>
+    <string name="profile_share_saved">Profile saved</string>
+    <string name="profile_share_failed">Could not write the file</string>
+    <string name="profile_import_not_a_profile">This file is not an MCA profile.</string>
+    <string name="profile_import_newer">This profile comes from a newer app version. Update the app first.</string>
+    <string name="profile_import_unreadable">The file could not be read.</string>
+    <string name="profile_import_exists_title">Profile already exists</string>
+    <string name="profile_import_exists">A profile named “%1$s” already exists. Overwrite it, or keep both?</string>
+    <string name="profile_import_overwrite">Overwrite</string>
+    <string name="profile_import_keep_both">Keep both</string>
+    <string name="profile_imported">Profile “%1$s” imported</string>
+    <string name="profile_import_failed">The profile could not be imported.</string>
 </resources>

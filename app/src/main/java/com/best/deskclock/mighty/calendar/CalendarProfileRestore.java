@@ -64,20 +64,29 @@ public final class CalendarProfileRestore {
         final JSONArray profiles = new JSONArray();
         // Deleted profiles too: they can still be restored from Settings > Deleted profiles.
         for (CalendarProfile profile : CalendarProfile.getProfilesAndDeleted(cr)) {
-            final ContentValues values = profile.createContentValues();
-            final JSONObject json = new JSONObject();
-            json.put("id", profile.id);
-            for (String key : values.keySet()) {
-                if (key.equals(COLUMN_ID)) {
-                    continue;
-                }
-                final Object value = values.get(key);
-                json.put(backupName(key), value == null ? JSONObject.NULL : value);
-            }
+            final JSONObject json = toJson(profile);
             json.put(KEY_HANDLED_EVENTS, exportHandledEvents(cr, profile.id));
             profiles.put(json);
         }
         return profiles;
+    }
+
+    /**
+     * @return one profile's settings with the names of the backup, and its id as "id"; also the
+     * content of a shared profile file ({@link ProfileFile})
+     */
+    static JSONObject toJson(CalendarProfile profile) throws JSONException {
+        final ContentValues values = profile.createContentValues();
+        final JSONObject json = new JSONObject();
+        json.put("id", profile.id);
+        for (String key : values.keySet()) {
+            if (key.equals(COLUMN_ID)) {
+                continue;
+            }
+            final Object value = values.get(key);
+            json.put(backupName(key), value == null ? JSONObject.NULL : value);
+        }
+        return json;
     }
 
     private static JSONArray exportHandledEvents(ContentResolver cr, long profileId) throws JSONException {
@@ -203,62 +212,7 @@ public final class CalendarProfileRestore {
                 continue;
             }
 
-            // Start from the defaults so a backup from an older version gets sensible values for
-            // options it didn't have yet. Keys this version doesn't know are ignored.
-            final ContentValues values = new CalendarProfile().createContentValues();
-            for (String key : values.keySet().toArray(new String[0])) {
-                // The column name in backups made before version 0.9.18.
-                final String name = json.has(backupName(key)) ? backupName(key) : key;
-                if (!json.has(name) || key.equals(COLUMN_ID)) {
-                    continue;
-                }
-                final Object value = json.opt(name);
-                if (value == null || value == JSONObject.NULL) {
-                    values.putNull(key);
-                } else if (value instanceof Number number) {
-                    values.put(key, number.longValue());
-                } else if (value instanceof Boolean bool) {
-                    values.put(key, bool ? 1 : 0);
-                } else {
-                    values.put(key, value.toString());
-                }
-            }
-
-            // Backups from before version 44 have the volume in absolute steps of the alarm stream.
-            if (!json.has(CalendarProfile.VOLUME_PERCENT) && json.has(CalendarProfile.ALARM_VOLUME)) {
-                final android.media.AudioManager audioManager = context.getSystemService(android.media.AudioManager.class);
-                final int maxSteps = audioManager == null ? 7
-                    : audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM);
-                values.put(CalendarProfile.VOLUME_PERCENT,
-                    CalendarProfile.volumePercentFromSteps(json.optInt(CalendarProfile.ALARM_VOLUME), maxSteps));
-            }
-
-            // Backups from before "Ring before the end" (DB 51): a profile without an offset always
-            // rang at the start, whatever "Ring when the event starts" said.
-            if (!json.has(CalendarProfile.RING_BEFORE_END)
-                && Integer.valueOf(0).equals(values.getAsInteger(CalendarProfile.OFFSET_ENABLED))) {
-                values.put(CalendarProfile.RING_AT_START, 1);
-            }
-
-            // Calendar ids differ between phones. Find the same calendar by account and name.
-            final String account = values.getAsString(CalendarProfile.ACCOUNT_NAME);
-            final String calendarName = values.getAsString(CalendarProfile.CALENDAR_NAME);
-            final Long storedId = values.getAsLong(CalendarProfile.CALENDAR_ID);
-            final DeviceCalendars.CalendarInfo calendar = findCalendar(calendars,
-                storedId == null ? -1 : storedId, account, calendarName);
-            if (calendar != null) {
-                values.put(CalendarProfile.CALENDAR_ID, calendar.id);
-            } else if (calendars != null) {
-                // Not on this phone: the profile shows "Calendar not available" until one is chosen.
-                values.put(CalendarProfile.CALENDAR_ID, -1L);
-            }
-
-            // A custom sound from the old phone may not exist here; fall back to the default.
-            final String ringtone = values.getAsString(CalendarProfile.RINGTONE);
-            if (ringtone != null && !isReadable(cr, Uri.parse(ringtone))) {
-                values.putNull(CalendarProfile.RINGTONE);
-            }
-
+            final ContentValues values = toValues(context, json, calendars);
             final Uri uri = cr.insert(CalendarProfile.CONTENT_URI, values);
             if (uri == null) {
                 continue;
@@ -279,6 +233,74 @@ public final class CalendarProfileRestore {
             CalendarAlarmSync.markProfileChecked(context, profileId, System.currentTimeMillis());
         }
         return newIds;
+    }
+
+    /**
+     * @return a profile's column values from its backup JSON (or a shared profile file), with
+     * defaults for options the JSON doesn't have, the calendar looked up on this phone and an
+     * unreadable custom sound replaced by the default. The id is left out.
+     *
+     * @param calendars the calendars on this phone, or {@code null} without calendar permission
+     */
+    static ContentValues toValues(Context context, JSONObject json,
+                                  @Nullable List<DeviceCalendars.CalendarInfo> calendars) {
+        final ContentResolver cr = context.getContentResolver();
+        // Start from the defaults so a backup from an older version gets sensible values for
+        // options it didn't have yet. Keys this version doesn't know are ignored.
+        final ContentValues values = new CalendarProfile().createContentValues();
+        for (String key : values.keySet().toArray(new String[0])) {
+            // The column name in backups made before version 0.9.18.
+            final String name = json.has(backupName(key)) ? backupName(key) : key;
+            if (!json.has(name) || key.equals(COLUMN_ID)) {
+                continue;
+            }
+            final Object value = json.opt(name);
+            if (value == null || value == JSONObject.NULL) {
+                values.putNull(key);
+            } else if (value instanceof Number number) {
+                values.put(key, number.longValue());
+            } else if (value instanceof Boolean bool) {
+                values.put(key, bool ? 1 : 0);
+            } else {
+                values.put(key, value.toString());
+            }
+        }
+
+        // Backups from before version 44 have the volume in absolute steps of the alarm stream.
+        if (!json.has(CalendarProfile.VOLUME_PERCENT) && json.has(CalendarProfile.ALARM_VOLUME)) {
+            final android.media.AudioManager audioManager = context.getSystemService(android.media.AudioManager.class);
+            final int maxSteps = audioManager == null ? 7
+                : audioManager.getStreamMaxVolume(android.media.AudioManager.STREAM_ALARM);
+            values.put(CalendarProfile.VOLUME_PERCENT,
+                CalendarProfile.volumePercentFromSteps(json.optInt(CalendarProfile.ALARM_VOLUME), maxSteps));
+        }
+
+        // Backups from before "Ring before the end" (DB 51): a profile without an offset always
+        // rang at the start, whatever "Ring when the event starts" said.
+        if (!json.has(CalendarProfile.RING_BEFORE_END)
+            && Integer.valueOf(0).equals(values.getAsInteger(CalendarProfile.OFFSET_ENABLED))) {
+            values.put(CalendarProfile.RING_AT_START, 1);
+        }
+
+        // Calendar ids differ between phones. Find the same calendar by account and name.
+        final String account = values.getAsString(CalendarProfile.ACCOUNT_NAME);
+        final String calendarName = values.getAsString(CalendarProfile.CALENDAR_NAME);
+        final Long storedId = values.getAsLong(CalendarProfile.CALENDAR_ID);
+        final DeviceCalendars.CalendarInfo calendar = findCalendar(calendars,
+            storedId == null ? -1 : storedId, account, calendarName);
+        if (calendar != null) {
+            values.put(CalendarProfile.CALENDAR_ID, calendar.id);
+        } else if (calendars != null) {
+            // Not on this phone: the profile shows "Calendar not available" until one is chosen.
+            values.put(CalendarProfile.CALENDAR_ID, -1L);
+        }
+
+        // A custom sound from the old phone may not exist here; fall back to the default.
+        final String ringtone = values.getAsString(CalendarProfile.RINGTONE);
+        if (ringtone != null && !isReadable(cr, Uri.parse(ringtone))) {
+            values.putNull(CalendarProfile.RINGTONE);
+        }
+        return values;
     }
 
     @Nullable

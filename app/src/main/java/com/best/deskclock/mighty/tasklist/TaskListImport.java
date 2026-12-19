@@ -246,14 +246,20 @@ public final class TaskListImport {
      */
     @NonNull
     public static String read(@NonNull InputStream in) throws IOException {
+        return read(in, MAX_BYTES);
+    }
+
+    /** @return the stream's text (UTF-8), refused if longer than {@code maxBytes} */
+    @NonNull
+    public static String read(@NonNull InputStream in, int maxBytes) throws IOException {
         // Not InputStream.readNBytes: Android has it only from version 13.
         final ByteArrayOutputStream out = new ByteArrayOutputStream();
         final byte[] buffer = new byte[8192];
         int read;
         while ((read = in.read(buffer)) != -1) {
             out.write(buffer, 0, read);
-            if (out.size() > MAX_BYTES) {
-                throw new IOException("larger than " + MAX_BYTES + " bytes");
+            if (out.size() > maxBytes) {
+                throw new IOException("larger than " + maxBytes + " bytes");
             }
         }
         return out.toString(StandardCharsets.UTF_8.name());

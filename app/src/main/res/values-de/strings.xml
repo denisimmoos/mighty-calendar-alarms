@@ -1727,4 +1727,22 @@
     <string name="task_list_back_signal_both">Kurzer Ton und Vibration</string>
     <string name="task_list_back_signal_beep">Kurzer Ton</string>
     <string name="task_list_back_signal_vibrate">Kurze Vibration</string>
+
+    <!-- Share and import one calendar profile as a .json.mca file (#115). -->
+    <string name="profile_share">Profil teilen</string>
+    <string name="profile_import">Profil importieren</string>
+    <string name="profile_share_title">„%1$s“ teilen</string>
+    <string name="profile_share_send">Senden</string>
+    <string name="profile_share_save">Als Datei speichern</string>
+    <string name="profile_share_saved">Profil gespeichert</string>
+    <string name="profile_share_failed">Datei konnte nicht geschrieben werden</string>
+    <string name="profile_import_not_a_profile">Diese Datei ist kein MCA-Profil.</string>
+    <string name="profile_import_newer">Dieses Profil stammt aus einer neueren App-Version. Bitte zuerst die App aktualisieren.</string>
+    <string name="profile_import_unreadable">Die Datei konnte nicht gelesen werden.</string>
+    <string name="profile_import_exists_title">Profil existiert bereits</string>
+    <string name="profile_import_exists">Ein Profil namens „%1$s“ existiert bereits. Überschreiben oder beide behalten?</string>
+    <string name="profile_import_overwrite">Überschreiben</string>
+    <string name="profile_import_keep_both">Beide behalten</string>
+    <string name="profile_imported">Profil „%1$s“ importiert</string>
+    <string name="profile_import_failed">Das Profil konnte nicht importiert werden.</string>
 </resources>

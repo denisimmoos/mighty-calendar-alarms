@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: GPL-3.0-only
+
+package com.best.deskclock.mighty.calendar;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import android.content.ContentResolver;
+import android.content.Context;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import com.best.deskclock.R;
+import com.best.deskclock.provider.CalendarProfile;
+
+import org.json.JSONObject;
+import org.junit.After;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+/** A profile shared as a .json.mca file and imported again (#115). */
+@RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35)
+public class ProfileFileTest {
+
+    private final Context mContext = ApplicationProvider.getApplicationContext();
+    private final ContentResolver mCr = mContext.getContentResolver();
+
+    @After
+    public void waitForWork() throws Exception {
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+        com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+    }
+
+    private CalendarProfile addProfile(String name) {
+        final CalendarProfile profile = new CalendarProfile();
+        profile.name = name;
+        profile.titleRegex = "^Alarm:";
+        profile.snoozeDuration = 7;
+        profile.snoozeMinutes2 = 12;
+        profile.snoozeMinutes3 = 25;
+        profile.volumePercent = 60;
+        profile.locationRegex = "Room 1";
+        profile.wifiNetworks = "[{\"ssid\":\"Home Wi-Fi\"}]";
+        profile.wifiCheck = true;
+        return profile.addProfile(mCr);
+    }
+
+    @Test
+    public void fileNamesAreSafe() {
+        assertEquals("Work.json.mca", ProfileFile.fileName("Work"));
+        assertEquals("Alarm_Dentist.json.mca", ProfileFile.fileName("Alarm: Dentist"));
+        assertEquals("Time_Tracking.json.mca", ProfileFile.fileName("\uD83D\uDC30Time Tracking"));
+        assertEquals("Fruehstueck_Buero_Strasse.json.mca", ProfileFile.fileName("Frühstück Büro Straße"));
+        assertEquals("Cafe.json.mca", ProfileFile.fileName("Café"));
+        assertEquals("a_b_c_d_e_f_g_h_i.json.mca", ProfileFile.fileName("a/b\\c:d*e?f\"g<h>i|"));
+        assertEquals("hidden.json.mca", ProfileFile.fileName("..hidden."));
+        assertEquals("profile.json.mca", ProfileFile.fileName("\uD83D\uDC30 ?"));
+        assertEquals("profile.json.mca", ProfileFile.fileName(null));
+        final String longName = ProfileFile.fileName("x".repeat(200));
+        assertEquals(ProfileFile.MAX_FILE_NAME + ProfileFile.EXTENSION.length(), longName.length());
+        assertTrue(longName.matches("[A-Za-z0-9._-]+"));
+    }
+
+    @Test
+    public void exportedProfileImportsWithTheSameSettings() throws Exception {
+        final CalendarProfile source = addProfile("Work");
+        final String text = ProfileFile.toText(mContext, source);
+        final JSONObject file = new JSONObject(text);
+        assertEquals(ProfileFile.FORMAT, file.getString("format"));
+        assertEquals(ProfileFile.VERSION, file.getInt("format_version"));
+        final JSONObject json = file.getJSONObject("profile");
+        assertFalse(json.has("id"));
+        assertFalse(json.has(CalendarProfile.SORT_ORDER));
+        assertFalse(json.has(CalendarProfile.DELETED_AT));
+        assertFalse(json.has(CalendarProfile.OFF_UNTIL));
+
+        final JSONObject parsed = ProfileFile.parse(text);
+        final long id = ProfileFile.importProfile(mContext, parsed, "Work (2)", CalendarProfile.INVALID_ID);
+        final CalendarProfile copy = CalendarProfile.getProfile(mCr, id);
+        assertNotNull(copy);
+        assertNotEquals(source.id, copy.id);
+        assertEquals("Work (2)", copy.name);
+        assertEquals("^Alarm:", copy.titleRegex);
+        assertEquals(7, copy.snoozeDuration);
+        assertEquals(12, copy.snoozeMinutes2);
+        assertEquals(25, copy.snoozeMinutes3);
+        assertEquals(60, copy.volumePercent);
+        assertEquals("Room 1", copy.locationRegex);
+        assertEquals(source.wifiNetworks, copy.wifiNetworks);
+        assertTrue(copy.wifiCheck);
+        // At the end of the list.
+        assertEquals(id, CalendarProfile.getProfiles(mCr).get(1).id);
+    }
+
+    @Test
+    public void pausedProfileIsSharedAsOn() throws Exception {
+        final CalendarProfile source = addProfile("Paused");
+        source.enabled = false;
+        source.offUntil = System.currentTimeMillis() + 3_600_000;
+        source.updateProfile(mCr);
+        final JSONObject parsed = ProfileFile.parse(
+            ProfileFile.toText(mContext, CalendarProfile.getProfile(mCr, source.id)));
+        assertEquals(1, parsed.getInt(CalendarProfile.ENABLED));
+        assertFalse(parsed.has(CalendarProfile.OFF_UNTIL));
+    }
+
+    @Test
+    public void overwriteKeepsIdAndPlace() throws Exception {
+        final CalendarProfile first = addProfile("First");
+        final CalendarProfile target = addProfile("Target");
+        final JSONObject parsed = ProfileFile.parse(ProfileFile.toText(mContext, first));
+        final long id = ProfileFile.importProfile(mContext, parsed, "Target", target.id);
+        assertEquals(target.id, id);
+        assertEquals(2, CalendarProfile.getProfiles(mCr).size());
+        final CalendarProfile written = CalendarProfile.getProfile(mCr, target.id);
+        assertEquals("Target", written.name);
+        assertEquals(target.sortOrder, written.sortOrder);
+        assertEquals(target.id, CalendarProfile.getProfiles(mCr).get(1).id);
+    }
+
+    @Test
+    public void sameNameIsFoundAndFreeNameCounts() {
+        addProfile("Work");
+        addProfile("work (2)");
+        assertNotNull(ProfileFile.findByName(mCr, " WORK "));
+        assertNull(ProfileFile.findByName(mCr, "Home"));
+        assertEquals("Work (3)", ProfileFile.freeName(mCr, "Work"));
+    }
+
+    @Test
+    public void wrongFilesAreRefused() {
+        assertRefused(null, R.string.profile_import_not_a_profile);
+        assertRefused("hello", R.string.profile_import_not_a_profile);
+        assertRefused("{\"name\":\"x\"}", R.string.profile_import_not_a_profile);
+        assertRefused("{\"format\":\"" + ProfileFile.FORMAT + "\",\"format_version\":1,\"profile\":{\"name\":\" \"}}",
+            R.string.profile_import_not_a_profile);
+        assertRefused("{\"format\":\"" + ProfileFile.FORMAT + "\",\"format_version\":2,\"profile\":{\"name\":\"x\"}}",
+            R.string.profile_import_newer);
+        assertRefused("{\"format\":\"" + ProfileFile.FORMAT + "\",\"format_version\":1,\"profile\":{\"name\":\""
+            + "x".repeat(ProfileFile.MAX_BYTES) + "\"}}", R.string.profile_import_not_a_profile);
+    }
+
+    private static void assertRefused(String text, int message) {
+        try {
+            ProfileFile.parse(text);
+            fail("accepted: " + text);
+        } catch (ProfileFile.InvalidFileException e) {
+            assertEquals(message, e.message);
+        }
+    }
+}
