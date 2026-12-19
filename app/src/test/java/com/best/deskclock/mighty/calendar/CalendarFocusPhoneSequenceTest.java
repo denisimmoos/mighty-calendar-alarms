@@ -178,4 +178,27 @@ public class CalendarFocusPhoneSequenceTest {
         assertEquals(2, focusOnLines(profile.id));
         assertEquals(NotificationManager.INTERRUPTION_FILTER_ALARMS, mNm.getCurrentInterruptionFilter());
     }
+
+    @Test
+    public void focusComesOnForAnEventMovedAfterAManualOff() throws Exception {
+        final CalendarProfile profile = new CalendarProfile();
+        profile.focusEnabled = true;
+        profile.addProfile(mCr);
+        long now = System.currentTimeMillis();
+
+        final CalendarAlarmEvent first = addEvent(profile, now - MIN, now + 60 * MIN, "A");
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        mZen.userTurnsOff();
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, mNm.getCurrentInterruptionFilter());
+
+        // The user moves the event to a new time: the check deletes its row and adds a new one,
+        // which may get the same row id.
+        first.delete(mCr);
+        now = System.currentTimeMillis();
+        final CalendarAlarmEvent moved = addEvent(profile, now - 1000, now + 60 * MIN, "A");
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        assertEquals(2, focusOnLines(profile.id));
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALARMS, mNm.getCurrentInterruptionFilter());
+    }
 }

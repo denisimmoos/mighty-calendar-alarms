@@ -79,18 +79,26 @@ public final class CalendarFocus {
     private CalendarFocus() {
     }
 
-    /** One event Focus is planned for. */
-    public record Window(long eventRowId, long profileId, String title, long begin, long end, int filter) {
+    /**
+     * One event Focus is planned for. {@code id} names this occurrence: a moved event gets a new
+     * row that may reuse the old row id, so the id also holds the event key, which has the start.
+     */
+    public record Window(String id, long profileId, String title, long begin, long end, int filter) {
         boolean contains(long now) {
             return begin <= now && now < end;
         }
+    }
+
+    /** @return the id of the event's occurrence, see {@link Window} */
+    static String id(CalendarAlarmEvent event) {
+        return event.id + "/" + event.eventKey;
     }
 
     /**
      * What Focus does now: on with {@code activeIds} until {@code activeEnd}, or off (empty ids).
      * {@code nextWake} is the next start or end to look again, 0 if none.
      */
-    public record Plan(Set<Long> activeIds, Set<Long> activeProfiles, long activeBegin, long activeEnd, int filter,
+    public record Plan(Set<String> activeIds, Set<Long> activeProfiles, long activeBegin, long activeEnd, int filter,
                        @Nullable Window main, long nextWake) {
         public boolean isOn() {
             return !activeIds.isEmpty();
@@ -122,7 +130,7 @@ public final class CalendarFocus {
             if (profile == null || !event.userEnabled || event.end <= event.begin || event.end <= now) {
                 continue;
             }
-            windows.add(new Window(event.id, profile.id, event.title == null ? "" : event.title,
+            windows.add(new Window(id(event), profile.id, event.title == null ? "" : event.title,
                 event.begin, event.end, profile.focusFilter));
         }
         return windows;
@@ -135,9 +143,9 @@ public final class CalendarFocus {
      * @param wifiSkips whether the Wi-Fi check of a profile keeps its alarms quiet right now
      */
     @VisibleForTesting
-    static Plan plan(List<Window> windows, long now, Set<Long> ended, Set<Long> wasActive,
+    static Plan plan(List<Window> windows, long now, Set<String> ended, Set<String> wasActive,
                      Predicate<Long> wifiSkips) {
-        final Set<Long> ids = new HashSet<>();
+        final Set<String> ids = new HashSet<>();
         final Set<Long> profiles = new HashSet<>();
         final Map<Long, Boolean> wifi = new HashMap<>();
         long activeBegin = 0;
@@ -150,14 +158,14 @@ public final class CalendarFocus {
                 nextWake = earliest(nextWake, window.begin);
                 continue;
             }
-            if (!window.contains(now) || ended.contains(window.eventRowId)) {
+            if (!window.contains(now) || ended.contains(window.id)) {
                 continue;
             }
-            if (!wasActive.contains(window.eventRowId)
+            if (!wasActive.contains(window.id)
                 && wifi.computeIfAbsent(window.profileId, wifiSkips::test)) {
                 continue;
             }
-            ids.add(window.eventRowId);
+            ids.add(window.id);
             profiles.add(window.profileId);
             nextWake = earliest(nextWake, window.end);
             alarmsOnly |= window.filter == CalendarProfile.FOCUS_ALARMS_ONLY;
@@ -251,10 +259,10 @@ public final class CalendarFocus {
 
     private static void updateLocked(Context context, List<CalendarProfile> profiles, long now) {
         final SharedPreferences prefs = prefs(context);
-        final Set<Long> wasActive = readIds(prefs, KEY_ACTIVE_IDS);
+        final Set<String> wasActive = new HashSet<>(prefs.getStringSet(KEY_ACTIVE_IDS, Set.of()));
         // Every event Focus was on for gets its "Focus off" line, also one the user ended.
-        final Set<Long> logOff = new HashSet<>(wasActive);
-        final Set<Long> ended = readIds(prefs, KEY_ENDED_IDS);
+        final Set<String> logOff = new HashSet<>(wasActive);
+        final Set<String> ended = new HashSet<>(prefs.getStringSet(KEY_ENDED_IDS, Set.of()));
         final NotificationManager nm = context.getSystemService(NotificationManager.class);
 
         // The user turned Do Not Disturb off (or changed it on Android 8 and 9) during Focus:
@@ -284,7 +292,7 @@ public final class CalendarFocus {
 
         if (plan.isOn()) {
             turnOn(context, prefs, plan, !wasActive.isEmpty());
-            for (Long id : plan.activeIds()) {
+            for (String id : plan.activeIds()) {
                 if (!wasActive.contains(id)) {
                     final Window window = find(windows, id);
                     if (window != null) {
@@ -299,7 +307,7 @@ public final class CalendarFocus {
             }
             cancelNotification(context);
         }
-        for (Long id : logOff) {
+        for (String id : logOff) {
             if (!plan.activeIds().contains(id)) {
                 final Window window = find(windows, id);
                 CalendarAlarmLog.recordFocus(context, window == null ? null : byId.get(window.profileId()),
@@ -308,26 +316,26 @@ public final class CalendarFocus {
         }
 
         // Forget ended events that are over or gone.
-        final Set<Long> keepEnded = new HashSet<>();
+        final Set<String> keepEnded = new HashSet<>();
         for (Window window : windows) {
-            if (ended.contains(window.eventRowId())) {
-                keepEnded.add(window.eventRowId());
+            if (ended.contains(window.id())) {
+                keepEnded.add(window.id());
             }
         }
         prefs.edit()
-            .putStringSet(KEY_ACTIVE_IDS, toStrings(plan.activeIds()))
+            .putStringSet(KEY_ACTIVE_IDS, plan.activeIds())
             .putStringSet(KEY_ACTIVE_PROFILES, toStrings(plan.activeProfiles()))
             .putLong(KEY_ACTIVE_BEGIN, plan.activeBegin())
             .putLong(KEY_ACTIVE_END, plan.activeEnd())
-            .putStringSet(KEY_ENDED_IDS, toStrings(keepEnded))
+            .putStringSet(KEY_ENDED_IDS, keepEnded)
             .apply();
         schedule(context, plan.nextWake());
     }
 
     @Nullable
-    private static Window find(List<Window> windows, long id) {
+    private static Window find(List<Window> windows, String id) {
         for (Window window : windows) {
-            if (window.eventRowId() == id) {
+            if (window.id().equals(id)) {
                 return window;
             }
         }
@@ -349,9 +357,9 @@ public final class CalendarFocus {
     /** "End now": Focus ends for the events it is on for now. */
     static synchronized void endNow(Context context) {
         final SharedPreferences prefs = prefs(context);
-        final Set<Long> ended = readIds(prefs, KEY_ENDED_IDS);
-        ended.addAll(readIds(prefs, KEY_ACTIVE_IDS));
-        prefs.edit().putStringSet(KEY_ENDED_IDS, toStrings(ended)).apply();
+        final Set<String> ended = new HashSet<>(prefs.getStringSet(KEY_ENDED_IDS, Set.of()));
+        ended.addAll(prefs.getStringSet(KEY_ACTIVE_IDS, Set.of()));
+        prefs.edit().putStringSet(KEY_ENDED_IDS, ended).apply();
         update(context, CalendarProfile.getProfiles(context.getContentResolver()));
     }
 

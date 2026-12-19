@@ -51,7 +51,7 @@ public class CalendarFocusTest {
         final CalendarAlarmEvent running = event(1, NOW - 10 * MIN, NOW + 20 * MIN);
         final CalendarFocus.Plan plan = plan(List.of(profile(1)), List.of(running));
         assertTrue(plan.isOn());
-        assertEquals(Set.of(running.id), plan.activeIds());
+        assertEquals(Set.of(CalendarFocus.id(running)), plan.activeIds());
         assertEquals(NOW + 20 * MIN, plan.activeEnd());
         // Look again at the end.
         assertEquals(NOW + 20 * MIN, plan.nextWake());
@@ -71,13 +71,13 @@ public class CalendarFocusTest {
         final CalendarAlarmEvent second = event(1, NOW - 5 * MIN, NOW + 45 * MIN);
         final CalendarFocus.Plan plan = plan(List.of(profile(1)), List.of(first, second));
         assertEquals(NOW + 45 * MIN, plan.activeEnd());
-        assertEquals(second.id, plan.main().eventRowId());
+        assertEquals(CalendarFocus.id(second), plan.main().id());
         // The first end is looked at too: Focus then stays on for the second.
         assertEquals(NOW + 10 * MIN, plan.nextWake());
         final CalendarFocus.Plan later = CalendarFocus.plan(
             CalendarFocus.windows(List.of(profile(1)), List.of(first, second), NOW + 10 * MIN, false),
             NOW + 10 * MIN, Set.of(), plan.activeIds(), id -> false);
-        assertEquals(Set.of(second.id), later.activeIds());
+        assertEquals(Set.of(CalendarFocus.id(second)), later.activeIds());
     }
 
     @Test
@@ -85,7 +85,7 @@ public class CalendarFocusTest {
         // The calendar check removed the event's row: nothing is left to keep Focus on.
         final CalendarFocus.Plan plan = CalendarFocus.plan(
             CalendarFocus.windows(List.of(profile(1)), new ArrayList<>(), NOW, false), NOW, Set.of(),
-            Set.of(42L), id -> false);
+            Set.of("42/7@0"), id -> false);
         assertFalse(plan.isOn());
         assertEquals(0, plan.nextWake());
     }
@@ -133,7 +133,7 @@ public class CalendarFocusTest {
         final List<CalendarFocus.Window> windows = CalendarFocus.windows(List.of(profile(1)), List.of(running), NOW, false);
         assertFalse(CalendarFocus.plan(windows, NOW, Set.of(), Set.of(), id -> true).isOn());
         // Already on: a later check without a fresh scan doesn't end it.
-        assertTrue(CalendarFocus.plan(windows, NOW, Set.of(), Set.of(running.id), id -> true).isOn());
+        assertTrue(CalendarFocus.plan(windows, NOW, Set.of(), Set.of(CalendarFocus.id(running)), id -> true).isOn());
     }
 
     @Test
@@ -142,7 +142,7 @@ public class CalendarFocusTest {
         final CalendarAlarmEvent next = event(1, NOW + 60 * MIN, NOW + 90 * MIN);
         final CalendarFocus.Plan plan = CalendarFocus.plan(
             CalendarFocus.windows(List.of(profile(1)), List.of(running, next), NOW, false), NOW,
-            Set.of(running.id), Set.of(running.id), id -> false);
+            Set.of(CalendarFocus.id(running)), Set.of(CalendarFocus.id(running)), id -> false);
         assertFalse(plan.isOn());
         assertNull(plan.main());
         // The next event starts Focus again.
