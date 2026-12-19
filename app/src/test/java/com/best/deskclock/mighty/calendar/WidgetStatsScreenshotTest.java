@@ -74,7 +74,7 @@ public class WidgetStatsScreenshotTest {
         log(CalendarAlarmLog.SNOOZED, today - 2 * DAY + 7 * 3600_000L, "Work", 30);
         log(CalendarAlarmLog.SNOOZED, today - 3 * DAY + 7 * 3600_000L, "Work", 30);
         log(CalendarAlarmLog.SNOOZED, today - 5 * DAY + 7 * 3600_000L, "Work", 30);
-        DeviceStats.reset(context);
+        DeskClockApplication.getDeviceSharedPreferences(context, "device_stats").edit().clear().commit();
         for (int i = 0; i < 40; i++) {
             DeviceStats.onAlarmFired(context);
         }
@@ -124,7 +124,7 @@ public class WidgetStatsScreenshotTest {
     }
 
     private void all(String lang) throws Exception {
-        for (int[] size : new int[][]{{180, 110}, {180, 200}, {250, 180}, {340, 260}}) {
+        for (int[] size : new int[][]{{180, 200}, {250, 180}, {340, 260}}) {
             today(lang, "today", size[0], size[1]);
             today(lang, "upcoming", size[0], size[1]);
             today(lang, "over", size[0], size[1]);

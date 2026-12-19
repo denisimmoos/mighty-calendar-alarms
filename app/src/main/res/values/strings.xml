@@ -2466,14 +2466,10 @@
     <string name="widget_stats_sheet_title">Turn widget statistics off until…</string>
     <string name="widget_stats_sheet_hint">Empty widgets show only their message until then. Turns back on by itself.</string>
     <string name="widget_stats_off_done">Widget statistics off until %s</string>
-    <string name="widget_stats_headline">%1$s in %2$s</string>
+    <string name="widget_stats_headline">%1$s since %2$s</string>
     <plurals name="widget_stats_alarms">
         <item quantity="one">%d alarm</item>
         <item quantity="other">%d alarms</item>
-    </plurals>
-    <plurals name="widget_stats_days">
-        <item quantity="one">%d day</item>
-        <item quantity="other">%d days</item>
     </plurals>
     <plurals name="widget_stats_snoozes">
         <item quantity="one">%d snooze</item>
@@ -2483,21 +2479,15 @@
         <item quantity="one">%d missed</item>
         <item quantity="other">%d missed</item>
     </plurals>
-    <string name="widget_stats_checked_short">checked %s</string>
     <string name="widget_stats_checked">Calendar checked %s</string>
     <string name="widget_stats_rang">Rang</string>
     <string name="widget_stats_snoozed">Snoozed</string>
     <string name="widget_stats_missed_label">Missed</string>
-    <plurals name="widget_stats_last_days">
-        <item quantity="one">Last day</item>
-        <item quantity="other">Last %d days</item>
-    </plurals>
-    <string name="widget_stats_today_so_far">Today so far</string>
+    <string name="widget_stats_since_caption">Since %s</string>
+    <string name="widget_stats_today_line">Today: %1$s · %2$s · %3$s</string>
     <string name="widget_stats_average">Dismissed after %s on average</string>
-    <string name="widget_stats_average_today">Dismissed after %s on average today</string>
     <string name="widget_stats_busiest">Most alarms: %1$s (%2$d)</string>
     <string name="widget_stats_next_alarm">Next alarm: %s</string>
-    <string name="widget_stats_total">%1$s, %2$s since %3$s</string>
     <plurals name="widget_stats_no_miss">
         <item quantity="one">No missed alarm for %d day</item>
         <item quantity="other">No missed alarm for %d days</item>

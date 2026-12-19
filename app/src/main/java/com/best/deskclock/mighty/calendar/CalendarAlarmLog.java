@@ -403,6 +403,8 @@ public final class CalendarAlarmLog {
                     entry.totalSeconds = secondsSinceFirstRang(cr, entry);
                 }
             }
+            // The counters since the start (#113), before the entry is in the log they start from.
+            WidgetStats.countSinceStart(context, entry);
             insert(context, entry);
         } catch (Exception e) {
             LogUtils.e("CalendarAlarmLog: could not write " + type, e);

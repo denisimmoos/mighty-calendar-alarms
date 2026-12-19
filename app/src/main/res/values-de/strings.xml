@@ -1670,14 +1670,10 @@
     <string name="widget_stats_sheet_title">Widget-Statistik ausschalten bis…</string>
     <string name="widget_stats_sheet_hint">Bis dahin zeigen leere Widgets nur ihren Hinweis. Schaltet sich von selbst wieder ein.</string>
     <string name="widget_stats_off_done">Widget-Statistik aus bis %s</string>
-    <string name="widget_stats_headline">%1$s in %2$s</string>
+    <string name="widget_stats_headline">%1$s seit %2$s</string>
     <plurals name="widget_stats_alarms">
         <item quantity="one">%d Wecker</item>
         <item quantity="other">%d Wecker</item>
-    </plurals>
-    <plurals name="widget_stats_days">
-        <item quantity="one">%d Tag</item>
-        <item quantity="other">%d Tagen</item>
     </plurals>
     <plurals name="widget_stats_snoozes">
         <item quantity="one">%d× geschlummert</item>
@@ -1687,21 +1683,15 @@
         <item quantity="one">%d verpasst</item>
         <item quantity="other">%d verpasst</item>
     </plurals>
-    <string name="widget_stats_checked_short">geprüft %s</string>
     <string name="widget_stats_checked">Kalender geprüft %s</string>
     <string name="widget_stats_rang">Geklingelt</string>
     <string name="widget_stats_snoozed">Geschlummert</string>
     <string name="widget_stats_missed_label">Verpasst</string>
-    <plurals name="widget_stats_last_days">
-        <item quantity="one">Letzter Tag</item>
-        <item quantity="other">Letzte %d Tage</item>
-    </plurals>
-    <string name="widget_stats_today_so_far">Heute bisher</string>
+    <string name="widget_stats_since_caption">Seit %s</string>
+    <string name="widget_stats_today_line">Heute: %1$s · %2$s · %3$s</string>
     <string name="widget_stats_average">Im Schnitt nach %s beendet</string>
-    <string name="widget_stats_average_today">Heute im Schnitt nach %s beendet</string>
     <string name="widget_stats_busiest">Meiste Wecker: %1$s (%2$d)</string>
     <string name="widget_stats_next_alarm">Nächster Wecker: %s</string>
-    <string name="widget_stats_total">%1$s, %2$s seit %3$s</string>
     <plurals name="widget_stats_no_miss">
         <item quantity="one">Seit %d Tag kein Wecker verpasst</item>
         <item quantity="other">Seit %d Tagen kein Wecker verpasst</item>

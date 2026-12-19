@@ -45,9 +45,6 @@ public final class WidgetStats extends BroadcastReceiver {
     /** "Off until" of the switch, 0 if none. In the backup. */
     public static final String KEY_OFF_UNTIL = "key_widget_stats_off_until";
     public static final boolean DEFAULT_ENABLED = true;
-    /** How many days the widgets look back. Shorter if the log keeps fewer days. */
-    static final int DAYS = 7;
-
     /** Device-only: which widgets show statistics now, so a calendar check refreshes only them. */
     private static final String SHOWN_PREFS = "widget_stats_shown";
     public static final String SHOWN_TODAY = "today";
@@ -174,6 +171,36 @@ public final class WidgetStats extends BroadcastReceiver {
     // ---------------------------------------------------------------------------------------
     // Counting
 
+    private static DeviceStats.Logged logged(CalendarAlarmLog.Entry entry) {
+        return new DeviceStats.Logged(entry.type == null ? "" : entry.type, entry.time, entry.rangSeconds,
+            entry.profileName);
+    }
+
+    /**
+     * Starts the counters since the start from the alarm log, once (#113). Reads the log, like
+     * writing an entry does, so it runs where the log is written.
+     */
+    static void seedSinceStart(Context context) {
+        if (DeviceStats.isSeeded(context)) {
+            return;
+        }
+        final List<DeviceStats.Logged> logged = new ArrayList<>();
+        for (CalendarAlarmLog.Entry entry : CalendarAlarmLog.getEntriesSince(context, CalendarProfile.INVALID_ID, 0)) {
+            logged.add(logged(entry));
+        }
+        DeviceStats.seed(context, logged);
+    }
+
+    /** Counts an entry that is about to go into the alarm log in the counters since the start. */
+    static void countSinceStart(Context context, CalendarAlarmLog.Entry entry) {
+        try {
+            seedSinceStart(context);
+            DeviceStats.onLogged(context, logged(entry));
+        } catch (RuntimeException e) {
+            LogUtils.e("WidgetStats: could not count " + entry.type, e);
+        }
+    }
+
     /**
      * @param entries the log entries, any order
      * @param from    only entries from then on count
@@ -229,60 +256,52 @@ public final class WidgetStats extends BroadcastReceiver {
             busiest, busiest == null ? 0 : busiestCount);
     }
 
-    /**
-     * @return whole days without a missed or unanswered alarm: since the last one, or since the
-     *     oldest entry of the log if there is none; -1 if the log is empty
-     */
+    /** @return whole days without a missed alarm since the start: since the last one, or the start */
     @VisibleForTesting
-    static int daysWithoutMiss(List<CalendarAlarmLog.Entry> entries, long now) {
-        long lastMiss = 0;
-        long oldest = Long.MAX_VALUE;
-        for (CalendarAlarmLog.Entry entry : entries) {
-            oldest = Math.min(oldest, entry.time);
-            if (CalendarAlarmLog.MISSED.equals(entry.type) || CalendarAlarmLog.NOT_ANSWERED.equals(entry.type)) {
-                lastMiss = Math.max(lastMiss, entry.time);
-            }
-        }
-        if (oldest == Long.MAX_VALUE) {
-            return -1;
-        }
-        final long since = lastMiss > 0 ? lastMiss : oldest;
+    static int daysWithoutMiss(Context context, long now) {
+        final long last = DeviceStats.getLastMissed(context);
+        final long since = last > 0 ? last : DeviceStats.getStatsSince(context);
         return (int) Math.max(0, TimeUnit.MILLISECONDS.toDays(now - since));
     }
 
-    /** @return the days the widgets look back: {@link #DAYS}, or fewer if the log keeps fewer */
+    /** @return the counts since the start (#113): the device statistics, started from the log */
     @VisibleForTesting
-    static int days(Context context) {
-        return Math.max(1, Math.min(DAYS, CalendarAlarmLog.getKeepDays(context)));
+    @WorkerThread
+    static Counts sinceStart(Context context) {
+        seedSinceStart(context);
+        String busiest = null;
+        int busiestCount = 0;
+        for (Map.Entry<String, Integer> e : DeviceStats.profileRings(context).entrySet()) {
+            if (e.getValue() > busiestCount || (e.getValue() == busiestCount && busiest != null
+                    && e.getKey().compareTo(busiest) < 0)) {
+                busiest = e.getKey();
+                busiestCount = e.getValue();
+            }
+        }
+        return new Counts(DeviceStats.getTotalRingCount(context), DeviceStats.getTotalSnoozeCount(context),
+            DeviceStats.getTotalMissedCount(context), DeviceStats.getAverageRingSeconds(context),
+            busiestCount > 0 ? busiest : null, busiestCount);
     }
 
     // ---------------------------------------------------------------------------------------
     // Texts
 
     /**
-     * The Next alarm widget without an upcoming alarm, for example "14 alarms in 7 days",
-     * "3 snoozes · 0 missed" and "No upcoming alarm · checked 13:20". Reads the log: off the main
-     * thread if possible.
+     * The Next alarm widget without an upcoming alarm, for example "412 alarms since 25 Nov",
+     * "96 snoozes · 3 missed" and "No upcoming alarm". Reads the log once: off
+     * the main thread if possible.
      */
     @NonNull
     @WorkerThread
     public static NextAlarm forNextAlarm(Context context, long now) {
-        final int days = days(context);
-        final List<CalendarAlarmLog.Entry> entries = CalendarAlarmLog.getEntriesSince(context,
-            CalendarProfile.INVALID_ID, now - TimeUnit.DAYS.toMillis(days));
-        final Counts counts = count(entries, 0, new HashMap<>());
+        final Counts counts = sinceStart(context);
         final Resources res = context.getResources();
         final String headline = context.getString(R.string.widget_stats_headline,
-            res.getQuantityString(R.plurals.widget_stats_alarms, counts.rang(), counts.rang()),
-            res.getQuantityString(R.plurals.widget_stats_days, days, days));
+            res.getQuantityString(R.plurals.widget_stats_alarms, counts.rang(), counts.rang()), since(context));
         final String detail = res.getQuantityString(R.plurals.widget_stats_snoozes, counts.snoozed(), counts.snoozed())
             + " · " + res.getQuantityString(R.plurals.widget_stats_missed, counts.missed(), counts.missed());
-        String footer = context.getString(R.string.next_alarm_widget_title_no_alarm);
-        final String check = lastCheck(context, now);
-        if (check != null) {
-            footer += " · " + context.getString(R.string.widget_stats_checked_short, check);
-        }
-        return new NextAlarm(headline, detail, footer);
+        // The last check is on the Today widget: here it made the small line wider than the widget.
+        return new NextAlarm(headline, detail, context.getString(R.string.next_alarm_widget_title_no_alarm));
     }
 
     /**
@@ -297,45 +316,35 @@ public final class WidgetStats extends BroadcastReceiver {
     public static Today forToday(Context context, long now, boolean upcomingScreen, boolean dayHadAlarms) {
         final Resources res = context.getResources();
         final List<Line> lines = new ArrayList<>();
+        final Counts counts = sinceStart(context);
         if (upcomingScreen && dayHadAlarms) {
-            // Today's alarms are over: today in numbers, and what comes next.
-            final List<CalendarAlarmLog.Entry> entries = CalendarAlarmLog.getEntriesSince(context,
-                CalendarProfile.INVALID_ID, TodayAlarms.startOfDay(now));
-            final Counts counts = count(entries, 0, new HashMap<>());
+            // Today's alarms are over: the numbers since the start, today in one line, what comes next.
+            final Counts today = count(CalendarAlarmLog.getEntriesSince(context,
+                CalendarProfile.INVALID_ID, TodayAlarms.startOfDay(now)), 0, new HashMap<>());
+            lines.add(new Line(R.drawable.ic_check, context.getString(R.string.widget_stats_today_line,
+                res.getQuantityString(R.plurals.widget_stats_alarms, today.rang(), today.rang()),
+                res.getQuantityString(R.plurals.widget_stats_snoozes, today.snoozed(), today.snoozed()),
+                res.getQuantityString(R.plurals.widget_stats_missed, today.missed(), today.missed()))));
+            addNextAlarm(context, now, lines);
             if (counts.avgRingSeconds() > 0) {
-                lines.add(new Line(R.drawable.ic_tab_timer_static, context.getString(R.string.widget_stats_average_today,
+                lines.add(new Line(R.drawable.ic_tab_timer_static, context.getString(R.string.widget_stats_average,
                     CalendarAlarmLog.describeDuration(context, counts.avgRingSeconds()))));
             }
-            addNextAlarm(context, now, lines);
-            return new Today(counts, context.getString(R.string.widget_stats_today_so_far), lines);
+            return new Today(counts, context.getString(R.string.widget_stats_since_caption, since(context)), lines);
         }
-        final int days = days(context);
-        final long from = now - TimeUnit.DAYS.toMillis(days);
         if (upcomingScreen) {
-            // A day without alarms, Upcoming screen: ahead and the long run.
+            // A day without alarms, Upcoming screen: ahead, and how long nothing was missed.
+            // No numbers here: the Today screen has them.
             addNextAlarm(context, now, lines);
-            final List<CalendarAlarmLog.Entry> all = CalendarAlarmLog.getEntries(context, CalendarProfile.INVALID_ID);
-            final int rings = DeviceStats.getTotalRingCount(context);
-            if (rings > 0) {
-                lines.add(new Line(R.drawable.ic_history, context.getString(R.string.widget_stats_total,
-                    res.getQuantityString(R.plurals.mighty_device_stats_rung, rings, rings),
-                    res.getQuantityString(R.plurals.mighty_device_stats_snoozed,
-                        DeviceStats.getTotalSnoozeCount(context), DeviceStats.getTotalSnoozeCount(context)),
-                    shortDate(context, DeviceStats.getStatsSince(context)))));
-            }
-            final int clean = daysWithoutMiss(all, now);
+            final int clean = daysWithoutMiss(context, now);
             if (clean > 0) {
                 lines.add(new Line(R.drawable.ic_check,
                     res.getQuantityString(R.plurals.widget_stats_no_miss, clean, clean)));
             }
             addLastCheck(context, now, lines);
-            // No numbers here: the Today screen has them.
             return new Today(null, null, lines);
         }
-        // A day without alarms, Today screen: the last days.
-        final List<CalendarAlarmLog.Entry> entries = CalendarAlarmLog.getEntriesSince(context,
-            CalendarProfile.INVALID_ID, from);
-        final Counts counts = count(entries, 0, CalendarAlarmLog.currentProfileNames(context.getContentResolver()));
+        // A day without alarms, Today screen: everything since the start.
         if (counts.avgRingSeconds() > 0) {
             lines.add(new Line(R.drawable.ic_tab_timer_static, context.getString(R.string.widget_stats_average,
                 CalendarAlarmLog.describeDuration(context, counts.avgRingSeconds()))));
@@ -345,7 +354,12 @@ public final class WidgetStats extends BroadcastReceiver {
                 counts.busiestProfile(), counts.busiestCount())));
         }
         addLastCheck(context, now, lines);
-        return new Today(counts, res.getQuantityString(R.plurals.widget_stats_last_days, days, days), lines);
+        return new Today(counts, context.getString(R.string.widget_stats_since_caption, since(context)), lines);
+    }
+
+    /** @return when the statistics start, for example "25 Nov" */
+    private static String since(Context context) {
+        return shortDate(context, DeviceStats.getStatsSince(context));
     }
 
     /** "Next alarm: Mon 07:30 · Stand-up", if there is one after today. */
@@ -393,8 +407,13 @@ public final class WidgetStats extends BroadcastReceiver {
             context.getResources().getConfiguration().getLocales().get(0), "EEE"), new Date(last)) + " " + time;
     }
 
+    /** @return for example "25 Nov", with the year if it is not this year's */
     private static String shortDate(Context context, long time) {
+        final java.util.Calendar then = java.util.Calendar.getInstance();
+        then.setTimeInMillis(time);
+        final boolean thisYear = then.get(java.util.Calendar.YEAR) == java.util.Calendar.getInstance().get(java.util.Calendar.YEAR);
         return DateFormat.format(DateFormat.getBestDateTimePattern(
-            context.getResources().getConfiguration().getLocales().get(0), "dMMM"), new Date(time)).toString();
+            context.getResources().getConfiguration().getLocales().get(0), thisYear ? "dMMM" : "dMMMyyyy"),
+            new Date(time)).toString();
     }
 }

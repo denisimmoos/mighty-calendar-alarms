@@ -44,6 +44,8 @@ public class WidgetStatsTest {
     public void setUp() {
         now = System.currentTimeMillis();
         CalendarAlarmLog.clearAll(context);
+        // A fresh start that is not seeded yet.
+        DeskClockApplication.getDeviceSharedPreferences(context, "device_stats").edit().clear().commit();
     }
 
     private static CalendarAlarmLog.Entry entry(String type, long time, long profileId, String profile, int rangSeconds) {
@@ -96,42 +98,66 @@ public class WidgetStatsTest {
         assertEquals(0, counts.rang());
         assertEquals(0, counts.avgRingSeconds());
         assertNull(counts.busiestProfile());
-        assertEquals(-1, WidgetStats.daysWithoutMiss(List.of(), now));
     }
 
     @Test
-    public void daysWithoutMissCountFromTheLastMissOrTheOldestEntry() {
-        assertEquals(3, WidgetStats.daysWithoutMiss(List.of(
-            entry(CalendarAlarmLog.MISSED, now - 3 * DAY - 1000, 1, "Work", 0),
-            entry(CalendarAlarmLog.RANG, now - 20 * DAY, 1, "Work", 0)), now));
-        assertEquals(20, WidgetStats.daysWithoutMiss(List.of(
-            entry(CalendarAlarmLog.RANG, now - DAY, 1, "Work", 0),
-            entry(CalendarAlarmLog.RANG, now - 20 * DAY - 1000, 1, "Work", 0)), now));
+    public void sinceStartStartsFromTheLogOnceThenCountsEveryNewEntry() {
+        // Rings were always counted; the log holds what came before the newer counters.
+        DeviceStats.onAlarmFired(context);
+        DeviceStats.onAlarmFired(context);
+        CalendarAlarmLog.insert(context, entry(CalendarAlarmLog.RANG, now - 20 * DAY, 1, "Work", 0));
+        CalendarAlarmLog.insert(context, entry(CalendarAlarmLog.MISSED, now - 20 * DAY, 2, "Home", 0));
+        CalendarAlarmLog.insert(context, entry(CalendarAlarmLog.DISMISSED, now - 20 * DAY, 1, "Work", 60));
+        WidgetStats.Counts counts = WidgetStats.sinceStart(context);
+        assertEquals(2, counts.rang());
+        assertEquals(1, counts.missed());
+        assertEquals(60, counts.avgRingSeconds());
+        assertEquals("Work", counts.busiestProfile());
+        // The start is the oldest log entry, older than the counters.
+        assertTrue(DeviceStats.getStatsSince(context) <= now - 20 * DAY);
+        assertEquals(20, WidgetStats.daysWithoutMiss(context, now));
+
+        // New entries count once, also when the log forgets the old ones.
+        WidgetStats.countSinceStart(context, entry(CalendarAlarmLog.DISMISSED, now, 1, "Work", 20));
+        WidgetStats.countSinceStart(context, entry(CalendarAlarmLog.RANG, now, 2, "Home", 0));
+        WidgetStats.countSinceStart(context, entry(CalendarAlarmLog.RANG, now, 2, "Home", 0));
+        CalendarAlarmLog.clearAll(context);
+        counts = WidgetStats.sinceStart(context);
+        assertEquals(40, counts.avgRingSeconds());
+        assertEquals("Home", counts.busiestProfile());
+        assertEquals(2, counts.busiestCount());
+        assertEquals(1, counts.missed());
     }
 
     @Test
-    public void periodIsSevenDaysOrTheShorterKeepTime() {
-        assertEquals(7, WidgetStats.days(context));
-        CalendarAlarmLog.setKeepDays(context, 3);
-        assertEquals(3, WidgetStats.days(context));
-        CalendarAlarmLog.setKeepDays(context, 30);
+    public void resetStartsAtZeroNotFromTheLog() {
+        CalendarAlarmLog.insert(context, entry(CalendarAlarmLog.MISSED, now - DAY, 2, "Home", 0));
+        DeviceStats.reset(context);
+        assertEquals(0, WidgetStats.sinceStart(context).missed());
+    }
+
+    @Test
+    public void sinceStartTravelsInTheBackup() throws Exception {
+        CalendarAlarmLog.insert(context, entry(CalendarAlarmLog.MISSED, now - DAY, 2, "Home", 0));
+        WidgetStats.countSinceStart(context, entry(CalendarAlarmLog.RANG, now, 2, "Home", 0));
+        final org.json.JSONObject backup = DeviceStats.exportForBackup(context);
+        DeviceStats.reset(context);
+        DeviceStats.restoreFromBackup(context, backup);
+        final WidgetStats.Counts counts = WidgetStats.sinceStart(context);
+        assertEquals(1, counts.missed());
+        assertEquals("Home", counts.busiestProfile());
     }
 
     @Test
     public void nextAlarmWidgetTexts() {
-        log(CalendarAlarmLog.RANG, now - DAY, 1, "Work", 0);
-        log(CalendarAlarmLog.RANG, now - 2 * DAY, 1, "Work", 0);
-        log(CalendarAlarmLog.SNOOZED, now - 2 * DAY, 1, "Work", 20);
-        log(CalendarAlarmLog.RANG, now - 9 * DAY, 1, "Work", 0);
+        DeviceStats.onAlarmFired(context);
+        DeviceStats.onAlarmFired(context);
+        DeviceStats.onAlarmSnoozed(context);
         final WidgetStats.NextAlarm stats = WidgetStats.forNextAlarm(context, now);
-        assertEquals("2 alarms in 7 days", stats.headline());
+        assertTrue(stats.headline(), stats.headline().startsWith("2 alarms since "));
         assertEquals("1 snooze · 0 missed", stats.detail());
         assertEquals("No upcoming alarm", stats.footer());
 
-        DeskClockApplication.getDefaultSharedPreferences(context).edit()
-            .putLong(CalendarAlarmSync.KEY_LAST_CHECK, now).apply();
-        assertEquals("No upcoming alarm · checked " + TodayAlarms.time(context, now),
-            WidgetStats.forNextAlarm(context, now).footer());
     }
 
     @Test
@@ -144,43 +170,41 @@ public class WidgetStatsTest {
     }
 
     @Test
-    public void todayScreenOfAnEmptyDayLooksBack() {
-        log(CalendarAlarmLog.RANG, now - DAY, 1, "Work", 0);
-        log(CalendarAlarmLog.DISMISSED, now - DAY + 70_000, 1, "Work", 70);
+    public void todayScreenOfAnEmptyDayShowsEverythingSinceTheStart() {
+        DeviceStats.onAlarmFired(context);
+        WidgetStats.countSinceStart(context, entry(CalendarAlarmLog.RANG, now - DAY, 1, "Work", 0));
+        WidgetStats.countSinceStart(context, entry(CalendarAlarmLog.DISMISSED, now - DAY + 70_000, 1, "Work", 70));
         final WidgetStats.Today stats = WidgetStats.forToday(context, now, false, false);
         assertNotNull(stats.counts());
         assertEquals(1, stats.counts().rang());
-        assertEquals("Last 7 days", stats.caption());
+        assertTrue(stats.caption(), stats.caption().startsWith("Since "));
         assertEquals("Dismissed after 1 min 10 s on average", stats.lines().get(0).text());
         assertEquals("Most alarms: Work (1)", stats.lines().get(1).text());
     }
 
     @Test
     public void upcomingScreenOfAnEmptyDayLooksAheadWithoutNumbers() {
-        DeviceStats.reset(context);
-        DeviceStats.onAlarmFired(context);
-        DeviceStats.onAlarmFired(context);
-        log(CalendarAlarmLog.RANG, now - 5 * DAY - 1000, 1, "Work", 0);
+        WidgetStats.countSinceStart(context, entry(CalendarAlarmLog.MISSED, now - 5 * DAY - 1000, 1, "Work", 0));
         final WidgetStats.Today stats = WidgetStats.forToday(context, now, true, false);
         assertNull(stats.counts());
         assertNull(stats.caption());
         final String lines = stats.lines().toString();
-        assertTrue(lines, lines.contains("Rung 2 times, snoozed 0 times since"));
         assertTrue(lines, lines.contains("No missed alarm for 5 days"));
     }
 
     @Test
-    public void upcomingScreenAfterTheDaysAlarmsSumsUpToday() {
+    public void upcomingScreenAfterTheDaysAlarmsShowsSinceTheStartAndToday() {
         final long start = TodayAlarms.startOfDay(now);
+        DeviceStats.onAlarmFired(context);
+        DeviceStats.onAlarmFired(context);
         log(CalendarAlarmLog.RANG, start + 1000, 1, "Work", 0);
-        log(CalendarAlarmLog.DISMISSED, start + 51_000, 1, "Work", 50);
-        // Yesterday: not part of today.
+        // Yesterday: not part of today's line.
         log(CalendarAlarmLog.RANG, start - 1000, 1, "Work", 0);
         final WidgetStats.Today stats = WidgetStats.forToday(context, now, true, true);
         assertNotNull(stats.counts());
-        assertEquals(1, stats.counts().rang());
-        assertEquals("Today so far", stats.caption());
-        assertEquals("Dismissed after 50 s on average today", stats.lines().get(0).text());
+        assertEquals(2, stats.counts().rang());
+        assertTrue(stats.caption(), stats.caption().startsWith("Since "));
+        assertEquals("Today: 1 alarm · 0 snoozes · 0 missed", stats.lines().get(0).text());
     }
 
     @Test

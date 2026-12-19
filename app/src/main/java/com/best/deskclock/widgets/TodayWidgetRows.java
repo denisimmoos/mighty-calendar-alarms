@@ -83,8 +83,8 @@ final class TodayWidgetRows {
         return builder.build();
     }
 
-    /** Height of the widget's padding and header, in dp: what the list does not get. */
-    private static final int CHROME_DP = 24 + 30;
+    /** Height of the widget's padding and header, in dp, with a little to spare: what the list does not get. */
+    private static final int CHROME_DP = 24 + 30 + 12;
     /** Width of the widget's side padding, in dp. */
     private static final int SIDES_DP = 28;
 
@@ -100,7 +100,7 @@ final class TodayWidgetRows {
         float left = heightDp - CHROME_DP - textHeight(message, 15, widthDp - SIDES_DP, scale) - 8;
         WidgetStats.Counts counts = null;
         if (stats.counts() != null) {
-            final float tiles = 68 + 18 * scale;
+            final float tiles = 62 + 18 * scale;
             if (tiles <= left) {
                 counts = stats.counts();
                 left -= tiles;
