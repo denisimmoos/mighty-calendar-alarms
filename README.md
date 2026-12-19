@@ -231,7 +231,7 @@ At the top of the Calendar tab. Tapping it asks Android to fetch changes now. It
 One file holds all profiles, settings and task lists. Find it in **Settings > Backup, Restore & Import**.
 
 <details>
-<summary><code>Backup file, automatic backup and import</code></summary>
+<summary><code>Backup file, automatic backup, export and import</code></summary>
 
 **Back up to a file**\
 Saves everything in a ZIP file of your choice. Linked task files stay on the phone.
@@ -241,6 +241,9 @@ Brings everything back from a backup ZIP file. Older backups still work.
 
 **Automatic backup**\
 Pick a **Backup folder** and an interval. A notification warns you when backups fail.
+
+**Export profile**\
+Tap **Share profile** in the profile editor. It sends the profile as a `.mca` file or saves it.
 
 **Import profile**\
 Reads one shared `.mca` profile. A profile with the same name is never overwritten without asking.
