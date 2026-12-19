@@ -8,6 +8,7 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.AlarmManager;
 import android.content.Context;
+import android.graphics.drawable.Icon;
 import android.service.quicksettings.Tile;
 
 import androidx.test.core.app.ApplicationProvider;
@@ -179,6 +180,14 @@ public class QuietTileServicesTest {
         assertEquals(Tile.STATE_INACTIVE, mute.getQsTile().getState());
         assertEquals(mContext.getString(R.string.quiet_tile_on), all.getQsTile().getSubtitle().toString());
         assertEquals(mContext.getString(R.string.quiet_tile_off), mute.getQsTile().getSubtitle().toString());
+    }
+
+    /** The icon is a picture, so stale resources of an old version can't swap the bells. */
+    @Test
+    public void tileIconIsAPictureNotAResourceNumber() {
+        final AllAlarmsTileService service = Robolectric.setupService(AllAlarmsTileService.class);
+        service.onStartListening();
+        assertEquals(Icon.TYPE_BITMAP, service.getQsTile().getIcon().getType());
     }
 
     @Test

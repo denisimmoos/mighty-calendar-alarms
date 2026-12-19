@@ -1,0 +1,1 @@
+• Fixed: the "MCA Alarms" tile shows the bell when it is blue ("On") and the crossed-out bell when it is grey ("Off").
