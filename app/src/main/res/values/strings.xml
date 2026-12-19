@@ -2484,6 +2484,8 @@
     <string name="widget_stats_snoozed">Snoozed</string>
     <string name="widget_stats_missed_label">Missed</string>
     <string name="widget_stats_since_caption">Since %s</string>
+    <string name="today_widget_header_stats">Statistics</string>
+    <string name="today_widget_show_stats">Show the statistics</string>
     <string name="widget_stats_today_line">Today: %1$s · %2$s · %3$s</string>
     <string name="widget_stats_average">Dismissed after %s on average</string>
     <string name="widget_stats_busiest">Most alarms: %1$s (%2$d)</string>

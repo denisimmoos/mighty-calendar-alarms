@@ -1688,6 +1688,8 @@
     <string name="widget_stats_snoozed">Geschlummert</string>
     <string name="widget_stats_missed_label">Verpasst</string>
     <string name="widget_stats_since_caption">Seit %s</string>
+    <string name="today_widget_header_stats">Statistik</string>
+    <string name="today_widget_show_stats">Statistik zeigen</string>
     <string name="widget_stats_today_line">Heute: %1$s · %2$s · %3$s</string>
     <string name="widget_stats_average">Im Schnitt nach %s beendet</string>
     <string name="widget_stats_busiest">Meiste Wecker: %1$s (%2$d)</string>

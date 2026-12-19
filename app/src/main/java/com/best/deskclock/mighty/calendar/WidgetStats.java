@@ -357,6 +357,39 @@ public final class WidgetStats extends BroadcastReceiver {
         return new Today(counts, context.getString(R.string.widget_stats_since_caption, since(context)), lines);
     }
 
+    /**
+     * The Today widget's third screen (#113): everything since the start, today in one line,
+     * what comes next. Shown whatever today holds, also with "Statistics when empty" off.
+     */
+    @NonNull
+    @WorkerThread
+    public static Today forStatsScreen(Context context, long now) {
+        final Resources res = context.getResources();
+        final Counts counts = sinceStart(context);
+        final List<Line> lines = new ArrayList<>();
+        final Counts today = count(CalendarAlarmLog.getEntriesSince(context,
+            CalendarProfile.INVALID_ID, TodayAlarms.startOfDay(now)), 0, new HashMap<>());
+        lines.add(new Line(R.drawable.ic_check, context.getString(R.string.widget_stats_today_line,
+            res.getQuantityString(R.plurals.widget_stats_alarms, today.rang(), today.rang()),
+            res.getQuantityString(R.plurals.widget_stats_snoozes, today.snoozed(), today.snoozed()),
+            res.getQuantityString(R.plurals.widget_stats_missed, today.missed(), today.missed()))));
+        if (counts.avgRingSeconds() > 0) {
+            lines.add(new Line(R.drawable.ic_tab_timer_static, context.getString(R.string.widget_stats_average,
+                CalendarAlarmLog.describeDuration(context, counts.avgRingSeconds()))));
+        }
+        if (counts.busiestProfile() != null) {
+            lines.add(new Line(R.drawable.ic_tab_calendar_alarm, context.getString(R.string.widget_stats_busiest,
+                counts.busiestProfile(), counts.busiestCount())));
+        }
+        final int clean = daysWithoutMiss(context, now);
+        if (clean > 0) {
+            lines.add(new Line(R.drawable.ic_check, res.getQuantityString(R.plurals.widget_stats_no_miss, clean, clean)));
+        }
+        addNextAlarm(context, now, lines);
+        addLastCheck(context, now, lines);
+        return new Today(counts, context.getString(R.string.widget_stats_since_caption, since(context)), lines);
+    }
+
     /** @return when the statistics start, for example "25 Nov" */
     private static String since(Context context) {
         return shortDate(context, DeviceStats.getStatsSince(context));

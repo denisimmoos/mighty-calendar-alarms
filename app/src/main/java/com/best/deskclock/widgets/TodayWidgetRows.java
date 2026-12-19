@@ -55,16 +55,18 @@ final class TodayWidgetRows {
      *     there are any, then the lines. In a list, so a widget too small for all of them scrolls
      *     instead of cutting text off.
      */
-    static RemoteViewsCompat.RemoteCollectionItems statsCollection(Context context, String message,
+    static RemoteViewsCompat.RemoteCollectionItems statsCollection(Context context, @androidx.annotation.Nullable String message,
                                                                    WidgetStats.Today stats) {
         final RemoteViewsCompat.RemoteCollectionItems.Builder builder =
             new RemoteViewsCompat.RemoteCollectionItems.Builder()
                 .setHasStableIds(false)
                 .setViewTypeCount(VIEW_TYPE_COUNT);
         int id = 0;
-        final RemoteViews top = new RemoteViews(context.getPackageName(), R.layout.appwidget_today_stats_message);
-        top.setTextViewText(R.id.todayStatsMessage, message);
-        builder.addItem(id++, top);
+        if (message != null) {
+            final RemoteViews top = new RemoteViews(context.getPackageName(), R.layout.appwidget_today_stats_message);
+            top.setTextViewText(R.id.todayStatsMessage, message);
+            builder.addItem(id++, top);
+        }
         final WidgetStats.Counts counts = stats.counts();
         if (counts != null) {
             final RemoteViews tiles = new RemoteViews(context.getPackageName(), R.layout.appwidget_today_stats_tiles);
@@ -92,12 +94,13 @@ final class TodayWidgetRows {
      * @return the statistics that fit a widget of this size, most important first, so no row is
      *     cut off at the bottom (#113). A size of 0 is unknown: everything.
      */
-    static WidgetStats.Today fit(Context context, String message, WidgetStats.Today stats, int widthDp, int heightDp) {
+    static WidgetStats.Today fit(Context context, @androidx.annotation.Nullable String message, WidgetStats.Today stats,
+                                 int widthDp, int heightDp) {
         if (widthDp <= 0 || heightDp <= 0) {
             return stats;
         }
         final float scale = context.getResources().getConfiguration().fontScale;
-        float left = heightDp - CHROME_DP - textHeight(message, 15, widthDp - SIDES_DP, scale) - 8;
+        float left = heightDp - CHROME_DP - (message == null ? 0 : textHeight(message, 15, widthDp - SIDES_DP, scale) + 8);
         WidgetStats.Counts counts = null;
         if (stats.counts() != null) {
             final float tiles = 62 + 18 * scale;

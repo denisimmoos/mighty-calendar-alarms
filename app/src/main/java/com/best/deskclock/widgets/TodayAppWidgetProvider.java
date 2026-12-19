@@ -51,13 +51,31 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
         return DeskClockApplication.getDefaultSharedPreferences(context);
     }
 
+    /**
+     * Whether the widget shows its third screen, the statistics since the start (#113). Comes
+     * after the Upcoming screen; a setting, so it is in the backup.
+     */
+    public static final String KEY_STATS_SCREEN = "key_today_widget_stats_screen";
+
     static boolean isUpcomingOnly(Context context) {
-        return prefs(context).getBoolean(KEY_UPCOMING_ONLY, false);
+        return !isStatsScreen(context) && prefs(context).getBoolean(KEY_UPCOMING_ONLY, false);
     }
 
-    /** The bell was tapped: switch between the whole day and the alarms still to come. */
+    static boolean isStatsScreen(Context context) {
+        return prefs(context).getBoolean(KEY_STATS_SCREEN, false);
+    }
+
+    /** The bell was tapped: the whole day, then the alarms still to come, then the statistics. */
     static void toggleMode(Context context) {
-        prefs(context).edit().putBoolean(KEY_UPCOMING_ONLY, !isUpcomingOnly(context)).apply();
+        final SharedPreferences.Editor editor = prefs(context).edit();
+        if (isStatsScreen(context)) {
+            editor.putBoolean(KEY_STATS_SCREEN, false).putBoolean(KEY_UPCOMING_ONLY, false);
+        } else if (isUpcomingOnly(context)) {
+            editor.putBoolean(KEY_STATS_SCREEN, true).putBoolean(KEY_UPCOMING_ONLY, false);
+        } else {
+            editor.putBoolean(KEY_UPCOMING_ONLY, true);
+        }
+        editor.apply();
         refresh(context);
     }
 
@@ -147,6 +165,17 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
     @WorkerThread
     static RemoteViews build(Context context, int widgetId) {
         final long now = System.currentTimeMillis();
+        if (isStatsScreen(context)) {
+            // The third screen: statistics since the start, whatever today holds (#113).
+            WidgetStats.Today stats = null;
+            try {
+                stats = fit(context, widgetId, null, WidgetStats.forStatsScreen(context, now));
+            } catch (Exception e) {
+                LogUtils.e("TodayAppWidgetProvider: could not read the statistics", e);
+            }
+            WidgetStats.noteShown(context, WidgetStats.SHOWN_TODAY, true);
+            return buildStatsScreen(context, widgetId, stats);
+        }
         List<TodayAlarms.Item> items;
         try {
             items = TodayAlarms.forWidget(context, now);
@@ -167,16 +196,33 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
             }
         }
         if (stats != null) {
-            // As many rows as fit, in the smaller of the portrait and landscape sizes.
-            final android.os.Bundle options = AppWidgetManager.getInstance(context).getAppWidgetOptions(widgetId);
-            stats = TodayWidgetRows.fit(context, context.getString(upcomingOnly
-                    ? R.string.today_widget_empty_upcoming : R.string.today_widget_empty), stats,
-                options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
-                options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT));
+            stats = fit(context, widgetId, context.getString(upcomingOnly
+                ? R.string.today_widget_empty_upcoming : R.string.today_widget_empty), stats);
         }
         WidgetStats.noteShown(context, WidgetStats.SHOWN_TODAY, stats != null);
         // The count matches the rows shown.
         return build(context, widgetId, items, items.size(), upcomingOnly, stats);
+    }
+
+    /** @return as many statistics rows as fit, in the smaller of the portrait and landscape sizes */
+    private static WidgetStats.Today fit(Context context, int widgetId, @Nullable String message, WidgetStats.Today stats) {
+        final android.os.Bundle options = AppWidgetManager.getInstance(context).getAppWidgetOptions(widgetId);
+        return TodayWidgetRows.fit(context, message, stats,
+            options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
+            options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT));
+    }
+
+    /** The statistics screen: its header, then the statistics as rows, without a message on top. */
+    @VisibleForTesting
+    static RemoteViews buildStatsScreen(Context context, int widgetId, @Nullable WidgetStats.Today stats) {
+        final RemoteViews rv = build(context, widgetId, List.of(), 0, false, null);
+        rv.setTextViewText(R.id.todayHeader, context.getString(R.string.today_widget_header_stats));
+        rv.setContentDescription(R.id.todayModeToggle, context.getString(R.string.today_widget_show_whole_day));
+        if (stats != null) {
+            RemoteViewsCompat.setRemoteAdapter(context, rv, widgetId, R.id.todayList,
+                TodayWidgetRows.statsCollection(context, null, stats));
+        }
+        return rv;
     }
 
     /** Builds the widget with these alarms, without reading the database. */
@@ -202,7 +248,7 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
             ? R.string.today_widget_empty_upcoming : R.string.today_widget_empty);
         rv.setTextViewText(R.id.todayEmpty, empty);
         rv.setContentDescription(R.id.todayModeToggle, context.getString(upcomingOnly
-            ? R.string.today_widget_show_whole_day : R.string.today_widget_show_upcoming));
+            ? R.string.today_widget_show_stats : R.string.today_widget_show_upcoming));
         rv.setOnClickPendingIntent(R.id.todayModeToggle, PendingIntent.getBroadcast(context, 2,
             new Intent(context, TodayWidgetModeReceiver.class),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));

@@ -68,4 +68,25 @@ public final class TodayWidgetScreenshots {
         });
         return widget;
     }
+
+    /** The Today widget's third screen, the statistics (#113). */
+    public static View statsScreen(Context context, com.best.deskclock.mighty.calendar.WidgetStats.Today allStats,
+                                   int widthDp, int heightDp) {
+        final com.best.deskclock.mighty.calendar.WidgetStats.Today stats =
+            TodayWidgetRows.fit(context, null, allStats, widthDp, heightDp);
+        final View widget = TodayAppWidgetProvider.buildStatsScreen(context, 1, stats).apply(context, null);
+        final ListView list = widget.findViewById(R.id.todayList);
+        final androidx.core.widget.RemoteViewsCompat.RemoteCollectionItems rows =
+            TodayWidgetRows.statsCollection(context, null, stats);
+        widget.findViewById(R.id.todayEmpty).setVisibility(View.GONE);
+        list.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return rows.getItemCount(); }
+            @Override public Object getItem(int i) { return i; }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View convertView, ViewGroup parent) {
+                return rows.getItemView(i).apply(context, parent);
+            }
+        });
+        return widget;
+    }
 }

@@ -107,6 +107,11 @@ public class WidgetStatsScreenshotTest {
             "today-" + state + "-" + widthDp + "x" + heightDp + "-" + lang + ".png");
     }
 
+    private void statsScreen(String lang, int widthDp, int heightDp) throws Exception {
+        save(TodayWidgetScreenshots.statsScreen(context, WidgetStats.forStatsScreen(context, System.currentTimeMillis()),
+            widthDp, heightDp), widthDp, heightDp, "stats-" + widthDp + "x" + heightDp + "-" + lang + ".png");
+    }
+
     private void next(String lang, int widthDp, int heightDp) throws Exception {
         final Bundle options = new Bundle();
         options.putInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, widthDp);
@@ -128,6 +133,7 @@ public class WidgetStatsScreenshotTest {
             today(lang, "today", size[0], size[1]);
             today(lang, "upcoming", size[0], size[1]);
             today(lang, "over", size[0], size[1]);
+            statsScreen(lang, size[0], size[1]);
         }
         for (int[] size : new int[][]{{110, 50}, {180, 70}, {250, 110}, {340, 120}}) {
             next(lang, size[0], size[1]);

@@ -58,8 +58,13 @@ public class TodayWidgetModeTest {
         final Intent tap = new Intent(context, TodayWidgetModeReceiver.class);
         new TodayWidgetModeReceiver().onReceive(context, tap);
         assertTrue(TodayAppWidgetProvider.isUpcomingOnly(context));
+        // Third tap: the statistics (#113); the fourth goes back to the whole day.
         new TodayWidgetModeReceiver().onReceive(context, tap);
         assertFalse(TodayAppWidgetProvider.isUpcomingOnly(context));
+        assertTrue(TodayAppWidgetProvider.isStatsScreen(context));
+        new TodayWidgetModeReceiver().onReceive(context, tap);
+        assertFalse(TodayAppWidgetProvider.isUpcomingOnly(context));
+        assertFalse(TodayAppWidgetProvider.isStatsScreen(context));
         ShadowLooper.idleMainLooper();
     }
 
@@ -70,8 +75,13 @@ public class TodayWidgetModeTest {
         assertTrue(date, date.startsWith(context.getString(R.string.today_widget_header_upcoming, "")));
         assertEquals(context.getString(R.string.today_widget_empty_upcoming),
             ((TextView) upcoming.findViewById(R.id.todayEmpty)).getText().toString());
-        assertEquals(context.getString(R.string.today_widget_show_whole_day),
+        assertEquals(context.getString(R.string.today_widget_show_stats),
             upcoming.findViewById(R.id.todayModeToggle).getContentDescription().toString());
+        final View stats = TodayAppWidgetProvider.buildStatsScreen(context, 1, null).apply(context, null);
+        assertEquals(context.getString(R.string.today_widget_header_stats),
+            ((TextView) stats.findViewById(R.id.todayHeader)).getText().toString());
+        assertEquals(context.getString(R.string.today_widget_show_whole_day),
+            stats.findViewById(R.id.todayModeToggle).getContentDescription().toString());
         final View day = TodayAppWidgetProvider.build(context, 1, List.of(), 0, false, null).apply(context, null);
         assertEquals(context.getString(R.string.today_widget_empty),
             ((TextView) day.findViewById(R.id.todayEmpty)).getText().toString());
