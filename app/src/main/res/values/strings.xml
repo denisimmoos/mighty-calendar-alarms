@@ -2433,4 +2433,27 @@
     <string name="mute_alarms_switch_description">Mute all alarms. Long press: mute until a set time</string>
     <string name="notifications_off_banner">Notifications are off. Alarms and timers ring, but you can\'t stop them from the lock screen.</string>
     <string name="notifications_off_button">Turn on</string>
+
+    <!-- Focus (#112): Do Not Disturb during matching events. -->
+    <string name="focus_section">Focus</string>
+    <string name="focus_switch">Do Not Disturb during the event</string>
+    <string name="focus_help">Turns on Do Not Disturb at the start of each matching event and off at its end. Then your phone goes back to how it was. MCA alarms still ring. Not for all-day events.</string>
+    <string name="focus_let_through">Let through</string>
+    <string name="focus_alarms_only">Alarms only</string>
+    <string name="focus_priority">Your Do Not Disturb settings</string>
+    <string name="focus_no_access">Allow Do Not Disturb access. Without it, Focus can\'t turn on.</string>
+    <string name="focus_allow_access">Allow access</string>
+    <string name="focus_sheet_title">Turn Focus off until…</string>
+    <string name="focus_sheet_hint">Focus doesn\'t turn on until then and is on again by itself. The alarms keep ringing. Saved with the profile.</string>
+    <string name="focus_mode_name">MCA Focus</string>
+    <string name="focus_channel">Focus</string>
+    <string name="focus_on_until">Focus on until %s</string>
+    <string name="focus_off">Focus off</string>
+    <string name="focus_next">Focus · next %s</string>
+    <string name="focus_end_now">End now</string>
+    <string name="focus_edit_profile">Edit profile</string>
+    <string name="focus_permission_title">ALLOW DO NOT DISTURB ACCESS</string>
+    <string name="focus_permission_requirement">Only for profiles with Focus</string>
+    <string name="focus_permission_dialog_title">Do Not Disturb access</string>
+    <string name="focus_permission_dialog_text">Lets Focus turn Do Not Disturb on and off during your events.\n\nWithout it, Focus stays off. The alarms ring either way.</string>
 </resources>

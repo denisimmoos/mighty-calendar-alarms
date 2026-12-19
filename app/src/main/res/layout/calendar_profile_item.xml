@@ -162,6 +162,24 @@
             app:layout_constraintTop_toBottomOf="@id/profile_wifi"
             tools:text="Vibrates only, no sound, near Office" />
 
+        <!-- Focus (#112): "Focus on until 10:30" while it runs, else when it starts next. -->
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/profile_focus"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:drawablePadding="6dp"
+            android:gravity="center_vertical"
+            android:textColor="?attr/colorOnSurfaceVariant"
+            android:textSize="13sp"
+            android:visibility="gone"
+            app:drawableStartCompat="@drawable/ic_focus"
+            app:drawableTint="?attr/colorOnSurfaceVariant"
+            app:layout_constraintEnd_toStartOf="@id/profile_settings"
+            app:layout_constraintStart_toStartOf="@id/profile_name"
+            app:layout_constraintTop_toBottomOf="@id/profile_quiet"
+            tools:text="Focus on until 10:30" />
+
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/profile_overlap"
             android:layout_width="0dp"
@@ -175,7 +193,7 @@
             app:drawableTint="?attr/colorError"
             app:layout_constraintEnd_toStartOf="@id/profile_settings"
             app:layout_constraintStart_toStartOf="@id/profile_name"
-            app:layout_constraintTop_toBottomOf="@id/profile_quiet"
+            app:layout_constraintTop_toBottomOf="@id/profile_focus"
             tools:text="2 matching events ring with Work instead" />
 
         <ImageButton

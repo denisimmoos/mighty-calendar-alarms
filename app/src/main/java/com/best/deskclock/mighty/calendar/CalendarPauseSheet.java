@@ -188,6 +188,19 @@ public final class CalendarPauseSheet {
         return sheet;
     }
 
+    /** "Off until" for a profile's Focus in the profile editor (#112), like {@link #showTaskList}. */
+    public static CalendarPauseSheet showFocus(Context context, FragmentManager fragmentManager, long currentEnd,
+            java.util.function.LongConsumer onEnd) {
+        final CalendarPauseSheet sheet = new CalendarPauseSheet(context, fragmentManager, null, false);
+        sheet.mTaskerOnEnd = onEnd;
+        sheet.mTaskerCurrentEnd = currentEnd;
+        sheet.mEditorTitle = R.string.focus_sheet_title;
+        sheet.mEditorHint = R.string.focus_sheet_hint;
+        sheet.bind();
+        sheet.mDialog.show();
+        return sheet;
+    }
+
     /**
      * "Off until" for a task list's regex coupling (list editor): like {@link #showTaskList}, saved
      * with the list.

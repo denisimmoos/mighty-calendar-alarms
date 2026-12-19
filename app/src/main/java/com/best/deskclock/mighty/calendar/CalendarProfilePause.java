@@ -272,7 +272,10 @@ public final class CalendarProfilePause {
         final Context appContext = context.getApplicationContext();
         CalendarAlarmSync.EXECUTOR.execute(() -> {
             try {
-                schedule(appContext, CalendarProfile.getProfiles(appContext.getContentResolver()));
+                final List<CalendarProfile> profiles = CalendarProfile.getProfiles(appContext.getContentResolver());
+                schedule(appContext, profiles);
+                // Global off ends Focus; its end lets Focus start again.
+                CalendarFocus.update(appContext, profiles);
                 com.best.deskclock.alarms.AlarmStateManager.updateNextAlarm(appContext);
                 // The Quiet time widget shows the same state as Settings > Quiet time.
                 com.best.deskclock.widgets.QuietTimeAppWidgetProvider.refresh(appContext);

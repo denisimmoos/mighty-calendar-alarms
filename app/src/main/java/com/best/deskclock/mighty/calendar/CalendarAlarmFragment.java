@@ -348,8 +348,9 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             for (CalendarProfile profile : CalendarProfile.getProfiles(appContext.getContentResolver())) {
                 int count = 0;
                 long next = -1;
-                for (CalendarAlarmEvent event : CalendarAlarmEvent.getEventsForProfile(
-                    appContext.getContentResolver(), profile.id)) {
+                final List<CalendarAlarmEvent> events = CalendarAlarmEvent.getEventsForProfile(
+                    appContext.getContentResolver(), profile.id);
+                for (CalendarAlarmEvent event : events) {
                     // A switched off profile rings for nothing. One that is off until a set time
                     // shows what rings after that.
                     if ((profile.enabled || profile.isPaused()) && event.isUpcoming(now) && event.userEnabled
@@ -385,8 +386,10 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                         LogUtils.e("Could not check overlapping profiles", e);
                     }
                 }
+                final long focusEnd = CalendarFocus.activeEndFor(appContext, profile.id);
                 rows.add(new ProfileRow(profile, count, next, isCalendarMissing(profile, calendars),
-                    CalendarWifiGate.status(appContext, profile, false), taken, String.join(", ", takenBy)));
+                    CalendarWifiGate.status(appContext, profile, false), taken, String.join(", ", takenBy),
+                    focusEnd, focusEnd > 0 ? 0 : CalendarFocus.nextStartFor(profile, events, now)));
             }
             AppExecutors.getMainThread().post(() -> {
                 if (mBinding == null) {
@@ -484,7 +487,8 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
     }
 
     private record ProfileRow(CalendarProfile profile, int upcomingCount, long nextBegin, boolean calendarMissing,
-                              CalendarWifiGate.Status wifiStatus, int takenCount, String takenBy) {
+                              CalendarWifiGate.Status wifiStatus, int takenCount, String takenBy,
+                              long focusEnd, long focusNext) {
     }
 
     /**
@@ -747,6 +751,20 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
                 mItem.profileQuiet.setCompoundDrawablesRelativeWithIntrinsicBounds(
                     quiet.vibrates ? R.drawable.ic_vibration : R.drawable.ic_flash, 0, 0, 0);
                 mItem.profileQuiet.setVisibility(VISIBLE);
+            }
+
+            // #112: Focus runs now, or when it starts next.
+            if (row.focusEnd() > 0) {
+                mItem.profileFocus.setText(context.getString(R.string.focus_on_until,
+                    CalendarProfilePause.formatEnd(context, row.focusEnd())));
+                mItem.profileFocus.setVisibility(VISIBLE);
+            } else if (row.focusNext() > 0) {
+                mItem.profileFocus.setText(context.getString(R.string.focus_next,
+                    DateUtils.formatDateTime(context, row.focusNext(), DateUtils.FORMAT_SHOW_WEEKDAY
+                        | DateUtils.FORMAT_ABBREV_WEEKDAY | DateUtils.FORMAT_SHOW_TIME)));
+                mItem.profileFocus.setVisibility(VISIBLE);
+            } else {
+                mItem.profileFocus.setVisibility(GONE);
             }
 
             if (row.takenCount() > 0) {

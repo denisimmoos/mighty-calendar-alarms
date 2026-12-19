@@ -862,6 +862,22 @@ public final class ClockContract {
         String VIBRATION_PATTERN = "vibration_pattern";
 
         /**
+         * Focus: Do Not Disturb from the start to the end of each matching event (#112). Off by
+         * default. <p>Type: INTEGER (boolean)</p>
+         */
+        String FOCUS_ENABLED = "focus_enabled";
+        /**
+         * What Focus lets through: 0 = alarms only, 1 = the phone's own Do Not Disturb settings
+         * (priority). <p>Type: INTEGER</p>
+         */
+        String FOCUS_FILTER = "focus_filter";
+        /**
+         * While {@link #FOCUS_ENABLED} is off: when it turns back on by itself, in milliseconds
+         * since the epoch ("Off until"), 0 when it stays off. <p>Type: INTEGER</p>
+         */
+        String FOCUS_OFF_UNTIL = "focus_off_until";
+
+        /**
          * When the profile was deleted, in milliseconds since the epoch. A deleted profile waits in
          * Settings > Deleted profiles until it is restored or deleted permanently, and rings no
          * alarms meanwhile. 0 for a profile that is not deleted.

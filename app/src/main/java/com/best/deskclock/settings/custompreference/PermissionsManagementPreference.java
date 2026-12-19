@@ -15,6 +15,7 @@ import static com.best.deskclock.settings.PreferencesKeys.KEY_NOTIFICATION_PERMI
 import static com.best.deskclock.settings.PreferencesKeys.KEY_OVERLAY_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_SHOW_LOCKSCREEN_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_TASKER_PERMISSION;
+import static com.best.deskclock.settings.PreferencesKeys.KEY_FOCUS_PERMISSION;
 
 import android.content.Context;
 import android.graphics.Typeface;
@@ -95,6 +96,8 @@ public class PermissionsManagementPreference extends Preference {
                 setStatusText(Settings.canDrawOverlays(getContext()));
             } else if (isTaskerPermissionPreference()) {
                 setStatusText(TaskerBridge.hasPermission(getContext()));
+            } else if (isFocusPermissionPreference()) {
+                setStatusText(com.best.deskclock.mighty.calendar.CalendarFocus.hasAccess(getContext()));
             } else if (isContactsPermissionPreference()) {
                 setStatusText(TaskListContacts.hasPermission(getContext()));
             }
@@ -117,6 +120,10 @@ public class PermissionsManagementPreference extends Preference {
         } else if (isTaskerPermissionPreference()) {
             // Optional: only the Tasker section uses it.
             mBinding.requirementAdvice.setText(getContext().getString(R.string.tasker_permission_requirement));
+            mBinding.requirementAdvice.setTextColor(mBinding.requirementTitle.getTextColors());
+        } else if (isFocusPermissionPreference()) {
+            // Optional: only Focus uses it.
+            mBinding.requirementAdvice.setText(getContext().getString(R.string.focus_permission_requirement));
             mBinding.requirementAdvice.setTextColor(mBinding.requirementTitle.getTextColors());
         } else if (isContactsPermissionPreference()) {
             // Optional: only Add contact in task lists uses it.
@@ -238,6 +245,11 @@ public class PermissionsManagementPreference extends Preference {
         return getKey().equals(KEY_TASKER_PERMISSION);
     }
 
+    /** @return {@code true} for Do Not Disturb access, which only Focus uses (#112) */
+    private boolean isFocusPermissionPreference() {
+        return getKey().equals(KEY_FOCUS_PERMISSION);
+    }
+
     /** @return {@code true} for reading contacts, which only Add contact in task lists uses */
     private boolean isContactsPermissionPreference() {
         return getKey().equals(KEY_CONTACTS_PERMISSION);
@@ -291,6 +303,10 @@ public class PermissionsManagementPreference extends Preference {
             iconId = R.drawable.ic_fab_play;
             titleId = R.string.tasker_permission_dialog_title;
             messageId = R.string.tasker_permission_dialog_text;
+        } else if (isFocusPermissionPreference()) {
+            iconId = R.drawable.ic_focus;
+            titleId = R.string.focus_permission_dialog_title;
+            messageId = R.string.focus_permission_dialog_text;
         } else if (isContactsPermissionPreference()) {
             iconId = R.drawable.ic_contact;
             titleId = R.string.contacts_permission_dialog_title;

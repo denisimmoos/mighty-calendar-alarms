@@ -15,6 +15,7 @@ import static com.best.deskclock.settings.PreferencesKeys.KEY_CONTACTS_PERMISSIO
 import static com.best.deskclock.settings.PreferencesKeys.KEY_LOCATION_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_OVERLAY_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_TASKER_PERMISSION;
+import static com.best.deskclock.settings.PreferencesKeys.KEY_FOCUS_PERMISSION;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_ENABLE_FOREGROUND_SERVICE;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_ESSENTIAL_PERMISSIONS_GRANTED;
 import static com.best.deskclock.settings.PreferencesKeys.KEY_EXACT_ALARM_PERMISSION;
@@ -53,6 +54,7 @@ import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.Utils;
 import com.best.deskclock.mighty.tasklist.CalendarTaskList;
 import com.best.deskclock.mighty.tasklist.TaskListContacts;
+import com.best.deskclock.mighty.calendar.CalendarFocus;
 import com.best.deskclock.mighty.tasker.TaskerBridge;
 import com.best.deskclock.provider.CalendarProfile;
 
@@ -104,6 +106,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             KEY_LOCATION_PERMISSION,
             KEY_OVERLAY_PERMISSION,
             KEY_TASKER_PERMISSION,
+            KEY_FOCUS_PERMISSION,
             KEY_CONTACTS_PERMISSION,
             KEY_FULL_SCREEN_NOTIFICATION_PERMISSION,
             KEY_EXACT_ALARM_PERMISSION
@@ -115,6 +118,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
         PermissionsManagementPreference mLocationPermissionPref;
         PermissionsManagementPreference mOverlayPermissionPref;
         PermissionsManagementPreference mTaskerPermissionPref;
+        PermissionsManagementPreference mFocusPermissionPref;
         PermissionsManagementPreference mContactsPermissionPref;
         PermissionsManagementPreference mFullScreenNotificationPref;
         PermissionsManagementPreference mExactAlarmPref;
@@ -138,6 +142,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             mLocationPermissionPref = findPreference(KEY_LOCATION_PERMISSION);
             mOverlayPermissionPref = findPreference(KEY_OVERLAY_PERMISSION);
             mTaskerPermissionPref = findPreference(KEY_TASKER_PERMISSION);
+            mFocusPermissionPref = findPreference(KEY_FOCUS_PERMISSION);
             mContactsPermissionPref = findPreference(KEY_CONTACTS_PERMISSION);
             mFullScreenNotificationPref = findPreference(KEY_FULL_SCREEN_NOTIFICATION_PERMISSION);
             mExactAlarmPref = findPreference(KEY_EXACT_ALARM_PERMISSION);
@@ -190,6 +195,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
                             CalendarTaskList.createOverlaySettingsIntent(requireContext()));
                     case KEY_TASKER_PERMISSION ->
                         displayRevocationDialog(KEY_TASKER_PERMISSION, getAppDetailsIntent());
+                    case KEY_FOCUS_PERMISSION ->
+                        displayRevocationDialog(KEY_FOCUS_PERMISSION, CalendarFocus.createAccessIntent());
                     case KEY_CONTACTS_PERMISSION ->
                         displayRevocationDialog(KEY_CONTACTS_PERMISSION, getAppDetailsIntent());
                 }
@@ -215,7 +222,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
         public void onDestroy() {
             nullifyPreferenceListeners(mIgnoreBatteryOptimizationsPref, mNotificationPermissionPref,
                 mCalendarPermissionPref, mLocationPermissionPref, mOverlayPermissionPref,
-                mTaskerPermissionPref, mContactsPermissionPref, mFullScreenNotificationPref,
+                mTaskerPermissionPref, mFocusPermissionPref, mContactsPermissionPref, mFullScreenNotificationPref,
                 mExactAlarmPref, mShowLockScreenPref, mEnableForegroundServicePref);
 
             nullifyAllPrefs();
@@ -253,6 +260,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
                 case KEY_LOCATION_PERMISSION -> grantOrRevokeLocationPermission();
                 case KEY_OVERLAY_PERMISSION -> grantOrRevokeOverlayPermission();
                 case KEY_TASKER_PERMISSION -> grantOrRevokeTaskerPermission();
+                case KEY_FOCUS_PERMISSION -> grantOrRevokeFocusAccess();
                 case KEY_CONTACTS_PERMISSION -> grantOrRevokeContactsPermission();
                 case KEY_FULL_SCREEN_NOTIFICATION_PERMISSION -> grantOrRevokeFullScreenNotificationsPermission();
                 case KEY_EXACT_ALARM_PERMISSION -> grantOrRevokeExactAlarmPermission();
@@ -274,6 +282,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
 
             mOverlayPermissionPref.setOnPreferenceClickListener(this);
             mTaskerPermissionPref.setOnPreferenceClickListener(this);
+            mFocusPermissionPref.setOnPreferenceClickListener(this);
             mContactsPermissionPref.setOnPreferenceClickListener(this);
             updateOptionalPrefsVisibility();
 
@@ -458,7 +467,8 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             final Context context = requireContext();
             boolean taskLists = false;
             boolean tasker = false;
-            for (CalendarProfile profile : CalendarProfile.getProfiles(context.getContentResolver())) {
+            final java.util.List<CalendarProfile> profiles = CalendarProfile.getProfiles(context.getContentResolver());
+            for (CalendarProfile profile : profiles) {
                 taskLists |= profile.taskListEnabled || profile.taskListOffUntil > 0;
                 tasker |= profile.taskerEnabled;
             }
@@ -466,6 +476,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             mOverlayPermissionPref.setVisible(taskLists || Settings.canDrawOverlays(context)
                 || !PermissionUtils.areNotificationsEnabled(context));
             mTaskerPermissionPref.setVisible(tasker || TaskerBridge.hasPermission(context));
+            mFocusPermissionPref.setVisible(CalendarFocus.isUsed(profiles) || CalendarFocus.hasAccess(context));
             mContactsPermissionPref.setVisible(TaskListContacts.anyPicked(context)
                 || TaskListContacts.hasPermission(context));
         }
@@ -483,6 +494,16 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             } else {
                 mPrefs.edit().putBoolean(TaskListContacts.KEY_PERMISSION_ASKED, true).apply();
                 requireActivity().requestPermissions(new String[]{android.Manifest.permission.READ_CONTACTS}, 0);
+            }
+        }
+
+        /** Do Not Disturb access is only given in Android's settings (#112). */
+        private void grantOrRevokeFocusAccess() {
+            final Intent intent = CalendarFocus.createAccessIntent();
+            if (CalendarFocus.hasAccess(requireContext())) {
+                displayRevocationDialog(KEY_FOCUS_PERMISSION, intent);
+            } else {
+                startActivity(intent);
             }
         }
 
@@ -664,6 +685,7 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             mLocationPermissionPref = null;
             mOverlayPermissionPref = null;
             mTaskerPermissionPref = null;
+            mFocusPermissionPref = null;
             mContactsPermissionPref = null;
             mFullScreenNotificationPref = null;
             mExactAlarmPref = null;

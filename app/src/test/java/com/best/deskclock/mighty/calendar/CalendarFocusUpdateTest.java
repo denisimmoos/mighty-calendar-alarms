@@ -1,0 +1,142 @@
+package com.best.deskclock.mighty.calendar;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+import static org.robolectric.Shadows.shadowOf;
+
+import android.app.AutomaticZenRule;
+import android.app.NotificationManager;
+import android.content.ContentResolver;
+import android.content.Context;
+
+import androidx.test.core.app.ApplicationProvider;
+
+import com.best.deskclock.provider.CalendarAlarmEvent;
+import com.best.deskclock.provider.CalendarProfile;
+
+import org.junit.Before;
+import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
+
+import java.util.Map;
+
+/** Focus (#112) end to end: stored events in, Do Not Disturb and the notification out. */
+@RunWith(RobolectricTestRunner.class)
+public class CalendarFocusUpdateTest {
+
+    private static final long MIN = 60_000L;
+
+    private Context mContext;
+    private ContentResolver mCr;
+    private NotificationManager mNm;
+
+    @Before
+    public void setUp() {
+        mContext = ApplicationProvider.getApplicationContext();
+        mCr = mContext.getContentResolver();
+        mNm = mContext.getSystemService(NotificationManager.class);
+        shadowOf(mNm).setNotificationPolicyAccessGranted(true);
+    }
+
+    private CalendarProfile addProfile(boolean focus) {
+        final CalendarProfile profile = new CalendarProfile();
+        profile.focusEnabled = focus;
+        profile.addProfile(mCr);
+        return profile;
+    }
+
+    private CalendarAlarmEvent addEvent(CalendarProfile profile, long begin, long end) {
+        final CalendarAlarmEvent event = new CalendarAlarmEvent(profile.id, 7, begin, "Weekly sync");
+        event.end = end;
+        event.save(mCr);
+        return event;
+    }
+
+    @Test
+    @Config(sdk = 28)
+    public void androidPieSetsTheFilterAndPutsTheOldOneBack() {
+        mNm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
+        final CalendarProfile profile = addProfile(true);
+        final long now = System.currentTimeMillis();
+        final CalendarAlarmEvent event = addEvent(profile, now - 5 * MIN, now + 30 * MIN);
+
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALARMS, mNm.getCurrentInterruptionFilter());
+        assertTrue(CalendarFocus.activeEndFor(mContext, profile.id) > now);
+        assertEquals(1, shadowOf(mNm).getAllNotifications().size());
+
+        // The event was deleted in the calendar: the check removed its row.
+        event.delete(mCr);
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, mNm.getCurrentInterruptionFilter());
+        assertEquals(0, CalendarFocus.activeEndFor(mContext, profile.id));
+        assertEquals(0, shadowOf(mNm).getAllNotifications().size());
+    }
+
+    @Test
+    @Config(sdk = 28)
+    public void androidPieKeepsTheUsersOwnChange() {
+        mNm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
+        final CalendarProfile profile = addProfile(true);
+        final long now = System.currentTimeMillis();
+        addEvent(profile, now - 5 * MIN, now + 30 * MIN);
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+
+        // The user turns Do Not Disturb off during the event: it stays off.
+        mNm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, mNm.getCurrentInterruptionFilter());
+        assertEquals(0, CalendarFocus.activeEndFor(mContext, profile.id));
+    }
+
+    @Test
+    @Config(sdk = 28)
+    public void noAccessNoFocus() {
+        shadowOf(mNm).setNotificationPolicyAccessGranted(false);
+        mNm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
+        final CalendarProfile profile = addProfile(true);
+        final long now = System.currentTimeMillis();
+        addEvent(profile, now - 5 * MIN, now + 30 * MIN);
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_ALL, mNm.getCurrentInterruptionFilter());
+        assertEquals(0, CalendarFocus.activeEndFor(mContext, profile.id));
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void android15CreatesItsOwnMode() {
+        final CalendarProfile profile = addProfile(true);
+        profile.focusFilter = CalendarProfile.FOCUS_PRIORITY;
+        profile.updateProfile(mCr);
+        final long now = System.currentTimeMillis();
+        addEvent(profile, now - 5 * MIN, now + 30 * MIN);
+
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        final Map<String, AutomaticZenRule> rules = mNm.getAutomaticZenRules();
+        assertEquals(1, rules.size());
+        final AutomaticZenRule rule = rules.values().iterator().next();
+        assertNotNull(rule);
+        assertEquals(mContext.getString(com.best.deskclock.R.string.focus_mode_name), rule.getName());
+        assertEquals(NotificationManager.INTERRUPTION_FILTER_PRIORITY, rule.getInterruptionFilter());
+        assertTrue(CalendarFocus.activeEndFor(mContext, profile.id) > now);
+
+        // A second look reuses the rule.
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        assertEquals(1, mNm.getAutomaticZenRules().size());
+    }
+
+    @Test
+    @Config(sdk = 35)
+    public void profileWithoutFocusLeavesDoNotDisturbAlone() {
+        final CalendarProfile profile = addProfile(false);
+        final long now = System.currentTimeMillis();
+        addEvent(profile, now - 5 * MIN, now + 30 * MIN);
+        CalendarFocus.update(mContext, CalendarProfile.getProfiles(mCr));
+        assertTrue(mNm.getAutomaticZenRules().isEmpty());
+        assertFalse(CalendarFocus.activeEndFor(mContext, profile.id) > 0);
+    }
+}

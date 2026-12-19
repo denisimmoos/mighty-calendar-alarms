@@ -1637,4 +1637,27 @@
     <string name="mute_alarms_switch_description">Alle Wecker stumm. Lange drücken: stumm bis zu einer Zeit</string>
     <string name="notifications_off_banner">Benachrichtigungen sind aus. Wecker und Timer klingeln, lassen sich aber nicht vom Sperrbildschirm aus stoppen.</string>
     <string name="notifications_off_button">Einschalten</string>
+
+    <!-- Fokus (#112): „Nicht stören“ während passender Termine. -->
+    <string name="focus_section">Fokus</string>
+    <string name="focus_switch">„Nicht stören“ während des Termins</string>
+    <string name="focus_help">Schaltet „Nicht stören“ zu Beginn jedes passenden Termins ein und an seinem Ende aus. Danach ist das Handy wieder wie vorher. MCA-Alarme klingeln trotzdem. Nicht für ganztägige Termine.</string>
+    <string name="focus_let_through">Durchlassen</string>
+    <string name="focus_alarms_only">Nur Alarme</string>
+    <string name="focus_priority">Deine „Nicht stören“-Einstellungen</string>
+    <string name="focus_no_access">Erlaube den Zugriff auf „Nicht stören“. Ohne ihn kann Fokus sich nicht einschalten.</string>
+    <string name="focus_allow_access">Zugriff erlauben</string>
+    <string name="focus_sheet_title">Fokus ausschalten bis…</string>
+    <string name="focus_sheet_hint">Fokus geht bis dahin nicht an und ist danach von selbst wieder an. Die Alarme klingeln weiter. Wird mit dem Profil gespeichert.</string>
+    <string name="focus_mode_name">MCA Fokus</string>
+    <string name="focus_channel">Fokus</string>
+    <string name="focus_on_until">Fokus an bis %s</string>
+    <string name="focus_off">Fokus aus</string>
+    <string name="focus_next">Fokus · nächster %s</string>
+    <string name="focus_end_now">Jetzt beenden</string>
+    <string name="focus_edit_profile">Profil bearbeiten</string>
+    <string name="focus_permission_title">ZUGRIFF AUF „NICHT STÖREN“ ERLAUBEN</string>
+    <string name="focus_permission_requirement">Nur für Profile mit Fokus</string>
+    <string name="focus_permission_dialog_title">Zugriff auf „Nicht stören“</string>
+    <string name="focus_permission_dialog_text">Damit kann Fokus „Nicht stören“ während deiner Termine ein- und ausschalten.\n\nOhne ihn bleibt Fokus aus. Die Alarme klingeln trotzdem.</string>
 </resources>

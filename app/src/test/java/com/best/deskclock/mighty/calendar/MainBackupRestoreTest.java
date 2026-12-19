@@ -266,6 +266,10 @@ public class MainBackupRestoreTest {
         profile.taskListId = 3;
         profile.taskListWhen = com.best.deskclock.mighty.tasker.CalendarTasker.WHEN_START
             | com.best.deskclock.mighty.tasker.CalendarTasker.WHEN_END;
+        // Focus (#112): off until a set time, letting the phone's own exceptions through.
+        profile.focusEnabled = false;
+        profile.focusOffUntil = 4_102_444_800_000L;
+        profile.focusFilter = CalendarProfile.FOCUS_PRIORITY;
         profile.addProfile(cr);
         final android.content.ContentValues before = CalendarProfile.getProfile(cr, profile.id).createContentValues();
 

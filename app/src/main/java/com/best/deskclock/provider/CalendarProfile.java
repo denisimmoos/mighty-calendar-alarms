@@ -136,7 +136,10 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         TASK_LIST_ID,
         TASK_LIST_WHEN,
         TASK_LIST_OFF_UNTIL,
-        VIBRATION_PATTERN
+        VIBRATION_PATTERN,
+        FOCUS_ENABLED,
+        FOCUS_FILTER,
+        FOCUS_OFF_UNTIL
     };
 
     // These must be kept in sync with QUERY_COLUMNS above.
@@ -202,6 +205,14 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     private static final int TASK_LIST_WHEN_INDEX = 59;
     private static final int TASK_LIST_OFF_UNTIL_INDEX = 60;
     private static final int VIBRATION_PATTERN_INDEX = 61;
+    private static final int FOCUS_ENABLED_INDEX = 62;
+    private static final int FOCUS_FILTER_INDEX = 63;
+    private static final int FOCUS_OFF_UNTIL_INDEX = 64;
+
+    /** {@link #focusFilter}: only alarms get through while Focus is on. The default. */
+    public static final int FOCUS_ALARMS_ONLY = 0;
+    /** {@link #focusFilter}: the phone's own Do Not Disturb exceptions get through. */
+    public static final int FOCUS_PRIORITY = 1;
 
     /** Default of {@link #taskerWhen}: no alarm chosen; every Tasker option starts off. */
     public static final int DEFAULT_TASKER_WHEN = 0;
@@ -332,6 +343,12 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
      * setting. New and existing profiles start empty.
      */
     public String vibrationPattern = "";
+    /** Focus: Do Not Disturb during each matching event (#112). Off by default. */
+    public boolean focusEnabled;
+    /** What gets through while Focus is on: {@link #FOCUS_ALARMS_ONLY} or {@link #FOCUS_PRIORITY}. */
+    public int focusFilter = FOCUS_ALARMS_ONLY;
+    /** While {@link #focusEnabled} is off: when it is on again by itself, 0 for never. */
+    public long focusOffUntil;
     /**
      * When the profile was deleted (milliseconds since the epoch), 0 if it is not. A deleted
      * profile stays in Settings > Deleted profiles until it is restored or deleted permanently.
@@ -455,6 +472,17 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         taskListWhen = c.getInt(TASK_LIST_WHEN_INDEX);
         taskListOffUntil = taskListEnabled ? 0 : Math.max(0, c.getLong(TASK_LIST_OFF_UNTIL_INDEX));
         vibrationPattern = c.isNull(VIBRATION_PATTERN_INDEX) ? "" : c.getString(VIBRATION_PATTERN_INDEX);
+        focusEnabled = c.getInt(FOCUS_ENABLED_INDEX) == 1;
+        focusFilter = c.getInt(FOCUS_FILTER_INDEX) == FOCUS_PRIORITY ? FOCUS_PRIORITY : FOCUS_ALARMS_ONLY;
+        focusOffUntil = focusEnabled ? 0 : Math.max(0, c.getLong(FOCUS_OFF_UNTIL_INDEX));
+    }
+
+    /**
+     * @return {@code true} if the profile turns on Focus now: switched on, or switched off until
+     * a time that has passed.
+     */
+    public boolean isFocusOn(long now) {
+        return focusEnabled || (focusOffUntil > 0 && now >= focusOffUntil);
     }
 
     /**
@@ -568,6 +596,9 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(TASK_LIST_WHEN, taskListWhen);
         values.put(TASK_LIST_OFF_UNTIL, taskListEnabled ? 0 : Math.max(0, taskListOffUntil));
         values.put(VIBRATION_PATTERN, vibrationPattern == null ? "" : vibrationPattern);
+        values.put(FOCUS_ENABLED, focusEnabled ? 1 : 0);
+        values.put(FOCUS_FILTER, focusFilter == FOCUS_PRIORITY ? FOCUS_PRIORITY : FOCUS_ALARMS_ONLY);
+        values.put(FOCUS_OFF_UNTIL, focusEnabled ? 0 : Math.max(0, focusOffUntil));
         values.put(DELETED_AT, Math.max(0, deletedAt));
         values.put(LOCATION_REGEX, locationRegex == null ? "" : locationRegex);
         values.put(DESCRIPTION_REGEX, descriptionRegex == null ? "" : descriptionRegex);

@@ -37,6 +37,8 @@
     <uses-permission android:name="android.permission.TURN_SCREEN_ON" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Focus (#112): Do Not Disturb during matching events. -->
+    <uses-permission android:name="android.permission.ACCESS_NOTIFICATION_POLICY" />
     <!-- Optional: lets a task list pop up over other apps when an alarm rings. -->
     <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS" />
@@ -710,6 +712,10 @@
 
         <receiver
             android:name="com.best.deskclock.mighty.calendar.CalendarProfilePause$ResumeReceiver"
+            android:exported="false" />
+
+        <receiver
+            android:name="com.best.deskclock.mighty.calendar.CalendarFocus$Receiver"
             android:exported="false" />
 
         <receiver

@@ -113,6 +113,12 @@ public final class CalendarAlarmLog {
      * without a slot, like {@link #TASKER}.
      */
     public static final String TASK_LIST = "CAL_TASK_LIST";
+    /**
+     * Focus turned Do Not Disturb on or off for an event (#112); details = the end in
+     * milliseconds when it went on, empty when it went off. Written without a slot, like
+     * {@link #TASKER}.
+     */
+    public static final String FOCUS = "CAL_FOCUS";
 
     /**
      * Leaves out the ring-mode note written right after "rang": it says how the alarm rang, not
@@ -422,6 +428,28 @@ public final class CalendarAlarmLog {
             insert(context, entry);
         } catch (Exception e) {
             LogUtils.e("CalendarAlarmLog: could not write " + TASKER, e);
+        }
+    }
+
+    /**
+     * Writes that Focus went on until {@code end} for an event, or off ({@code end} 0). The
+     * profile is {@code null} when the event or profile is gone. Never throws.
+     */
+    static void recordFocus(Context context, @Nullable CalendarProfile profile, @Nullable String title, long end) {
+        try {
+            final Entry entry = new Entry();
+            entry.time = System.currentTimeMillis();
+            entry.type = FOCUS;
+            entry.title = title == null ? "" : title;
+            entry.details = end > 0 ? String.valueOf(end) : "";
+            if (profile != null) {
+                entry.profileId = profile.id;
+                entry.profileName = displayName(profile);
+            }
+            entry.slot = SLOT_UNKNOWN;
+            insert(context, entry);
+        } catch (Exception e) {
+            LogUtils.e("CalendarAlarmLog: could not write " + FOCUS, e);
         }
     }
 
@@ -1034,6 +1062,9 @@ public final class CalendarAlarmLog {
                 : context.getString(R.string.alarm_log_silenced_until, formatDateTime(context, parseLong(entry.details)));
             case RING_MODE -> describeRingMode(context, entry.details);
             case TASKER -> describeTasker(context, entry.details);
+            case FOCUS -> entry.details == null || entry.details.isEmpty()
+                ? context.getString(R.string.focus_off)
+                : context.getString(R.string.focus_on_until, formatTime(context, parseLong(entry.details)));
             case TASK_LIST -> context.getString(R.string.alarm_log_task_list_done,
                 entry.details == null ? "" : entry.details);
             case SOUND_BACK -> context.getString(RESUMED_MANUAL.equals(entry.details)

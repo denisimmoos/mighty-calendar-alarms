@@ -30,6 +30,7 @@ import com.best.deskclock.mighty.tasker.TaskerBridge;
 import com.best.deskclock.mighty.tasklist.CalendarTaskList;
 import com.best.deskclock.mighty.tasklist.TaskLists;
 import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.ringtone.RingtonePickerActivity;
 import com.best.deskclock.settings.SettingsActivity;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
@@ -62,6 +63,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private static final String STATE_OPENED_CALENDAR_ID = "state_opened_calendar_id";
     private static final String STATE_TASKER_TASK = "state_tasker_task";
     private static final String STATE_TASKER_OFF_UNTIL = "state_tasker_off_until";
+    private static final String STATE_FOCUS_OFF_UNTIL = "state_focus_off_until";
     private static final String STATE_TASK_LIST_ID = "state_task_list_id";
     private static final String STATE_TASK_LIST_OFF_UNTIL = "state_task_list_off_until";
     private static final String STATE_VIBRATION_PATTERN = "state_vibration_pattern";
@@ -116,6 +118,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private String mTaskerTask = "";
     /** While the Tasker switch is off: when it is on again by itself, 0 for never. */
     private long mTaskerOffUntil;
+    /** While the Focus switch is off: when it is on again by itself, 0 for never (#112). */
+    private long mFocusOffUntil;
+    /** The "Off until" picker of the Focus switch, while it shows. */
+    private CalendarPauseSheet mFocusSheet;
     /** The "Off until" picker of the Tasker switch, while it shows. */
     @Nullable
     private CalendarPauseSheet mTaskerSheet;
@@ -332,6 +338,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         final long now = System.currentTimeMillis();
         mTaskerTask = mProfile.taskerTask == null ? "" : mProfile.taskerTask;
         mTaskerOffUntil = mProfile.taskerEnabled || mProfile.taskerOffUntil <= now ? 0 : mProfile.taskerOffUntil;
+        mFocusOffUntil = mProfile.focusEnabled || mProfile.focusOffUntil <= now ? 0 : mProfile.focusOffUntil;
         mTaskListId = mProfile.taskListId;
         mVibrationPattern = mProfile.vibrationPattern == null ? "" : mProfile.vibrationPattern;
         if (savedInstanceState != null) {
@@ -345,6 +352,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         if (savedInstanceState != null) {
             mTaskerTask = savedInstanceState.getString(STATE_TASKER_TASK, mTaskerTask);
             mTaskerOffUntil = savedInstanceState.getLong(STATE_TASKER_OFF_UNTIL, mTaskerOffUntil);
+            mFocusOffUntil = savedInstanceState.getLong(STATE_FOCUS_OFF_UNTIL, mFocusOffUntil);
         }
 
         bindForm(savedInstanceState == null);
@@ -426,6 +434,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         outState.putString(STATE_VIBRATION_PATTERN, mVibrationPattern);
         outState.putLong(STATE_TASK_LIST_OFF_UNTIL, mTaskListOffUntil);
         outState.putLong(STATE_TASKER_OFF_UNTIL, mTaskerOffUntil);
+        outState.putLong(STATE_FOCUS_OFF_UNTIL, mFocusOffUntil);
         outState.putInt(STATE_WIFI_TARGET, mWifiTarget == mVibrateWifiNetworks ? 1 : mWifiTarget == mFlashWifiNetworks ? 2 : 0);
     }
 
@@ -437,6 +446,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             updateWifiPermission();
             // Tasker may have been installed or set up meanwhile.
             updateTaskerStatus();
+            // Do Not Disturb access may have been allowed meanwhile.
+            updateFocusFields();
             // A list may have been made, renamed or deleted, or "Display over other apps" allowed.
             bindTaskListName();
             updateTaskListOverlay();
@@ -452,6 +463,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         if (mTaskerSheet != null) {
             mTaskerSheet.getDialog().dismiss();
             mTaskerSheet = null;
+        }
+        if (mFocusSheet != null && mFocusSheet.getDialog() != null) {
+            mFocusSheet.getDialog().dismiss();
+            mFocusSheet = null;
         }
         if (mTaskListSheet != null && mTaskListSheet.getDialog() != null) {
             mTaskListSheet.getDialog().dismiss();
@@ -483,6 +498,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         bindVibration(fillInputs);
         bindSnooze(fillInputs);
         bindWifi(fillInputs);
+        bindFocus(fillInputs);
         bindLookahead(fillInputs);
         bindTaskList(fillInputs);
         bindTasker(fillInputs);
@@ -1439,6 +1455,11 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mProfile.taskListId = mTaskListId;
         mProfile.taskListWhen = taskListWhenFromChips();
 
+        mProfile.focusEnabled = mBinding.focusSwitch.isChecked();
+        mProfile.focusOffUntil = mProfile.focusEnabled ? 0 : mFocusOffUntil;
+        mProfile.focusFilter = mBinding.focusPriority.isChecked()
+            ? CalendarProfile.FOCUS_PRIORITY : CalendarProfile.FOCUS_ALARMS_ONLY;
+
         mProfile.taskerEnabled = mBinding.taskerSwitch.isChecked();
         mProfile.taskerOffUntil = mProfile.taskerEnabled ? 0 : mTaskerOffUntil;
         mProfile.taskerTask = mTaskerTask;
@@ -1721,6 +1742,61 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             when |= CalendarTasker.WHEN_END;
         }
         return when;
+    }
+
+    // Focus (#112)
+
+    /** The Focus section: switch with "Off until", what gets through, Do Not Disturb access. */
+    private void bindFocus(boolean fillInputs) {
+        if (fillInputs) {
+            mBinding.focusSwitch.setChecked(mProfile.isFocusOn(System.currentTimeMillis()));
+            final boolean priority = mProfile.focusFilter == CalendarProfile.FOCUS_PRIORITY;
+            mBinding.focusPriority.setChecked(priority);
+            mBinding.focusAlarmsOnly.setChecked(!priority);
+        }
+        mBinding.focusSwitch.setOnCheckedChangeListener((button, checked) -> {
+            if (checked) {
+                // Switched on by hand: no "Off until" any more.
+                mFocusOffUntil = 0;
+            }
+            updateFocusFields();
+        });
+        // Like every switch: a long press turns it off until a set time.
+        mBinding.focusSwitch.setOnLongClickListener(v -> {
+            if (!mBinding.focusSwitch.isEnabled()) {
+                return false;
+            }
+            mFocusSheet = CalendarPauseSheet.showFocus(this, getSupportFragmentManager(), mFocusOffUntil, end -> {
+                mBinding.focusSwitch.setChecked(false);
+                mFocusOffUntil = end;
+                updateFocusFields();
+            });
+            return true;
+        });
+        mBinding.focusAccessButton.setOnClickListener(v -> {
+            try {
+                startActivity(CalendarFocus.createAccessIntent());
+            } catch (android.content.ActivityNotFoundException e) {
+                LogUtils.e("CalendarProfileEditActivity: no Do Not Disturb access screen", e);
+            }
+        });
+        updateFocusFields();
+    }
+
+    /** Fields while the switch is on, the access note while access is missing, "Off until" while paused. */
+    private void updateFocusFields() {
+        if (mBinding == null) {
+            return;
+        }
+        final boolean on = mBinding.focusSwitch.isChecked();
+        mBinding.focusFields.setVisibility(on ? VISIBLE : GONE);
+        mBinding.focusAccessFields.setVisibility(on && !CalendarFocus.hasAccess(this) ? VISIBLE : GONE);
+        final boolean paused = !on && mFocusOffUntil > System.currentTimeMillis();
+        mBinding.focusOffUntil.setVisibility(paused ? VISIBLE : GONE);
+        if (paused) {
+            mBinding.focusOffUntil.setText(getString(R.string.calendar_pause_off_until,
+                CalendarProfilePause.formatEnd(this, mFocusOffUntil)));
+        }
     }
 
     // Tasker (#77)

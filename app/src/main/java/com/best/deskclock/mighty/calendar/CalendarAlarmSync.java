@@ -183,6 +183,8 @@ public final class CalendarAlarmSync {
         CalendarWifiPrescan.schedule(appContext);
         // Wake up when the next pause ends, also after a restart or a restore.
         CalendarProfilePause.schedule(appContext, profiles);
+        // Focus follows the stored events: a moved, shortened or deleted event changes it now.
+        CalendarFocus.update(appContext, profiles);
 
         if (before != null) {
             logChanges(appContext, trigger, before, canReadCalendar, !profiles.isEmpty());

@@ -1,0 +1,522 @@
+package com.best.deskclock.mighty.calendar;
+
+import android.Manifest;
+import android.app.AlarmManager;
+import android.app.AutomaticZenRule;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.content.BroadcastReceiver;
+import android.content.ComponentName;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.provider.Settings;
+import android.service.notification.Condition;
+
+import androidx.annotation.ChecksSdkIntAtLeast;
+import androidx.annotation.Nullable;
+import androidx.annotation.RequiresApi;
+import androidx.annotation.VisibleForTesting;
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+
+import com.best.deskclock.DeskClock;
+import com.best.deskclock.DeskClockApplication;
+import com.best.deskclock.R;
+import com.best.deskclock.mighty.mute.GlobalMuteController;
+import com.best.deskclock.provider.CalendarAlarmEvent;
+import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.utils.LogUtils;
+import com.best.deskclock.utils.PermissionUtils;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.function.Predicate;
+
+/**
+ * Focus (#112): Do Not Disturb from the start to the end of each event of a profile with Focus
+ * on. Planned from the events the calendar check stored, so a moved, shortened or deleted event
+ * changes Focus at the next check.
+ * <ul>
+ * <li>Android 10 and newer: the app's own automatic rule "MCA Focus" (a mode of its own on
+ * Android 15). The system puts back the user's own mode when it ends.</li>
+ * <li>Android 8 and 9: the app sets the interruption filter itself and puts the one from before
+ * back at the end, unless the user changed it meanwhile.</li>
+ * </ul>
+ * No Focus for all-day events (they have no end), single alarms switched off, paused or switched
+ * off profiles, Global off, or while the profile's Wi-Fi check says "not near" at the start.
+ */
+public final class CalendarFocus {
+
+    private static final String PREFS_NAME = "calendar_focus";
+    /** Event row ids Focus is on for right now. */
+    private static final String KEY_ACTIVE_IDS = "active_ids";
+    /** Profile ids Focus is on for right now (profile cards). */
+    private static final String KEY_ACTIVE_PROFILES = "active_profiles";
+    /** When the current Focus ends, 0 when it is off. */
+    private static final String KEY_ACTIVE_END = "active_end";
+    /** Event row ids the user ended Focus for ("End now", or Do Not Disturb turned off by hand). */
+    private static final String KEY_ENDED_IDS = "ended_ids";
+    /** Android 8 and 9: the filter before Focus, and the one Focus set. */
+    private static final String KEY_PREVIOUS_FILTER = "previous_filter";
+    private static final String KEY_SET_FILTER = "set_filter";
+    /** Android 10+: id of the app's automatic rule. */
+    private static final String KEY_RULE_ID = "rule_id";
+
+    private static final String CHANNEL_ID = "calendar_focus";
+    private static final int NOTIFICATION_ID = 0x0CA2F0C5;
+    static final String ACTION_END_NOW = "com.best.deskclock.mighty.calendar.FOCUS_END_NOW";
+
+    private CalendarFocus() {
+    }
+
+    /** One event Focus is planned for. */
+    public record Window(long eventRowId, long profileId, String title, long begin, long end, int filter) {
+        boolean contains(long now) {
+            return begin <= now && now < end;
+        }
+    }
+
+    /**
+     * What Focus does now: on with {@code activeIds} until {@code activeEnd}, or off (empty ids).
+     * {@code nextWake} is the next start or end to look again, 0 if none.
+     */
+    public record Plan(Set<Long> activeIds, Set<Long> activeProfiles, long activeEnd, int filter,
+                       @Nullable Window main, long nextWake) {
+        public boolean isOn() {
+            return !activeIds.isEmpty();
+        }
+    }
+
+    /**
+     * @return the events Focus is planned for, from now on: profiles on with Focus on, alarms
+     * switched on, events with an end (not all-day). Empty while Global off is on.
+     */
+    @VisibleForTesting
+    static List<Window> windows(List<CalendarProfile> profiles, List<CalendarAlarmEvent> events, long now,
+                                boolean globalOff) {
+        final List<Window> windows = new ArrayList<>();
+        if (globalOff) {
+            return windows;
+        }
+        final Map<Long, CalendarProfile> byId = new HashMap<>();
+        for (CalendarProfile profile : profiles) {
+            if (profile.enabled && !profile.isDeleted() && profile.isFocusOn(now)) {
+                byId.put(profile.id, profile);
+            }
+        }
+        if (byId.isEmpty()) {
+            return windows;
+        }
+        for (CalendarAlarmEvent event : events) {
+            final CalendarProfile profile = byId.get(event.profileId);
+            if (profile == null || !event.userEnabled || event.end <= event.begin || event.end <= now) {
+                continue;
+            }
+            windows.add(new Window(event.id, profile.id, event.title == null ? "" : event.title,
+                event.begin, event.end, profile.focusFilter));
+        }
+        return windows;
+    }
+
+    /**
+     * @param ended     event row ids the user ended Focus for
+     * @param wasActive event row ids Focus was already on for: the Wi-Fi check only decides the
+     *                  start, so a later check without a fresh scan doesn't end Focus
+     * @param wifiSkips whether the Wi-Fi check of a profile keeps its alarms quiet right now
+     */
+    @VisibleForTesting
+    static Plan plan(List<Window> windows, long now, Set<Long> ended, Set<Long> wasActive,
+                     Predicate<Long> wifiSkips) {
+        final Set<Long> ids = new HashSet<>();
+        final Set<Long> profiles = new HashSet<>();
+        final Map<Long, Boolean> wifi = new HashMap<>();
+        long activeEnd = 0;
+        long nextWake = 0;
+        boolean alarmsOnly = false;
+        Window main = null;
+        for (Window window : windows) {
+            if (window.begin > now) {
+                nextWake = earliest(nextWake, window.begin);
+                continue;
+            }
+            if (!window.contains(now) || ended.contains(window.eventRowId)) {
+                continue;
+            }
+            if (!wasActive.contains(window.eventRowId)
+                && wifi.computeIfAbsent(window.profileId, wifiSkips::test)) {
+                continue;
+            }
+            ids.add(window.eventRowId);
+            profiles.add(window.profileId);
+            nextWake = earliest(nextWake, window.end);
+            alarmsOnly |= window.filter == CalendarProfile.FOCUS_ALARMS_ONLY;
+            if (main == null || window.end > main.end) {
+                main = window;
+            }
+            activeEnd = Math.max(activeEnd, window.end);
+        }
+        final int filter = ids.isEmpty() || alarmsOnly
+            ? CalendarProfile.FOCUS_ALARMS_ONLY : CalendarProfile.FOCUS_PRIORITY;
+        return new Plan(ids, profiles, activeEnd, filter, main, nextWake);
+    }
+
+    private static long earliest(long a, long b) {
+        return a == 0 ? b : Math.min(a, b);
+    }
+
+    /** @return {@code true} if a profile uses Focus, also one switched off until a set time. */
+    public static boolean isUsed(List<CalendarProfile> profiles) {
+        for (CalendarProfile profile : profiles) {
+            if (profile.focusEnabled || profile.focusOffUntil > 0) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /** @return {@code true} if the app may change Do Not Disturb. */
+    public static boolean hasAccess(Context context) {
+        final NotificationManager nm = context.getSystemService(NotificationManager.class);
+        return nm != null && nm.isNotificationPolicyAccessGranted();
+    }
+
+    /** @return the screen where the user allows Do Not Disturb access */
+    public static Intent createAccessIntent() {
+        return new Intent(Settings.ACTION_NOTIFICATION_POLICY_ACCESS_SETTINGS)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+    }
+
+    /**
+     * @return when Focus of the profile ends, if it is on now; 0 otherwise. Reads only the stored
+     * state: cheap enough for the profile cards.
+     */
+    public static long activeEndFor(Context context, long profileId) {
+        final SharedPreferences prefs = prefs(context);
+        final long end = prefs.getLong(KEY_ACTIVE_END, 0);
+        if (end <= System.currentTimeMillis()) {
+            return 0;
+        }
+        return readIds(prefs, KEY_ACTIVE_PROFILES).contains(profileId) ? end : 0;
+    }
+
+    /** @return the start of the profile's next Focus, 0 if none is planned. */
+    public static long nextStartFor(CalendarProfile profile, List<CalendarAlarmEvent> events, long now) {
+        if (!profile.enabled || !profile.isFocusOn(now)) {
+            return 0;
+        }
+        long next = 0;
+        for (CalendarAlarmEvent event : events) {
+            if (event.profileId == profile.id && event.userEnabled && event.end > event.begin
+                && event.begin > now) {
+                next = earliest(next, event.begin);
+            }
+        }
+        return next;
+    }
+
+    /**
+     * Turns Focus on or off as the stored events say, and plans the next look. Runs in the
+     * background, at the end of every calendar check and at every start and end of an event.
+     */
+    public static synchronized void update(Context context, List<CalendarProfile> profiles) {
+        try {
+            updateLocked(context.getApplicationContext(), profiles, System.currentTimeMillis());
+        } catch (Throwable e) {
+            LogUtils.e("CalendarFocus: update failed", e);
+        }
+    }
+
+    private static void updateLocked(Context context, List<CalendarProfile> profiles, long now) {
+        final SharedPreferences prefs = prefs(context);
+        final Set<Long> wasActive = readIds(prefs, KEY_ACTIVE_IDS);
+        final Set<Long> ended = readIds(prefs, KEY_ENDED_IDS);
+        final NotificationManager nm = context.getSystemService(NotificationManager.class);
+
+        // Android 8 and 9: the user changed Do Not Disturb during Focus: leave it as it is.
+        if (!wasActive.isEmpty() && !usesRule() && nm != null
+            && nm.getCurrentInterruptionFilter() != prefs.getInt(KEY_SET_FILTER, -1)) {
+            ended.addAll(wasActive);
+            prefs.edit().remove(KEY_SET_FILTER).remove(KEY_PREVIOUS_FILTER).apply();
+            wasActive.clear();
+        }
+
+        final List<Window> windows = windows(profiles,
+            CalendarAlarmEvent.getAllEvents(context.getContentResolver()), now,
+            GlobalMuteController.isOffActive(context));
+        final Map<Long, CalendarProfile> byId = new HashMap<>();
+        for (CalendarProfile profile : profiles) {
+            byId.put(profile.id, profile);
+        }
+        Plan plan = plan(windows, now, ended, wasActive, id -> CalendarWifiGate.isSkipping(
+            CalendarWifiGate.status(context, byId.get(id), false)));
+        final boolean access = hasAccess(context);
+        if (plan.isOn() && !access) {
+            LogUtils.w("CalendarFocus: no Do Not Disturb access, Focus stays off");
+            plan = new Plan(Set.of(), Set.of(), 0, CalendarProfile.FOCUS_ALARMS_ONLY, null, plan.nextWake());
+        }
+
+        if (plan.isOn()) {
+            turnOn(context, prefs, plan, !wasActive.isEmpty());
+            for (Long id : plan.activeIds()) {
+                if (!wasActive.contains(id)) {
+                    final Window window = find(windows, id);
+                    if (window != null) {
+                        CalendarAlarmLog.recordFocus(context, byId.get(window.profileId()), window.title(), window.end());
+                    }
+                }
+            }
+            showNotification(context, plan);
+        } else {
+            if (!wasActive.isEmpty() || prefs.contains(KEY_SET_FILTER)) {
+                turnOff(context, prefs);
+            }
+            cancelNotification(context);
+        }
+        for (Long id : wasActive) {
+            if (!plan.activeIds().contains(id)) {
+                final Window window = find(windows, id);
+                CalendarAlarmLog.recordFocus(context, window == null ? null : byId.get(window.profileId()),
+                    window == null ? null : window.title(), 0);
+            }
+        }
+
+        // Forget ended events that are over or gone.
+        final Set<Long> keepEnded = new HashSet<>();
+        for (Window window : windows) {
+            if (ended.contains(window.eventRowId())) {
+                keepEnded.add(window.eventRowId());
+            }
+        }
+        prefs.edit()
+            .putStringSet(KEY_ACTIVE_IDS, toStrings(plan.activeIds()))
+            .putStringSet(KEY_ACTIVE_PROFILES, toStrings(plan.activeProfiles()))
+            .putLong(KEY_ACTIVE_END, plan.activeEnd())
+            .putStringSet(KEY_ENDED_IDS, toStrings(keepEnded))
+            .apply();
+        schedule(context, plan.nextWake());
+    }
+
+    @Nullable
+    private static Window find(List<Window> windows, long id) {
+        for (Window window : windows) {
+            if (window.eventRowId() == id) {
+                return window;
+            }
+        }
+        return null;
+    }
+
+    /** "End now": Focus ends for the events it is on for now. */
+    static synchronized void endNow(Context context) {
+        final SharedPreferences prefs = prefs(context);
+        final Set<Long> ended = readIds(prefs, KEY_ENDED_IDS);
+        ended.addAll(readIds(prefs, KEY_ACTIVE_IDS));
+        prefs.edit().putStringSet(KEY_ENDED_IDS, toStrings(ended)).apply();
+        update(context, CalendarProfile.getProfiles(context.getContentResolver()));
+    }
+
+    @ChecksSdkIntAtLeast(api = Build.VERSION_CODES.Q)
+    private static boolean usesRule() {
+        return Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
+    }
+
+    private static int systemFilter(int focusFilter) {
+        return focusFilter == CalendarProfile.FOCUS_PRIORITY
+            ? NotificationManager.INTERRUPTION_FILTER_PRIORITY : NotificationManager.INTERRUPTION_FILTER_ALARMS;
+    }
+
+    private static Uri conditionId(Context context) {
+        return new Uri.Builder().scheme(Condition.SCHEME).authority(context.getPackageName()).appendPath("focus").build();
+    }
+
+    private static void turnOn(Context context, SharedPreferences prefs, Plan plan, boolean alreadyOn) {
+        final NotificationManager nm = context.getSystemService(NotificationManager.class);
+        final int filter = systemFilter(plan.filter());
+        try {
+            if (usesRule()) {
+                final String id = ensureRule(context, nm, prefs, filter);
+                if (id != null) {
+                    nm.setAutomaticZenRuleState(id, new Condition(conditionId(context),
+                        context.getString(R.string.focus_on_until,
+                            CalendarProfilePause.formatEnd(context, plan.activeEnd())), Condition.STATE_TRUE));
+                }
+            } else {
+                if (!alreadyOn || !prefs.contains(KEY_SET_FILTER)) {
+                    prefs.edit().putInt(KEY_PREVIOUS_FILTER, nm.getCurrentInterruptionFilter()).apply();
+                }
+                nm.setInterruptionFilter(filter);
+                prefs.edit().putInt(KEY_SET_FILTER, filter).apply();
+            }
+        } catch (RuntimeException e) {
+            LogUtils.e("CalendarFocus: could not turn Do Not Disturb on", e);
+        }
+    }
+
+    private static void turnOff(Context context, SharedPreferences prefs) {
+        final NotificationManager nm = context.getSystemService(NotificationManager.class);
+        try {
+            if (usesRule()) {
+                final String id = prefs.getString(KEY_RULE_ID, null);
+                if (id != null && nm.getAutomaticZenRule(id) != null) {
+                    nm.setAutomaticZenRuleState(id, new Condition(conditionId(context),
+                        context.getString(R.string.focus_off), Condition.STATE_FALSE));
+                }
+            } else if (prefs.contains(KEY_SET_FILTER)) {
+                // Only if it is still what Focus set: a change by the user stays.
+                if (nm.getCurrentInterruptionFilter() == prefs.getInt(KEY_SET_FILTER, -1)) {
+                    nm.setInterruptionFilter(prefs.getInt(KEY_PREVIOUS_FILTER,
+                        NotificationManager.INTERRUPTION_FILTER_ALL));
+                }
+            }
+        } catch (RuntimeException e) {
+            LogUtils.e("CalendarFocus: could not turn Do Not Disturb off", e);
+        }
+        prefs.edit().remove(KEY_SET_FILTER).remove(KEY_PREVIOUS_FILTER).apply();
+    }
+
+    /** @return the id of the app's automatic rule, created if needed, with the given filter */
+    @Nullable
+    @RequiresApi(Build.VERSION_CODES.Q)
+    private static String ensureRule(Context context, NotificationManager nm, SharedPreferences prefs, int filter) {
+        String id = prefs.getString(KEY_RULE_ID, null);
+        AutomaticZenRule rule = id == null ? null : nm.getAutomaticZenRule(id);
+        if (rule == null) {
+            final ComponentName settings = new ComponentName(context, DeskClock.class);
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+                // Android 15+: a mode of its own, shown as a calendar mode in Settings > Modes.
+                rule = new AutomaticZenRule.Builder(context.getString(R.string.focus_mode_name), conditionId(context))
+                    .setConfigurationActivity(settings)
+                    .setInterruptionFilter(filter)
+                    .setType(AutomaticZenRule.TYPE_SCHEDULE_CALENDAR)
+                    .setEnabled(true)
+                    .build();
+            } else {
+                rule = new AutomaticZenRule(context.getString(R.string.focus_mode_name), null,
+                    settings, conditionId(context), null, filter, true);
+            }
+            id = nm.addAutomaticZenRule(rule);
+            prefs.edit().putString(KEY_RULE_ID, id).apply();
+        } else if (rule.getInterruptionFilter() != filter) {
+            // The user's own changes to the mode (name, switched off) stay; only the filter follows.
+            rule.setInterruptionFilter(filter);
+            nm.updateAutomaticZenRule(id, rule);
+        }
+        return id;
+    }
+
+    private static void showNotification(Context context, Plan plan) {
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && ContextCompat.checkSelfPermission(context,
+                Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+                return;
+            }
+            final NotificationManager nm = context.getSystemService(NotificationManager.class);
+            nm.createNotificationChannel(new NotificationChannel(CHANNEL_ID,
+                context.getString(R.string.focus_channel), NotificationManager.IMPORTANCE_LOW));
+            final Intent open = new Intent(context, DeskClock.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            final PendingIntent content = PendingIntent.getActivity(context, NOTIFICATION_ID, open,
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            final PendingIntent endNow = PendingIntent.getBroadcast(context, NOTIFICATION_ID,
+                new Intent(context, Receiver.class).setAction(ACTION_END_NOW),
+                PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            final NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_focus)
+                .setContentTitle(context.getString(R.string.focus_on_until,
+                    CalendarProfilePause.formatEnd(context, plan.activeEnd())))
+                .setContentText(plan.main() == null ? null : plan.main().title())
+                .setOngoing(true)
+                .setOnlyAlertOnce(true)
+                .setSilent(true)
+                .setCategory(NotificationCompat.CATEGORY_STATUS)
+                .setContentIntent(content)
+                .addAction(0, context.getString(R.string.focus_end_now), endNow);
+            if (plan.main() != null) {
+                final PendingIntent edit = PendingIntent.getActivity(context, NOTIFICATION_ID + 1,
+                    CalendarProfileEditActivity.createIntent(context, plan.main().profileId())
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+                    PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+                builder.addAction(0, context.getString(R.string.focus_edit_profile), edit);
+            }
+            nm.notify(NOTIFICATION_ID, builder.build());
+        } catch (RuntimeException e) {
+            LogUtils.e("CalendarFocus: could not show the notification", e);
+        }
+    }
+
+    private static void cancelNotification(Context context) {
+        final NotificationManager nm = context.getSystemService(NotificationManager.class);
+        if (nm != null) {
+            nm.cancel(NOTIFICATION_ID);
+        }
+    }
+
+    private static void schedule(Context context, long time) {
+        try {
+            final AlarmManager am = context.getSystemService(AlarmManager.class);
+            final PendingIntent intent = PendingIntent.getBroadcast(context, 0,
+                new Intent(context, Receiver.class),
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            if (time == 0) {
+                am.cancel(intent);
+            } else {
+                PermissionUtils.setWakeUp(context, am, time, intent);
+            }
+        } catch (Exception e) {
+            LogUtils.e("CalendarFocus: could not plan the next start or end", e);
+        }
+    }
+
+    private static SharedPreferences prefs(Context context) {
+        return DeskClockApplication.getDeviceSharedPreferences(context, PREFS_NAME);
+    }
+
+    private static Set<Long> readIds(SharedPreferences prefs, String key) {
+        final Set<Long> ids = new HashSet<>();
+        for (String s : prefs.getStringSet(key, Set.of())) {
+            try {
+                ids.add(Long.parseLong(s));
+            } catch (NumberFormatException ignored) {
+                // Written by this class only.
+            }
+        }
+        return ids;
+    }
+
+    private static Set<String> toStrings(Set<Long> ids) {
+        final Set<String> strings = new HashSet<>();
+        for (Long id : ids) {
+            strings.add(String.valueOf(id));
+        }
+        return strings;
+    }
+
+    /** Wakes up at the start or end of an event with Focus, and for "End now". */
+    public static final class Receiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            final Context appContext = context.getApplicationContext();
+            final boolean endNow = ACTION_END_NOW.equals(intent.getAction());
+            final PendingResult result = goAsync();
+            CalendarAlarmSync.EXECUTOR.execute(() -> {
+                try {
+                    if (endNow) {
+                        endNow(appContext);
+                    } else {
+                        update(appContext, CalendarProfile.getProfiles(appContext.getContentResolver()));
+                    }
+                } finally {
+                    result.finish();
+                }
+            });
+        }
+    }
+}

@@ -631,4 +631,23 @@ public class CalendarProfileUpgradeTest {
         }
         db.close();
     }
+
+    /** Version 60 adds Focus (#112): off, alarms only, no "Off until", for every profile. */
+    @Test
+    public void upgradeFromVersion59LeavesFocusOff() {
+        final SQLiteDatabase db = SQLiteDatabase.create(null);
+        db.execSQL("CREATE TABLE calendar_profiles (_id INTEGER PRIMARY KEY, vibrate INTEGER NOT NULL DEFAULT 1);");
+        db.execSQL("INSERT INTO calendar_profiles (_id, vibrate) VALUES (1, 0);");
+        db.execSQL("CREATE TABLE calendar_alert_events (_id INTEGER PRIMARY KEY, alarm_id INTEGER NOT NULL DEFAULT -1);");
+        final ClockDatabaseHelper helper = new ClockDatabaseHelper(ApplicationProvider.getApplicationContext());
+        helper.onUpgrade(db, 59, 60);
+        try (Cursor c = db.rawQuery("SELECT vibrate, focus_enabled, focus_filter, focus_off_until FROM calendar_profiles", null)) {
+            assertTrue(c.moveToFirst());
+            assertEquals(0, c.getInt(0));
+            assertEquals(0, c.getInt(1));
+            assertEquals(0, c.getInt(2));
+            assertEquals(0, c.getLong(3));
+        }
+        db.close();
+    }
 }
