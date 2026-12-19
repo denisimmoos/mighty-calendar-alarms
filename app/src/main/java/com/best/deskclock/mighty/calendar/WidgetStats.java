@@ -308,43 +308,33 @@ public final class WidgetStats extends BroadcastReceiver {
      * The Today widget when the screen shown has no alarms. Reads the log, the profiles and the
      * next alarm: off the main thread.
      *
-     * @param upcomingScreen  the Upcoming screen is shown, not the whole day
-     * @param dayHadAlarms    today has alarms, only none still to come (Upcoming screen only)
+     * @param upcomingScreen  the Upcoming screen is shown, not the whole day: today's numbers;
+     *                        the Today screen shows the numbers since the start
      */
     @NonNull
     @WorkerThread
-    public static Today forToday(Context context, long now, boolean upcomingScreen, boolean dayHadAlarms) {
+    public static Today forToday(Context context, long now, boolean upcomingScreen) {
         final Resources res = context.getResources();
         final List<Line> lines = new ArrayList<>();
-        final Counts counts = sinceStart(context);
-        if (upcomingScreen && dayHadAlarms) {
-            // Today's alarms are over: the numbers since the start, today in one line, what comes next.
+        if (upcomingScreen) {
+            // Nothing more to come today: today's numbers, what comes next, how long nothing was missed.
             final Counts today = count(CalendarAlarmLog.getEntriesSince(context,
                 CalendarProfile.INVALID_ID, TodayAlarms.startOfDay(now)), 0, new HashMap<>());
-            lines.add(new Line(R.drawable.ic_check, context.getString(R.string.widget_stats_today_line,
-                res.getQuantityString(R.plurals.widget_stats_alarms, today.rang(), today.rang()),
-                res.getQuantityString(R.plurals.widget_stats_snoozes, today.snoozed(), today.snoozed()),
-                res.getQuantityString(R.plurals.widget_stats_missed, today.missed(), today.missed()))));
             addNextAlarm(context, now, lines);
-            if (counts.avgRingSeconds() > 0) {
+            if (today.avgRingSeconds() > 0) {
                 lines.add(new Line(R.drawable.ic_tab_timer_static, context.getString(R.string.widget_stats_average,
-                    CalendarAlarmLog.describeDuration(context, counts.avgRingSeconds()))));
+                    CalendarAlarmLog.describeDuration(context, today.avgRingSeconds()))));
             }
-            return new Today(counts, context.getString(R.string.widget_stats_since_caption, since(context)), lines);
-        }
-        if (upcomingScreen) {
-            // A day without alarms, Upcoming screen: the numbers since the start, what comes
-            // next, and how long nothing was missed.
-            addNextAlarm(context, now, lines);
             final int clean = daysWithoutMiss(context, now);
             if (clean > 0) {
                 lines.add(new Line(R.drawable.ic_check,
                     res.getQuantityString(R.plurals.widget_stats_no_miss, clean, clean)));
             }
             addLastCheck(context, now, lines);
-            return new Today(counts, context.getString(R.string.widget_stats_since_caption, since(context)), lines);
+            return new Today(today, context.getString(R.string.widget_stats_today_caption), lines);
         }
         // A day without alarms, Today screen: everything since the start.
+        final Counts counts = sinceStart(context);
         if (counts.avgRingSeconds() > 0) {
             lines.add(new Line(R.drawable.ic_tab_timer_static, context.getString(R.string.widget_stats_average,
                 CalendarAlarmLog.describeDuration(context, counts.avgRingSeconds()))));

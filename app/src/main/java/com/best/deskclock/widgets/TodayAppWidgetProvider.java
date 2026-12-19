@@ -184,13 +184,12 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
             items = new ArrayList<>();
         }
         final boolean upcomingOnly = isUpcomingOnly(context);
-        final boolean dayHasAlarms = !items.isEmpty();
         items = shown(items, now, upcomingOnly);
         // Nothing to show on this screen: statistics instead (#113), different on each screen.
         WidgetStats.Today stats = null;
         if (items.isEmpty() && WidgetStats.isOn(context, now)) {
             try {
-                stats = WidgetStats.forToday(context, now, upcomingOnly, dayHasAlarms);
+                stats = WidgetStats.forToday(context, now, upcomingOnly);
             } catch (Exception e) {
                 LogUtils.e("TodayAppWidgetProvider: could not read the statistics", e);
             }

@@ -102,7 +102,7 @@ public class WidgetStatsScreenshotTest {
     private void today(String lang, String state, int widthDp, int heightDp) throws Exception {
         final long now = System.currentTimeMillis();
         final boolean upcoming = !state.equals("today");
-        final WidgetStats.Today stats = WidgetStats.forToday(context, now, upcoming, state.equals("over"));
+        final WidgetStats.Today stats = WidgetStats.forToday(context, now, upcoming);
         save(TodayWidgetScreenshots.widgetWithStats(context, stats, upcoming, widthDp, heightDp), widthDp, heightDp,
             "today-" + state + "-" + widthDp + "x" + heightDp + "-" + lang + ".png");
     }

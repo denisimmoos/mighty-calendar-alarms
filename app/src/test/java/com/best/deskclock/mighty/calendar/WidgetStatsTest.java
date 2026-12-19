@@ -174,7 +174,7 @@ public class WidgetStatsTest {
         DeviceStats.onAlarmFired(context);
         WidgetStats.countSinceStart(context, entry(CalendarAlarmLog.RANG, now - DAY, 1, "Work", 0));
         WidgetStats.countSinceStart(context, entry(CalendarAlarmLog.DISMISSED, now - DAY + 70_000, 1, "Work", 70));
-        final WidgetStats.Today stats = WidgetStats.forToday(context, now, false, false);
+        final WidgetStats.Today stats = WidgetStats.forToday(context, now, false);
         assertNotNull(stats.counts());
         assertEquals(1, stats.counts().rang());
         assertTrue(stats.caption(), stats.caption().startsWith("Since "));
@@ -183,28 +183,28 @@ public class WidgetStatsTest {
     }
 
     @Test
-    public void upcomingScreenOfAnEmptyDayShowsTheNumbersSinceTheStartAndLooksAhead() {
+    public void upcomingScreenOfAnEmptyDayShowsTodaysNumbersAndLooksAhead() {
         WidgetStats.countSinceStart(context, entry(CalendarAlarmLog.MISSED, now - 5 * DAY - 1000, 1, "Work", 0));
-        final WidgetStats.Today stats = WidgetStats.forToday(context, now, true, false);
-        assertEquals(1, stats.counts().missed());
-        assertTrue(stats.caption(), stats.caption().startsWith("Since "));
+        final WidgetStats.Today stats = WidgetStats.forToday(context, now, true);
+        assertEquals(0, stats.counts().missed());
+        assertEquals("Today", stats.caption());
         final String lines = stats.lines().toString();
         assertTrue(lines, lines.contains("No missed alarm for 5 days"));
     }
 
     @Test
-    public void upcomingScreenAfterTheDaysAlarmsShowsSinceTheStartAndToday() {
+    public void upcomingScreenAfterTheDaysAlarmsShowsTodaysNumbers() {
         final long start = TodayAlarms.startOfDay(now);
         DeviceStats.onAlarmFired(context);
         DeviceStats.onAlarmFired(context);
         log(CalendarAlarmLog.RANG, start + 1000, 1, "Work", 0);
-        // Yesterday: not part of today's line.
+        log(CalendarAlarmLog.SNOOZED, start + 2000, 1, "Work", 0);
+        // Yesterday: not today's.
         log(CalendarAlarmLog.RANG, start - 1000, 1, "Work", 0);
-        final WidgetStats.Today stats = WidgetStats.forToday(context, now, true, true);
-        assertNotNull(stats.counts());
-        assertEquals(2, stats.counts().rang());
-        assertTrue(stats.caption(), stats.caption().startsWith("Since "));
-        assertEquals("Today: 1 alarm · 0 snoozes · 0 missed", stats.lines().get(0).text());
+        final WidgetStats.Today stats = WidgetStats.forToday(context, now, true);
+        assertEquals(1, stats.counts().rang());
+        assertEquals(1, stats.counts().snoozed());
+        assertEquals("Today", stats.caption());
     }
 
     @Test
