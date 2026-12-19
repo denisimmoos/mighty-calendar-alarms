@@ -4,6 +4,9 @@ package com.best.deskclock.tiles;
 
 import android.content.ComponentName;
 import android.content.Context;
+import android.graphics.Bitmap;
+import android.graphics.Canvas;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.Icon;
 import android.service.quicksettings.Tile;
 import android.service.quicksettings.TileService;
@@ -83,7 +86,7 @@ public abstract class QuietTileService extends TileService {
         final boolean switchedOff = isSwitchedOff(this);
         final boolean on = switchedOff == onWhenSwitchedOff();
         tile.setLabel(getString(label()));
-        tile.setIcon(Icon.createWithResource(this, icon(switchedOff)));
+        tile.setIcon(tileIcon(this, icon(switchedOff)));
         // Highlighted (the system's accent, blue) reads "On", grey reads "Off".
         tile.setState(on ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         if (SdkUtils.isAtLeastAndroid10()) {
@@ -104,6 +107,24 @@ public abstract class QuietTileService extends TileService {
         }
         return context.getString(on ? R.string.quiet_tile_until : R.string.quiet_tile_off_until,
             QuietTimeAppWidgetProvider.endLabel(context, end, now));
+    }
+
+    /**
+     * @return the symbol as a picture, not as a resource number: right after an update the system
+     * can still hold the old version's resources, and since numbers moved when a new symbol was
+     * added, a blue "On" tile showed the crossed-out bell
+     */
+    @NonNull
+    static Icon tileIcon(@NonNull Context context, @DrawableRes int res) {
+        final Drawable drawable = context.getDrawable(res);
+        if (drawable == null) {
+            return Icon.createWithResource(context, res);
+        }
+        final int size = Math.round(24 * context.getResources().getDisplayMetrics().density);
+        final Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
+        drawable.setBounds(0, 0, size, size);
+        drawable.draw(new Canvas(bitmap));
+        return Icon.createWithBitmap(bitmap);
     }
 
     /**
