@@ -9,6 +9,8 @@ import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.AudioManager;
+import android.media.ToneGenerator;
 import android.provider.Settings;
 
 import androidx.annotation.Nullable;
@@ -18,6 +20,7 @@ import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.mighty.calendar.CalendarSyncInterval;
+import com.best.deskclock.timer.TimerDiskVibrations;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.PermissionUtils;
 
@@ -116,16 +119,15 @@ public final class TaskListBringBack extends BroadcastReceiver {
         final int signal = getSignal(context);
         if (signal != SIGNAL_VIBRATE) {
             try {
-                final android.media.ToneGenerator tone =
-                    new android.media.ToneGenerator(android.media.AudioManager.STREAM_ALARM, 100);
-                tone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 300);
+                final ToneGenerator tone = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
+                tone.startTone(ToneGenerator.TONE_PROP_BEEP, 300);
                 AppExecutors.getMainThread().postDelayed(tone::release, 600);
             } catch (RuntimeException e) {
                 // No tone generator on this device: no beep.
             }
         }
         if (signal != SIGNAL_BEEP) {
-            com.best.deskclock.timer.TimerDiskVibrations.vibrate(context, new long[]{0, 250}, new int[]{0, 255});
+            TimerDiskVibrations.vibrate(context, new long[]{0, 250}, new int[]{0, 255});
         }
     }
 

@@ -1722,7 +1722,7 @@
     <string name="task_list_back_like_settings_off">Wie in den Einstellungen (dort ausgeschaltet)</string>
     <string name="task_list_back_every_value">Alle %1$s</string>
     <string name="task_list_back_stop_value">Aufhören nach %1$s</string>
-    <string name="task_list_back_editor_hint">Nach X kommt die Liste zurück, bis sie erledigt ist.\n\nDer Schalter in Einstellungen &gt; Aufgabenlisten schaltet es für alle Listen aus.\nDie Endzeit zählt ab dem ersten Erscheinen der Liste.\nBei gesperrtem Handy meldet sich stattdessen die Benachrichtigung.</string>
+    <string name="task_list_back_editor_hint">Nach X kommt die Liste zurück, bis sie erledigt ist.\n\nDer Schalter in Einstellungen &gt; Aufgabenlisten schaltet es für alle Listen aus.\nNur X holt sie zurück, nicht Zurück.\nDie Endzeit zählt ab dem ersten Erscheinen der Liste.\nBei gesperrtem Handy erscheint sie über dem Sperrbildschirm.</string>
     <string name="task_list_back_signal_title">Signal</string>
     <string name="task_list_back_signal_both">Kurzer Ton und Vibration</string>
     <string name="task_list_back_signal_beep">Kurzer Ton</string>

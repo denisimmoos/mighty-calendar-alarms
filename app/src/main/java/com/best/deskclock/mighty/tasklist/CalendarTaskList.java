@@ -12,6 +12,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.provider.Settings;
+import android.text.format.DateFormat;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
@@ -32,6 +33,7 @@ import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.SdkUtils;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
@@ -339,7 +341,7 @@ public final class CalendarTaskList {
         final long left = Math.max(60_000L, TaskListRuns.KEEP_MILLIS - (System.currentTimeMillis() - run.created));
         final String text = run.nextBack > 0
             ? context.getString(R.string.task_list_notification_back, run.tickedCount(), run.tasks.size(),
-                android.text.format.DateFormat.getTimeFormat(context).format(new java.util.Date(run.nextBack)))
+                DateFormat.getTimeFormat(context).format(new Date(run.nextBack)))
             : context.getString(R.string.task_list_notification_text, run.tickedCount(), run.tasks.size());
         final NotificationCompat.Builder b = new NotificationCompat.Builder(context,
                 alert ? CHANNEL_BACK_ID : CHANNEL_ID)

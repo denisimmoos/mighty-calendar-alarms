@@ -174,6 +174,33 @@ public class TaskListPopupTest {
     }
 
     @Test
+    public void onlyXBringsTheListBackLater() throws Exception {
+        run(14);
+        try (ActivityController<TaskListActivity> c = Robolectric.buildActivity(TaskListActivity.class,
+                TaskListActivity.createIntent(mContext, 14))) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.setup();
+            drain();
+            // Back closes it too, but it doesn't come back (#114).
+            c.get().getOnBackPressedDispatcher().onBackPressed();
+            drain();
+        }
+        assertEquals(0, TaskListRuns.get(mContext, 14).nextBack);
+        try (ActivityController<TaskListActivity> c = Robolectric.buildActivity(TaskListActivity.class,
+                TaskListActivity.createIntent(mContext, 14))) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.setup();
+            drain();
+            final View root = c.get().findViewById(R.id.taskListScrim);
+            // The line says it comes back, then X plans it.
+            assertEquals(View.VISIBLE, root.findViewById(R.id.taskListBackLine).getVisibility());
+            root.findViewById(R.id.taskListClose).performClick();
+            drain();
+        }
+        assertTrue(TaskListRuns.get(mContext, 14).nextBack > System.currentTimeMillis());
+    }
+
+    @Test
     public void aFinishedOrUnknownListDoesNotOpen() throws Exception {
         assertNull(TaskListRuns.get(mContext, 13));
         try (ActivityController<TaskListActivity> c = Robolectric.buildActivity(TaskListActivity.class,

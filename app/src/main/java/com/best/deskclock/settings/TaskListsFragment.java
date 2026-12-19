@@ -7,6 +7,9 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.text.format.DateUtils;
 import android.view.Gravity;
 import android.view.HapticFeedbackConstants;
 import android.view.LayoutInflater;
@@ -65,7 +68,7 @@ public class TaskListsFragment extends ScreenFragment {
     private GlobalSwitchPreference mBringBackPref;
     private CalendarPauseSheet mBringBackSheet;
     /** Switches "Bring back" on again on screen when its "Off until" ends while the screen is open. */
-    private final android.os.Handler mHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final Runnable mRefreshBringBack = this::refreshBringBack;
 
     private static final String KEY_LIST = "key_task_lists_list";
@@ -208,7 +211,7 @@ public class TaskListsFragment extends ScreenFragment {
         if (paused) {
             mBringBackPref.setSummary(context.getString(R.string.task_list_back_paused_summary,
                 CalendarProfilePause.formatEnd(context, end)));
-            if (end - now < android.text.format.DateUtils.DAY_IN_MILLIS) {
+            if (end - now < DateUtils.DAY_IN_MILLIS) {
                 mHandler.postDelayed(mRefreshBringBack, Math.max(0, end - now) + 500);
             }
         } else {
