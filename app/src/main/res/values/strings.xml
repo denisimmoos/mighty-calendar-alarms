@@ -2519,4 +2519,8 @@
     <string name="task_list_back_every_value">Every %1$s</string>
     <string name="task_list_back_stop_value">Stop after %1$s</string>
     <string name="task_list_back_editor_hint">After X, the list comes back until it is done.\n\nThe switch in Settings &gt; Task lists turns it off for every list.\nThe stop time counts from when the list first popped up.\nOn a locked phone, its notification alerts instead.</string>
+    <string name="task_list_back_signal_title">Signal</string>
+    <string name="task_list_back_signal_both">Short beep and vibration</string>
+    <string name="task_list_back_signal_beep">Short beep</string>
+    <string name="task_list_back_signal_vibrate">Short vibration</string>
 </resources>

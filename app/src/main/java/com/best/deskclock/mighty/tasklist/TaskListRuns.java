@@ -58,6 +58,8 @@ public final class TaskListRuns {
         public long listId;
         /** When the list comes back to the front after X (#114); 0 if it doesn't. */
         public long nextBack;
+        /** When it last came back by itself (#114); 0 if never. */
+        public long lastBack;
 
         public int tickedCount() {
             int n = 0;
@@ -105,6 +107,9 @@ public final class TaskListRuns {
             if (nextBack > 0) {
                 json.put("nextBack", nextBack);
             }
+            if (lastBack > 0) {
+                json.put("lastBack", lastBack);
+            }
             if (contacts != null && !contacts.isEmpty()) {
                 json.put("contacts", TaskLists.contactsToJson(contacts));
             }
@@ -135,6 +140,7 @@ public final class TaskListRuns {
             run.created = json.optLong("created");
             run.listId = json.optLong("listId");
             run.nextBack = json.optLong("nextBack");
+            run.lastBack = json.optLong("lastBack");
             return run;
         }
     }

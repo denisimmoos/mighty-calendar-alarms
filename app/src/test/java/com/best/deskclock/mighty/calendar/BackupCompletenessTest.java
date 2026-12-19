@@ -105,6 +105,8 @@ public class BackupCompletenessTest {
             .putLong(com.best.deskclock.mighty.tasklist.TaskListBringBack.KEY_OFF_UNTIL, 4_102_444_800_000L)
             .putInt(com.best.deskclock.mighty.tasklist.TaskListBringBack.KEY_EVERY, 7)
             .putInt(com.best.deskclock.mighty.tasklist.TaskListBringBack.KEY_STOP, 120)
+            .putInt(com.best.deskclock.mighty.tasklist.TaskListBringBack.KEY_SIGNAL,
+                com.best.deskclock.mighty.tasklist.TaskListBringBack.SIGNAL_VIBRATE)
             // Two named stopwatches, the first one running.
             .putStringSet("stopwatches_list", new HashSet<>(Arrays.asList("1", "2")))
             .putString("sw_label_1", "Tea")

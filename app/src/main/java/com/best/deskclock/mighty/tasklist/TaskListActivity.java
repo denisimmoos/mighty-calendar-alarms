@@ -60,7 +60,7 @@ public class TaskListActivity extends AppCompatActivity {
             finish();
             return;
         }
-        CalendarTaskList.setShowing(getApplicationContext(), mAlarmId, true);
+        CalendarTaskList.setShowing(mAlarmId, true);
         mOwnsShowing = true;
         setContentView(R.layout.task_list_popup);
         final View root = findViewById(R.id.taskListScrim);
@@ -114,7 +114,7 @@ public class TaskListActivity extends AppCompatActivity {
     @Override
     protected void onDestroy() {
         if (mOwnsShowing) {
-            CalendarTaskList.setShowing(getApplicationContext(), mAlarmId, false);
+            CalendarTaskList.setShowing(mAlarmId, false);
         }
         super.onDestroy();
     }

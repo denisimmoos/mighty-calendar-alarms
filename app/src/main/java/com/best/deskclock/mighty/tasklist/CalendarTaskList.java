@@ -50,7 +50,7 @@ public final class CalendarTaskList {
 
     private static final String CHANNEL_ID = "task_lists";
     /** A list that comes back while it can't open by itself: this one alerts (#114). */
-    private static final String CHANNEL_BACK_ID = "task_lists_back";
+    private static final String CHANNEL_BACK_ID = "task_lists_back_signal";
     /** Notification ids: this plus the alarm id, apart from the app's other notifications. */
     private static final int NOTIFICATION_BASE = 0x7A5C0000;
 
@@ -267,12 +267,11 @@ public final class CalendarTaskList {
         });
     }
 
-    static void setShowing(Context context, long alarmId, boolean showing) {
+    static void setShowing(long alarmId, boolean showing) {
         if (showing) {
             SHOWING.add(alarmId);
-        } else if (SHOWING.remove(alarmId) && alarmId != TEST_ALARM_ID) {
-            // Closed before it is done: it comes back later (#114).
-            TaskListBringBack.onClosed(context, alarmId);
+        } else {
+            SHOWING.remove(alarmId);
         }
     }
 
@@ -324,8 +323,15 @@ public final class CalendarTaskList {
         manager.createNotificationChannel(new NotificationChannel(
             CHANNEL_ID, context.getString(R.string.task_list_channel), NotificationManager.IMPORTANCE_DEFAULT));
         if (alert) {
-            manager.createNotificationChannel(new NotificationChannel(CHANNEL_BACK_ID,
-                context.getString(R.string.task_list_back_channel), NotificationManager.IMPORTANCE_HIGH));
+            // Heads-up without its own sound: the list plays the beep or vibration chosen in
+            // Settings > Task lists (TaskListBringBack.signal).
+            final NotificationChannel back = new NotificationChannel(CHANNEL_BACK_ID,
+                context.getString(R.string.task_list_back_channel), NotificationManager.IMPORTANCE_HIGH);
+            back.setSound(null, null);
+            back.enableVibration(false);
+            manager.createNotificationChannel(back);
+            // The first test build's channel played Android's sound on top of the signal.
+            manager.deleteNotificationChannel("task_lists_back");
         }
         final PendingIntent open = PendingIntent.getActivity(context, notificationId(run.alarmId),
             TaskListActivity.createIntent(context, run.alarmId),

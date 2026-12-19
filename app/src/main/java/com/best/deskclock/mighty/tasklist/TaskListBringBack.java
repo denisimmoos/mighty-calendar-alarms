@@ -42,6 +42,12 @@ public final class TaskListBringBack extends BroadcastReceiver {
     public static final String KEY_OFF_UNTIL = "key_task_list_bring_back_off_until";
     public static final String KEY_EVERY = "key_task_list_bring_back_every";
     public static final String KEY_STOP = "key_task_list_bring_back_stop";
+    public static final String KEY_SIGNAL = "key_task_list_bring_back_signal";
+
+    /** The signal when a list comes back: a short beep and a short vibration (default), or one of them. */
+    public static final int SIGNAL_BOTH = 0;
+    public static final int SIGNAL_BEEP = 1;
+    public static final int SIGNAL_VIBRATE = 2;
 
     public static final boolean DEFAULT_ENABLED = true;
     public static final int MIN_EVERY_MINUTES = 1;
@@ -87,6 +93,42 @@ public final class TaskListBringBack extends BroadcastReceiver {
     }
 
     /** The switch: on or off for good, ending an "Off until". */
+    public static int getSignal(Context context) {
+        final int signal = prefs(context).getInt(KEY_SIGNAL, SIGNAL_BOTH);
+        return signal == SIGNAL_BEEP || signal == SIGNAL_VIBRATE ? signal : SIGNAL_BOTH;
+    }
+
+    public static void setSignal(Context context, int signal) {
+        prefs(context).edit().putInt(KEY_SIGNAL, signal).apply();
+    }
+
+    /** @return the signal's name, as Settings shows it */
+    public static String describeSignal(Context context, int signal) {
+        return context.getString(signal == SIGNAL_BEEP ? R.string.task_list_back_signal_beep
+            : signal == SIGNAL_VIBRATE ? R.string.task_list_back_signal_vibrate : R.string.task_list_back_signal_both);
+    }
+
+    /**
+     * The list comes back: a short beep on the alarm stream (it follows the alarm volume) and/or
+     * a short vibration, as chosen in Settings > Task lists.
+     */
+    static void signal(Context context) {
+        final int signal = getSignal(context);
+        if (signal != SIGNAL_VIBRATE) {
+            try {
+                final android.media.ToneGenerator tone =
+                    new android.media.ToneGenerator(android.media.AudioManager.STREAM_ALARM, 100);
+                tone.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 300);
+                AppExecutors.getMainThread().postDelayed(tone::release, 600);
+            } catch (RuntimeException e) {
+                // No tone generator on this device: no beep.
+            }
+        }
+        if (signal != SIGNAL_BEEP) {
+            com.best.deskclock.timer.TimerDiskVibrations.vibrate(context, new long[]{0, 250}, new int[]{0, 255});
+        }
+    }
+
     public static void setEnabled(Context context, boolean enabled) {
         prefs(context).edit().putBoolean(KEY_ENABLED, enabled).remove(KEY_OFF_UNTIL).apply();
     }
@@ -164,10 +206,11 @@ public final class TaskListBringBack extends BroadcastReceiver {
     }
 
     /**
-     * The list's window closed (X, Back, or a link opened from it) while it is not done: plans
-     * when it comes back. Runs on a background thread.
+     * X closed the list while it is not done: plans when it comes back. Only X does; Back, a
+     * link opened from the list or a list left open never bring it back. Runs on a background
+     * thread.
      */
-    static void onClosed(Context context, long alarmId) {
+    static void onClosedWithX(Context context, long alarmId) {
         final Context appContext = context.getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             try {
@@ -215,15 +258,24 @@ public final class TaskListBringBack extends BroadcastReceiver {
                 TaskListRuns.put(context, run);
                 continue;
             }
+            if (run.lastBack > 0 && now - run.lastBack < rule.everyMinutes() * MINUTE - 30_000L) {
+                // It came back less than one interval ago (a second wake-up): once per interval only.
+                run.nextBack = run.lastBack + rule.everyMinutes() * MINUTE;
+                TaskListRuns.put(context, run);
+                continue;
+            }
+            run.lastBack = now;
+            signal(context);
             if (canOpenOverOtherApps(context)) {
+                // On screen from now on, so no other wake-up opens it a second time.
+                CalendarTaskList.setShowing(run.alarmId, true);
                 TaskListRuns.put(context, run);
                 CalendarTaskList.notify(context, run, false);
                 final long alarmId = run.alarmId;
                 AppExecutors.getMainThread().post(() -> TaskListOverlay.show(context, alarmId));
             } else {
-                // Locked, or no "Display over other apps": the notification alerts (over the lock
-                // screen it opens the list), and the list comes back again if it stays closed.
-                run.nextBack = nextTime(rule, run, now);
+                // Locked, or no "Display over other apps": the notification alerts, and over the
+                // lock screen it opens the list. It comes back again only after the next X.
                 TaskListRuns.put(context, run);
                 CalendarTaskList.notify(context, run, true);
             }

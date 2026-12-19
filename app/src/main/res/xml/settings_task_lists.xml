@@ -46,6 +46,14 @@
             app:iconSpaceReserved="false"
             app:singleLineTitle="false" />
 
+        <Preference
+            android:key="key_task_list_bring_back_signal"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/task_list_back_signal_title"
+            android:persistent="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
         <com.best.deskclock.mighty.tasklist.TaskListBringBackStopPreference
             android:key="key_task_list_bring_back_stop"
             android:layout="@layout/settings_preference_slider_layout"

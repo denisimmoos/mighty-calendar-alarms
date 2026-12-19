@@ -166,8 +166,7 @@ public class TaskListBringBackTest {
     public void closingAnUnfinishedListPlansOneWakeUp() throws Exception {
         final TaskListRuns.Run run = run(System.currentTimeMillis());
         TaskListRuns.put(mContext, run);
-        CalendarTaskList.setShowing(mContext, 5, true);
-        CalendarTaskList.setShowing(mContext, 5, false);
+        TaskListBringBack.onClosedWithX(mContext, 5);
         drain();
 
         final long next = TaskListRuns.get(mContext, 5).nextBack;
@@ -181,8 +180,7 @@ public class TaskListBringBackTest {
     public void nothingIsPlannedWhenSwitchedOffOrDone() throws Exception {
         TaskListBringBack.setEnabled(mContext, false);
         TaskListRuns.put(mContext, run(System.currentTimeMillis()));
-        CalendarTaskList.setShowing(mContext, 5, true);
-        CalendarTaskList.setShowing(mContext, 5, false);
+        TaskListBringBack.onClosedWithX(mContext, 5);
         drain();
         assertEquals(0, TaskListRuns.get(mContext, 5).nextBack);
         assertTrue(bringBackAlarms().isEmpty());
@@ -191,8 +189,7 @@ public class TaskListBringBackTest {
         final TaskListRuns.Run done = run(System.currentTimeMillis());
         done.done = true;
         TaskListRuns.put(mContext, done);
-        CalendarTaskList.setShowing(mContext, 5, true);
-        CalendarTaskList.setShowing(mContext, 5, false);
+        TaskListBringBack.onClosedWithX(mContext, 5);
         drain();
         assertEquals(0, TaskListRuns.get(mContext, 5).nextBack);
     }
@@ -209,9 +206,68 @@ public class TaskListBringBackTest {
 
         final NotificationManager manager = mContext.getSystemService(NotificationManager.class);
         assertEquals(1, shadowOf(manager).getAllNotifications().size());
-        assertEquals("task_lists_back", shadowOf(manager).getAllNotifications().get(0).getChannelId());
+        assertEquals("task_lists_back_signal", shadowOf(manager).getAllNotifications().get(0).getChannelId());
         assertNotNull(shadowOf(manager).getAllNotifications().get(0).fullScreenIntent);
-        assertEquals(now + 3 * MINUTE, TaskListRuns.get(mContext, 5).nextBack);
+        // It comes back again only after the next X.
+        assertEquals(0, TaskListRuns.get(mContext, 5).nextBack);
+    }
+
+    @Test
+    public void itComesBackOnceAndAgainOnlyAfterTheNextX() throws Exception {
+        final long t = System.currentTimeMillis();
+        final TaskListRuns.Run run = run(t - MINUTE);
+        run.nextBack = t;
+        TaskListRuns.put(mContext, run);
+
+        TaskListBringBack.bringBackDue(mContext, t);
+        drain();
+        assertEquals(t, TaskListRuns.get(mContext, 5).lastBack);
+        // Not closed with X again: it doesn't come back by itself.
+        assertEquals(0, TaskListRuns.get(mContext, 5).nextBack);
+
+        // A late second wake-up within the interval shows nothing.
+        final TaskListRuns.Run early = TaskListRuns.get(mContext, 5);
+        early.nextBack = t + 10_000L;
+        TaskListRuns.put(mContext, early);
+        TaskListBringBack.bringBackDue(mContext, t + 10_000L);
+        drain();
+        assertEquals(t, TaskListRuns.get(mContext, 5).lastBack);
+        assertEquals(t + 3 * MINUTE, TaskListRuns.get(mContext, 5).nextBack);
+
+        // X again: one more time, 3 minutes later.
+        TaskListBringBack.onClosedWithX(mContext, 5);
+        drain();
+        assertTrue(TaskListRuns.get(mContext, 5).nextBack >= t + 3 * MINUTE);
+    }
+
+    @Test
+    public void overOtherAppsAListOnScreenIsNeverOpenedTwice() throws Exception {
+        org.robolectric.shadows.ShadowSettings.setCanDrawOverlays(true);
+        final long t = System.currentTimeMillis();
+        final TaskListRuns.Run run = run(t);
+        run.nextBack = t;
+        TaskListRuns.put(mContext, run);
+
+        TaskListBringBack.bringBackDue(mContext, t);
+        // On screen at once, before the window is added on the main thread.
+        assertTrue(CalendarTaskList.isShowing(5));
+        final TaskListRuns.Run again = TaskListRuns.get(mContext, 5);
+        again.nextBack = t + 3 * MINUTE;
+        TaskListRuns.put(mContext, again);
+        TaskListBringBack.bringBackDue(mContext, t + 3 * MINUTE);
+        assertEquals(t, TaskListRuns.get(mContext, 5).lastBack);
+        CalendarTaskList.setShowing(5, false);
+        drain();
+    }
+
+    @Test
+    public void theSignalIsBothUnlessOneIsPicked() {
+        assertEquals(TaskListBringBack.SIGNAL_BOTH, TaskListBringBack.getSignal(mContext));
+        TaskListBringBack.setSignal(mContext, TaskListBringBack.SIGNAL_VIBRATE);
+        assertEquals(TaskListBringBack.SIGNAL_VIBRATE, TaskListBringBack.getSignal(mContext));
+        TaskListBringBack.setSignal(mContext, 7);
+        assertEquals(TaskListBringBack.SIGNAL_BOTH, TaskListBringBack.getSignal(mContext));
+        assertEquals("Short vibration", TaskListBringBack.describeSignal(mContext, TaskListBringBack.SIGNAL_VIBRATE));
     }
 
     @Test

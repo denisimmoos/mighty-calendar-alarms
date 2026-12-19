@@ -181,7 +181,7 @@ public final class TimerDiskVibrations {
     }
 
     @SuppressWarnings("deprecation")
-    private static void vibrate(Context context, long[] pattern, int[] amplitudes) {
+    public static void vibrate(Context context, long[] pattern, int[] amplitudes) {
         final Vibrator vibrator = context.getSystemService(Vibrator.class);
         if (vibrator == null || !vibrator.hasVibrator()) {
             return;

@@ -76,7 +76,13 @@ final class TaskListPopup {
         final TextView subtitle = root.findViewById(R.id.taskListSubtitle);
         subtitle.setText(subtitle(root.getContext(), run));
         subtitle.setVisibility(subtitle.getText().length() == 0 ? View.GONE : View.VISIBLE);
-        root.findViewById(R.id.taskListClose).setOnClickListener(v -> onClose.run());
+        root.findViewById(R.id.taskListClose).setOnClickListener(v -> {
+            // Only X brings an unfinished list back later (#114), not Back or a link.
+            if (!mRun.done && !mRun.test) {
+                TaskListBringBack.onClosedWithX(mContext, mRun.alarmId);
+            }
+            onClose.run();
+        });
         final TextView backLine = root.findViewById(R.id.taskListBackLine);
         final String back = TaskListBringBack.describe(mContext, run);
         backLine.setText(back);

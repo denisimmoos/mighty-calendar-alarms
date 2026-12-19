@@ -121,6 +121,13 @@ public class TaskListsFragment extends ScreenFragment {
                     refreshBringBack();
                 }));
         }
+        final Preference signalPref = findPreference(TaskListBringBack.KEY_SIGNAL);
+        if (signalPref != null) {
+            signalPref.setOnPreferenceClickListener(p -> {
+                pickSignal();
+                return true;
+            });
+        }
         final Preference importPref = findPreference(KEY_IMPORT);
         if (importPref != null) {
             importPref.setOnPreferenceClickListener(p -> {
@@ -153,6 +160,30 @@ public class TaskListsFragment extends ScreenFragment {
         mHandler.removeCallbacks(mRefreshBringBack);
     }
 
+    /** "Signal": a short beep and vibration (default), or one of them, when a list comes back. */
+    private void pickSignal() {
+        final Context context = requireContext();
+        final int[] signals = {TaskListBringBack.SIGNAL_BOTH, TaskListBringBack.SIGNAL_BEEP,
+            TaskListBringBack.SIGNAL_VIBRATE};
+        final String[] names = new String[signals.length];
+        int checked = 0;
+        for (int i = 0; i < signals.length; i++) {
+            names[i] = TaskListBringBack.describeSignal(context, signals[i]);
+            if (signals[i] == TaskListBringBack.getSignal(context)) {
+                checked = i;
+            }
+        }
+        new MaterialAlertDialogBuilder(context)
+            .setTitle(R.string.task_list_back_signal_title)
+            .setSingleChoiceItems(names, checked, (dialog, which) -> {
+                TaskListBringBack.setSignal(context, signals[which]);
+                refreshBringBack();
+                dialog.dismiss();
+            })
+            .setNegativeButton(android.R.string.cancel, null)
+            .show();
+    }
+
     @VisibleForTesting
     public CalendarPauseSheet getBringBackSheet() {
         return mBringBackSheet;
@@ -183,7 +214,12 @@ public class TaskListsFragment extends ScreenFragment {
         } else {
             mBringBackPref.setSummary(enabled ? R.string.task_list_back_summary : R.string.task_list_back_off_summary);
         }
-        for (String key : new String[]{TaskListBringBack.KEY_EVERY, TaskListBringBack.KEY_STOP}) {
+        final Preference signalPref = findPreference(TaskListBringBack.KEY_SIGNAL);
+        if (signalPref != null) {
+            signalPref.setSummary(TaskListBringBack.describeSignal(context, TaskListBringBack.getSignal(context)));
+        }
+        for (String key : new String[]{TaskListBringBack.KEY_EVERY, TaskListBringBack.KEY_STOP,
+                TaskListBringBack.KEY_SIGNAL}) {
             final Preference pref = findPreference(key);
             if (pref != null) {
                 pref.setEnabled(enabled);
