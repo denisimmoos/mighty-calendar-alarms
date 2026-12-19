@@ -33,8 +33,8 @@ import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
 /**
- * Statistics from the alarm log for empty widgets (#113): the Next alarm widget without an
- * upcoming alarm, and the Today widget when the screen shown has no alarms. Worked out only when
+ * Statistics for the widgets (#113): the Next alarm widget without an upcoming alarm, the Today
+ * widget when the screen shown has no alarms, and the Today widget's Statistics screen. Worked out only when
  * a widget is built, which happens anyway: no wake-ups of its own, except one at the end of an
  * "Off until".
  */
@@ -45,10 +45,12 @@ public final class WidgetStats extends BroadcastReceiver {
     /** "Off until" of the switch, 0 if none. In the backup. */
     public static final String KEY_OFF_UNTIL = "key_widget_stats_off_until";
     public static final boolean DEFAULT_ENABLED = true;
-    /** Device-only: which widgets show statistics now, so a calendar check refreshes only them. */
+    /**
+     * Device-only: whether the Today widget shows statistics now, so a calendar check refreshes
+     * it only then (its "Calendar checked" line).
+     */
     private static final String SHOWN_PREFS = "widget_stats_shown";
-    public static final String SHOWN_TODAY = "today";
-    public static final String SHOWN_NEXT_ALARM = "next_alarm";
+    private static final String SHOWN_TODAY = "today";
 
     private static final String ACTION_OFF_UNTIL_END = "com.best.deskclock.action.WIDGET_STATS_BACK_ON";
 
@@ -69,8 +71,8 @@ public final class WidgetStats extends BroadcastReceiver {
     }
 
     /**
-     * The Today widget: three numbers with their caption (none on the Upcoming screen of a day
-     * without alarms), then short lines, most important first.
+     * The Today widget: three numbers with their caption ("Today" or "Since 12 Dec"), then short
+     * lines, most important first. No numbers when the widget is too small for them.
      */
     public record Today(@Nullable Counts counts, @Nullable String caption, List<Line> lines) {
     }
@@ -144,27 +146,27 @@ public final class WidgetStats extends BroadcastReceiver {
         }
     }
 
-    /** Notes whether a kind of widget shows statistics now; see {@link #afterCheck}. */
-    public static void noteShown(Context context, String widget, boolean shown) {
+    /** Notes whether the Today widget shows statistics now; see {@link #afterCheck}. */
+    public static void noteTodayShown(Context context, boolean shown) {
         final SharedPreferences prefs = DeskClockApplication.getDeviceSharedPreferences(context, SHOWN_PREFS);
-        if (prefs.getBoolean(widget, false) != shown) {
-            prefs.edit().putBoolean(widget, shown).apply();
+        if (prefs.getBoolean(SHOWN_TODAY, false) != shown) {
+            prefs.edit().putBoolean(SHOWN_TODAY, shown).apply();
         }
     }
 
     @VisibleForTesting
-    static boolean isShown(Context context) {
-        final SharedPreferences prefs = DeskClockApplication.getDeviceSharedPreferences(context, SHOWN_PREFS);
-        return prefs.getBoolean(SHOWN_TODAY, false) || prefs.getBoolean(SHOWN_NEXT_ALARM, false);
+    static boolean isTodayShown(Context context) {
+        return DeskClockApplication.getDeviceSharedPreferences(context, SHOWN_PREFS).getBoolean(SHOWN_TODAY, false);
     }
 
     /**
-     * After a calendar check: widgets that show statistics get the new check time. Only those:
-     * a check that changes nothing refreshes no widget otherwise.
+     * After a calendar check: a Today widget with statistics gets the new check time. Only it:
+     * a check that changes nothing refreshes no widget otherwise, and the Next alarm widget
+     * shows no check time.
      */
     static void afterCheck(Context context) {
-        if (isShown(context) && isOn(context, System.currentTimeMillis())) {
-            com.best.deskclock.base.AppExecutors.getMainThread().post(() -> WidgetUtils.updateAllDigitalWidgets(context));
+        if (isTodayShown(context)) {
+            com.best.deskclock.widgets.TodayAppWidgetProvider.refresh(context);
         }
     }
 

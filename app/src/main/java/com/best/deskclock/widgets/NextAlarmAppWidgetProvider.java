@@ -289,10 +289,9 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             mInfoFor = -1;
         }
         final String ring = mInfo != null ? mInfo.ring() : AlarmUtils.getNextAlarm(context);
-        // No upcoming alarm: statistics of the last days instead, in the same lines (#113), so
+        // No upcoming alarm: statistics since the start instead, in the same lines (#113), so
         // they are sized to the widget like an alarm.
         mStats = TextUtils.isEmpty(ring) ? stats(context) : null;
-        WidgetStats.noteShown(context, WidgetStats.SHOWN_NEXT_ALARM, mStats != null);
         return mStats != null ? mStats.headline() : ring;
     }
 
@@ -323,7 +322,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         return mInfo == null ? "" : mInfo.time();
     }
 
-    /** @return the profile line (with statistics: "No upcoming alarm · checked 13:20"), empty if none */
+    /** @return the profile line (with statistics: "No upcoming alarm"), empty if none */
     private String profileText() {
         if (mStats != null) {
             return mStats.footer();

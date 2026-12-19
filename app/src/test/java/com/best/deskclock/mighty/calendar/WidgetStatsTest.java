@@ -149,6 +149,27 @@ public class WidgetStatsTest {
     }
 
     @Test
+    public void aBackupFromBeforeTheNewCountersStartsThemFromTheRestoredLog() throws Exception {
+        WidgetStats.countSinceStart(context, entry(CalendarAlarmLog.MISSED, now - 2 * DAY, 2, "Home", 0));
+        WidgetStats.countSinceStart(context, entry(CalendarAlarmLog.MISSED, now - DAY, 2, "Home", 0));
+        final org.json.JSONObject old = new org.json.JSONObject()
+            .put("total_ring_count", 3).put("total_snooze_count", 1).put("stats_since", now - 9 * DAY);
+        // The restored log holds one missed alarm.
+        CalendarAlarmLog.clearAll(context);
+        CalendarAlarmLog.insert(context, entry(CalendarAlarmLog.MISSED, now - 3 * DAY, 2, "Home", 0));
+        DeviceStats.restoreFromBackup(context, old);
+        assertEquals(1, WidgetStats.sinceStart(context).missed());
+    }
+
+    @Test
+    public void aCalendarCheckRefreshesOnlyATodayWidgetWithStatistics() {
+        WidgetStats.noteTodayShown(context, true);
+        assertTrue(WidgetStats.isTodayShown(context));
+        WidgetStats.noteTodayShown(context, false);
+        assertFalse(WidgetStats.isTodayShown(context));
+    }
+
+    @Test
     public void nextAlarmWidgetTexts() {
         DeviceStats.onAlarmFired(context);
         DeviceStats.onAlarmFired(context);

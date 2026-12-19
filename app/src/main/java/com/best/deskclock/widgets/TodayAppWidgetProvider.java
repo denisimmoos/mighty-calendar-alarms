@@ -173,7 +173,7 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
             } catch (Exception e) {
                 LogUtils.e("TodayAppWidgetProvider: could not read the statistics", e);
             }
-            WidgetStats.noteShown(context, WidgetStats.SHOWN_TODAY, true);
+            WidgetStats.noteTodayShown(context, true);
             return buildStatsScreen(context, widgetId, stats);
         }
         List<TodayAlarms.Item> items;
@@ -198,7 +198,7 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
             stats = fit(context, widgetId, context.getString(upcomingOnly
                 ? R.string.today_widget_empty_upcoming : R.string.today_widget_empty), stats);
         }
-        WidgetStats.noteShown(context, WidgetStats.SHOWN_TODAY, stats != null);
+        WidgetStats.noteTodayShown(context, stats != null);
         // The count matches the rows shown.
         return build(context, widgetId, items, items.size(), upcomingOnly, stats);
     }

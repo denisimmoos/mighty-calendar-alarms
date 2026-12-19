@@ -17,7 +17,7 @@ public final class DeviceStats {
     private static final String KEY_TOTAL_SNOOZE_COUNT = "total_snooze_count";
     private static final String KEY_STATS_SINCE = "stats_since";
     // Since 1.9.6 (#113), for the widgets' statistics since the start. Started from the alarm log
-    // on first use (see seedIfNeeded), so they don't begin at zero.
+    // on first use (see seed), so they don't begin at zero.
     private static final String KEY_TOTAL_MISSED_COUNT = "total_missed_count";
     private static final String KEY_RING_SECONDS = "ring_seconds";
     private static final String KEY_TIMED_DISMISSALS = "timed_dismissals";
@@ -222,6 +222,9 @@ public final class DeviceStats {
             editor.putLong(KEY_LAST_MISSED, Math.max(0, json.optLong(KEY_LAST_MISSED, 0)));
             editor.putString(KEY_PROFILE_RINGS, json.optString(KEY_PROFILE_RINGS, "{}"));
             editor.putBoolean(KEY_SEEDED, true);
+        } else {
+            editor.remove(KEY_TOTAL_MISSED_COUNT).remove(KEY_RING_SECONDS).remove(KEY_TIMED_DISMISSALS)
+                .remove(KEY_LAST_MISSED).remove(KEY_PROFILE_RINGS).remove(KEY_SEEDED);
         }
         editor.apply();
     }
