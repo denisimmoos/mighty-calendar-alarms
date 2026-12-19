@@ -1,0 +1,1 @@
+• Behoben: Nach einem Update zeigen die Schnelleinstellungen und das Ruhezeit-Widget sofort das neue Aussehen.

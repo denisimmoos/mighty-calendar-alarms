@@ -1,0 +1,1 @@
+• Fixed: after an update, the Quick Settings tiles and the Quiet time widget show the new look at once.
