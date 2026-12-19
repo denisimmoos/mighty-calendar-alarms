@@ -62,6 +62,37 @@ public class ProfileActionBubblesTest {
         }
     }
 
+    /** A long press on a profile shows only Clone and Test: Share lives in the profile editor (#115). */
+    @Test
+    public void profileBubblesAreOnlyCloneAndTest() {
+        try (ActivityController<AppCompatActivity> c = Robolectric.buildActivity(AppCompatActivity.class)) {
+            c.get().setTheme(R.style.Theme_DeskClock);
+            c.setup();
+            final AppCompatActivity activity = c.get();
+            final View card = new View(activity);
+            ((ViewGroup) activity.findViewById(android.R.id.content)).addView(card,
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 200));
+            final View layer = ProfileActionBubbles.build(card, () -> { }, () -> { }, () -> { });
+            final java.util.List<com.google.android.material.button.MaterialButton> buttons = new java.util.ArrayList<>();
+            collectButtons(layer, buttons);
+            org.junit.Assert.assertEquals(2, buttons.size());
+            org.junit.Assert.assertEquals(activity.getString(R.string.calendar_alarm_clone_profile),
+                buttons.get(0).getText().toString());
+            org.junit.Assert.assertEquals(activity.getString(R.string.calendar_alarm_test_profile),
+                buttons.get(1).getText().toString());
+        }
+    }
+
+    private static void collectButtons(View view, java.util.List<com.google.android.material.button.MaterialButton> out) {
+        if (view instanceof com.google.android.material.button.MaterialButton button) {
+            out.add(button);
+        } else if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                collectButtons(group.getChildAt(i), out);
+            }
+        }
+    }
+
     private static void layout(View view, int w, int h) {
         view.measure(View.MeasureSpec.makeMeasureSpec(w, View.MeasureSpec.EXACTLY),
             View.MeasureSpec.makeMeasureSpec(h, View.MeasureSpec.EXACTLY));

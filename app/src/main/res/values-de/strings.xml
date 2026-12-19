@@ -1736,6 +1736,7 @@
     <string name="profile_share_save">Als Datei speichern</string>
     <string name="profile_share_saved">Profil gespeichert</string>
     <string name="profile_share_failed">Datei konnte nicht geschrieben werden</string>
+    <string name="profile_import_summary">Fügt ein Profil aus einer .json.mca-Datei hinzu. „Profil teilen“ im Profil-Editor erstellt eine.</string>
     <string name="profile_import_not_a_profile">Diese Datei ist kein MCA-Profil.</string>
     <string name="profile_import_newer">Dieses Profil stammt aus einer neueren App-Version. Bitte zuerst die App aktualisieren.</string>
     <string name="profile_import_unreadable">Die Datei konnte nicht gelesen werden.</string>

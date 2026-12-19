@@ -9,6 +9,8 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 
+import androidx.activity.ComponentActivity;
+import androidx.activity.result.ActivityResultCaller;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
@@ -35,17 +37,19 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Share profile (long press a profile) and Import profile (long press +) of the Calendar tab:
- * a profile as a {@code <name>.json.mca} file ({@link ProfileFile}). An import never overwrites
- * without asking: a profile of the same name brings up Overwrite / Keep both / Cancel.
+ * Share profile (profile editor) and Import profile (Settings > Backup & Restore): a profile as
+ * a {@code <name>.json.mca} file ({@link ProfileFile}). An import never overwrites without asking:
+ * a profile of the same name brings up Overwrite / Keep both / Cancel.
  */
-final class ProfileShareUi {
+public final class ProfileShareUi {
 
     /** Where the file to send is written; the folder is emptied before each send. */
     private static final String SEND_FOLDER = "shared_profiles";
     private static final String STATE_SAVE_PROFILE = "profile_share_save_profile";
 
-    private final Fragment mFragment;
+    /** The screen's context while it is shown, else {@code null}. */
+    private final java.util.function.Supplier<Context> mHost;
+    private final java.util.function.Consumer<Intent> mStarter;
     private final ActivityResultLauncher<String> mSaveLauncher;
     private final ActivityResultLauncher<String[]> mOpenLauncher;
     /** The profile "Save as file" writes once the user picked where. */
@@ -54,19 +58,31 @@ final class ProfileShareUi {
     private AlertDialog mDialog;
 
     /** Must be created while the fragment is created, as it registers for activity results. */
-    ProfileShareUi(Fragment fragment) {
-        mFragment = fragment;
-        mSaveLauncher = fragment.registerForActivityResult(
+    public ProfileShareUi(Fragment fragment) {
+        this(fragment, fragment::getContext, fragment::startActivity);
+    }
+
+    /** Must be created while the activity is created, as it registers for activity results. */
+    public ProfileShareUi(ComponentActivity activity) {
+        this(activity, () -> activity.isFinishing() || activity.isDestroyed() ? null : activity,
+            activity::startActivity);
+    }
+
+    private ProfileShareUi(ActivityResultCaller caller, java.util.function.Supplier<Context> host,
+                           java.util.function.Consumer<Intent> starter) {
+        mHost = host;
+        mStarter = starter;
+        mSaveLauncher = caller.registerForActivityResult(
             new ActivityResultContracts.CreateDocument(ProfileFile.MIME_TYPE), this::onSaveTo);
-        mOpenLauncher = fragment.registerForActivityResult(
+        mOpenLauncher = caller.registerForActivityResult(
             new ActivityResultContracts.OpenDocument(), this::onOpened);
     }
 
-    void saveState(Bundle out) {
+    public void saveState(Bundle out) {
         out.putLong(STATE_SAVE_PROFILE, mSaveProfileId);
     }
 
-    void restoreState(@Nullable Bundle in) {
+    public void restoreState(@Nullable Bundle in) {
         if (in != null) {
             mSaveProfileId = in.getLong(STATE_SAVE_PROFILE, CalendarProfile.INVALID_ID);
         }
@@ -75,13 +91,16 @@ final class ProfileShareUi {
     /** The last dialog shown, for tests and screenshots. */
     @Nullable
     @VisibleForTesting
-    AlertDialog getDialog() {
+    public AlertDialog getDialog() {
         return mDialog;
     }
 
-    /** Share profile: asks Send or Save as file. */
-    void share(CalendarProfile profile) {
-        final Context context = mFragment.requireContext();
+    /** Share profile: asks Send or Save as file. The saved profile is shared, not unsaved edits. */
+    public void share(CalendarProfile profile) {
+        final Context context = mHost.get();
+        if (context == null) {
+            return;
+        }
         final CharSequence[] items = {
             context.getString(R.string.profile_share_send),
             context.getString(R.string.profile_share_save),
@@ -101,7 +120,7 @@ final class ProfileShareUi {
     }
 
     /** Import profile: picks the file. */
-    void startImport() {
+    public void startImport() {
         try {
             mOpenLauncher.launch(new String[]{"*/*"});
         } catch (ActivityNotFoundException e) {
@@ -111,7 +130,11 @@ final class ProfileShareUi {
 
     /** Writes the file into the app's cache and hands it to Android's share sheet. */
     private void send(long profileId) {
-        final Context appContext = mFragment.requireContext().getApplicationContext();
+        final Context context = mHost.get();
+        if (context == null) {
+            return;
+        }
+        final Context appContext = context.getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             Uri uri = null;
             String name = null;
@@ -142,8 +165,8 @@ final class ProfileShareUi {
             final String subject = name;
             AppExecutors.getMainThread().post(() -> {
                 if (sent == null) {
-                    toast(R.string.profile_share_failed);
-                } else if (mFragment.isAdded()) {
+                    toast(appContext, R.string.profile_share_failed);
+                } else if (mHost.get() != null) {
                     final Intent send = new Intent(Intent.ACTION_SEND)
                         .setType(ProfileFile.MIME_TYPE)
                         .putExtra(Intent.EXTRA_STREAM, sent)
@@ -151,8 +174,8 @@ final class ProfileShareUi {
                         .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
                     // The share sheet's preview and the receiving app get read access this way.
                     send.setClipData(ClipData.newRawUri(subject, sent));
-                    mFragment.startActivity(Intent.createChooser(send,
-                        mFragment.getString(R.string.profile_share_title, subject)));
+                    mStarter.accept(Intent.createChooser(send,
+                        appContext.getString(R.string.profile_share_title, subject)));
                 }
             });
         });
@@ -162,10 +185,11 @@ final class ProfileShareUi {
     private void onSaveTo(@Nullable Uri uri) {
         final long profileId = mSaveProfileId;
         mSaveProfileId = CalendarProfile.INVALID_ID;
-        if (uri == null || profileId == CalendarProfile.INVALID_ID) {
+        final Context context = mHost.get();
+        if (uri == null || profileId == CalendarProfile.INVALID_ID || context == null) {
             return;
         }
-        final Context appContext = mFragment.requireContext().getApplicationContext();
+        final Context appContext = context.getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             boolean ok;
             try (OutputStream out = appContext.getContentResolver().openOutputStream(uri, "wt")) {
@@ -186,10 +210,11 @@ final class ProfileShareUi {
 
     /** Reads and checks the picked file, then imports it or asks first. */
     private void onOpened(@Nullable Uri uri) {
-        if (uri == null) {
+        final Context context = mHost.get();
+        if (uri == null || context == null) {
             return;
         }
-        final Context appContext = mFragment.requireContext().getApplicationContext();
+        final Context appContext = context.getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
             int error = 0;
             JSONObject profile = null;
@@ -209,7 +234,7 @@ final class ProfileShareUi {
             final JSONObject parsed = profile;
             final CalendarProfile sameName = existing;
             AppExecutors.getMainThread().post(() -> {
-                if (!mFragment.isAdded()) {
+                if (mHost.get() == null) {
                     return;
                 }
                 if (message != 0) {
@@ -225,7 +250,7 @@ final class ProfileShareUi {
 
     @VisibleForTesting
     void showError(int message) {
-        mDialog = new MaterialAlertDialogBuilder(mFragment.requireContext())
+        mDialog = new MaterialAlertDialogBuilder(mHost.get())
             .setTitle(R.string.profile_import)
             .setMessage(message)
             .setPositiveButton(android.R.string.ok, null)
@@ -234,8 +259,8 @@ final class ProfileShareUi {
 
     /** A profile of the same name exists: Overwrite, Keep both or Cancel. Nothing changes without a choice. */
     @VisibleForTesting
-    void askOverwrite(JSONObject profile, CalendarProfile existing) {
-        final Context context = mFragment.requireContext();
+    public void askOverwrite(JSONObject profile, CalendarProfile existing) {
+        final Context context = mHost.get();
         mDialog = new MaterialAlertDialogBuilder(context)
             .setTitle(R.string.profile_import_exists_title)
             .setMessage(context.getString(R.string.profile_import_exists, existing.name))
@@ -252,7 +277,10 @@ final class ProfileShareUi {
      * @param keepBoth    import under a free name, "Name (2)"
      */
     private void importProfile(JSONObject profile, long overwriteId, boolean keepBoth) {
-        final Context appContext = mFragment.requireContext().getApplicationContext();
+        final Context appContext = mHost.get() == null ? null : mHost.get().getApplicationContext();
+        if (appContext == null) {
+            return;
+        }
         CalendarAlarmSync.EXECUTOR.execute(() -> {
             final String fileName = ProfileFile.nameOf(profile);
             final String name = keepBoth ? ProfileFile.freeName(appContext.getContentResolver(), fileName) : fileName;
@@ -275,8 +303,9 @@ final class ProfileShareUi {
     }
 
     private void toast(int message) {
-        if (mFragment.getContext() != null) {
-            toast(mFragment.requireContext(), message);
+        final Context context = mHost.get();
+        if (context != null) {
+            toast(context, message);
         }
     }
 

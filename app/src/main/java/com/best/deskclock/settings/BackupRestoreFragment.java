@@ -21,6 +21,7 @@ import android.text.format.DateFormat;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
 import androidx.preference.ListPreference;
@@ -35,6 +36,7 @@ import com.best.deskclock.data.DataModel;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.mighty.backup.BackupWorker;
 import com.best.deskclock.mighty.backup.JsonBackupManager;
+import com.best.deskclock.mighty.calendar.ProfileShareUi;
 import com.best.deskclock.tiles.StopwatchTileService;
 import com.best.deskclock.tiles.TimerTileService;
 import com.best.deskclock.uicomponents.toast.CustomToast;
@@ -174,6 +176,14 @@ public class BackupRestoreFragment extends ScreenFragment
             });
         });
 
+    /** Import profile: one profile from a .json.mca file (#115). */
+    private final ProfileShareUi mProfileImport = new ProfileShareUi(this);
+
+    @VisibleForTesting
+    public ProfileShareUi getProfileImport() {
+        return mProfileImport;
+    }
+
     private final ActivityResultLauncher<Intent> mBackupFolderPicker = registerForActivityResult(
         new ActivityResultContracts.StartActivityForResult(), result -> {
             if (result.getResultCode() != Activity.RESULT_OK || result.getData() == null) {
@@ -209,6 +219,10 @@ public class BackupRestoreFragment extends ScreenFragment
 
         mBackupToFilePref.setOnPreferenceClickListener(this);
         mRestoreFromFilePref.setOnPreferenceClickListener(this);
+        final Preference importProfilePref = findPreference(KEY_IMPORT_PROFILE);
+        if (importProfilePref != null) {
+            importProfilePref.setOnPreferenceClickListener(this);
+        }
         mBackupFolderPref.setOnPreferenceClickListener(this);
         mBackupScheduleEnabledPref.setOnPreferenceChangeListener(this);
         mBackupIntervalPref.setOnPreferenceChangeListener(this);
@@ -298,6 +312,8 @@ public class BackupRestoreFragment extends ScreenFragment
                     .setType("application/zip");
                 restoreFromFile.launch(intent);
             }
+
+            case KEY_IMPORT_PROFILE -> mProfileImport.startImport();
 
             case KEY_MIGHTY_BACKUP_FOLDER -> mBackupFolderPicker.launch(new Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
                 .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION

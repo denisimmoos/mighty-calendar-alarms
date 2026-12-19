@@ -18,6 +18,7 @@ import android.text.TextWatcher;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.R;
 import com.best.deskclock.alarms.AlarmStateManager;
@@ -93,6 +94,14 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
     /** Time of day chosen for all-day events, kept even while the switch is off. */
     private int mAllDayMinutes = DEFAULT_ALL_DAY_MINUTES;
+
+    /** Share profile: Send or Save as file (#115). */
+    private final ProfileShareUi mShare = new ProfileShareUi(this);
+
+    @VisibleForTesting
+    ProfileShareUi getShare() {
+        return mShare;
+    }
 
     private final ActivityResultLauncher<Intent> mRingtonePickerLauncher = registerForActivityResult(
         new ActivityResultContracts.StartActivityForResult(), result -> {
@@ -221,6 +230,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         super.onCreate(savedInstanceState);
 
         mBinding = CalendarProfileEditActivityBinding.inflate(getLayoutInflater(), mBaseBinding.contentFrame, true);
+        mShare.restoreState(savedInstanceState);
 
         final long profileId = getIntent().getLongExtra(EXTRA_PROFILE_ID, CalendarProfile.INVALID_ID);
         final boolean deletedExtra = getIntent().getBooleanExtra(EXTRA_DELETED, false);
@@ -380,6 +390,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mBinding.saveButton.setIconResource(R.drawable.ic_restore_from_trash);
         mBinding.saveButton.setOnClickListener(v -> restoreDeleted());
         mBinding.deleteButton.setVisibility(GONE);
+        mBinding.shareButton.setVisibility(GONE);
         // Some rows are switched on again by their own updates right after binding.
         mBinding.getRoot().post(() -> {
             if (mBinding != null) {
@@ -416,6 +427,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     @Override
     protected void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
+        mShare.saveState(outState);
         if (mProfile == null) {
             return;
         }
@@ -795,9 +807,12 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         });
     }
 
-    /** Save and Delete. */
+    /** Save, Share profile and Delete. */
     private void bindButtons() {
         mBinding.saveButton.setOnClickListener(v -> save());
+        // Shares the profile as saved (#115); a new profile has nothing saved yet.
+        mBinding.shareButton.setVisibility(mIsNew ? GONE : VISIBLE);
+        mBinding.shareButton.setOnClickListener(v -> mShare.share(mProfile));
         mBinding.deleteButton.setVisibility(mIsNew ? GONE : VISIBLE);
         mBinding.deleteButton.setOnClickListener(v -> confirmDelete());
     }

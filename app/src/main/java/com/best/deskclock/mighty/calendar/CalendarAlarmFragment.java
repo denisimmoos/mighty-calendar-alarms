@@ -74,23 +74,17 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
     /** While a profile is dragged, reloads wait, so the list doesn't jump under the finger. */
     private boolean mDragging;
     private boolean mReloadAfterDrag;
-    /** The Clone / Test / Share bubbles of a long-pressed profile, while they are shown. */
+    /** The Clone / Test bubbles of a long-pressed profile, while they are shown. */
     private PopupWindow mActionBubbles;
-    /** Share profile and Import profile (#115). */
-    private final ProfileShareUi mShare = new ProfileShareUi(this);
 
+    /** @return whether the Clone/Test bubbles of a profile are showing */
+    @VisibleForTesting
     /** The "Turn off until..." picker, while open. */
     private CalendarPauseSheet mPauseSheet;
 
     @VisibleForTesting
     CalendarPauseSheet getPauseSheet() {
         return mPauseSheet != null && mPauseSheet.getDialog().isShowing() ? mPauseSheet : null;
-    }
-
-    /** The Clone / Test / Share bubbles, for screenshots. */
-    @VisibleForTesting
-    PopupWindow getActionBubbles() {
-        return mActionBubbles;
     }
 
     @VisibleForTesting
@@ -167,7 +161,6 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mBinding = CalendarAlarmFragmentBinding.inflate(inflater, container, false);
-        mShare.restoreState(savedInstanceState);
 
         mAdapter = new ProfileAdapter();
         mBinding.profilesList.setLayoutManager(new LinearLayoutManager(requireContext()));
@@ -464,23 +457,9 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             mFabBubbles = ProfileActionBubbles.show(v,
                 R.string.series_bubble_event, R.drawable.ic_add, this::openNewCalendarEvent,
                 R.string.series_bubble_series, R.drawable.ic_calendar_sync,
-                () -> startActivity(AlarmSeriesActivity.createIntent(requireContext())),
-                new ProfileActionBubbles.Bubble(R.string.profile_import, R.drawable.ic_file_open,
-                    mShare::startImport));
+                () -> startActivity(AlarmSeriesActivity.createIntent(requireContext())));
             return true;
         });
-    }
-
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-        mShare.saveState(outState);
-    }
-
-    /** Share profile and Import profile, for tests and screenshots. */
-    @VisibleForTesting
-    ProfileShareUi getShare() {
-        return mShare;
     }
 
     /** The bubbles of a long press on +, for screenshots. */
@@ -819,10 +798,8 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
             mItem.getRoot().setOnLongClickListener(v -> {
                 dismissActionBubbles();
                 mActionBubbles = ProfileActionBubbles.show(v,
-                    0, 0, () -> startActivity(CalendarProfileEditActivity.createCloneIntent(context, profile.id)),
-                    0, 0, () -> CalendarProfileTester.start(context, profile.id),
-                    new ProfileActionBubbles.Bubble(R.string.profile_share, R.drawable.ic_share,
-                        () -> mShare.share(profile)));
+                    () -> startActivity(CalendarProfileEditActivity.createCloneIntent(context, profile.id)),
+                    () -> CalendarProfileTester.start(context, profile.id));
                 return true;
             });
 

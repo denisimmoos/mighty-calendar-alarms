@@ -10,12 +10,12 @@ import android.provider.CalendarContract;
 import android.view.View;
 import android.view.ViewGroup;
 
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.best.deskclock.R;
 import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.settings.BackupRestoreFragment;
+import com.best.deskclock.settings.SettingsActivity;
 
 import org.json.JSONObject;
 import org.junit.Assume;
@@ -75,60 +75,63 @@ public class ProfileShareScreenshotTest {
                 work = profile;
             }
         }
-        try (ActivityController<AppCompatActivity> c = Robolectric.buildActivity(AppCompatActivity.class)) {
+        // 1 and 2: Share profile at the end of the profile editor, then Send or Save as file.
+        try (ActivityController<CalendarProfileEditActivity> c = Robolectric.buildActivity(
+            CalendarProfileEditActivity.class, CalendarProfileEditActivity.createIntent(context, work.id))) {
             c.get().setTheme(R.style.Theme_DeskClock);
             c.get().getTheme().applyStyle(R.style.BlueAccentColor, true);
             c.setup();
-            final AppCompatActivity activity = c.get();
-            final CalendarAlarmFragment fragment = new CalendarAlarmFragment();
-            activity.getSupportFragmentManager().beginTransaction().add(android.R.id.content, fragment).commitNow();
-            final com.google.android.material.floatingactionbutton.FloatingActionButton fab =
-                new com.google.android.material.floatingactionbutton.FloatingActionButton(
-                    new android.view.ContextThemeWrapper(activity, R.style.FloatingActionButton));
-            final float density = activity.getResources().getDisplayMetrics().density;
-            fab.setCustomSize(Math.round(75 * density));
-            fab.setScaleType(android.widget.ImageView.ScaleType.CENTER);
-            fab.setShapeAppearanceModel(com.google.android.material.shape.ShapeAppearanceModel.builder()
-                .setAllCornerSizes(com.google.android.material.shape.ShapeAppearanceModel.PILL).build());
-            final android.widget.FrameLayout.LayoutParams params = new android.widget.FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                android.view.Gravity.BOTTOM | android.view.Gravity.CENTER_HORIZONTAL);
-            params.bottomMargin = Math.round(40 * density);
-            ((ViewGroup) activity.findViewById(android.R.id.content)).addView(fab, params);
-            fragment.onUpdateFab(fab);
+            ProfileEditTestUtil.awaitLoaded();
             drain();
-            final View root = activity.getWindow().getDecorView();
+            final View root = c.get().getWindow().getDecorView();
             layout(root, root.getWidth(), root.getHeight());
+            final com.google.android.material.appbar.AppBarLayout bar = root.findViewById(R.id.app_bar);
+            if (bar != null) {
+                bar.setExpanded(false, false);
+            }
+            final androidx.core.widget.NestedScrollView scroll = find(root, androidx.core.widget.NestedScrollView.class);
+            scroll.fullScroll(View.FOCUS_DOWN);
             drain();
             layout(root, root.getWidth(), root.getHeight());
-
-            // 1: long press on a profile.
-            final RecyclerView list = root.findViewById(R.id.profiles_list);
-            list.getChildAt(0).performLongClick();
-            drain();
-            save(drawWithOverlay(root, fragment.getActionBubbles().getContentView()), d, "1-share-bubble-" + lang + ".png");
-            fragment.getActionBubbles().dismiss();
-
-            // 2: Share profile asks Send or Save as file.
-            fragment.getShare().share(work);
+            save(drawWithOverlay(root, null), d, "1-editor-share-" + lang + ".png");
+            c.get().getShare().share(CalendarProfile.getProfile(context.getContentResolver(), work.id));
             drain();
             save(drawWithDialog(root, ShadowDialog.getLatestDialog().getWindow().getDecorView()), d,
                 "2-share-dialog-" + lang + ".png");
             ShadowDialog.getLatestDialog().dismiss();
+        }
 
-            // 3: long press on +.
-            fab.performLongClick();
+        // 3 and 4: Import profile in Settings > Backup & Restore, then the same-name question.
+        try (ActivityController<SettingsActivity> c = Robolectric.buildActivity(SettingsActivity.class).setup()) {
             drain();
-            save(drawWithOverlay(root, fragment.getFabBubbles().getContentView()), d, "3-import-bubble-" + lang + ".png");
-            fragment.getFabBubbles().dismiss();
-
-            // 4: a profile of the same name exists.
+            final BackupRestoreFragment fragment = new BackupRestoreFragment();
+            c.get().getSupportFragmentManager().beginTransaction()
+                .replace(R.id.content_frame, fragment).commitNow();
+            drain();
+            final View root = c.get().getWindow().getDecorView();
+            layout(root, root.getWidth(), root.getHeight());
+            save(drawWithOverlay(root, null), d, "3-settings-import-" + lang + ".png");
             final JSONObject imported = ProfileFile.parse(ProfileFile.toText(context, work));
-            fragment.getShare().askOverwrite(imported, work);
+            fragment.getProfileImport().askOverwrite(imported, work);
             drain();
             save(drawWithDialog(root, ShadowDialog.getLatestDialog().getWindow().getDecorView()), d,
                 "4-same-name-" + lang + ".png");
         }
+    }
+
+    private static <T extends View> T find(View view, Class<T> type) {
+        if (type.isInstance(view)) {
+            return type.cast(view);
+        }
+        if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                final T found = find(group.getChildAt(i), type);
+                if (found != null) {
+                    return found;
+                }
+            }
+        }
+        return null;
     }
 
     private static void drain() throws Exception {
@@ -145,10 +148,12 @@ public class ProfileShareScreenshotTest {
         final Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         final Canvas canvas = new Canvas(bmp);
         root.draw(canvas);
-        layout(overlay, w, h);
-        ShadowLooper.idleMainLooper();
-        layout(overlay, w, h);
-        overlay.draw(canvas);
+        if (overlay != null) {
+            layout(overlay, w, h);
+            ShadowLooper.idleMainLooper();
+            layout(overlay, w, h);
+            overlay.draw(canvas);
+        }
         return bmp;
     }
 

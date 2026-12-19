@@ -120,7 +120,7 @@ public class SettingsStructureTest {
     @Test
     public void backupAndRestoreHoldManualAndAutomaticBackup() throws Exception {
         final BackupRestoreFragment fragment = open(new BackupRestoreFragment());
-        assertEquals(List.of("key_backup_to_file", "key_restore_from_file", "key_mighty_backup_folder",
+        assertEquals(List.of("key_backup_to_file", "key_import_profile", "key_restore_from_file", "key_mighty_backup_folder",
             "key_mighty_backup_schedule_enabled", "key_mighty_backup_interval_hours", "key_mighty_backup_now"),
             keys(fragment.getPreferenceScreen()));
         assertEquals("Not set", fragment.findPreference("key_mighty_backup_folder").getSummary().toString());

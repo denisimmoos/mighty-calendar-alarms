@@ -1386,6 +1386,16 @@
             android:text="@string/calendar_alarm_save" />
 
         <com.google.android.material.button.MaterialButton
+            android:id="@+id/share_button"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:text="@string/profile_share"
+            android:visibility="gone"
+            app:icon="@drawable/ic_share" />
+
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/delete_button"
             style="@style/Widget.Material3.Button.TextButton"
             android:layout_width="match_parent"

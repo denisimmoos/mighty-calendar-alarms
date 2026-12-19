@@ -41,6 +41,7 @@ public class PreferencesKeys {
     public static final String KEY_BACKUP_RESTORE_PREFERENCES = "key_backup_restore_preferences";
     public static final String KEY_BACKUP_TO_FILE = "key_backup_to_file";
     public static final String KEY_RESTORE_FROM_FILE = "key_restore_from_file";
+    public static final String KEY_IMPORT_PROFILE = "key_import_profile";
     public static final String KEY_WIDGET_COLOR_CATEGORY = "key_widget_color_category";
 
     // About
