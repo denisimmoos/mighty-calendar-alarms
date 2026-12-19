@@ -14,6 +14,7 @@ import android.service.quicksettings.TileService;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
+import androidx.appcompat.content.res.AppCompatResources;
 
 import com.best.deskclock.R;
 import com.best.deskclock.mighty.mute.GlobalMuteController;
@@ -116,7 +117,7 @@ public abstract class QuietTileService extends TileService {
      */
     @NonNull
     static Icon tileIcon(@NonNull Context context, @DrawableRes int res) {
-        final Drawable drawable = context.getDrawable(res);
+        final Drawable drawable = AppCompatResources.getDrawable(context, res);
         if (drawable == null) {
             return Icon.createWithResource(context, res);
         }
