@@ -34,6 +34,7 @@ Tap a feature to open it. Deep topics have their own page.
 | [Tasker](#tasker) | An alarm starts a Tasker task. | [Tasker in depth](docs/guide/tasker.md) |
 | [Widgets and agenda](#widgets-and-agenda) | Today's alarms at a glance. | |
 | [Calendars](#calendars) | Google, Outlook, CalDAV and more. | |
+| [Backup, Restore & Import](#backup-restore--import) | Keep everything safe. Bring a profile to another phone. | |
 | [Clock, timer, stopwatch](#clock-timer-stopwatch) | Included. | |
 
 ### Profiles
@@ -224,6 +225,26 @@ Paste the link into [ICSx⁵](https://icsx5.bitfire.at/). These calendars are re
 
 **Sync button**\
 At the top of the Calendar tab. Tapping it asks Android to fetch changes now. It spins while a sync runs.
+</details>
+
+### Backup, Restore & Import
+One file holds all profiles, settings and task lists. Find it in **Settings > Backup, Restore & Import**.
+
+<details>
+<summary><code>Backup file, automatic backup and import</code></summary>
+
+**Back up to a file**\
+Saves everything in a ZIP file of your choice. Linked task files stay on the phone.
+
+**Restore from a file**\
+Brings everything back from a backup ZIP file. Older backups still work.
+
+**Automatic backup**\
+Pick a **Backup folder** and an interval. A notification warns you when backups fail.
+
+**Import profile**\
+Reads one shared `.mca` profile. A profile with the same name is never overwritten without asking.
+
 </details>
 
 ### Clock, timer, stopwatch
