@@ -12,6 +12,7 @@ import android.content.SharedPreferences;
 import android.text.format.DateFormat;
 import android.widget.RemoteViews;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.annotation.WorkerThread;
 import androidx.core.widget.RemoteViewsCompat;
@@ -22,6 +23,7 @@ import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.mighty.calendar.MorningAgenda;
 import com.best.deskclock.mighty.calendar.TodayAlarmTaps;
 import com.best.deskclock.mighty.calendar.TodayAlarms;
+import com.best.deskclock.mighty.calendar.WidgetStats;
 import com.best.deskclock.utils.DeviceUtils;
 import com.best.deskclock.utils.LogUtils;
 
@@ -126,6 +128,12 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
         MorningAgenda.schedule(appContext);
     }
 
+    /** A resized widget shows as many statistics rows as fit its new size (#113). */
+    @Override
+    public void onAppWidgetOptionsChanged(Context context, AppWidgetManager wm, int widgetId, android.os.Bundle options) {
+        updateAppWidget(context, wm, widgetId);
+    }
+
     @WorkerThread
     private static void update(Context context, AppWidgetManager wm, int widgetId) {
         try {
@@ -147,29 +155,52 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
             items = new ArrayList<>();
         }
         final boolean upcomingOnly = isUpcomingOnly(context);
+        final boolean dayHasAlarms = !items.isEmpty();
         items = shown(items, now, upcomingOnly);
+        // Nothing to show on this screen: statistics instead (#113), different on each screen.
+        WidgetStats.Today stats = null;
+        if (items.isEmpty() && WidgetStats.isOn(context, now)) {
+            try {
+                stats = WidgetStats.forToday(context, now, upcomingOnly, dayHasAlarms);
+            } catch (Exception e) {
+                LogUtils.e("TodayAppWidgetProvider: could not read the statistics", e);
+            }
+        }
+        if (stats != null) {
+            // As many rows as fit, in the smaller of the portrait and landscape sizes.
+            final android.os.Bundle options = AppWidgetManager.getInstance(context).getAppWidgetOptions(widgetId);
+            stats = TodayWidgetRows.fit(context, context.getString(upcomingOnly
+                    ? R.string.today_widget_empty_upcoming : R.string.today_widget_empty), stats,
+                options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH),
+                options == null ? 0 : options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT));
+        }
+        WidgetStats.noteShown(context, WidgetStats.SHOWN_TODAY, stats != null);
         // The count matches the rows shown.
-        return build(context, widgetId, items, items.size(), upcomingOnly);
+        return build(context, widgetId, items, items.size(), upcomingOnly, stats);
     }
 
     /** Builds the widget with these alarms, without reading the database. */
     @VisibleForTesting
     static RemoteViews build(Context context, int widgetId, List<TodayAlarms.Item> items, int count) {
-        return build(context, widgetId, items, count, false);
+        return build(context, widgetId, items, count, false, null);
     }
 
-    /** @param upcomingOnly whether only the alarms still to come are shown, see the bell */
+    /**
+     * @param upcomingOnly whether only the alarms still to come are shown, see the bell
+     * @param stats        statistics for an empty screen, or null for the plain message
+     */
     @VisibleForTesting
     static RemoteViews build(Context context, int widgetId, List<TodayAlarms.Item> items, int count,
-                             boolean upcomingOnly) {
+                             boolean upcomingOnly, @Nullable WidgetStats.Today stats) {
         final RemoteViews rv = new RemoteViews(context.getPackageName(), R.layout.appwidget_today);
         final String pattern = DateFormat.getBestDateTimePattern(
             context.getResources().getConfiguration().getLocales().get(0), "EEEdMMM");
         rv.setTextViewText(R.id.todayHeader, context.getString(upcomingOnly
             ? R.string.today_widget_header_upcoming : R.string.today_widget_header,
             DateFormat.format(pattern, new Date())));
-        rv.setTextViewText(R.id.todayEmpty, context.getString(upcomingOnly
-            ? R.string.today_widget_empty_upcoming : R.string.today_widget_empty));
+        final String empty = context.getString(upcomingOnly
+            ? R.string.today_widget_empty_upcoming : R.string.today_widget_empty);
+        rv.setTextViewText(R.id.todayEmpty, empty);
         rv.setContentDescription(R.id.todayModeToggle, context.getString(upcomingOnly
             ? R.string.today_widget_show_whole_day : R.string.today_widget_show_upcoming));
         rv.setOnClickPendingIntent(R.id.todayModeToggle, PendingIntent.getBroadcast(context, 2,
@@ -177,8 +208,9 @@ public class TodayAppWidgetProvider extends AppWidgetProvider {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
         rv.setTextViewText(R.id.todayCount, count > 0 ? String.valueOf(count) : "");
 
-        RemoteViewsCompat.setRemoteAdapter(context, rv, widgetId, R.id.todayList,
-            TodayWidgetRows.collection(context, items));
+        RemoteViewsCompat.setRemoteAdapter(context, rv, widgetId, R.id.todayList, items.isEmpty() && stats != null
+            ? TodayWidgetRows.statsCollection(context, empty, stats)
+            : TodayWidgetRows.collection(context, items));
         rv.setEmptyView(R.id.todayList, R.id.todayEmpty);
 
         final PendingIntent open = PendingIntent.getActivity(context, 0, MorningAgenda.profilesIntent(context),

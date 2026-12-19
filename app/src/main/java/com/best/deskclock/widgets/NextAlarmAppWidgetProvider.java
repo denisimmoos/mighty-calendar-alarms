@@ -35,6 +35,7 @@ import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.mighty.calendar.CalendarAlarmInfo;
 import com.best.deskclock.mighty.calendar.DeviceCalendars;
 import com.best.deskclock.mighty.calendar.NextAlarmMenuActivity;
+import com.best.deskclock.mighty.calendar.WidgetStats;
 import com.best.deskclock.data.WidgetDAO;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarAlarmEvent;
@@ -75,6 +76,9 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     /** The alarm instance {@link #mInfo} belongs to, -1 for none. */
     private long mInfoFor = -1;
     private Context mContext;
+    /** Statistics shown instead of an alarm (#113), null while an alarm is shown or they are off. */
+    @Nullable
+    private WidgetStats.NextAlarm mStats;
 
     /**
      * @return where the event of the next alarm takes place, for example the meeting room of an
@@ -284,16 +288,46 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             mInfo = null;
             mInfoFor = -1;
         }
-        return mInfo != null ? mInfo.ring() : AlarmUtils.getNextAlarm(context);
+        final String ring = mInfo != null ? mInfo.ring() : AlarmUtils.getNextAlarm(context);
+        // No upcoming alarm: statistics of the last days instead, in the same lines (#113), so
+        // they are sized to the widget like an alarm.
+        mStats = TextUtils.isEmpty(ring) ? stats(context) : null;
+        WidgetStats.noteShown(context, WidgetStats.SHOWN_NEXT_ALARM, mStats != null);
+        return mStats != null ? mStats.headline() : ring;
     }
 
-    /** @return the event time line, empty if none */
+    /** @return the statistics for a widget without an upcoming alarm, or null if they are off */
+    @Nullable
+    private static WidgetStats.NextAlarm stats(Context context) {
+        final long now = System.currentTimeMillis();
+        if (!WidgetStats.isOn(context, now)) {
+            return null;
+        }
+        final PrefetchedStats prefetched = sPrefetchedStats;
+        if (prefetched != null && Math.abs(now - prefetched.at) < PREFETCH_FRESH_MS) {
+            return prefetched.stats;
+        }
+        try {
+            return WidgetStats.forNextAlarm(context, now);
+        } catch (RuntimeException e) {
+            LogUtils.e("Next alarm widget: could not read the statistics", e);
+            return null;
+        }
+    }
+
+    /** @return the event time line (with statistics: the small line), empty if none */
     private String eventTimeText() {
+        if (mStats != null) {
+            return mStats.detail();
+        }
         return mInfo == null ? "" : mInfo.time();
     }
 
-    /** @return the profile line, empty if none */
+    /** @return the profile line (with statistics: "No upcoming alarm · checked 13:20"), empty if none */
     private String profileText() {
+        if (mStats != null) {
+            return mStats.footer();
+        }
         return mInfo == null ? "" : mInfo.profile();
     }
 
@@ -719,24 +753,35 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     private static final long PREFETCH_FRESH_MS = 10_000;
     private static volatile Prefetched sPrefetched;
 
+    /** The statistics for a widget without an upcoming alarm, read like {@link Prefetched}. */
+    private record PrefetchedStats(long at, @Nullable WidgetStats.NextAlarm stats) {
+    }
+
+    private static volatile PrefetchedStats sPrefetchedStats;
+
     /**
      * Reads the calendar info of the next alarm for the coming widget update. Runs off the main
      * thread, only when a Next alarm widget exists.
      */
     public static void prefetch(Context context, @Nullable AlarmInstance next) {
-        if (next == null) {
-            sPrefetched = null;
-            return;
-        }
         try {
             final AppWidgetManager wm = AppWidgetManager.getInstance(context);
             if (wm == null || wm.getAppWidgetIds(new ComponentName(context, NextAlarmAppWidgetProvider.class)).length == 0) {
                 return;
             }
             final long now = System.currentTimeMillis();
+            if (next == null) {
+                sPrefetched = null;
+                // The statistics read the log: here, not on the main thread that builds the widget.
+                sPrefetchedStats = new PrefetchedStats(now,
+                    WidgetStats.isOn(context, now) ? WidgetStats.forNextAlarm(context, now) : null);
+                return;
+            }
+            sPrefetchedStats = null;
             sPrefetched = new Prefetched(next.mId, now, CalendarAlarmInfo.forAlarm(context, next, now));
         } catch (RuntimeException e) {
             sPrefetched = null;
+            sPrefetchedStats = null;
             LogUtils.w("Next alarm widget: could not read the calendar alarm ahead: " + e);
         }
     }

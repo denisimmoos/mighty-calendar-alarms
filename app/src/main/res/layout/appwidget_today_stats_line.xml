@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+
+<!-- Statistics of the Today widget (#113): one line with its icon. The text wraps instead of
+     being cut off on a narrow widget. An icon of its own, not a compound drawable: it is
+     smaller than the vector and tinted by the layout. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:paddingVertical="5dp"
+    tools:ignore="UseCompoundDrawables">
+
+    <ImageView
+        android:id="@+id/todayStatsLineIcon"
+        android:layout_width="16dp"
+        android:layout_height="16dp"
+        android:layout_marginEnd="10dp"
+        android:importantForAccessibility="no"
+        android:tint="@color/next_alarm_widget_title_color"
+        tools:ignore="UseAppTint" />
+
+    <TextView
+        android:id="@+id/todayStatsLineText"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:textColor="@color/widget_text_color"
+        android:textSize="14sp" />
+
+</LinearLayout>

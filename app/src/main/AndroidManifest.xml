@@ -710,6 +710,11 @@
             android:name="com.best.deskclock.mighty.calendar.MorningAgenda"
             android:exported="false" />
 
+        <!-- Refreshes the widgets when the "Off until" of their statistics ends (#113). -->
+        <receiver
+            android:name="com.best.deskclock.mighty.calendar.WidgetStats"
+            android:exported="false" />
+
         <receiver
             android:name="com.best.deskclock.mighty.calendar.CalendarProfilePause$ResumeReceiver"
             android:exported="false" />

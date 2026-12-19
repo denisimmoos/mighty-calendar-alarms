@@ -182,6 +182,8 @@ public final class CalendarProfileRestore {
         CalendarAlarmWorker.ensureScheduled(context);
         // The restored Settings > Morning agenda (on/off, time).
         MorningAgenda.schedule(context);
+        // The restored Settings > Widgets > Statistics when empty, with its "Off until".
+        WidgetStats.schedule(context);
     }
 
     /**

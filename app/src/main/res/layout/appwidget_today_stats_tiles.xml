@@ -1,0 +1,139 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+-->
+
+<!-- Statistics of the Today widget (#113): rang, snoozed and missed, with the period below. -->
+<LinearLayout
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="4dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="-2dp"
+        android:baselineAligned="false">
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:background="@drawable/appwidget_today_stat_tile"
+            android:orientation="vertical"
+            android:paddingHorizontal="1dp"
+            android:paddingVertical="6dp">
+
+            <!-- Shrinks to the tile's width instead of being cut off. -->
+            <TextView
+                android:id="@+id/todayStatRang"
+                android:layout_width="match_parent"
+                android:layout_height="28dp"
+                android:autoSizeMaxTextSize="24sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_color" />
+
+            <TextView
+                android:id="@+id/todayStatRangLabel"
+                android:layout_width="match_parent"
+                android:layout_height="16dp"
+                android:autoSizeMaxTextSize="12sp"
+                android:autoSizeMinTextSize="6sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/widget_stats_rang"
+                android:textColor="@color/next_alarm_widget_title_color" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:background="@drawable/appwidget_today_stat_tile"
+            android:orientation="vertical"
+            android:paddingHorizontal="1dp"
+            android:paddingVertical="6dp">
+
+            <!-- Shrinks to the tile's width instead of being cut off. -->
+            <TextView
+                android:id="@+id/todayStatSnoozed"
+                android:layout_width="match_parent"
+                android:layout_height="28dp"
+                android:autoSizeMaxTextSize="24sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_color" />
+
+            <TextView
+                android:id="@+id/todayStatSnoozedLabel"
+                android:layout_width="match_parent"
+                android:layout_height="16dp"
+                android:autoSizeMaxTextSize="12sp"
+                android:autoSizeMinTextSize="6sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/widget_stats_snoozed"
+                android:textColor="@color/next_alarm_widget_title_color" />
+
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:layout_marginHorizontal="2dp"
+            android:background="@drawable/appwidget_today_stat_tile"
+            android:orientation="vertical"
+            android:paddingHorizontal="1dp"
+            android:paddingVertical="6dp">
+
+            <!-- Shrinks to the tile's width instead of being cut off. -->
+            <TextView
+                android:id="@+id/todayStatMissed"
+                android:layout_width="match_parent"
+                android:layout_height="28dp"
+                android:autoSizeMaxTextSize="24sp"
+                android:autoSizeMinTextSize="10sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center"
+                android:maxLines="1"
+                android:textColor="@color/widget_text_color" />
+
+            <TextView
+                android:id="@+id/todayStatMissedLabel"
+                android:layout_width="match_parent"
+                android:layout_height="16dp"
+                android:autoSizeMaxTextSize="12sp"
+                android:autoSizeMinTextSize="6sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center"
+                android:maxLines="1"
+                android:text="@string/widget_stats_missed_label"
+                android:textColor="@color/next_alarm_widget_title_color" />
+
+        </LinearLayout>
+
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/todayStatsCaption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center"
+        android:paddingTop="4dp"
+        android:textColor="@color/next_alarm_widget_title_color"
+        android:textSize="12sp" />
+
+</LinearLayout>

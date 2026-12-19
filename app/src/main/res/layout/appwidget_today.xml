@@ -35,15 +35,18 @@
             tools:ignore="UseAppTint"
             android:layout_marginEnd="-2dp" />
 
+        <!-- Shrinks on a narrow widget instead of cutting the date off (#113). -->
         <TextView
             android:id="@+id/todayHeader"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="24dp"
             android:layout_weight="1"
+            android:autoSizeMaxTextSize="16sp"
+            android:autoSizeMinTextSize="9sp"
+            android:autoSizeTextType="uniform"
+            android:gravity="center_vertical"
             android:maxLines="1"
-            android:ellipsize="end"
             android:textColor="@color/next_alarm_widget_title_color"
-            android:textSize="16sp"
             android:textStyle="bold" />
 
         <TextView

@@ -97,6 +97,9 @@ public class BackupCompletenessTest {
             .putBoolean(MorningAgenda.KEY_ENABLED, false)
             .putInt(MorningAgenda.KEY_MINUTES, 6 * 60 + 15)
             .putLong(MorningAgenda.KEY_OFF_UNTIL, 4_102_444_800_000L)
+            // Settings > Widgets > Statistics when empty: off until 2100 (#113).
+            .putBoolean(WidgetStats.KEY_ENABLED, true)
+            .putLong(WidgetStats.KEY_OFF_UNTIL, 4_102_444_800_000L)
             // Two named stopwatches, the first one running.
             .putStringSet("stopwatches_list", new HashSet<>(Arrays.asList("1", "2")))
             .putString("sw_label_1", "Tea")

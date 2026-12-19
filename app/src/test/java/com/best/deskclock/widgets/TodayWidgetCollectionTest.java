@@ -12,6 +12,7 @@ import androidx.test.core.app.ApplicationProvider;
 
 import com.best.deskclock.R;
 import com.best.deskclock.mighty.calendar.TodayAlarms;
+import com.best.deskclock.mighty.calendar.WidgetStats;
 
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -48,6 +49,34 @@ public class TodayWidgetCollectionTest {
         assertEquals(R.layout.appwidget_today_row, rows.getItemView(0).getLayoutId());
         assertEquals(R.layout.appwidget_today_row_off, rows.getItemView(1).getLayoutId());
         assertEquals(R.layout.appwidget_today_row, rows.getItemView(2).getLayoutId());
+    }
+
+    @Test
+    public void statisticsRowsMessageNumbersThenLines() {
+        final WidgetStats.Today stats = new WidgetStats.Today(new WidgetStats.Counts(14, 3, 0, 80, "Work", 9),
+            "Last 7 days", List.of(new WidgetStats.Line(R.drawable.ic_check, "No missed alarm for 23 days")));
+        final RemoteViewsCompat.RemoteCollectionItems rows =
+            TodayWidgetRows.statsCollection(mContext, "No calendar alarms today", stats);
+
+        assertEquals(3, rows.getItemCount());
+        // The same count as the alarm rows: the launcher keeps all five row layouts apart.
+        assertEquals(TodayWidgetRows.VIEW_TYPE_COUNT, rows.getViewTypeCount());
+        assertEquals(R.layout.appwidget_today_stats_message, rows.getItemView(0).getLayoutId());
+        assertEquals(R.layout.appwidget_today_stats_tiles, rows.getItemView(1).getLayoutId());
+        assertEquals(R.layout.appwidget_today_stats_line, rows.getItemView(2).getLayoutId());
+        final android.view.View tiles = rows.getItemView(1).apply(mContext, new android.widget.FrameLayout(mContext));
+        assertEquals("14", ((android.widget.TextView) tiles.findViewById(R.id.todayStatRang)).getText().toString());
+        assertEquals("Last 7 days", ((android.widget.TextView) tiles.findViewById(R.id.todayStatsCaption)).getText().toString());
+    }
+
+    @Test
+    public void statisticsWithoutNumbersHaveNoTilesRow() {
+        final WidgetStats.Today stats = new WidgetStats.Today(null, null,
+            List.of(new WidgetStats.Line(R.drawable.ic_check, "No missed alarm for 23 days")));
+        final RemoteViewsCompat.RemoteCollectionItems rows =
+            TodayWidgetRows.statsCollection(mContext, "No more calendar alarms today", stats);
+        assertEquals(2, rows.getItemCount());
+        assertEquals(R.layout.appwidget_today_stats_line, rows.getItemView(1).getLayoutId());
     }
 
     @Test

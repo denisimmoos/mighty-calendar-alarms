@@ -166,6 +166,8 @@ public final class CalendarAlarmSync {
         }
 
         CalendarAlarmStatus.update(appContext, canReadCalendar, !profiles.isEmpty(), now);
+        // Empty widgets with statistics say when the calendar was checked (#113).
+        WidgetStats.afterCheck(appContext);
 
         // Clean up alarms and rows left behind by deleted profiles, ringing ones included.
         for (CalendarAlarmEvent event : CalendarAlarmEvent.getAllEvents(cr)) {

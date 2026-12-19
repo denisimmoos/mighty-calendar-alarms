@@ -47,7 +47,7 @@ public class TodayWidgetRowTest {
         final RemoteViews on = row(context, TodayAlarms.STATE_RINGS);
         // Different layouts: the launcher never shows an alarm that is on in a gray row view.
         assertNotEquals(off.getLayoutId(), on.getLayoutId());
-        assertEquals(2, TodayWidgetRows.VIEW_TYPE_COUNT);
+        assertEquals(5, TodayWidgetRows.VIEW_TYPE_COUNT); // two alarm rows + three statistics rows (#113)
 
         final int gray = ContextCompat.getColor(context, R.color.today_widget_off_color);
         final View offView = off.apply(context, parent);

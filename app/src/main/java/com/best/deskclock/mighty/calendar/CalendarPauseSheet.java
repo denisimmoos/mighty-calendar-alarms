@@ -186,6 +186,16 @@ public final class CalendarPauseSheet {
     }
 
     /**
+     * "Off until" for Settings > Widgets > Statistics when empty (#113): the chosen end goes to
+     * {@code onEnd}.
+     */
+    public static CalendarPauseSheet showWidgetStats(Context context, FragmentManager fragmentManager,
+            java.util.function.LongConsumer onEnd) {
+        return showForEditor(context, fragmentManager, WidgetStats.getOffUntil(context), onEnd,
+            R.string.widget_stats_sheet_title, R.string.widget_stats_sheet_hint);
+    }
+
+    /**
      * "Off until" for a switch of the profile editor: the chosen end goes to {@code onEnd}, which
      * the editor saves with the profile.
      */

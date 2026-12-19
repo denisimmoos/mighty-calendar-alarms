@@ -65,14 +65,14 @@ public class TodayWidgetModeTest {
 
     @Test
     public void headerAndEmptyTextSayWhichMode() {
-        final View upcoming = TodayAppWidgetProvider.build(context, 1, List.of(), 0, true).apply(context, null);
+        final View upcoming = TodayAppWidgetProvider.build(context, 1, List.of(), 0, true, null).apply(context, null);
         final String date = ((TextView) upcoming.findViewById(R.id.todayHeader)).getText().toString();
         assertTrue(date, date.startsWith(context.getString(R.string.today_widget_header_upcoming, "")));
         assertEquals(context.getString(R.string.today_widget_empty_upcoming),
             ((TextView) upcoming.findViewById(R.id.todayEmpty)).getText().toString());
         assertEquals(context.getString(R.string.today_widget_show_whole_day),
             upcoming.findViewById(R.id.todayModeToggle).getContentDescription().toString());
-        final View day = TodayAppWidgetProvider.build(context, 1, List.of(), 0, false).apply(context, null);
+        final View day = TodayAppWidgetProvider.build(context, 1, List.of(), 0, false, null).apply(context, null);
         assertEquals(context.getString(R.string.today_widget_empty),
             ((TextView) day.findViewById(R.id.todayEmpty)).getText().toString());
     }

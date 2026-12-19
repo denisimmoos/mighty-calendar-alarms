@@ -133,6 +133,7 @@ public class AlarmInitReceiver extends BroadcastReceiver {
                     CalendarAlarmWorker.ensureScheduled(context);
                     // The agenda's time of day is local time: plan it again.
                     com.best.deskclock.mighty.calendar.MorningAgenda.schedule(context);
+                    com.best.deskclock.mighty.calendar.WidgetStats.schedule(context);
                     // Its planned refresh at the end of a mute or off is gone after a restart.
                     com.best.deskclock.widgets.QuietTimeAppWidgetProvider.refresh(context);
                 }

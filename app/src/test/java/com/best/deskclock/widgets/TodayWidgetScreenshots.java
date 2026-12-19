@@ -44,4 +44,28 @@ public final class TodayWidgetScreenshots {
         });
         return widget;
     }
+
+    /** The Today widget of an empty screen with statistics (#113), its rows as the launcher shows them. */
+    public static View widgetWithStats(Context context, com.best.deskclock.mighty.calendar.WidgetStats.Today allStats,
+                                       boolean upcoming, int widthDp, int heightDp) {
+        final com.best.deskclock.mighty.calendar.WidgetStats.Today stats = TodayWidgetRows.fit(context,
+            context.getString(upcoming ? R.string.today_widget_empty_upcoming : R.string.today_widget_empty),
+            allStats, widthDp, heightDp);
+        final View widget = TodayAppWidgetProvider.build(context, 1, List.of(), 0, upcoming, stats).apply(context, null);
+        final ListView list = widget.findViewById(R.id.todayList);
+        final String message = context.getString(upcoming
+            ? R.string.today_widget_empty_upcoming : R.string.today_widget_empty);
+        final androidx.core.widget.RemoteViewsCompat.RemoteCollectionItems rows =
+            TodayWidgetRows.statsCollection(context, message, stats);
+        widget.findViewById(R.id.todayEmpty).setVisibility(View.GONE);
+        list.setAdapter(new BaseAdapter() {
+            @Override public int getCount() { return rows.getItemCount(); }
+            @Override public Object getItem(int i) { return i; }
+            @Override public long getItemId(int i) { return i; }
+            @Override public View getView(int i, View convertView, ViewGroup parent) {
+                return rows.getItemView(i).apply(context, parent);
+            }
+        });
+        return widget;
+    }
 }

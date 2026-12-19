@@ -28,6 +28,15 @@
         app:iconSpaceReserved="false"
         app:singleLineTitle="false" />
 
+    <!-- Statistics on empty widgets (#113). Saved by the fragment, with its "Off until". -->
+    <com.best.deskclock.settings.GlobalSwitchPreference
+        android:key="key_widget_stats_enabled"
+        android:layout="@layout/settings_preference_layout"
+        android:title="@string/widget_stats_title"
+        android:persistent="false"
+        app:iconSpaceReserved="false"
+        app:singleLineTitle="false" />
+
     <Preference
         android:key="key_vertical_widget_customization"
         android:layout="@layout/settings_preference_layout"
