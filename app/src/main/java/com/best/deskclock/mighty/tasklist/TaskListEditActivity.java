@@ -84,6 +84,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     /** Index of a task just added, to give it the keyboard once it is shown. */
     private int mFocusIndex = -1;
     private TaskListCouplingEditor mCoupling;
+    private TaskListBringBackEditor mBringBack;
 
     /** @param listId the list to edit, 0 for a new one */
     public static Intent createIntent(Context context, long listId) {
@@ -147,6 +148,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         mBinding.taskListExport.setOnClickListener(v -> export());
         mCoupling = new TaskListCouplingEditor(this, mBinding,
             () -> TaskLists.clean(mListId, currentName(), mTasks, mFiles, mContacts));
+        mBringBack = new TaskListBringBackEditor(this, mBinding);
 
         if (savedInstanceState != null) {
             mTasks.addAll(savedInstanceState.getStringArrayList(STATE_TASKS));
@@ -168,6 +170,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             }
             mAdapter.notifyItemRangeInserted(0, mTasks.size());
             mCoupling.restoreState(savedInstanceState);
+            mBringBack.restoreState(savedInstanceState);
             mExportText = savedInstanceState.getString(STATE_EXPORT);
             return;
         }
@@ -189,6 +192,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                     mFiles.add(TaskLists.TaskFile.NONE);
                 }
                 mCoupling.bind(list == null ? TaskLists.Coupling.OFF : list.coupling(), System.currentTimeMillis());
+                mBringBack.bind(list == null ? TaskLists.BringBack.DEFAULT : list.bringBack());
                 mAdapter.notifyItemRangeInserted(0, mTasks.size());
             });
         });
@@ -211,6 +215,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         outState.putStringArrayList(STATE_CONTACT_KEYS, new ArrayList<>(mContacts.keySet()));
         outState.putStringArrayList(STATE_CONTACT_LINKS, new ArrayList<>(mContacts.values()));
         mCoupling.saveState(outState);
+        mBringBack.saveState(outState);
         outState.putString(STATE_EXPORT, mExportText);
     }
 
@@ -291,7 +296,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             return;
         }
         final TaskLists.TaskList list = TaskLists.clean(mListId, name, mTasks, mFiles, mContacts,
-            mCoupling.coupling());
+            mCoupling.coupling(), mBringBack.bringBack());
         if (list.tasks().isEmpty()) {
             CustomToast.showLong(this, getString(R.string.task_list_error_no_task));
             return;

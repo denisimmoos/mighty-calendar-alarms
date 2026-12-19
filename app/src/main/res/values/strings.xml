@@ -2259,7 +2259,7 @@
     <string name="task_lists_summary">Checklists that pop up when an alarm rings</string>
     <string name="task_lists_list_category_title">Your task lists</string>
     <string name="task_lists_info_title">How it works</string>
-    <string name="task_lists_info">A list pops up when an alarm of a profile that uses it rings.\n\nOK works once every task is ticked.\nX closes the list. A notification brings it back with your ticks.</string>
+    <string name="task_lists_info">A list pops up when an alarm of a profile that uses it rings.\n\nOK works once every task is ticked.\nX closes the list with your ticks kept. It comes back by itself until it is done.</string>
     <string name="task_lists_info_lists_title">Your lists</string>
     <string name="task_lists_info_lists">Tap a list to edit it. Long press it to clone or delete it.\n\nDrag \u2261 to sort the lists. Profiles show them in this order.</string>
     <string name="task_lists_info_alarm_title">One alarm, its own list</string>
@@ -2495,4 +2495,28 @@
         <item quantity="one">No missed alarm for %d day</item>
         <item quantity="other">No missed alarm for %d days</item>
     </plurals>
+    <!-- Task lists come back until done (#114) -->
+    <string name="task_list_back_channel">Task lists coming back</string>
+    <string name="task_list_back_line">Comes back every %1$s until done</string>
+    <string name="task_list_notification_back">Done: %1$d of %2$d · back at %3$s · tap to open</string>
+    <string name="task_list_back_category_title">Bring back</string>
+    <string name="task_list_back_title">Bring back unfinished lists</string>
+    <string name="task_list_back_summary">After X, a list comes back until every task is ticked and OK is tapped. Long press: Off until.</string>
+    <string name="task_list_back_off_summary">Off: a list closed with X waits in its notification.</string>
+    <string name="task_list_back_paused_summary">Off until %s, then back on by itself</string>
+    <string name="task_list_back_every_title">Every</string>
+    <string name="task_list_back_stop_title">Stop after</string>
+    <string name="task_list_back_every_less">1 minute shorter</string>
+    <string name="task_list_back_every_more">1 minute longer</string>
+    <string name="task_list_back_stop_less">15 minutes shorter</string>
+    <string name="task_list_back_stop_more">15 minutes longer</string>
+    <string name="task_list_back_sheet_title">Turn bring back off until…</string>
+    <string name="task_list_back_sheet_hint">Lists closed with X don\u2019t come back until then. Turns back on by itself.</string>
+    <string name="task_list_back_own">Own times</string>
+    <string name="task_list_back_never">Never for this list</string>
+    <string name="task_list_back_like_settings">Like Settings: every %1$s, stops after %2$s</string>
+    <string name="task_list_back_like_settings_off">Like Settings (switched off there)</string>
+    <string name="task_list_back_every_value">Every %1$s</string>
+    <string name="task_list_back_stop_value">Stop after %1$s</string>
+    <string name="task_list_back_editor_hint">After X, the list comes back until it is done.\n\nThe switch in Settings &gt; Task lists turns it off for every list.\nThe stop time counts from when the list first popped up.\nOn a locked phone, its notification alerts instead.</string>
 </resources>

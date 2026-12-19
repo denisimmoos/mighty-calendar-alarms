@@ -54,6 +54,10 @@ public final class TaskListRuns {
         /** A test from the list editor: no notification, nothing in the alarm log. */
         public boolean test;
         public long created;
+        /** The list it was made from, to find its "comes back" choice (#114); 0 if unknown. */
+        public long listId;
+        /** When the list comes back to the front after X (#114); 0 if it doesn't. */
+        public long nextBack;
 
         public int tickedCount() {
             int n = 0;
@@ -95,6 +99,12 @@ public final class TaskListRuns {
                 .put("profileName", profileName).put("eventKey", eventKey).put("eventTitle", eventTitle)
                 .put("listName", listName).put("tasks", taskArray).put("ticks", tickArray).put("files", fileArray)
                 .put("done", done).put("test", test).put("created", created);
+            if (listId > 0) {
+                json.put("listId", listId);
+            }
+            if (nextBack > 0) {
+                json.put("nextBack", nextBack);
+            }
             if (contacts != null && !contacts.isEmpty()) {
                 json.put("contacts", TaskLists.contactsToJson(contacts));
             }
@@ -123,6 +133,8 @@ public final class TaskListRuns {
             run.done = json.optBoolean("done");
             run.test = json.optBoolean("test");
             run.created = json.optLong("created");
+            run.listId = json.optLong("listId");
+            run.nextBack = json.optLong("nextBack");
             return run;
         }
     }
@@ -143,6 +155,15 @@ public final class TaskListRuns {
             }
         }
         return null;
+    }
+
+    /** @return all runs of the last day */
+    @NonNull
+    public static synchronized List<Run> getAll(Context context) {
+        final List<Run> runs = load(context);
+        final long now = System.currentTimeMillis();
+        runs.removeIf(run -> now - run.created >= KEEP_MILLIS);
+        return runs;
     }
 
     /** Saves the run, replacing the one of the same alarm; runs older than a day go. */

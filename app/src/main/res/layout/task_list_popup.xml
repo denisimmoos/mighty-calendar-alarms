@@ -106,6 +106,17 @@
 
     </ScrollView>
 
+    <!-- "Comes back every 3 min until done" (#114): shown while X brings the list back. -->
+    <TextView
+        android:id="@+id/taskListBackLine"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:paddingHorizontal="24dp"
+        android:textAppearance="?attr/textAppearanceBodySmall"
+        android:textColor="?attr/colorPrimary"
+        android:visibility="gone" />
+
     <com.google.android.material.button.MaterialButton
         android:id="@+id/taskListOk"
         android:layout_width="match_parent"

@@ -35,19 +35,19 @@ final class TaskListOverlay {
     /** Must run on the main thread. */
     static void show(Context context, long alarmId) {
         final Context appContext = context.getApplicationContext();
-        CalendarTaskList.setShowing(alarmId, true);
+        CalendarTaskList.setShowing(appContext, alarmId, true);
         AppExecutors.getDiskIO().execute(() -> {
             final TaskListRuns.Run run = TaskListRuns.get(appContext, alarmId);
             AppExecutors.getMainThread().post(() -> {
                 if (run == null || run.done) {
-                    CalendarTaskList.setShowing(alarmId, false);
+                    CalendarTaskList.setShowing(appContext, alarmId, false);
                     return;
                 }
                 try {
                     add(appContext, run);
                 } catch (RuntimeException e) {
                     LogUtils.w("TaskListOverlay: no window over other apps: " + e);
-                    CalendarTaskList.setShowing(alarmId, false);
+                    CalendarTaskList.setShowing(appContext, alarmId, false);
                 }
             });
         });
@@ -62,7 +62,7 @@ final class TaskListOverlay {
             if (holder[0] != null && holder[0].isAttachedToWindow()) {
                 windows.removeView(holder[0]);
             }
-            CalendarTaskList.setShowing(run.alarmId, false);
+            CalendarTaskList.setShowing(context, run.alarmId, false);
         };
         final FrameLayout frame = new FrameLayout(themed) {
             @Override

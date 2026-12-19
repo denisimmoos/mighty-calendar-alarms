@@ -122,19 +122,51 @@ public final class TaskLists {
     }
 
     /**
+     * When a list closed with X before it is done comes back to the front (#114): like the
+     * settings (Settings > Task lists), with its own times, or never.
+     *
+     * @param mode          {@link #LIKE_SETTINGS}, {@link #OWN} or {@link #NEVER}
+     * @param everyMinutes  with {@link #OWN}: how long after X it comes back
+     * @param stopMinutes   with {@link #OWN}: how long after it popped up it stops coming back
+     */
+    public record BringBack(int mode, int everyMinutes, int stopMinutes) {
+
+        public static final int LIKE_SETTINGS = 0;
+        public static final int OWN = 1;
+        public static final int NEVER = 2;
+
+        /** Like the settings, with the settings' starting values for "own times". */
+        public static final BringBack DEFAULT = new BringBack(LIKE_SETTINGS,
+            TaskListBringBack.DEFAULT_EVERY_MINUTES, TaskListBringBack.DEFAULT_STOP_MINUTES);
+
+        public BringBack {
+            mode = mode == OWN || mode == NEVER ? mode : LIKE_SETTINGS;
+            everyMinutes = TaskListBringBack.clampEvery(everyMinutes);
+            stopMinutes = TaskListBringBack.clampStop(stopMinutes);
+        }
+    }
+
+    /**
      * One list. {@code tasks} never contains empty texts; {@code files} has one entry per task,
      * {@link TaskFile#NONE} where no file is linked. {@code contacts}: the phone's contact of a
      * number picked with Add contact, by {@link #numberKey}, as a contact lookup link; the edit
      * button opens that contact.
      */
     public record TaskList(long id, @NonNull String name, @NonNull List<String> tasks, @NonNull List<TaskFile> files,
-            @NonNull Map<String, String> contacts, @NonNull Coupling coupling) {
+            @NonNull Map<String, String> contacts, @NonNull Coupling coupling, @NonNull BringBack bringBack) {
 
         public TaskList {
             tasks = Collections.unmodifiableList(new ArrayList<>(tasks));
             files = Collections.unmodifiableList(alignFiles(files, tasks.size()));
             contacts = contacts == null ? Map.of() : Collections.unmodifiableMap(new TreeMap<>(contacts));
             coupling = coupling == null ? Coupling.OFF : coupling;
+            bringBack = bringBack == null ? BringBack.DEFAULT : bringBack;
+        }
+
+        /** A list that comes back like the settings. */
+        public TaskList(long id, @NonNull String name, @NonNull List<String> tasks, @NonNull List<TaskFile> files,
+                @NonNull Map<String, String> contacts, @NonNull Coupling coupling) {
+            this(id, name, tasks, files, contacts, coupling, BringBack.DEFAULT);
         }
 
         /** A list without regex coupling. */
@@ -269,7 +301,8 @@ public final class TaskLists {
         if (id > prefs(context).getLong(KEY_TASK_LISTS_LAST_ID, 0)) {
             prefs(context).edit().putLong(KEY_TASK_LISTS_LAST_ID, id).apply();
         }
-        final TaskList clean = clean(id, list.name(), list.tasks(), list.files(), list.contacts(), list.coupling());
+        final TaskList clean = clean(id, list.name(), list.tasks(), list.files(), list.contacts(), list.coupling(),
+            list.bringBack());
         boolean replaced = false;
         for (int i = 0; i < all.size(); i++) {
             if (all.get(i).id() == clean.id()) {
@@ -330,7 +363,8 @@ public final class TaskLists {
     /** @return a copy of the list under a new id, named "{@code name}", after the others, or {@code null} if full */
     @Nullable
     public static TaskList copy(Context context, TaskList list, String name) {
-        return save(context, new TaskList(0, name, list.tasks(), list.files(), list.contacts(), list.coupling()));
+        return save(context, new TaskList(0, name, list.tasks(), list.files(), list.contacts(), list.coupling(),
+            list.bringBack()));
     }
 
     /**
@@ -353,6 +387,13 @@ public final class TaskLists {
     @NonNull
     static TaskList clean(long id, String name, List<String> tasks, List<TaskFile> files,
             @Nullable Map<String, String> contacts, @Nullable Coupling coupling) {
+        return clean(id, name, tasks, files, contacts, coupling, BringBack.DEFAULT);
+    }
+
+    /** @see #clean(long, String, List, List) */
+    @NonNull
+    static TaskList clean(long id, String name, List<String> tasks, List<TaskFile> files,
+            @Nullable Map<String, String> contacts, @Nullable Coupling coupling, @Nullable BringBack bringBack) {
         final List<String> cleanTasks = new ArrayList<>();
         final List<TaskFile> cleanFiles = new ArrayList<>();
         for (int i = 0; i < tasks.size(); i++) {
@@ -363,7 +404,7 @@ public final class TaskLists {
             }
         }
         return new TaskList(id, name == null ? "" : name.trim(), cleanTasks, cleanFiles,
-            contactsInTasks(contacts, cleanTasks), coupling);
+            contactsInTasks(contacts, cleanTasks), coupling, bringBack);
     }
 
     /** @return the tasks without empty ones and spaces around them, at most {@link #MAX_TASKS} */
@@ -454,7 +495,8 @@ public final class TaskLists {
                 if (id > 0) {
                     lists.add(clean(id, item.optString("name", ""), texts, files,
                         contactsFromJson(item.optJSONObject("contacts")),
-                        couplingFromJson(item.optJSONObject("coupling"))));
+                        couplingFromJson(item.optJSONObject("coupling")),
+                        bringBackFromJson(item.optJSONObject("bringBack"))));
                 }
             }
         } catch (JSONException e) {
@@ -488,6 +530,10 @@ public final class TaskLists {
                 if (!Coupling.OFF.equals(list.coupling())) {
                     item.put("coupling", couplingToJson(list.coupling()));
                 }
+                if (!BringBack.DEFAULT.equals(list.bringBack())) {
+                    item.put("bringBack", new JSONObject().put("mode", list.bringBack().mode())
+                        .put("every", list.bringBack().everyMinutes()).put("stop", list.bringBack().stopMinutes()));
+                }
                 array.put(item);
             }
         } catch (JSONException e) {
@@ -516,6 +562,14 @@ public final class TaskLists {
             json.put(contact.getKey(), contact.getValue());
         }
         return json;
+    }
+
+    /** @return the "comes back" choice of a stored entry; like the settings without one */
+    @NonNull
+    static BringBack bringBackFromJson(@Nullable JSONObject json) {
+        return json == null ? BringBack.DEFAULT : new BringBack(json.optInt("mode", BringBack.LIKE_SETTINGS),
+            json.optInt("every", TaskListBringBack.DEFAULT_EVERY_MINUTES),
+            json.optInt("stop", TaskListBringBack.DEFAULT_STOP_MINUTES));
     }
 
     /** @return the regex coupling of a stored entry; {@link Coupling#OFF} without one */

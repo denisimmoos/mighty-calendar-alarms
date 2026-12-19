@@ -715,6 +715,11 @@
             android:name="com.best.deskclock.mighty.calendar.WidgetStats"
             android:exported="false" />
 
+        <!-- A task list closed before it is done comes back to the front (#114). -->
+        <receiver
+            android:name="com.best.deskclock.mighty.tasklist.TaskListBringBack"
+            android:exported="false" />
+
         <receiver
             android:name="com.best.deskclock.mighty.calendar.CalendarProfilePause$ResumeReceiver"
             android:exported="false" />

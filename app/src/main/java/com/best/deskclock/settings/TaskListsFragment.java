@@ -32,6 +32,9 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.mighty.calendar.ProfileActionBubbles;
+import com.best.deskclock.mighty.calendar.CalendarPauseSheet;
+import com.best.deskclock.mighty.calendar.CalendarProfilePause;
+import com.best.deskclock.mighty.tasklist.TaskListBringBack;
 import com.best.deskclock.mighty.tasklist.TaskListCoupling;
 import com.best.deskclock.mighty.tasklist.TaskListEditActivity;
 import com.best.deskclock.mighty.tasklist.TaskListImport;
@@ -58,6 +61,12 @@ import java.util.function.Consumer;
  * "Clean up profiles" bubble of Settings > Deleted profiles.
  */
 public class TaskListsFragment extends ScreenFragment {
+
+    private GlobalSwitchPreference mBringBackPref;
+    private CalendarPauseSheet mBringBackSheet;
+    /** Switches "Bring back" on again on screen when its "Off until" ends while the screen is open. */
+    private final android.os.Handler mHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable mRefreshBringBack = this::refreshBringBack;
 
     private static final String KEY_LIST = "key_task_lists_list";
 
@@ -99,6 +108,19 @@ public class TaskListsFragment extends ScreenFragment {
         space.setSelectable(false);
         space.setPersistent(false);
         getPreferenceScreen().addPreference(space);
+        mBringBackPref = findPreference(TaskListBringBack.KEY_ENABLED);
+        if (mBringBackPref != null) {
+            mBringBackPref.setOnPreferenceChangeListener((pref, value) -> {
+                TaskListBringBack.setEnabled(requireContext(), (Boolean) value);
+                refreshBringBack();
+                return false;
+            });
+            mBringBackPref.setOnLongPress(() -> mBringBackSheet = CalendarPauseSheet.showBringBack(requireContext(),
+                getParentFragmentManager(), TaskListBringBack.getOffUntil(requireContext()), end -> {
+                    TaskListBringBack.offUntil(requireContext(), end);
+                    refreshBringBack();
+                }));
+        }
         final Preference importPref = findPreference(KEY_IMPORT);
         if (importPref != null) {
             importPref.setOnPreferenceClickListener(p -> {
@@ -121,7 +143,52 @@ public class TaskListsFragment extends ScreenFragment {
     @Override
     public void onResume() {
         super.onResume();
+        refreshBringBack();
         reload();
+    }
+
+    @Override
+    public void onPause() {
+        super.onPause();
+        mHandler.removeCallbacks(mRefreshBringBack);
+    }
+
+    @VisibleForTesting
+    public CalendarPauseSheet getBringBackSheet() {
+        return mBringBackSheet;
+    }
+
+    /**
+     * "Bring back" (#114): the switch and its summary from what is saved; an ended "Off until"
+     * shows as on. The times are greyed out while it is off.
+     */
+    @VisibleForTesting
+    public void refreshBringBack() {
+        final Context context = getContext();
+        if (context == null || mBringBackPref == null) {
+            return;
+        }
+        mHandler.removeCallbacks(mRefreshBringBack);
+        final long now = System.currentTimeMillis();
+        final boolean enabled = TaskListBringBack.isEnabled(context);
+        final long end = TaskListBringBack.getOffUntil(context);
+        final boolean paused = enabled && end > now;
+        mBringBackPref.setChecked(enabled && !paused);
+        if (paused) {
+            mBringBackPref.setSummary(context.getString(R.string.task_list_back_paused_summary,
+                CalendarProfilePause.formatEnd(context, end)));
+            if (end - now < android.text.format.DateUtils.DAY_IN_MILLIS) {
+                mHandler.postDelayed(mRefreshBringBack, Math.max(0, end - now) + 500);
+            }
+        } else {
+            mBringBackPref.setSummary(enabled ? R.string.task_list_back_summary : R.string.task_list_back_off_summary);
+        }
+        for (String key : new String[]{TaskListBringBack.KEY_EVERY, TaskListBringBack.KEY_STOP}) {
+            final Preference pref = findPreference(key);
+            if (pref != null) {
+                pref.setEnabled(enabled);
+            }
+        }
     }
 
     @Override

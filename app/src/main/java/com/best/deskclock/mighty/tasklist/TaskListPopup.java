@@ -77,6 +77,10 @@ final class TaskListPopup {
         subtitle.setText(subtitle(root.getContext(), run));
         subtitle.setVisibility(subtitle.getText().length() == 0 ? View.GONE : View.VISIBLE);
         root.findViewById(R.id.taskListClose).setOnClickListener(v -> onClose.run());
+        final TextView backLine = root.findViewById(R.id.taskListBackLine);
+        final String back = TaskListBringBack.describe(mContext, run);
+        backLine.setText(back);
+        backLine.setVisibility(back == null ? View.GONE : View.VISIBLE);
         root.findViewById(R.id.taskListOk).setOnClickListener(v -> {
             if (mRun.allTicked()) {
                 CalendarTaskList.onDone(mContext, mRun);

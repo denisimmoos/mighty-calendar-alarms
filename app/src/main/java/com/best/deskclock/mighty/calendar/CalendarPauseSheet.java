@@ -212,6 +212,16 @@ public final class CalendarPauseSheet {
     }
 
     /**
+     * "Off until" for "Bring back" in Settings > Task lists (#114): task lists closed before they
+     * are done don't come back before the chosen end, which goes to {@code onEnd}.
+     */
+    public static CalendarPauseSheet showBringBack(Context context, FragmentManager fragmentManager,
+            long currentEnd, java.util.function.LongConsumer onEnd) {
+        return showForEditor(context, fragmentManager, currentEnd, onEnd,
+            R.string.task_list_back_sheet_title, R.string.task_list_back_sheet_hint);
+    }
+
+    /**
      * "Off until" for a task list's regex coupling (list editor): like {@link #showTaskList}, saved
      * with the list.
      */

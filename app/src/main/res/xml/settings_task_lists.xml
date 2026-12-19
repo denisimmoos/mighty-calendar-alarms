@@ -23,6 +23,39 @@
 
     </PreferenceCategory>
 
+    <!-- A list closed with X before it is done comes back (#114): for all lists, unless a list
+         takes its own times or never comes back (list editor). -->
+    <PreferenceCategory
+        android:title="@string/task_list_back_category_title"
+        app:allowDividerAbove="false"
+        app:iconSpaceReserved="false">
+
+        <com.best.deskclock.settings.GlobalSwitchPreference
+            android:key="key_task_list_bring_back"
+            android:layout="@layout/settings_preference_layout"
+            android:title="@string/task_list_back_title"
+            android:persistent="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <com.best.deskclock.mighty.tasklist.TaskListBringBackEveryPreference
+            android:key="key_task_list_bring_back_every"
+            android:layout="@layout/settings_preference_slider_layout"
+            android:title="@string/task_list_back_every_title"
+            android:persistent="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+        <com.best.deskclock.mighty.tasklist.TaskListBringBackStopPreference
+            android:key="key_task_list_bring_back_stop"
+            android:layout="@layout/settings_preference_slider_layout"
+            android:title="@string/task_list_back_stop_title"
+            android:persistent="false"
+            app:iconSpaceReserved="false"
+            app:singleLineTitle="false" />
+
+    </PreferenceCategory>
+
     <PreferenceCategory
         android:key="key_task_lists_list"
         android:title="@string/task_lists_list_category_title"

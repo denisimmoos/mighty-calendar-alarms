@@ -1463,7 +1463,7 @@
     <string name="task_lists_summary">Checklisten, die erscheinen, wenn ein Alarm klingelt</string>
     <string name="task_lists_list_category_title">Deine Aufgabenlisten</string>
     <string name="task_lists_info_title">So funktioniert es</string>
-    <string name="task_lists_info">Eine Liste erscheint, wenn ein Wecker eines Profils klingelt, das sie verwendet.\n\nOK geht, sobald jede Aufgabe abgehakt ist.\nX schließt die Liste. Eine Benachrichtigung bringt sie mit deinen Haken zurück.</string>
+    <string name="task_lists_info">Eine Liste erscheint, wenn ein Wecker eines Profils klingelt, das sie verwendet.\n\nOK geht, sobald jede Aufgabe abgehakt ist.\nX schließt die Liste, deine Haken bleiben. Sie kommt von selbst zurück, bis sie erledigt ist.</string>
     <string name="task_lists_info_lists_title">Deine Listen</string>
     <string name="task_lists_info_lists">Tippe auf eine Liste, um sie zu bearbeiten. Lange drücken zum Klonen oder Löschen.\n\nZiehe \u2261, um die Listen zu sortieren. Profile zeigen sie in dieser Reihenfolge.</string>
     <string name="task_lists_info_alarm_title">Ein Alarm, eine eigene Liste</string>
@@ -1699,4 +1699,28 @@
         <item quantity="one">Seit %d Tag kein Wecker verpasst</item>
         <item quantity="other">Seit %d Tagen kein Wecker verpasst</item>
     </plurals>
+    <!-- Task lists come back until done (#114) -->
+    <string name="task_list_back_channel">Zurückkommende Aufgabenlisten</string>
+    <string name="task_list_back_line">Kommt alle %1$s zurück, bis alles erledigt ist</string>
+    <string name="task_list_notification_back">Erledigt: %1$d von %2$d · zurück um %3$s · tippen zum Öffnen</string>
+    <string name="task_list_back_category_title">Zurückholen</string>
+    <string name="task_list_back_title">Unerledigte Listen zurückholen</string>
+    <string name="task_list_back_summary">Nach X kommt eine Liste zurück, bis jede Aufgabe abgehakt und OK getippt ist. Lange drücken: Aus bis.</string>
+    <string name="task_list_back_off_summary">Aus: Eine mit X geschlossene Liste wartet in ihrer Benachrichtigung.</string>
+    <string name="task_list_back_paused_summary">Aus bis %s, danach wieder an</string>
+    <string name="task_list_back_every_title">Alle</string>
+    <string name="task_list_back_stop_title">Aufhören nach</string>
+    <string name="task_list_back_every_less">1 Minute kürzer</string>
+    <string name="task_list_back_every_more">1 Minute länger</string>
+    <string name="task_list_back_stop_less">15 Minuten kürzer</string>
+    <string name="task_list_back_stop_more">15 Minuten länger</string>
+    <string name="task_list_back_sheet_title">Zurückholen ausschalten bis…</string>
+    <string name="task_list_back_sheet_hint">Mit X geschlossene Listen kommen bis dahin nicht zurück. Schaltet sich von selbst wieder ein.</string>
+    <string name="task_list_back_own">Eigene Zeiten</string>
+    <string name="task_list_back_never">Nie für diese Liste</string>
+    <string name="task_list_back_like_settings">Wie in den Einstellungen: alle %1$s, Ende nach %2$s</string>
+    <string name="task_list_back_like_settings_off">Wie in den Einstellungen (dort ausgeschaltet)</string>
+    <string name="task_list_back_every_value">Alle %1$s</string>
+    <string name="task_list_back_stop_value">Aufhören nach %1$s</string>
+    <string name="task_list_back_editor_hint">Nach X kommt die Liste zurück, bis sie erledigt ist.\n\nDer Schalter in Einstellungen &gt; Aufgabenlisten schaltet es für alle Listen aus.\nDie Endzeit zählt ab dem ersten Erscheinen der Liste.\nBei gesperrtem Handy meldet sich stattdessen die Benachrichtigung.</string>
 </resources>

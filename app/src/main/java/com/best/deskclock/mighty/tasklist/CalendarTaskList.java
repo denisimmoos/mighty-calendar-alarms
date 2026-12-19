@@ -49,6 +49,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class CalendarTaskList {
 
     private static final String CHANNEL_ID = "task_lists";
+    /** A list that comes back while it can't open by itself: this one alerts (#114). */
+    private static final String CHANNEL_BACK_ID = "task_lists_back";
     /** Notification ids: this plus the alarm id, apart from the app's other notifications. */
     private static final int NOTIFICATION_BASE = 0x7A5C0000;
 
@@ -186,12 +188,19 @@ public final class CalendarTaskList {
         run.contacts = new TreeMap<>(list.contacts());
         run.ticks = new boolean[run.tasks.size()];
         run.created = now;
+        run.listId = list.id();
         return run;
     }
 
     /** Pops the list up if the phone lets it, and keeps the notification that opens it. */
     private static void show(Context context, TaskListRuns.Run run) {
-        notify(context, run);
+        if (run.nextBack > 0) {
+            // Back by the alarm: it no longer waits to come back.
+            run.nextBack = 0;
+            TaskListRuns.put(context, run);
+            TaskListBringBack.schedule(context);
+        }
+        notify(context, run, false);
         AppExecutors.getMainThread().post(() -> popUp(context, run.alarmId));
     }
 
@@ -258,11 +267,12 @@ public final class CalendarTaskList {
         });
     }
 
-    static void setShowing(long alarmId, boolean showing) {
+    static void setShowing(Context context, long alarmId, boolean showing) {
         if (showing) {
             SHOWING.add(alarmId);
-        } else {
-            SHOWING.remove(alarmId);
+        } else if (SHOWING.remove(alarmId) && alarmId != TEST_ALARM_ID) {
+            // Closed before it is done: it comes back later (#114).
+            TaskListBringBack.onClosed(context, alarmId);
         }
     }
 
@@ -275,7 +285,7 @@ public final class CalendarTaskList {
         AppExecutors.getDiskIO().execute(() -> {
             TaskListRuns.put(context, run);
             if (!run.test) {
-                notify(context, run);
+                notify(context, run, false);
             }
         });
     }
@@ -283,12 +293,14 @@ public final class CalendarTaskList {
     /** OK with every task ticked: the list is done, its notification goes, the log has it. */
     static void onDone(Context context, TaskListRuns.Run run) {
         run.done = true;
+        run.nextBack = 0;
         NotificationManagerCompat.from(context).cancel(notificationId(run.alarmId));
         AppExecutors.getDiskIO().execute(() -> {
             TaskListRuns.put(context, run);
             if (run.test) {
                 return;
             }
+            TaskListBringBack.schedule(context);
             CalendarAlarmLog.recordTaskListDone(context, run.profileId, run.profileName, run.eventKey,
                 run.eventTitle, run.listName);
         });
@@ -298,29 +310,46 @@ public final class CalendarTaskList {
         return NOTIFICATION_BASE + (int) (alarmId & 0xFFFF);
     }
 
-    private static void notify(Context context, TaskListRuns.Run run) {
+    /**
+     * Shows or updates the list's notification, which opens it. With {@code alert}, the list
+     * comes back but can't open by itself (#114): the notification alerts and, over the lock
+     * screen, opens the list.
+     */
+    static void notify(Context context, TaskListRuns.Run run, boolean alert) {
         if (SdkUtils.isAtLeastAndroid13() && ContextCompat.checkSelfPermission(context,
             Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             return;
         }
-        context.getSystemService(NotificationManager.class).createNotificationChannel(new NotificationChannel(
+        final NotificationManager manager = context.getSystemService(NotificationManager.class);
+        manager.createNotificationChannel(new NotificationChannel(
             CHANNEL_ID, context.getString(R.string.task_list_channel), NotificationManager.IMPORTANCE_DEFAULT));
+        if (alert) {
+            manager.createNotificationChannel(new NotificationChannel(CHANNEL_BACK_ID,
+                context.getString(R.string.task_list_back_channel), NotificationManager.IMPORTANCE_HIGH));
+        }
         final PendingIntent open = PendingIntent.getActivity(context, notificationId(run.alarmId),
             TaskListActivity.createIntent(context, run.alarmId),
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         final long left = Math.max(60_000L, TaskListRuns.KEEP_MILLIS - (System.currentTimeMillis() - run.created));
-        final NotificationCompat.Builder b = new NotificationCompat.Builder(context, CHANNEL_ID)
+        final String text = run.nextBack > 0
+            ? context.getString(R.string.task_list_notification_back, run.tickedCount(), run.tasks.size(),
+                android.text.format.DateFormat.getTimeFormat(context).format(new java.util.Date(run.nextBack)))
+            : context.getString(R.string.task_list_notification_text, run.tickedCount(), run.tasks.size());
+        final NotificationCompat.Builder b = new NotificationCompat.Builder(context,
+                alert ? CHANNEL_BACK_ID : CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_task_list)
             .setContentTitle(run.listName)
-            .setContentText(context.getString(R.string.task_list_notification_text,
-                run.tickedCount(), run.tasks.size()))
+            .setContentText(text)
             .setSubText(run.eventTitle)
-            .setSilent(true)
-            .setOnlyAlertOnce(true)
+            .setSilent(!alert)
+            .setOnlyAlertOnce(!alert)
             .setAutoCancel(false)
             .setTimeoutAfter(left)
             .setCategory(NotificationCompat.CATEGORY_REMINDER)
             .setContentIntent(open);
+        if (alert) {
+            b.setPriority(NotificationCompat.PRIORITY_HIGH).setFullScreenIntent(open, true);
+        }
         NotificationManagerCompat.from(context).notify(notificationId(run.alarmId), b.build());
     }
 

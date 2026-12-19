@@ -100,6 +100,11 @@ public class BackupCompletenessTest {
             // Settings > Widgets > Statistics when empty: off until 2100 (#113).
             .putBoolean(WidgetStats.KEY_ENABLED, true)
             .putLong(WidgetStats.KEY_OFF_UNTIL, 4_102_444_800_000L)
+            // Settings > Task lists > Bring back (#114): off until a time, every 7 min, stop after 2 h.
+            .putBoolean(com.best.deskclock.mighty.tasklist.TaskListBringBack.KEY_ENABLED, true)
+            .putLong(com.best.deskclock.mighty.tasklist.TaskListBringBack.KEY_OFF_UNTIL, 4_102_444_800_000L)
+            .putInt(com.best.deskclock.mighty.tasklist.TaskListBringBack.KEY_EVERY, 7)
+            .putInt(com.best.deskclock.mighty.tasklist.TaskListBringBack.KEY_STOP, 120)
             // Two named stopwatches, the first one running.
             .putStringSet("stopwatches_list", new HashSet<>(Arrays.asList("1", "2")))
             .putString("sw_label_1", "Tea")

@@ -100,6 +100,8 @@ public class DeskClockApplication extends Application implements Application.Act
             MorningAgenda.schedule(this);
             // The widgets' refresh at the end of the statistics' "Off until" (#113).
             com.best.deskclock.mighty.calendar.WidgetStats.schedule(this);
+            // Task lists closed before they were done come back (#114); its wake-up is gone after a restart.
+            com.best.deskclock.mighty.tasklist.TaskListBringBack.schedule(this);
             rescheduleAlarmsAfterForceStop();
             // The next alarm shown in the widgets follows the Wi-Fi of profiles with a Wi-Fi condition.
             NextAlarmWifiRefresher.start(this);

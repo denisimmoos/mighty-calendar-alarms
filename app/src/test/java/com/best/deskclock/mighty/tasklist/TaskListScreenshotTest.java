@@ -328,6 +328,39 @@ public class TaskListScreenshotTest {
         welcome("-de");
     }
 
+    /** Bring back (#114): Settings > Task lists, the list editor with own times, the pop-up line. */
+    private void bringBack(String suffix) throws Exception {
+        lists();
+        shoot(SettingsActivity.class, new Intent(mContext, SettingsActivity.class)
+            .putExtra(SettingsActivity.EXTRA_OPEN_TASK_LISTS, true), "10-bring-back-settings" + suffix + ".png", 0, 0,
+            null);
+        final TaskLists.TaskList flight = TaskLists.get(mContext, 1);
+        TaskLists.save(mContext, new TaskLists.TaskList(flight.id(), flight.name(), flight.tasks(), flight.files(),
+            flight.contacts(), flight.coupling(), new TaskLists.BringBack(TaskLists.BringBack.OWN, 5, 120)));
+        shoot(TaskListEditActivity.class, TaskListEditActivity.createIntent(mContext, 1),
+            "11-bring-back-editor" + suffix + ".png", R.id.task_list_back_mode, 160, null);
+        final long profileId = CalendarProfile.getProfiles(mContext.getContentResolver()).get(0).id;
+        final TaskListRuns.Run run = CalendarTaskList.newRun(5, CalendarProfile.getProfile(
+                mContext.getContentResolver(), profileId), new com.best.deskclock.provider.CalendarAlarmEvent(
+                profileId, 9, System.currentTimeMillis(), "LX 1234 Zurich – Lisbon"),
+            TaskLists.get(mContext, 1), System.currentTimeMillis());
+        run.ticks[0] = run.ticks[1] = true;
+        TaskListRuns.put(mContext, run);
+        shoot(TaskListActivity.class, TaskListActivity.createIntent(mContext, 5),
+            "12-bring-back-popup" + suffix + ".png", 0, 0, null);
+    }
+
+    @Test
+    public void bringBackEnglish() throws Exception {
+        bringBack("");
+    }
+
+    @Test
+    @Config(qualifiers = "de-w360dp-h800dp-night-xhdpi")
+    public void bringBackGerman() throws Exception {
+        bringBack("-de");
+    }
+
     @Test
     public void english() throws Exception {
         all("");
