@@ -1,0 +1,1 @@
+• Share a profile from its editor as a .json.mca file, import it in Settings > Backup, Restore & Import. Same name: Overwrite, Keep both or Cancel. A missing calendar opens the editor to pick one.

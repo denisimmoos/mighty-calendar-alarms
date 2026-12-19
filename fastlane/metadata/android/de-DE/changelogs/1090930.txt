@@ -1,0 +1,1 @@
+• Profil im Profil-Editor als .json.mca-Datei teilen, unter Einstellungen > Sichern, Wiederherstellen & Importieren importieren. Gleicher Name: Überschreiben, Beide behalten oder Abbrechen. Fehlt der Kalender, öffnet sich der Editor zur Auswahl.
