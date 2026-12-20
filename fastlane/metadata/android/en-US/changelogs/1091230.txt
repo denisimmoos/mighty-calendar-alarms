@@ -1,0 +1,6 @@
+• Quick Settings tiles ask to unlock first on a locked phone.
+• Focus always lets alarms through.
+• Warning when the ringing alarm notifications are turned off.
+• Task lists don't pop up over a ringing alarm or a call, and stay quiet during mute.
+• Share profile asks to save unsaved changes first.
+• Import asks for the calendar without calendar access; only .mca files open MCA.

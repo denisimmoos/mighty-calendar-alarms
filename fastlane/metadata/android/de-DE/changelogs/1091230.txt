@@ -1,0 +1,6 @@
+• Schnelleinstellungs-Kacheln verlangen bei gesperrtem Handy zuerst das Entsperren.
+• Fokus lässt Wecker immer durch.
+• Warnung, wenn die Benachrichtigungen für klingelnde Wecker aus sind.
+• Aufgabenlisten erscheinen nicht über einem klingelnden Wecker oder einem Anruf und bleiben bei Stumm leise.
+• Profil teilen fragt zuerst nach dem Speichern ungespeicherter Änderungen.
+• Import fragt ohne Kalenderzugriff nach dem Kalender; nur .mca-Dateien öffnen MCA.
