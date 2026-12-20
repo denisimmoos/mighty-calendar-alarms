@@ -129,5 +129,10 @@ public class ProfileImportActivityTest {
             .setDataAndType(Uri.parse("content://com.example.files/root/photo.png"), "image/png");
         assertFalse(mContext.getPackageManager().queryIntentActivities(photo, 0).stream()
             .anyMatch(r -> r.activityInfo.name.equals(ProfileImportActivity.class.getName())));
+        // #123: nor any other file of unknown type.
+        final Intent other = new Intent(Intent.ACTION_VIEW)
+            .setDataAndType(Uri.parse("content://com.example.files/root/document/42"), "application/octet-stream");
+        assertFalse(mContext.getPackageManager().queryIntentActivities(other, 0).stream()
+            .anyMatch(r -> r.activityInfo.name.equals(ProfileImportActivity.class.getName())));
     }
 }

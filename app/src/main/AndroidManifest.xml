@@ -279,14 +279,6 @@
                 <data android:pathPattern=".*\\..*\\..*\\.mca" />
                 <data android:pathPattern=".*\\..*\\..*\\..*\\.mca" />
             </intent-filter>
-            <!-- Mail and messenger attachments often hide the name: offered under "Open with" for
-                 files of unknown type. The content is checked before anything is imported. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <data android:scheme="content" />
-                <data android:mimeType="application/octet-stream" />
-            </intent-filter>
         </activity>
 
         <activity

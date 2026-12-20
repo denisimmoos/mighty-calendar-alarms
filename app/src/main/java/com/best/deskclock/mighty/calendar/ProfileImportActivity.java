@@ -13,7 +13,8 @@ import com.best.deskclock.R;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 
 /**
- * Opens a .mca profile file tapped in a file manager, mail or messenger (#116): asks
+ * Opens a .mca profile file tapped in a file manager (#116), or an attachment whose name ends in
+ * .mca (#123: files of unknown type don't offer MCA any more): asks
  * "Import profile …?", then imports it as Settings > Backup, Restore & Import does. Shows
  * only its dialogs over the app that opened the file, and closes when they are done.
  *
