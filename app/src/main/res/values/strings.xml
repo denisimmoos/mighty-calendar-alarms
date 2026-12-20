@@ -1167,10 +1167,11 @@
     <string name="first_launch_main_feature_message">
         ► Your calendar events ring as fullscreen alarms; &lt;br&gt; &lt;br&gt;
         ► Profiles pick the events by title, for example \"Alarm:\"; &lt;br&gt; &lt;br&gt;
-        ► Each profile has its own sound, vibration and snooze times; &lt;br&gt; &lt;br&gt;
-        ► Optional: Wi-Fi rules, task lists and Tasker tasks; &lt;br&gt; &lt;br&gt;
-        ► Timer, stopwatch, world clock and widgets; &lt;br&gt; &lt;br&gt;
-        ► Backups of profiles, settings and the alarm log; &lt;br&gt; &lt;br&gt;
+        ► Each profile has its own sound, vibration pattern and snooze times; &lt;br&gt; &lt;br&gt;
+        ► Pause or mute one profile or all, also until a set time; &lt;br&gt; &lt;br&gt;
+        ► Optional: Wi-Fi rules, Focus (Do Not Disturb), task lists and Tasker tasks; &lt;br&gt; &lt;br&gt;
+        ► Timer, stopwatch, world clock, widgets and Quick Settings tiles; &lt;br&gt; &lt;br&gt;
+        ► Backups of profiles, settings, task lists and the alarm log; share a profile as a .mca file; &lt;br&gt; &lt;br&gt;
         ► %s</string>
     <!-- Title of the link to the web page inserted in the main features message -->
     <string name="first_launch_main_feature_link">… and much more!</string>
@@ -1257,7 +1258,7 @@
     <string name="calendar_permission_title">ALLOW CALENDAR ACCESS</string>
     <string name="calendar_permission_requirement">Only for calendar alarms</string>
     <string name="calendar_permission_dialog_title">Calendar</string>
-    <string name="calendar_permission_dialog_text">The app reads the calendars of your profiles to ring for matching events. It changes an event only for extend or move on snooze. Nothing leaves your phone.\n\nWithout it, no new alarms are set. Alarms already set still ring.</string>
+    <string name="calendar_permission_dialog_text">The app reads the calendars of your profiles to ring for matching events. It changes the calendar only when you ask: extend or move on snooze, alarm series, Delete event. Nothing leaves your phone.\n\nWithout it, no new alarms are set. Alarms already set still ring.</string>
     <string name="location_permission_title">ALLOW LOCATION ALL THE TIME</string>
     <string name="location_permission_requirement">Only for profiles with a Wi-Fi condition</string>
     <string name="location_permission_dialog_title">Location for Wi-Fi</string>

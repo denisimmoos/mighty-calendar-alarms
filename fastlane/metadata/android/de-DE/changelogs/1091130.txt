@@ -1,0 +1,3 @@
+• Die Hauptmerkmale (Einstellungen > Über) nennen jetzt Pausieren und Stummschalten, Fokus, die Schnelleinstellungs-Kacheln und das Teilen von Profilen.
+• Der Text zur Kalender-Berechtigung nennt jeden Fall, in dem die App deinen Kalender ändert.
+• README und Store-Text beschreiben Klingeln, Fokus und die Kacheln.

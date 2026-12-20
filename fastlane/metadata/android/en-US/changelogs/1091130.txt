@@ -1,0 +1,3 @@
+• Main features (Settings > About) now name pausing and muting, Focus, the Quick Settings tiles and sharing a profile.
+• The calendar permission text lists every case where the app changes your calendar.
+• README and store text describe ringing, Focus and the Quick Settings tiles.

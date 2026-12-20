@@ -27,6 +27,7 @@ Tap a feature to open it. Deep topics have their own page.
 | Feature | In one line | More |
 |---|---|---|
 | [Profiles](#profiles) | Choose which events ring, and how. | |
+| [Ringing](#ringing) | Sound, timing and snooze of a profile. | |
 | [Quiet and pause](#quiet-and-pause) | Pause a profile. Ring without sound. Mute everything. | [Wi‑Fi and quiet rules](docs/guide/wifi-and-quiet.md) |
 | [Focus](#focus) | Do Not Disturb during your events. | |
 | [Alarm series](#alarm-series) | Repeating alarms from a few words. | |
@@ -64,6 +65,28 @@ Moves the profile to **Settings > Deleted profiles**. You can restore it from th
 <img src="docs/screenshots/editor-calendar.jpg" width="240" alt="Profile editor: name, calendar and filters" /> <img src="docs/screenshots/upcoming-alarms.jpg" width="240" alt="Upcoming alarms of a profile" />
 </details>
 
+### Ringing
+A profile decides when and how its alarms ring.
+
+<details>
+<summary><code>Sound, timing, snooze and the alarm log</code></summary>
+
+**Sound**\
+In the profile: ringtone, volume, vibration pattern, flashlight and rising volume. The volume is a share of **Settings > Alarms**. **Max ring time** stops the ringing; empty rings until you dismiss it.
+
+**When**\
+Before or at the start of the event. Optionally also before or at its end.
+
+**Snooze**\
+Three lengths, on the alarm screen and in the notification. Snoozing can also extend the event or move its start in your calendar. Outlook events can't be changed.
+
+**Which events**\
+Declined and "maybe" events can be skipped. All-day events ring at a set time, if you switch that on. The app looks 7 to 30 days ahead.
+
+**Settings > Alarm log**\
+Shows what every alarm did, with statistics. **History** on a profile shows only its own alarms.
+</details>
+
 ### Quiet and pause
 Every profile can be paused or muted. So can all profiles at once.
 
@@ -80,7 +103,7 @@ Tapping the bell lets the profile ring without sound. The alarm screen still sho
 In **Settings > Quiet time**, and as **Mute** below the top-bar switch of the Calendar tab. Tapping it silences the alarms of all profiles; long pressing it keeps them silent until a set time. They still show full screen, and every bell shows crossed out.
 
 **Global off**\
-Next to Global mute, and as the switch in the top bar of the Calendar tab. Tapping it stops every alarm of every profile; long pressing it keeps them off until a set time. Only **Test profile** still rings.
+Next to Global mute, and as the switch in the top bar of the Calendar tab. Tapping it stops every alarm of every profile; long pressing it keeps them off until a set time. Only **Test profile** still rings. The Quick Settings tiles **MCA Alarms** and **MCA Mute** do the same; add them with the pencil in the Quick Settings panel.
 
 **Wi‑Fi options**\
 In the profile. They let it ring only near your home Wi‑Fi, or vibrate quietly near the office. They need location "All the time".
@@ -278,6 +301,7 @@ The app has no internet permission. Your accounts sync the calendars. A backup h
 | Location, all the time | Wi‑Fi options |
 | Display over other apps | Task lists on an unlocked phone. The alarm or timer screen while notifications are off |
 | Read contacts | The email address in **Add contact** |
+| Change calendar | Extend or move an event on snooze, alarm series, **Delete event** in the widget menu |
 | Do Not Disturb access | Focus |
 | Run Tasker tasks | Tasker |
 </details>

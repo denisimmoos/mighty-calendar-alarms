@@ -5,12 +5,14 @@ Die App funktioniert mit jedem Kalender, der mit deinem Handy synchronisiert wir
 <b>Kalender-Wecker</b>
 <ul>
   <li>Mehrere Profile, jedes mit eigenem Kalender, Filtern für Titel, Ort und Beschreibung (reguläre Ausdrücke), Klang und Verhalten; ein Kalender kann mehreren Profilen dienen;</li>
-  <li>Pro Profil: Klingelton, Lautstärke (Anteil der Wecker-Lautstärke der App), Vibration, Taschenlampe, ansteigende Lautstärke und maximale Klingeldauer;</li>
+  <li>Pro Profil: Klingelton, Lautstärke (Anteil der Wecker-Lautstärke der App), Vibrationsmuster, Taschenlampe, ansteigende Lautstärke und maximale Klingeldauer;</li>
   <li>Klingeln vor oder bei Terminbeginn und optional vor oder bei Terminende;</li>
   <li>Großer Beenden-Knopf und drei Schlummerlängen auf dem Weckerbildschirm und in der Benachrichtigung; optional wird der Termin verlängert oder verschoben;</li>
   <li>WLAN-Optionen: nur in der Nähe gewählter Netze klingeln, oder in der Nähe anderer nur vibrieren oder blinken;</li>
   <li>Glocke an jedem Profil: seine Wecker vibrieren ohne Ton, bis zum erneuten Tippen oder bis zu einem Zeitpunkt;</li>
   <li>Ruhezeit für alle Wecker: Globaler Stummmodus (kein Ton) oder Global aus (kein Wecker klingelt), beide auch per Schalter im Kalender-Tab, bis zum Ausschalten oder bis zu einem Zeitpunkt;</li>
+  <li>Fokus: „Nicht stören“ während passender Termine, die Wecker klingeln trotzdem;</li>
+  <li>Schnelleinstellungs-Kacheln, um alle Wecker auszuschalten oder stummzuschalten;</li>
   <li>Abgelehnte oder mit „vielleicht“ beantwortete Termine überspringen, optional bei ganztägigen Terminen klingeln;</li>
   <li>Vorausschau von 7 bis 30 Tagen; Tippen auf ein Profil zeigt die kommenden Wecker, einzelne lassen sich ausschalten;</li>
   <li>Ein Profil bis zu einem Zeitpunkt ausschalten (Schnellwahl, Arbeitswochen oder Datum); es schaltet sich von selbst wieder ein;</li>

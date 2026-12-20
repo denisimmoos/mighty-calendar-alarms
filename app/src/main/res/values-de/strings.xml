@@ -246,7 +246,7 @@
     <string name="calendar_permission_title">KALENDERZUGRIFF ERLAUBEN</string>
     <string name="calendar_permission_requirement">Nur für Kalender-Alarme</string>
     <string name="calendar_permission_dialog_title">Kalender</string>
-    <string name="calendar_permission_dialog_text">Die App liest die Kalender deiner Profile, um bei passenden Terminen zu klingeln. Sie ändert einen Termin nur beim Verlängern oder Verschieben durch Schlummern. Nichts verlässt dein Handy.\n\nOhne die Berechtigung werden keine neuen Wecker gestellt. Gestellte Wecker klingeln weiter.</string>
+    <string name="calendar_permission_dialog_text">Die App liest die Kalender deiner Profile, um bei passenden Terminen zu klingeln. Sie ändert den Kalender nur auf Wunsch: Verlängern oder Verschieben beim Schlummern, Alarmserien, Termin löschen. Nichts verlässt dein Handy.\n\nOhne sie stellt die App keine neuen Wecker. Gestellte klingeln weiter.</string>
     <string name="location_permission_title">STANDORT IMMER ERLAUBEN</string>
     <string name="location_permission_requirement">Nur für Profile mit WLAN-Bedingung</string>
     <string name="location_permission_dialog_title">Standort für WLAN</string>
@@ -304,10 +304,11 @@
     <string name="first_launch_main_feature_message">
         ► Deine Kalendertermine klingeln als Vollbild-Wecker; &lt;br&gt; &lt;br&gt;
         ► Profile wählen die Termine am Titel, zum Beispiel „Alarm:“; &lt;br&gt; &lt;br&gt;
-        ► Jedes Profil hat eigenen Ton, eigene Vibration und Schlummerzeiten; &lt;br&gt; &lt;br&gt;
-        ► Freiwillig: WLAN-Regeln, Aufgabenlisten und Tasker-Aufgaben; &lt;br&gt; &lt;br&gt;
-        ► Timer, Stoppuhr, Weltuhr und Widgets; &lt;br&gt; &lt;br&gt;
-        ► Sicherungen von Profilen, Einstellungen und dem Alarm-Protokoll; &lt;br&gt; &lt;br&gt;
+        ► Jedes Profil hat eigenen Ton, eigenes Vibrationsmuster und Schlummerzeiten; &lt;br&gt; &lt;br&gt;
+        ► Ein Profil oder alle pausieren oder stummschalten, auch bis zu einem Zeitpunkt; &lt;br&gt; &lt;br&gt;
+        ► Freiwillig: WLAN-Regeln, Fokus („Nicht stören“), Aufgabenlisten und Tasker-Aufgaben; &lt;br&gt; &lt;br&gt;
+        ► Timer, Stoppuhr, Weltuhr, Widgets und Schnelleinstellungs-Kacheln; &lt;br&gt; &lt;br&gt;
+        ► Sicherungen von Profilen, Einstellungen, Aufgabenlisten und dem Alarm-Protokoll; Profile als .mca-Datei teilen; &lt;br&gt; &lt;br&gt;
         ► %s</string>
     <string name="first_launch_important_info_message">
         &lt;b&gt;Bitte erlaube Folgendes, damit Wecker pünktlich klingeln:&lt;/b&gt; &lt;br&gt; &lt;br&gt;

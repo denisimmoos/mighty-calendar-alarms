@@ -5,12 +5,14 @@ It works with any calendar that is synced to your phone: Google Calendar, Outloo
 <b>Calendar alarms</b>
 <ul>
   <li>Several profiles, each with its own calendar, filters for title, place and description (regular expressions), sound and behaviour; one calendar can be used by several profiles;</li>
-  <li>Per profile: ringtone, volume (a share of the app's alarm volume), vibration, flashlight, rising volume and maximum ring time;</li>
+  <li>Per profile: ringtone, volume (a share of the app's alarm volume), vibration pattern, flashlight, rising volume and maximum ring time;</li>
   <li>Ring before or when the event starts, and optionally before it ends or when it ends;</li>
   <li>Big Dismiss button and three snooze lengths on the alarm screen and in the notification, optionally extending the event in the calendar or moving its start;</li>
   <li>Wi-Fi options: ring only near chosen networks, or only vibrate or flash near others;</li>
   <li>Bell on each profile: its alarms vibrate without sound, until tapped again or until a set time;</li>
   <li>Quiet time for all alarms: Global mute (no sound) or Global off (no alarm rings), both also from switches on the Calendar tab, until switched off or until a set time;</li>
+  <li>Focus: Do Not Disturb during matching events, the alarms still ring;</li>
+  <li>Quick Settings tiles to turn all alarms off or mute them;</li>
   <li>Skip declined or "maybe" events, optionally ring for all-day events;</li>
   <li>Look ahead 7 to 30 days; tap a profile to see its upcoming alarms and switch single alarms off;</li>
   <li>Turn a profile off until a set time (quick choices, work weeks, or any date and time); it comes back on by itself;</li>
