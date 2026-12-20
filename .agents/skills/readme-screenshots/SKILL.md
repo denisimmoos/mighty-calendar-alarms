@@ -25,6 +25,7 @@ Works in cloud containers too (no KVM needed).
 - Pass the directory with an init script: `tasks.withType(Test) { systemProperty "screenshotDir", "/tmp/shots" }`, and create the directory first.
 - Fake calendars: `CalendarAlarmSyncTest.CALENDARS` (account) and `CALENDAR_NAMES` (display name).
 - Host a fragment in an `AppCompatActivity` with `Theme_DeskClock` + `BlueAccentColor`; the DeskClock activity itself fails in Robolectric. Let background work finish (executor + `ShadowLooper.idleMainLooper()`) before drawing.
+- `ReadmeScreenshotTest` makes `calendar-tab.jpg` and `editor-calendar.jpg`; `QuietTimeScreenshotTest.readmeQuietTime` makes `quiet-time.jpg`; `TaskListScreenshotTest` makes `task-list-popup.jpg` (`4-popup`) and `task-list-apps-editor.jpg` (`11-apps-editor`). Robolectric can't allow full screen notifications, so drop the red permission warning from the toolbar before drawing.
 - Convert to JPEG (quality 85) into `docs/screenshots/<topic>.jpg`, and look at every image before using it.
 
 Robolectric shows no status bar or navigation bar. For whole-screen shots with them (as most older images have), use the emulator (`.agents/skills/emulator-testing`, `wm size 720x1600`, density 280, SystemUI demo mode).

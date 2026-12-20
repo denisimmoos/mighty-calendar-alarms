@@ -126,6 +126,8 @@ public class TaskListScreenshotTest {
         files.set(1, new TaskLists.TaskFile("content://demo/boarding-pass.pdf", "boarding-pass.pdf"));
         files.add(TaskLists.TaskFile.NONE);
         TaskLists.save(mContext, new TaskLists.TaskList(flight.id(), flight.name(), tasks, files));
+        // The linked boarding pass is there, so the pop-up shows it as a working link.
+        Robolectric.setupContentProvider(DemoFiles.class, "demo");
         final CalendarProfile profile = new CalendarProfile();
         profile.name = "Flights";
         profile.calendarId = 1;
@@ -370,5 +372,22 @@ public class TaskListScreenshotTest {
     @Config(qualifiers = "de-w360dp-h800dp-night-xhdpi")
     public void german() throws Exception {
         all("-de");
+    }
+
+    /** A stand-in for the app that holds the linked demo file. */
+    public static class DemoFiles extends android.content.ContentProvider {
+        @Override public boolean onCreate() { return true; }
+        @Override public android.database.Cursor query(android.net.Uri uri, String[] projection, String selection,
+                                                       String[] args, String sort) {
+            final android.database.MatrixCursor cursor =
+                new android.database.MatrixCursor(new String[]{android.provider.OpenableColumns.DISPLAY_NAME});
+            cursor.addRow(new Object[]{uri.getLastPathSegment()});
+            return cursor;
+        }
+        @Override public String getType(android.net.Uri uri) { return "application/pdf"; }
+        @Override public android.net.Uri insert(android.net.Uri uri, android.content.ContentValues values) { return null; }
+        @Override public int delete(android.net.Uri uri, String selection, String[] args) { return 0; }
+        @Override public int update(android.net.Uri uri, android.content.ContentValues values, String selection,
+                                    String[] args) { return 0; }
     }
 }
