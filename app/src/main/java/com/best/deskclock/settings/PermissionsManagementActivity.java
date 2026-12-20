@@ -50,6 +50,7 @@ import com.best.deskclock.settings.custompreference.PermissionsManagementPrefere
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
 import com.best.deskclock.uicomponents.CustomDialog;
 import com.best.deskclock.utils.DeviceUtils;
+import com.best.deskclock.utils.NotificationUtils;
 import com.best.deskclock.utils.PermissionUtils;
 import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.Utils;
@@ -355,6 +356,9 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
         private void grantOrRevokeNotificationsPermission() {
             if (PermissionUtils.areNotificationsEnabled(requireContext())) {
                 displayRevocationDialog(KEY_NOTIFICATION_PERMISSION, getNotificationSettingsIntent());
+            } else if (PermissionUtils.isNotificationPermissionGranted(requireContext())) {
+                // Allowed, but the category of ringing alarms is off: open that category.
+                startActivity(getRingingChannelSettingsIntent());
             } else if (shouldShowRequestPermissionRationale(POST_NOTIFICATIONS)) {
                 showNotificationRationaleDialog();
             } else {
@@ -569,6 +573,13 @@ public class PermissionsManagementActivity extends CollapsingToolbarBaseActivity
             );
 
             mActiveDialog.show();
+        }
+
+        private Intent getRingingChannelSettingsIntent() {
+            return new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                .putExtra(EXTRA_APP_PACKAGE, requireContext().getPackageName())
+                .putExtra(Settings.EXTRA_CHANNEL_ID, NotificationUtils.FIRING_NOTIFICATION_CHANNEL_ID)
+                .addFlags(FLAG_ACTIVITY_NEW_TASK);
         }
 
         private Intent getNotificationSettingsIntent() {

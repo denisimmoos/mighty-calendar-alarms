@@ -2,12 +2,15 @@
 package com.best.deskclock;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import android.Manifest;
 import android.app.Application;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
 import android.content.ContentResolver;
 import android.content.Intent;
 import android.os.Looper;
@@ -28,6 +31,8 @@ import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.settings.PreferencesKeys;
 import com.best.deskclock.timer.ExpiredTimersActivity;
 import com.best.deskclock.uidata.UiDataModel;
+import com.best.deskclock.utils.NotificationUtils;
+import com.best.deskclock.utils.PermissionUtils;
 import com.best.deskclock.utils.RingingScreens;
 
 import org.junit.After;
@@ -163,6 +168,31 @@ public class NotificationsOffTest {
         controller.pause().resume();
 
         assertEquals(View.GONE, banner(controller.get()).getVisibility());
+    }
+
+    /**
+     * Notifications allowed, but the category of ringing alarms turned off in Android's settings:
+     * the full-screen intent can't open the alarm screen either, so it counts as notifications off
+     * (banner, Permissions warning, alarm screen opened directly).
+     */
+    @Test
+    public void aBlockedRingingCategoryCountsAsNotificationsOff() throws Exception {
+        mShadowApp.grantPermissions(Manifest.permission.POST_NOTIFICATIONS);
+        final NotificationManager nm = mContext.getSystemService(NotificationManager.class);
+        nm.createNotificationChannel(new NotificationChannel(NotificationUtils.FIRING_NOTIFICATION_CHANNEL_ID,
+            "Ringing", NotificationManager.IMPORTANCE_NONE));
+        assertFalse(PermissionUtils.areNotificationsEnabled(mContext));
+        assertTrue(PermissionUtils.isNotificationPermissionGranted(mContext));
+        assertEquals(View.VISIBLE, banner(openApp(UiDataModel.Tab.CLOCKS)).getVisibility());
+
+        ShadowSettings.setCanDrawOverlays(true);
+        final AlarmInstance instance = dueInstance();
+        clearStartedActivities();
+        final ServiceController<AlarmService> controller = ring(instance);
+        final Intent intent = nextStartedScreen();
+        assertNotNull("no alarm screen opened", intent);
+        assertEquals(AlarmActivity.class.getName(), intent.getComponent().getClassName());
+        controller.destroy();
     }
 
     @Test

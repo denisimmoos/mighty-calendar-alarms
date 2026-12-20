@@ -5,6 +5,7 @@ package com.best.deskclock.utils;
 import static android.Manifest.permission.POST_NOTIFICATIONS;
 
 import android.app.AlarmManager;
+import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
@@ -33,11 +34,28 @@ public class PermissionUtils {
      * @return {@code true} when Notifications permission is granted; {@code false} otherwise.
      */
     public static boolean areNotificationsEnabled(Context context) {
-        if (SdkUtils.isAtLeastAndroid13()) {
-            return ContextCompat.checkSelfPermission(context, POST_NOTIFICATIONS) == PackageManager.PERMISSION_GRANTED;
-        } else {
-            return NotificationManagerCompat.from(context).areNotificationsEnabled();
+        return isNotificationPermissionGranted(context) && isRingingChannelOn(context);
+    }
+
+    /** @return {@code true} when the app may post notifications at all. */
+    public static boolean isNotificationPermissionGranted(Context context) {
+        if (SdkUtils.isAtLeastAndroid13()
+            && ContextCompat.checkSelfPermission(context, POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            return false;
         }
+        return NotificationManagerCompat.from(context).areNotificationsEnabled();
+    }
+
+    /**
+     * @return {@code false} when the user turned off the notification category of ringing alarms
+     * and timers in Android's settings: then their full-screen intent never opens the ringing
+     * screen either, so the app treats it like notifications that are off.
+     */
+    public static boolean isRingingChannelOn(Context context) {
+        final NotificationManager nm = context.getSystemService(NotificationManager.class);
+        final NotificationChannel channel = nm == null ? null
+            : nm.getNotificationChannel(NotificationUtils.FIRING_NOTIFICATION_CHANNEL_ID);
+        return channel == null || channel.getImportance() != NotificationManager.IMPORTANCE_NONE;
     }
 
     /**
