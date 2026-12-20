@@ -1,0 +1,3 @@
+• Neu: Fokus (Nicht stören während passender Termine), Statistik auf leeren Widgets, Aufgabenlisten kommen bis erledigt zurück, Profil als .mca-Datei teilen und importieren.
+• Behoben: Kacheln verlangen zuerst Entsperren, Fokus lässt Wecker durch, Warnung bei ausgeschalteten Wecker-Mitteilungen, Speichern vor dem Teilen.
+• README, Store-Text und Hauptmerkmale aktualisiert.

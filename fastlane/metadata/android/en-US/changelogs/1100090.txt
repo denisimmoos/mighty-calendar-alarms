@@ -1,0 +1,3 @@
+• New: Focus (Do Not Disturb during matching events), statistics on empty widgets, task lists that come back until done, share and import a profile as a .mca file.
+• Fixed: tiles ask to unlock first, Focus lets alarms through, warning when ringing alarm notifications are off, save before sharing.
+• Updated README, store text and Main features.
