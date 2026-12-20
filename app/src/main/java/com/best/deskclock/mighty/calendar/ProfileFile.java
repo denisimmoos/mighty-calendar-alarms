@@ -233,6 +233,11 @@ public final class ProfileFile {
             ? DeviceCalendars.getCalendars(context) : null;
         final ContentValues values = CalendarProfileRestore.toValues(context, profile, calendars);
         values.put(CalendarProfile.NAME, name);
+        if (calendars == null) {
+            // Calendars can't be read here: the file's calendar number could belong to another
+            // calendar on this phone (#122). The profile asks for its calendar instead.
+            values.put(CalendarProfile.CALENDAR_ID, -1L);
+        }
         final long taskListId = taskListIdFor(context, profile.optString(KEY_TASK_LIST_NAME));
         values.put(CalendarProfile.TASK_LIST_ID, taskListId);
         if (taskListId == 0) {

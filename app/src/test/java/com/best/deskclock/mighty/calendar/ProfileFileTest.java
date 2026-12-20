@@ -100,6 +100,19 @@ public class ProfileFileTest {
         assertEquals(id, CalendarProfile.getProfiles(mCr).get(1).id);
     }
 
+    /** #122: without calendar permission the file's calendar number is not trusted. */
+    @Test
+    public void withoutCalendarPermissionTheImportAsksForTheCalendar() throws Exception {
+        final CalendarProfile source = addProfile("Work");
+        source.calendarId = 3;
+        source.updateProfile(mCr);
+        final JSONObject parsed = ProfileFile.parse(ProfileFile.toText(mContext, CalendarProfile.getProfile(mCr, source.id)));
+        assertEquals(3, parsed.getLong(CalendarProfile.CALENDAR_ID));
+
+        final long id = ProfileFile.importProfile(mContext, parsed, "Work (2)", CalendarProfile.INVALID_ID);
+        assertTrue(CalendarProfile.getProfile(mCr, id).calendarId < 0);
+    }
+
     @Test
     public void pausedProfileIsSharedAsOn() throws Exception {
         final CalendarProfile source = addProfile("Paused");
