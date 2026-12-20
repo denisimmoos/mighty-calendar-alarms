@@ -4,6 +4,7 @@ package com.best.deskclock.mighty.tasklist;
 
 import android.app.AlarmManager;
 import android.app.KeyguardManager;
+import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
@@ -18,8 +19,11 @@ import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
+import com.best.deskclock.alarms.AlarmService;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.mighty.calendar.CalendarSyncInterval;
+import com.best.deskclock.mighty.mute.GlobalMuteController;
+import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.timer.TimerDiskVibrations;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.PermissionUtils;
@@ -63,6 +67,9 @@ public final class TaskListBringBack extends BroadcastReceiver {
 
     private static final String ACTION = "com.best.deskclock.action.TASK_LIST_BRING_BACK";
     private static final long MINUTE = 60_000L;
+    /** While an alarm rings or a call runs, the list waits this long and looks again. */
+    @VisibleForTesting
+    static final long BUSY_RETRY_MILLIS = MINUTE;
 
     public static int clampEvery(int minutes) {
         return Math.max(MIN_EVERY_MINUTES, Math.min(MAX_EVERY_MINUTES, minutes));
@@ -115,9 +122,9 @@ public final class TaskListBringBack extends BroadcastReceiver {
      * The list comes back: a short beep on the alarm stream (it follows the alarm volume) and/or
      * a short vibration, as chosen in Settings > Task lists.
      */
-    static void signal(Context context) {
+    static void signal(Context context, @Nullable TaskListRuns.Run run) {
         final int signal = getSignal(context);
-        if (signal != SIGNAL_VIBRATE) {
+        if (signal != SIGNAL_VIBRATE && !isQuiet(context, run)) {
             try {
                 final ToneGenerator tone = new ToneGenerator(AudioManager.STREAM_ALARM, 100);
                 tone.startTone(ToneGenerator.TONE_PROP_BEEP, 300);
@@ -129,6 +136,45 @@ public final class TaskListBringBack extends BroadcastReceiver {
         if (signal != SIGNAL_BEEP) {
             TimerDiskVibrations.vibrate(context, new long[]{0, 250}, new int[]{0, 255});
         }
+    }
+
+    /**
+     * @return {@code true} if the beep must stay quiet: Global mute, the profile's bell silenced,
+     * or Do Not Disturb on (for example Focus during an event). The vibration still comes.
+     */
+    @VisibleForTesting
+    static boolean isQuiet(Context context, @Nullable TaskListRuns.Run run) {
+        if (GlobalMuteController.isActive(context)) {
+            return true;
+        }
+        final NotificationManager nm = context.getSystemService(NotificationManager.class);
+        if (nm != null && nm.getCurrentInterruptionFilter() != NotificationManager.INTERRUPTION_FILTER_ALL
+            && nm.getCurrentInterruptionFilter() != NotificationManager.INTERRUPTION_FILTER_UNKNOWN) {
+            return true;
+        }
+        if (run != null && run.profileId > 0) {
+            final CalendarProfile profile = CalendarProfile.getProfile(context.getContentResolver(), run.profileId);
+            return profile != null && profile.isSilent(System.currentTimeMillis());
+        }
+        return false;
+    }
+
+    /**
+     * @return {@code true} while the list must not pop up: an alarm rings (the list would cover
+     * its Dismiss and Snooze) or a phone or video call runs.
+     */
+    @VisibleForTesting
+    static boolean isBusy(Context context) {
+        if (AlarmService.getRingingInstanceId() != -1) {
+            return true;
+        }
+        final AudioManager audio = context.getSystemService(AudioManager.class);
+        if (audio == null) {
+            return false;
+        }
+        final int mode = audio.getMode();
+        return mode == AudioManager.MODE_IN_CALL || mode == AudioManager.MODE_IN_COMMUNICATION
+            || mode == AudioManager.MODE_RINGTONE;
     }
 
     public static void setEnabled(Context context, boolean enabled) {
@@ -266,8 +312,14 @@ public final class TaskListBringBack extends BroadcastReceiver {
                 TaskListRuns.put(context, run);
                 continue;
             }
+            if (isBusy(context)) {
+                // An alarm rings or a call runs: try again in a minute, without using up an interval.
+                run.nextBack = now + BUSY_RETRY_MILLIS;
+                TaskListRuns.put(context, run);
+                continue;
+            }
             run.lastBack = now;
-            signal(context);
+            signal(context, run);
             if (canOpenOverOtherApps(context)) {
                 // On screen from now on, so no other wake-up opens it a second time.
                 CalendarTaskList.setShowing(run.alarmId, true);

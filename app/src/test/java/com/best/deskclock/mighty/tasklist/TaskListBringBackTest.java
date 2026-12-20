@@ -13,10 +13,12 @@ import android.app.AlarmManager;
 import android.app.Application;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.media.AudioManager;
 
 import androidx.test.core.app.ApplicationProvider;
 
 import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.mighty.mute.GlobalMuteController;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
 
@@ -210,6 +212,47 @@ public class TaskListBringBackTest {
         assertNotNull(shadowOf(manager).getAllNotifications().get(0).fullScreenIntent);
         // It comes back again only after the next X.
         assertEquals(0, TaskListRuns.get(mContext, 5).nextBack);
+    }
+
+    /** #120: during a call (or while an alarm rings) the list waits a minute instead of popping up. */
+    @Test
+    public void duringACallTheListWaitsAMinute() throws Exception {
+        final AudioManager audio = mContext.getSystemService(AudioManager.class);
+        audio.setMode(AudioManager.MODE_IN_CALL);
+        try {
+            final long t = System.currentTimeMillis();
+            final TaskListRuns.Run run = run(t - MINUTE);
+            run.nextBack = t;
+            TaskListRuns.put(mContext, run);
+
+            TaskListBringBack.bringBackDue(mContext, t);
+            drain();
+
+            assertEquals(0, TaskListRuns.get(mContext, 5).lastBack);
+            assertEquals(t + TaskListBringBack.BUSY_RETRY_MILLIS, TaskListRuns.get(mContext, 5).nextBack);
+            assertTrue(shadowOf(mContext.getSystemService(NotificationManager.class)).getAllNotifications().isEmpty());
+        } finally {
+            audio.setMode(AudioManager.MODE_NORMAL);
+        }
+    }
+
+    /** #120: no beep during Global mute or Do Not Disturb (Focus); the vibration still comes. */
+    @Test
+    public void theBeepStaysQuietDuringGlobalMuteAndDoNotDisturb() {
+        assertFalse(TaskListBringBack.isQuiet(mContext, null));
+        GlobalMuteController.setMuted(mContext, true);
+        try {
+            assertTrue(TaskListBringBack.isQuiet(mContext, null));
+        } finally {
+            GlobalMuteController.disable(mContext);
+        }
+        final NotificationManager nm = mContext.getSystemService(NotificationManager.class);
+        nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_PRIORITY);
+        try {
+            assertTrue(TaskListBringBack.isQuiet(mContext, null));
+        } finally {
+            nm.setInterruptionFilter(NotificationManager.INTERRUPTION_FILTER_ALL);
+        }
     }
 
     @Test
