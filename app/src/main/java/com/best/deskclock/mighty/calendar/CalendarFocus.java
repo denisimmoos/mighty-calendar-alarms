@@ -16,6 +16,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.provider.Settings;
 import android.service.notification.Condition;
+import android.service.notification.ZenPolicy;
 
 import androidx.annotation.ChecksSdkIntAtLeast;
 import androidx.annotation.Nullable;
@@ -491,21 +492,38 @@ public final class CalendarFocus {
                 rule = new AutomaticZenRule.Builder(context.getString(R.string.focus_mode_name), conditionId(context))
                     .setConfigurationActivity(settings)
                     .setInterruptionFilter(filter)
+                    .setZenPolicy(alarmsAllowed())
                     .setType(AutomaticZenRule.TYPE_SCHEDULE_CALENDAR)
                     .setEnabled(true)
                     .build();
             } else {
                 rule = new AutomaticZenRule(context.getString(R.string.focus_mode_name), null,
-                    settings, conditionId(context), null, filter, true);
+                    settings, conditionId(context), alarmsAllowed(), filter, true);
             }
             id = nm.addAutomaticZenRule(rule);
             prefs.edit().putString(KEY_RULE_ID, id).apply();
-        } else if (rule.getInterruptionFilter() != filter) {
-            // The user's own changes to the mode (name, switched off) stay; only the filter follows.
+        } else if (rule.getInterruptionFilter() != filter || rule.getZenPolicy() == null) {
+            // The user's own changes to the mode (name, switched off, what gets through) stay; only
+            // the filter follows. A mode made before it had a policy gets one that lets alarms in.
             rule.setInterruptionFilter(filter);
+            if (rule.getZenPolicy() == null) {
+                rule.setZenPolicy(alarmsAllowed());
+            }
             nm.updateAutomaticZenRule(id, rule);
         }
         return id;
+    }
+
+    /**
+     * @return the mode's policy: alarms get through. Without it, "Priority only" follows the
+     * phone's Do Not Disturb settings, and if those block alarms, Focus silences the profile's
+     * own alarms during the event ("before the end", snoozed). Everything else is left unset, so
+     * it follows the phone's settings as before.
+     */
+    @VisibleForTesting
+    @RequiresApi(Build.VERSION_CODES.Q)
+    static ZenPolicy alarmsAllowed() {
+        return new ZenPolicy.Builder().allowAlarms(true).build();
     }
 
     private static void showNotification(Context context, Plan plan) {
