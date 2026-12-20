@@ -1735,6 +1735,8 @@
     <string name="profile_share_title">„%1$s“ teilen</string>
     <string name="profile_share_send">Senden</string>
     <string name="profile_share_save">Als Datei speichern</string>
+    <string name="profile_share_unsaved">Es gibt ungespeicherte Änderungen. Speichern und das Profil teilen?</string>
+    <string name="profile_share_save_and_share">Speichern und teilen</string>
     <string name="profile_share_saved">Profil gespeichert</string>
     <string name="profile_share_failed">Datei konnte nicht geschrieben werden</string>
     <string name="profile_import_category">Import</string>

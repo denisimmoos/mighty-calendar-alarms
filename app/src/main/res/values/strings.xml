@@ -2531,6 +2531,8 @@
     <string name="profile_share_title">Share “%1$s”</string>
     <string name="profile_share_send">Send</string>
     <string name="profile_share_save">Save as file</string>
+    <string name="profile_share_unsaved">You have unsaved changes. Save them and share the profile?</string>
+    <string name="profile_share_save_and_share">Save and share</string>
     <string name="profile_share_saved">Profile saved</string>
     <string name="profile_share_failed">Could not write the file</string>
     <string name="profile_import_category">Import</string>

@@ -810,9 +810,10 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     /** Save, Share profile and Delete. */
     private void bindButtons() {
         mBinding.saveButton.setOnClickListener(v -> save());
-        // Shares the profile as saved (#115); a new profile has nothing saved yet.
+        // Shares the profile as saved (#115), after asking to save changes (#121); a new profile
+        // has nothing saved yet.
         mBinding.shareButton.setVisibility(mIsNew ? GONE : VISIBLE);
-        mBinding.shareButton.setOnClickListener(v -> mShare.share(mProfile));
+        mBinding.shareButton.setOnClickListener(v -> share());
         mBinding.deleteButton.setVisibility(mIsNew ? GONE : VISIBLE);
         mBinding.deleteButton.setOnClickListener(v -> confirmDelete());
     }
@@ -1305,12 +1306,20 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     }
 
     private void save() {
-        if (mFinishing) {
+        if (mFinishing || !applyForm()) {
             return;
         }
+        persist(true, null);
+    }
+
+    /**
+     * Checks the form and writes it into {@link #mProfile}. Shows what is wrong and returns
+     * {@code false} if it can't be saved like this.
+     */
+    private boolean applyForm() {
         if (mProfile.calendarId < 0) {
             CustomToast.showLong(this, getString(R.string.calendar_alarm_error_no_calendar));
-            return;
+            return false;
         }
         if (!validateRegex()) {
             if (mBinding.locationRegexLayout.getError() != null) {
@@ -1320,7 +1329,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             } else {
                 mBinding.regexInput.requestFocus();
             }
-            return;
+            return false;
         }
 
         final Integer maxDurationMinutes = parseOptionalNumber(mBinding.maxDurationInput.getText());
@@ -1331,32 +1340,32 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         if (maxDurationMinutes == null || snoozeMinutes == null || snoozeMinutes2 == null
                 || snoozeMinutes3 == null || maxSnoozes == null) {
             CustomToast.showLong(this, getString(R.string.calendar_alarm_error_number));
-            return;
+            return false;
         }
 
         if (mBinding.taskListSwitch.isChecked() && TaskLists.get(this, mTaskListId) == null) {
             CustomToast.showLong(this, getString(R.string.task_list_error_no_list));
             mBinding.taskListButton.requestFocus();
-            return;
+            return false;
         }
         if (mBinding.taskListSwitch.isChecked() && (taskListWhenFromChips() & enabledTaskerChips()) == 0) {
             CustomToast.showLong(this, getString(R.string.task_list_error_no_when));
-            return;
+            return false;
         }
 
         if (mBinding.taskerSwitch.isChecked() && mTaskerTask.trim().isEmpty()) {
             CustomToast.showLong(this, getString(R.string.tasker_error_no_task));
             mBinding.taskerTaskButton.requestFocus();
-            return;
+            return false;
         }
         if (mBinding.taskerSwitch.isChecked() && (taskerWhenFromChips() & enabledTaskerChips()) == 0) {
             CustomToast.showLong(this, getString(R.string.tasker_error_no_when));
-            return;
+            return false;
         }
 
         if (mBinding.wifiSwitch.isChecked() && mWifiNetworks.isEmpty()) {
             CustomToast.showLong(this, getString(R.string.calendar_alarm_wifi_error_no_network));
-            return;
+            return false;
         }
 
         // Empty snooze fields fall back to 5, 10 and 20 minutes.
@@ -1366,7 +1375,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         if (mBinding.snoozeSwitch.isChecked() && !CalendarProfile.isSnoozeOrderValid(snooze1, snooze2, snooze3)) {
             CustomToast.showLong(this, getString(R.string.calendar_alarm_error_snooze_order));
             mBinding.snoozeMinutes2Input.requestFocus();
-            return;
+            return false;
         }
 
         final Integer offsetMinutes = enteredOffsetMinutes();
@@ -1375,7 +1384,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             || offsetMinutes > CalendarProfile.MAX_OFFSET_MINUTES)) {
             CustomToast.showLong(this, getString(R.string.calendar_alarm_error_offset));
             mBinding.offsetMinutesInput.requestFocus();
-            return;
+            return false;
         }
 
         final boolean ringBeforeEnd = mBinding.ringBeforeEndSwitch.isChecked() && !extendsOnSnooze()
@@ -1385,32 +1394,19 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             && !mBinding.ringAtEndSwitch.isChecked() && !mBinding.allDaySwitch.isChecked()) {
             CustomToast.showLong(this, getString(R.string.calendar_alarm_error_no_ring_time));
             mBinding.ringAtStartSwitch.requestFocus();
-            return;
+            return false;
         }
         final Integer endOffsetMinutes = parseOptionalNumber(mBinding.endOffsetMinutesInput.getText());
         if (ringBeforeEnd && (endOffsetMinutes == null || endOffsetMinutes < CalendarProfile.MIN_END_OFFSET_MINUTES
             || endOffsetMinutes > CalendarProfile.MAX_END_OFFSET_MINUTES)) {
             CustomToast.showLong(this, getString(R.string.calendar_alarm_error_end_offset));
             mBinding.endOffsetMinutesInput.requestFocus();
-            return;
+            return false;
         }
 
         final String name = textOf(mBinding.nameInput.getText()).trim();
         mProfile.name = name.isEmpty() ? mProfile.calendarName : name;
-        final boolean wasOff = mProfile.id != CalendarProfile.INVALID_ID && !mOpenedEnabled;
         mProfile.enabled = mBinding.enabledSwitch.isChecked();
-        if (wasOff && mProfile.enabled) {
-            // Switched on here: what started while it was off doesn't ring late, and a pause
-            // ended early.
-            final CalendarProfile paused = new CalendarProfile();
-            paused.id = mProfile.id;
-            paused.name = mProfile.name;
-            paused.calendarName = mProfile.calendarName;
-            paused.enabled = false;
-            paused.offUntil = mProfile.offUntil;
-            final android.content.Context appContext = getApplicationContext();
-            CalendarAlarmSync.EXECUTOR.execute(() -> CalendarProfilePause.recordManualResume(appContext, paused));
-        }
         mProfile.titleRegex = textOf(mBinding.regexInput.getText());
         mProfile.locationRegex = textOf(mBinding.locationRegexInput.getText());
         mProfile.descriptionRegex = textOf(mBinding.descriptionRegexInput.getText());
@@ -1484,13 +1480,40 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
         // A calendar alarm is always dismissed with its Dismiss button; there is no slider.
         mProfile.dismissMethod = CalendarProfile.DISMISS_METHOD_BUTTON;
+        return true;
+    }
 
+    /**
+     * Saves {@link #mProfile} in the background and brings its alarms up to date.
+     *
+     * @param close  close the screen (Save), or stay (Save and share)
+     * @param then   runs on the main thread once it is saved, or {@code null}
+     */
+    private void persist(boolean close, @Nullable Runnable then) {
         final Context appContext = getApplicationContext();
+        final boolean wasOff = mProfile.id != CalendarProfile.INVALID_ID && !mOpenedEnabled;
+        if (wasOff && mProfile.enabled) {
+            // Switched on here: what started while it was off doesn't ring late, and a pause
+            // ended early.
+            final CalendarProfile paused = new CalendarProfile();
+            paused.id = mProfile.id;
+            paused.name = mProfile.name;
+            paused.calendarName = mProfile.calendarName;
+            paused.enabled = false;
+            paused.offUntil = mProfile.offUntil;
+            CalendarAlarmSync.EXECUTOR.execute(() -> CalendarProfilePause.recordManualResume(appContext, paused));
+        }
         final CalendarProfile profile = mProfile;
         final boolean isNew = mIsNew;
         final boolean openedEnabled = mOpenedEnabled;
         final long openedCalendarId = mOpenedCalendarId;
-        mFinishing = true;
+        if (close) {
+            mFinishing = true;
+        } else {
+            // Saved: a later Save compares with what is stored now.
+            mOpenedEnabled = profile.enabled;
+            mOpenedCalendarId = profile.calendarId;
+        }
         CalendarAlarmSync.EXECUTOR.execute(() -> {
             if (isNew) {
                 profile.addProfile(appContext.getContentResolver());
@@ -1510,8 +1533,80 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             }
             CalendarAlarmSync.syncProfile(appContext, profile.id);
             CalendarAlarmWorker.ensureScheduled(appContext);
+            if (then != null) {
+                AppExecutors.getMainThread().post(then);
+            }
         });
-        finish();
+        if (close) {
+            finish();
+        }
+    }
+
+    /**
+     * Share profile (#121): shares the saved profile. With changes not saved yet it asks first,
+     * so the file never leaves out what the screen shows.
+     */
+    private void share() {
+        if (mFinishing || !applyForm()) {
+            return;
+        }
+        final CalendarProfile edited = mProfile;
+        final boolean openedEnabled = mOpenedEnabled;
+        final long openedCalendarId = mOpenedCalendarId;
+        final android.content.ContentResolver resolver = getContentResolver();
+        AppExecutors.getDiskIO().execute(() -> {
+            final CalendarProfile stored = CalendarProfile.getProfile(resolver, edited.id);
+            final boolean changed = stored != null
+                && hasUnsavedChanges(edited, stored, openedEnabled, openedCalendarId);
+            AppExecutors.getMainThread().post(() -> {
+                if (stored == null || mBinding == null || isFinishing() || isDestroyed()) {
+                    return;
+                }
+                if (!changed) {
+                    mShare.share(stored);
+                    return;
+                }
+                new MaterialAlertDialogBuilder(this)
+                    .setMessage(R.string.profile_share_unsaved)
+                    .setPositiveButton(R.string.profile_share_save_and_share,
+                        (dialog, which) -> persist(false, () -> {
+                            if (!isFinishing() && !isDestroyed()) {
+                                mShare.share(mProfile);
+                            }
+                        }))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
+            });
+        });
+    }
+
+    /**
+     * @return {@code true} if the form holds changes that are not stored: everything the screen
+     * edits, except what the app may change meanwhile without the user (see
+     * {@link #keepConcurrentChanges})
+     */
+    @VisibleForTesting
+    static boolean hasUnsavedChanges(CalendarProfile edited, CalendarProfile stored, boolean openedEnabled,
+            long openedCalendarId) {
+        final android.content.ContentValues form = edited.createContentValues();
+        final android.content.ContentValues saved = stored.createContentValues();
+        final java.util.List<String> ignored = new java.util.ArrayList<>(java.util.List.of(
+            CalendarProfile.SILENT_UNTIL, CalendarProfile.SORT_ORDER, CalendarProfile.DELETED_AT,
+            CalendarProfile.CREATED_AT, CalendarProfile.UPDATED_AT));
+        if (edited.enabled == openedEnabled) {
+            ignored.add(CalendarProfile.ENABLED);
+            ignored.add(CalendarProfile.OFF_UNTIL);
+        }
+        if (edited.calendarId == openedCalendarId) {
+            ignored.add(CalendarProfile.CALENDAR_ID);
+            ignored.add(CalendarProfile.ACCOUNT_NAME);
+            ignored.add(CalendarProfile.CALENDAR_NAME);
+        }
+        for (String key : ignored) {
+            form.remove(key);
+            saved.remove(key);
+        }
+        return !form.equals(saved);
     }
 
     /**
