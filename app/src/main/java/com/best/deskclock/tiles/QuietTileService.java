@@ -14,6 +14,7 @@ import android.service.quicksettings.TileService;
 import androidx.annotation.DrawableRes;
 import androidx.annotation.NonNull;
 import androidx.annotation.StringRes;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.content.res.AppCompatResources;
 
 import com.best.deskclock.R;
@@ -62,6 +63,18 @@ public abstract class QuietTileService extends TileService {
     @Override
     public void onClick() {
         super.onClick();
+        if (isLocked()) {
+            // Locked phone: unlock first, so a tap in a pocket or by someone else can't switch
+            // all alarms off or mute them.
+            unlockAndRun(this::switchOver);
+            return;
+        }
+        switchOver();
+    }
+
+    /** Switches over and lets the widget, the other tile and the next alarm follow. */
+    @VisibleForTesting
+    void switchOver() {
         toggle(this);
         // The same follow-up as the widget: the other tile, the widget and the next alarm follow.
         QuietTimeAppWidgetProvider.refreshAfterChange(this);

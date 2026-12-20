@@ -99,6 +99,19 @@ public class QuietTileServicesTest {
         assertEquals(mContext.getString(R.string.quiet_tile_on), tile.getSubtitle().toString());
     }
 
+    /** #117: on a locked phone a tap asks to unlock first; the switch changes only then. */
+    @Test
+    public void onALockedPhoneTheTapUnlocksFirst() {
+        final AllAlarmsTileService service = Robolectric.setupService(AllAlarmsTileService.class);
+        Shadows.shadowOf(service).setLocked(true);
+
+        service.onClick();
+
+        // Robolectric unlocks at once and then runs what waited for it.
+        assertFalse("unlocked through unlockAndRun", service.isLocked());
+        assertTrue(GlobalMuteController.isOffActive(mContext));
+    }
+
     @Test
     public void muteTapMutesWithoutEndInTheLastModeAndSoundsAgain() {
         GlobalMuteController.enableUntil(mContext, System.currentTimeMillis() + 60_000L, Mode.SILENT);
