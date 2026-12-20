@@ -180,6 +180,13 @@ android {
             // Robolectric keeps an Android image per SDK in memory; 512 MB ran out on CI.
             all {
                 maxHeapSize = "2g"
+                // Half the cores, at least one: two test JVMs on GitHub's 4-core runner.
+                maxParallelForks = Math.max(1, Runtime.runtime.availableProcessors().intdiv(2))
+                // CI passes -PskipScreenshotTests: the *ScreenshotTest classes only save images
+                // (with -DscreenshotDir) and would only start Robolectric to be skipped.
+                if (providers.gradleProperty("skipScreenshotTests").isPresent()) {
+                    exclude "**/*ScreenshotTest.class"
+                }
             }
         }
     }
