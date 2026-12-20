@@ -67,15 +67,29 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
+
+      # Gradle's downloads and caches, plus the Android images Robolectric fetches into ~/.m2.
+      # The key changes with every version bump in app/build.gradle; restore-keys then starts
+      # from the newest older cache instead of downloading everything from Maven Central again
+      # (setup-java's own gradle cache has no such fallback and missed after each bump).
+      - uses: actions/cache@v6
+        if: steps.tested.outputs.skip != 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       # One Gradle call for unit tests, lint and the debug APK: Gradle starts and configures once.
       # Lint errors and warnings fail the run (abortOnError, warningsAsErrors in app/build.gradle);
       # a wanted warning goes into app/lint.xml with its reason.
       # --continue: lint and the build still run when a test fails, so one run shows every problem.
+      # -PskipScreenshotTests: the screenshot classes only save images, CI has nothing to save.
       - name: Run unit tests, lint and a debug build
         if: steps.tested.outputs.skip != 'true'
-        run: ./gradlew --no-daemon --continue :app:testDebugUnitTest :app:lintRelease :app:assembleDebug
+        run: ./gradlew --no-daemon --continue -PskipScreenshotTests :app:testDebugUnitTest :app:lintRelease :app:assembleDebug
 
       # The launcher must show the adaptive icon, not a density image (v0.10.3-beta showed a tiny one).
       - name: Check the launcher icon of the debug build

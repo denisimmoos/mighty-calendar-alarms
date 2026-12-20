@@ -116,7 +116,20 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
+
+      # Gradle's downloads and caches, plus the Android images Robolectric fetches into ~/.m2.
+      # The key changes with every version bump in app/build.gradle; restore-keys then starts
+      # from the newest older cache instead of downloading everything from Maven Central again
+      # (setup-java's own gradle cache has no such fallback and missed after each bump).
+      - uses: actions/cache@v6
+        if: steps.version.outputs.release == 'true'
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+            ~/.m2/repository/org/robolectric
+          key: gradle-${{ runner.os }}-${{ hashFiles('**/*.gradle*', 'gradle/wrapper/gradle-wrapper.properties', 'gradle.properties') }}
+          restore-keys: gradle-${{ runner.os }}-
 
       - name: Set up signing key
         if: steps.version.outputs.release == 'true'
@@ -140,7 +153,7 @@ jobs:
       # A branch release comes after a green Tests run of this commit; only a tag push tests here.
       - name: Run tests
         if: steps.version.outputs.release == 'true' && github.event_name == 'push'
-        run: ./gradlew --no-daemon :app:testDebugUnitTest -PappVersion=${{ steps.version.outputs.name }}
+        run: ./gradlew --no-daemon :app:testDebugUnitTest -PskipScreenshotTests -PappVersion=${{ steps.version.outputs.name }}
 
       - name: Build signed release APK
         if: steps.version.outputs.release == 'true'
