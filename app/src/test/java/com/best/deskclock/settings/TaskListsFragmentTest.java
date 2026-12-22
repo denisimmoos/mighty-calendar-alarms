@@ -7,16 +7,20 @@ import static org.junit.Assert.assertTrue;
 
 import android.app.Application;
 import android.content.DialogInterface;
+import android.view.View;
 import android.widget.TextView;
 
 import androidx.appcompat.app.AlertDialog;
 import androidx.fragment.app.Fragment;
 import androidx.preference.PreferenceCategory;
+import androidx.recyclerview.widget.ItemTouchHelper;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.test.core.app.ApplicationProvider;
 
 import com.best.deskclock.R;
 import com.best.deskclock.mighty.tasklist.TaskListImport;
 import com.best.deskclock.mighty.tasklist.TaskLists;
+import com.best.deskclock.uicomponents.A11yActions;
 
 import org.junit.After;
 import org.junit.Test;
@@ -27,6 +31,9 @@ import org.robolectric.android.controller.ActivityController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.ShadowDialog;
 import org.robolectric.shadows.ShadowLooper;
+import org.robolectric.util.ReflectionHelpers;
+
+import java.util.List;
 
 /** Settings > Task lists: the rows and the text list import. */
 @RunWith(RobolectricTestRunner.class)
@@ -126,5 +133,63 @@ public class TaskListsFragmentTest {
         } finally {
             release.countDown();
         }
+    }
+
+    /** Lists A, B, C besides the two ready-made ones, which come first. */
+    private void addLists() {
+        for (String name : new String[]{"A", "B", "C"}) {
+            TaskLists.save(mContext, new TaskLists.TaskList(0, name, List.of("x")));
+        }
+    }
+
+    private List<String> stored() {
+        final List<String> names = new java.util.ArrayList<>();
+        for (TaskLists.TaskList list : TaskLists.getAll(mContext)) {
+            names.add(list.name());
+        }
+        return names.subList(2, names.size());
+    }
+
+    private static RecyclerView.ViewHolder row(RecyclerView rows, String title) {
+        rows.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(6000, View.MeasureSpec.EXACTLY));
+        rows.layout(0, 0, 1080, 6000);
+        for (int i = 0; i < rows.getChildCount(); i++) {
+            final TextView text = rows.getChildAt(i).findViewById(android.R.id.title);
+            if (text != null && title.contentEquals(text.getText())) {
+                return rows.getChildViewHolder(rows.getChildAt(i));
+            }
+        }
+        throw new AssertionError("No row " + title);
+    }
+
+    /** One drag step from A past B to C, as a fast drag gives it (#133). */
+    @Test
+    public void draggingPastTwoRowsSavesTheOrderShown() throws Exception {
+        addLists();
+        final RecyclerView rows = open().getListView();
+        final RecyclerView.ViewHolder a = row(rows, "A");
+        final ItemTouchHelper helper = ReflectionHelpers.getField(
+            mController.get().getSupportFragmentManager().getFragments().stream()
+                .filter(f -> f instanceof TaskListsFragment).findFirst().orElseThrow(), "mTouchHelper");
+        final ItemTouchHelper.Callback callback = ReflectionHelpers.getField(helper, "mCallback");
+        assertTrue(callback.onMove(rows, a, row(rows, "C")));
+        callback.clearView(rows, a);
+        settle();
+        assertEquals(List.of("B", "C", "A"), stored());
+    }
+
+    /** The order can be changed with a screen reader (#145). */
+    @Test
+    public void listsMoveWithAScreenReader() throws Exception {
+        addLists();
+        final RecyclerView rows = open().getListView();
+        assertEquals(List.of("Move down"), A11yActions.labels(row(rows, "Pre-flight checklist").itemView));
+        assertEquals(List.of("Move up", "Move down"), A11yActions.labels(row(rows, "B").itemView));
+        assertEquals(List.of("Move up"), A11yActions.labels(row(rows, "C").itemView));
+        assertTrue(A11yActions.perform(row(rows, "C").itemView, "Move up"));
+        settle();
+        assertEquals(List.of("A", "C", "B"), stored());
+        assertEquals(List.of("Move up"), A11yActions.labels(row(rows, "B").itemView));
     }
 }
