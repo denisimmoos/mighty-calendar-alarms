@@ -31,6 +31,7 @@ import org.robolectric.Shadows;
 import org.robolectric.android.controller.ServiceController;
 import org.robolectric.annotation.Config;
 import org.robolectric.shadows.SensorEventBuilder;
+import org.robolectric.shadows.ShadowApplication;
 import org.robolectric.shadows.ShadowSensor;
 import org.robolectric.shadows.ShadowSensorManager;
 
@@ -143,6 +144,26 @@ public class AlarmServiceActionsTest {
         broadcast(AlarmService.ALARM_SNOOZE_ACTION);
         assertEquals(AlarmInstance.FIRED_STATE, state());
         service.onUnbind(new Intent());
+    }
+
+    /** Before Android 13 a receiver is open to every app unless it asks for the app's own permission. */
+    @Test
+    @Config(sdk = 30)
+    public void otherAppsCannotSnoozeOrDismissBeforeAndroid13() throws Exception {
+        final String own = mContext.getPackageName() + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION";
+        // Android gives the app its own permission at installation; Robolectric doesn't.
+        Shadows.shadowOf(mContext).grantPermissions(own);
+        ring();
+        int found = 0;
+        for (ShadowApplication.Wrapper wrapper : Shadows.shadowOf(mContext).getRegisteredReceivers()) {
+            if (wrapper.intentFilter.hasAction(AlarmService.ALARM_DISMISS_ACTION)) {
+                assertEquals(own, wrapper.broadcastPermission);
+                found++;
+            }
+        }
+        assertEquals(1, found);
+        broadcast(AlarmService.ALARM_SNOOZE_ACTION);
+        assertEquals(AlarmInstance.SNOOZE_STATE, state());
     }
 
     private Intent nextStartedService() {

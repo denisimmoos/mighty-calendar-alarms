@@ -269,6 +269,8 @@ public class AlarmActivity extends BaseActivity {
             filter.addAction(AlarmService.ALARM_SNOOZE_ACTION);
             filter.addAction(AlarmService.ALARM_DISMISS_ACTION);
             filter.addAction(AlarmService.ALARM_DISABLE_ACTION);
+            // Only for this app, also before Android 13: otherwise any app could snooze or dismiss
+            // a ringing alarm.
             ContextCompat.registerReceiver(this, mReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
             mReceiverRegistered = true;
         }

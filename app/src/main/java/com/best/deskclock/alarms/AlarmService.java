@@ -69,21 +69,20 @@ import java.util.function.BiConsumer;
 public class AlarmService extends Service {
 
     /**
-     * AlarmActivity and AlarmService (when unbound) listen for this broadcast intent
-     * to snooze the alarm (after ALARM_ALERT_ACTION and before ALARM_DONE_ACTION). Only this app
-     * can send it.
+     * AlarmActivity and AlarmService (when unbound) listen for this broadcast intent from this
+     * app to snooze the alarm (after ALARM_ALERT_ACTION and before ALARM_DONE_ACTION).
      */
     public static final String ALARM_SNOOZE_ACTION = "com.best.deskclock.ALARM_SNOOZE";
 
     /**
-     * AlarmActivity and AlarmService listen for this broadcast intent to dismiss the alarm
-     * (after ALARM_ALERT_ACTION and before ALARM_DONE_ACTION). Only this app can send it.
+     * AlarmActivity and AlarmService listen for this broadcast intent from this app to dismiss
+     * the alarm (after ALARM_ALERT_ACTION and before ALARM_DONE_ACTION).
      */
     public static final String ALARM_DISMISS_ACTION = "com.best.deskclock.ALARM_DISMISS";
 
     /**
-     * AlarmActivity and AlarmService listen for this broadcast intent to permanently disable a
-     * repeating alarm while it is firing. Only this app can send it.
+     * AlarmActivity and AlarmService listen for this broadcast intent from this app to
+     * permanently disable a repeating alarm while it is firing.
      */
     public static final String ALARM_DISABLE_ACTION = "com.best.deskclock.ALARM_DISABLE";
 
@@ -358,6 +357,8 @@ public class AlarmService extends Service {
         final IntentFilter filter = new IntentFilter(ALARM_SNOOZE_ACTION);
         filter.addAction(ALARM_DISMISS_ACTION);
         filter.addAction(ALARM_DISABLE_ACTION);
+        // Only for this app, also before Android 13: otherwise any app could snooze or dismiss
+        // a ringing alarm.
         ContextCompat.registerReceiver(this, mActionsReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         mIsRegistered = true;
 
