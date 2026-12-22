@@ -167,6 +167,7 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
     Preference mAboutFeaturesPref;
     Preference mViewOnGitHubPref;
     Preference mReadLicencePref;
+    Preference mThirdPartyPref;
     Preference mKeepAndroidOpenPref;
     PreferenceCategory mDebugCategoryPref;
     SwitchPreferenceCompat mEnableLocalLoggingPref;
@@ -195,6 +196,7 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
         mAboutFeaturesPref = findPreference(KEY_ABOUT_FEATURES);
         mViewOnGitHubPref = findPreference(KEY_ABOUT_VIEW_ON_GITHUB);
         mReadLicencePref = findPreference(KEY_ABOUT_READ_LICENCE);
+        mThirdPartyPref = findPreference(KEY_ABOUT_THIRD_PARTY);
         mKeepAndroidOpenPref = findPreference(KEY_ABOUT_KEEP_ANDROID_OPEN);
         mDebugCategoryPref = findPreference(KEY_DEBUG_CATEGORY);
         mEnableLocalLoggingPref = findPreference(KEY_ENABLE_LOCAL_LOGGING);
@@ -296,7 +298,7 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
     @Override
     public void onDestroy() {
         nullifyPreferenceListeners(mTitlePref, mVersionPref, mWhatsNewPref, mAboutFeaturesPref, mViewOnGitHubPref,
-            mReadLicencePref, mKeepAndroidOpenPref, mDebugCategoryPref, mEnableLocalLoggingPref
+            mReadLicencePref, mThirdPartyPref, mKeepAndroidOpenPref, mDebugCategoryPref, mEnableLocalLoggingPref
         );
 
         nullifyAllPrefs();
@@ -324,7 +326,7 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
             case KEY_ABOUT_FEATURES ->
                 startActivity(com.best.deskclock.setup.FirstLaunch.createViewIntent(requireContext()));
 
-            case KEY_ABOUT_WHATS_NEW, KEY_ABOUT_VIEW_ON_GITHUB, KEY_ABOUT_READ_LICENCE ->
+            case KEY_ABOUT_WHATS_NEW, KEY_ABOUT_VIEW_ON_GITHUB, KEY_ABOUT_READ_LICENCE, KEY_ABOUT_THIRD_PARTY ->
                 triggerLinkDialog(preference.getKey());
 
             case KEY_ABOUT_KEEP_ANDROID_OPEN -> showKeepAndroidOpenDialog();
@@ -409,6 +411,12 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
                 titleId = R.string.license;
                 messageId = R.string.license_dialog_message;
             }
+            case KEY_ABOUT_THIRD_PARTY -> {
+                link = ProjectUrls.GITHUB_NOTICES;
+                iconId = R.drawable.ic_about_article;
+                titleId = R.string.third_party_title;
+                messageId = R.string.third_party_dialog_message;
+            }
             default -> {
                 mPendingLinkDialogPrefKey = null;
                 return;
@@ -468,6 +476,7 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
         mAboutFeaturesPref.setOnPreferenceClickListener(this);
         mViewOnGitHubPref.setOnPreferenceClickListener(this);
         mReadLicencePref.setOnPreferenceClickListener(this);
+        mThirdPartyPref.setOnPreferenceClickListener(this);
         // The upstream "Keep Android Open" page is not part of this app's About screen.
         if (mKeepAndroidOpenPref != null) {
             mKeepAndroidOpenPref.setOnPreferenceClickListener(this);
@@ -771,6 +780,7 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
         mAboutFeaturesPref = null;
         mViewOnGitHubPref = null;
         mReadLicencePref = null;
+        mThirdPartyPref = null;
         mKeepAndroidOpenPref = null;
         mDebugCategoryPref = null;
         mEnableLocalLoggingPref = null;

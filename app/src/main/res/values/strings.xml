@@ -715,6 +715,10 @@
     <string name="license_dialog_message">Read the license:\n\n%s</string>
     <!-- License link for about screen -->
     <string name="gnu_gpl">GNU General Public License v3.0</string>
+    <!-- About screen: list of the parts of other projects in the app -->
+    <string name="third_party_title">Third-party licenses</string>
+    <string name="third_party_summary">Libraries, clock font and globe map</string>
+    <string name="third_party_dialog_message">See the parts of other projects and their licenses:\n\n%s</string>
     <!-- Title button to reset all settings -->
     <string name="reset_settings_title">Reset settings</string>
     <!-- Confirmation message to reset all settings -->

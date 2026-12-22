@@ -19,6 +19,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - `app/src/androidTest/java/…`: tests for a device; not run in CI.
 - `docs/`: `guide/` (deep help pages linked from the README), `release-notes/` (one file per version), `test-plans/` (one per debug build), `screenshots/` (README images), `mockups/` (drafts of new features), `video/` (README videos), `fdroid/`.
 - `fastlane/metadata/android/{en-US,de-DE}/`: store texts and changelogs per `versionCode`.
+- `THIRD-PARTY-NOTICES.md`: libraries, font and map data with their licenses; About links to it. A new library gets a row there (`ProjectUrlsTest` checks it).
 - `.github/`: `workflows/` (`tests.yml`, `release.yml`), `scripts/`, issue templates, `dependabot.yml`.
 - `.agents/skills/`: the skills listed below. `tools/tasker/`: Tasker tasks (MCA Issues; MCA Tasker Test, MCA Daily Quote, MCA Spruch des Tages for the profile option "Run a Tasker task"), each `<name>.tsk.xml` with its own `<name>.md`, listed in `tools/tasker/README.md`.
 

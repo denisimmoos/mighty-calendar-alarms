@@ -15,7 +15,7 @@ The rule: a full release links to `main`, a pre-release to `feature/development`
 
 ## Checked on every test run
 - `LinksPointToMainTest` (CI and `release.yml`) fails on any other link to this repository, and on `ProjectUrls.GITHUB_REPO` used outside `ProjectUrls`.
-- A new app link goes through `ProjectUrls` (`GITHUB_HOME`, `GITHUB_FEATURES`, `GITHUB_LICENSE`, `githubReleaseTag`), never a written branch.
+- A new app link goes through `ProjectUrls` (`GITHUB_HOME`, `GITHUB_FEATURES`, `GITHUB_LICENSE`, `GITHUB_NOTICES`, `githubReleaseTag`), never a written branch.
 - F-Droid ships only full releases: its update check matches only tags without a dash (`^v[0-9]+\.[0-9]+\.[0-9]+$`), and it reads the literal `versionCode`/`versionName` and the fastlane changelogs at the tag. Metadata copy and notes: `docs/fdroid/`.
 ## When
 

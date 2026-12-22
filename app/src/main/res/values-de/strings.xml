@@ -285,6 +285,9 @@
     <string name="exact_alarm_dialog_text">Unter Android 12 klingeln Wecker nur mit „Wecker und Erinnerungen“ pünktlich. Ohne die Erlaubnis löscht Android die geplanten Wecker. Die App plant sie neu, sobald es erlaubt ist.</string>
     <string name="FSN_dialog_text">Seit Android 14 brauchen Wecker „Vollbild-Benachrichtigungen“, um bei ausgeschaltetem Bildschirm zu erscheinen.</string>
     <string name="gnu_gpl">GNU-General-Public-Lizenz v3.0</string>
+    <string name="third_party_title">Lizenzen anderer Projekte</string>
+    <string name="third_party_summary">Bibliotheken, Uhr-Schriftart und Globus-Karte</string>
+    <string name="third_party_dialog_message">Sieh dir die Teile anderer Projekte und ihre Lizenzen an:\n\n%s</string>
     <string name="app_slogan">Deine Kalendertermine als Wecker</string>
     <string name="version_text">Version <xliff:g id="VERSION_NUMBER" example="1.0">%1$s</xliff:g></string>
     <string name="notifications_dialog_text">Wecker, Timer und Stoppuhr brauchen Benachrichtigungen.\n\nBitte erlaube Benachrichtigungen für diese App.</string>

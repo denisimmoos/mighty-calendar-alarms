@@ -31,6 +31,9 @@ public final class ProjectUrls {
 
     public static final String GITHUB_LICENSE = GITHUB_REPO + "/blob/" + BRANCH + "/LICENSE";
 
+    /** Fonts, map data and libraries of others in the app, with their licenses. */
+    public static final String GITHUB_NOTICES = GITHUB_REPO + "/blob/" + BRANCH + "/THIRD-PARTY-NOTICES.md";
+
     private ProjectUrls() {
     }
 
