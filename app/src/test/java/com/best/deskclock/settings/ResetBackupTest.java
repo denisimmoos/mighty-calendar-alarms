@@ -9,9 +9,12 @@ import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
+import android.app.Application;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+
+import androidx.test.core.app.ApplicationProvider;
 
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
@@ -30,6 +33,7 @@ import org.robolectric.shadows.ShadowLooper;
 
 import java.io.File;
 import java.lang.reflect.Method;
+import java.util.Set;
 import java.util.zip.ZipFile;
 
 /** "Reset settings" saves a full backup first and resets only once it is written. */
@@ -110,5 +114,17 @@ public class ResetBackupTest {
             assertTrue("Backup has no entries", zip.size() > 0);
         }
         assertFalse("Settings were not reset", prefs().contains(MARKER));
+    }
+
+    /** Issue #143: the reset still works when the screen was left meanwhile. */
+    @Test
+    public void soundPermissionsAreReleasedWithoutTheScreen() {
+        final Application context = ApplicationProvider.getApplicationContext();
+        final AboutFragment left = new AboutFragment();
+        left.mPrefs = DeskClockApplication.getDefaultSharedPreferences(context);
+        left.mPrefs.edit().putStringSet("ringtone_ids", Set.of("0"))
+            .putString("ringtone_uri_0", "content://media/external/audio/1").commit();
+
+        left.releaseAllCustomRingtonePermissions(context);
     }
 }
