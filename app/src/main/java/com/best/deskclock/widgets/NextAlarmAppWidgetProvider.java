@@ -404,7 +404,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         configureRow(rv, context, prefs, nextAlarmTime, mLocation, R.id.nextAlarmLocationRow, R.id.nextAlarmLocationIcon,
             R.id.nextAlarmLocationIconForCustomColor, R.id.nextAlarmLocation);
         if (!TextUtils.isEmpty(nextAlarmTime) && !TextUtils.isEmpty(mLocation) && mContext != null) {
-            setRowTextColor(rv, R.id.nextAlarmLocation, defaultColor, prefs, 0xFF);
+            setRowTextColor(rv, R.id.nextAlarmLocation, defaultColor, prefs);
         }
         configureRow(rv, context, prefs, nextAlarmTime, eventTimeText(), R.id.nextAlarmEventTimeRow, R.id.nextAlarmEventTimeIcon,
             R.id.nextAlarmEventTimeIconForCustomColor, defaultColor ? R.id.nextAlarmEventTime : R.id.nextAlarmEventTimeForCustomColor);
@@ -413,12 +413,15 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
             rv.setTextColor(R.id.nextAlarmEventTimeForCustomColor, WidgetDAO.getNextAlarmWidgetCustomAlarmTitleColor(prefs));
         }
         // The profile: small, without an icon, a little dimmer than the title.
-        configureRow(rv, context, prefs, nextAlarmTime, profileText(), R.id.nextAlarmProfileRow, 0, 0, R.id.nextAlarmProfile);
-        rv.setViewVisibility(R.id.nextAlarmProfileForCustomColor, GONE);
+        configureRow(rv, context, prefs, nextAlarmTime, profileText(), R.id.nextAlarmProfileRow, 0, 0,
+            defaultColor ? R.id.nextAlarmProfile : R.id.nextAlarmProfileForCustomColor);
+        rv.setViewVisibility(defaultColor ? R.id.nextAlarmProfileForCustomColor : R.id.nextAlarmProfile, GONE);
         rv.setViewVisibility(R.id.nextAlarmProfileIcon, GONE);
         rv.setViewVisibility(R.id.nextAlarmProfileIconForCustomColor, GONE);
-        if (!TextUtils.isEmpty(nextAlarmTime) && !TextUtils.isEmpty(profileText()) && mContext != null) {
-            setRowTextColor(rv, R.id.nextAlarmProfile, defaultColor, prefs, 0xB3);
+        // The default colour is the layout's, so it follows light and dark mode.
+        if (!defaultColor) {
+            final int color = WidgetDAO.getNextAlarmWidgetCustomAlarmTitleColor(prefs);
+            rv.setTextColor(R.id.nextAlarmProfileForCustomColor, (color & 0x00FFFFFF) | (Math.min(0xB3, color >>> 24) << 24));
         }
     }
 
@@ -441,21 +444,19 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
 
     /**
      * Sets the color of a line that has a single text view for both color modes: the title color
-     * of the widget, or the custom title color, with the given alpha.
+     * of the widget, or the custom title color.
      */
-    private void setRowTextColor(RemoteViews rv, int textId, boolean defaultColor, SharedPreferences prefs, int alpha) {
+    private void setRowTextColor(RemoteViews rv, int textId, boolean defaultColor, SharedPreferences prefs) {
         if (!defaultColor) {
-            final int color = WidgetDAO.getNextAlarmWidgetCustomAlarmTitleColor(prefs);
-            rv.setTextColor(textId, (color & 0x00FFFFFF) | (Math.min(alpha, color >>> 24) << 24));
+            rv.setTextColor(textId, WidgetDAO.getNextAlarmWidgetCustomAlarmTitleColor(prefs));
             return;
         }
-        if (alpha == 0xFF && SdkUtils.isAtLeastAndroid12()) {
+        if (SdkUtils.isAtLeastAndroid12()) {
             // Follows light and dark mode, like the title.
             rv.setColorStateList(textId, "setTextColor", R.color.next_alarm_widget_title_color);
             return;
         }
-        final int color = ContextCompat.getColor(mContext, R.color.next_alarm_widget_title_color);
-        rv.setTextColor(textId, (color & 0x00FFFFFF) | (alpha << 24));
+        rv.setTextColor(textId, ContextCompat.getColor(mContext, R.color.next_alarm_widget_title_color));
     }
 
     @Override
@@ -466,6 +467,7 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
         rv.setTextViewTextSize(R.id.nextAlarmEventTime, COMPLEX_UNIT_PX, sizes.mFontSizePx);
         rv.setTextViewTextSize(R.id.nextAlarmEventTimeForCustomColor, COMPLEX_UNIT_PX, sizes.mFontSizePx);
         rv.setTextViewTextSize(R.id.nextAlarmProfile, COMPLEX_UNIT_PX, profileFontSize(sizes.mFontSizePx));
+        rv.setTextViewTextSize(R.id.nextAlarmProfileForCustomColor, COMPLEX_UNIT_PX, profileFontSize(sizes.mFontSizePx));
     }
 
     /** The profile line is smaller than the others. */

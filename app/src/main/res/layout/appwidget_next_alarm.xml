@@ -313,7 +313,7 @@
                 android:ellipsize="end"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/next_alarm_widget_title_color"
+                android:textColor="@color/next_alarm_widget_profile_color"
                 tools:text="Room 3.14" />
 
             <TextView

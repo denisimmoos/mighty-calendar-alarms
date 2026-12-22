@@ -358,7 +358,7 @@
                 android:ellipsize="end"
                 android:includeFontPadding="false"
                 android:maxLines="1"
-                android:textColor="@color/next_alarm_widget_title_color"
+                android:textColor="@color/next_alarm_widget_profile_color"
                 android:shadowRadius="2.75"
                 android:shadowColor="@android:color/black"
                 android:shadowDx="2"

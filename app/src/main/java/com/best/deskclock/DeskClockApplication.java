@@ -47,6 +47,7 @@ import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.NotificationUtils;
 import com.best.deskclock.utils.RingingScreens;
 import com.best.deskclock.utils.SdkUtils;
+import com.best.deskclock.widgets.BaseDigitalAppWidgetProvider;
 
 import java.io.File;
 import java.util.Collections;
@@ -137,6 +138,7 @@ public class DeskClockApplication extends Application implements Application.Act
         }
         Controller.getController().updateShortcuts();
         NotificationUtils.updateNotificationChannels(context);
+        BaseDigitalAppWidgetProvider.cancelOldDayChangeCallback(context);
         boolean backupScheduled = true;
         try {
             if (JsonBackupManager.isScheduleEnabled(context)) {

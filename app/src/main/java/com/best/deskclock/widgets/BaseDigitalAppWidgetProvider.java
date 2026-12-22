@@ -101,9 +101,20 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
     private static final String ACTION_ON_DAY_CHANGE = "com.best.deskclock.ON_DAY_CHANGE";
 
     /**
-     * Intent used to deliver the {@link #ACTION_ON_DAY_CHANGE} callback.
+     * @return the intent used to deliver the {@link #ACTION_ON_DAY_CHANGE} callback. It names this
+     * provider: Android 8+ doesn't deliver a broadcast without an address to the manifest's receivers.
      */
-    private static final Intent DAY_CHANGE_INTENT = new Intent(ACTION_ON_DAY_CHANGE);
+    private Intent dayChangeIntent(Context context) {
+        return new Intent(ACTION_ON_DAY_CHANGE).setClass(context, getClass());
+    }
+
+    /**
+     * Removes the day-change callback that versions up to 1.11.0-beta planned without an address.
+     * Needed once after an update.
+     */
+    public static void cancelOldDayChangeCallback(Context context) {
+        cancelDayChange(context, new Intent(ACTION_ON_DAY_CHANGE));
+    }
 
     protected abstract int getLayoutWithShadowId();
 
@@ -921,15 +932,20 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
     public void onDisabled(Context context) {
         super.onDisabled(context);
 
-        // Remove any scheduled day-change callback.
-        removeDayChangeCallback(context);
+        // Remove any scheduled day-change callback; the widgets without cities don't use it.
+        if (getCityServiceClass() != null) {
+            removeDayChangeCallback(context);
+        }
     }
 
     @Override
     public void onDeleted(Context context, int[] appWidgetIds) {
         super.onDeleted(context, appWidgetIds);
 
-        WidgetUtils.cancelDailyWidgetUpdate(context, DailyWidgetUpdateReceiver.class);
+        // The digital, vertical and next alarm widgets share the midnight update.
+        if (!WidgetUtils.hasDigitalWidget(context)) {
+            WidgetUtils.cancelDailyWidgetUpdate(context, DailyWidgetUpdateReceiver.class);
+        }
     }
 
     @Override
@@ -975,7 +991,7 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
     public void onUpdate(Context context, AppWidgetManager wm, int[] widgetIds) {
         super.onUpdate(context, wm, widgetIds);
 
-        registerReceivers(context, this);
+        registerReceivers(context);
 
         for (int widgetId : widgetIds) {
             relayoutWidget(context, wm, widgetId, wm.getAppWidgetOptions(widgetId));
@@ -993,12 +1009,24 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
         relayoutWidget(context, AppWidgetManager.getInstance(context), widgetId, options);
     }
 
+    /**
+     * Android tells a change between light and dark, or of the font size, only to a receiver
+     * registered in code. One is enough for all three kinds of widgets.
+     */
+    private static final class ConfigurationReceiver extends BroadcastReceiver {
+        @Override
+        public void onReceive(Context context, Intent intent) {
+            final PendingResult result = goAsync();
+            WidgetUtils.updateDigitalWidgets(context, result == null ? null : result::finish);
+        }
+    }
+
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
-    private static void registerReceivers(Context context, BroadcastReceiver receiver) {
+    private static void registerReceivers(Context context) {
         if (sReceiversRegistered) return;
+        final BroadcastReceiver receiver = new ConfigurationReceiver();
         IntentFilter intentFilter = new IntentFilter();
         intentFilter.addAction(ACTION_CONFIGURATION_CHANGED);
-        intentFilter.addAction(ACTION_ON_DAY_CHANGE);
 
         if (SdkUtils.isAtLeastAndroid13()) {
             context.getApplicationContext().registerReceiver(receiver, intentFilter, Context.RECEIVER_NOT_EXPORTED);
@@ -1039,7 +1067,7 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
 
         // Schedule the next day-change callback; at least one city is displayed.
         final PendingIntent pi = PendingIntent.getBroadcast(
-            context, 0, DAY_CHANGE_INTENT, FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            context, 0, dayChangeIntent(context), FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         WidgetUtils.setExactIfAllowed(context, WidgetUtils.getAlarmManager(context), AlarmManager.RTC,
             Objects.requireNonNull(nextDay).getTime(), pi);
     }
@@ -1048,8 +1076,12 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
      * Remove the existing day-change callback.
      */
     private void removeDayChangeCallback(Context context) {
+        cancelDayChange(context, dayChangeIntent(context));
+    }
+
+    private static void cancelDayChange(Context context, Intent intent) {
         final PendingIntent pi = PendingIntent.getBroadcast(
-            context, 0, DAY_CHANGE_INTENT, FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
+            context, 0, intent, FLAG_NO_CREATE | PendingIntent.FLAG_IMMUTABLE);
         if (pi != null) {
             WidgetUtils.getAlarmManager(context).cancel(pi);
             pi.cancel();
