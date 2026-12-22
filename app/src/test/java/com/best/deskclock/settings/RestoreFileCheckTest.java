@@ -72,6 +72,31 @@ public class RestoreFileCheckTest {
         assertFalse(check(Arrays.copyOf(full, full.length / 3)));
     }
 
+    /** Issue #132: a section of the wrong kind would stop the restore halfway. */
+    @Test
+    public void aBrokenSectionIsRefused() throws IOException {
+        assertFalse(check(zip("settings.json", SETTINGS.replace("\"String settings\":{}", "\"String settings\":5"), null, 0)));
+        assertFalse(check(zip("settings.json", SETTINGS.replaceFirst("}$", ",\"Timers IDs\":\"0\"}"), null, 0)));
+        assertFalse(check(zip("settings.json", SETTINGS.replaceFirst("}$", ",\"Mighty settings\":[]}"), null, 0)));
+    }
+
+    /** Issue #132: settings nested so deep that reading them runs out of stack. */
+    @Test
+    public void endlesslyNestedSettingsAreRefused() throws IOException {
+        assertFalse(check(zip("settings.json", "{\"a\":" + "[".repeat(200_000), null, 0)));
+    }
+
+    /** Issue #132: huge files are refused, not read into memory or onto the phone. */
+    @Test
+    public void aBackupAboveTheLimitsIsRefused() throws IOException {
+        final byte[] backup = zip("settings.json", SETTINGS, "ringtones/1", 50_000);
+        assertTrue(BackupRestoreFragment.isReadableBackup(new ByteArrayInputStream(backup), 1000, 50_000, 60_000, 2));
+        assertFalse(BackupRestoreFragment.isReadableBackup(new ByteArrayInputStream(backup), 50, 50_000, 60_000, 2));
+        assertFalse(BackupRestoreFragment.isReadableBackup(new ByteArrayInputStream(backup), 1000, 49_999, 60_000, 2));
+        assertFalse(BackupRestoreFragment.isReadableBackup(new ByteArrayInputStream(backup), 1000, 50_000, 50_000, 2));
+        assertFalse(BackupRestoreFragment.isReadableBackup(new ByteArrayInputStream(backup), 1000, 50_000, 60_000, 1));
+    }
+
     @Test
     public void aFileThatIsNotAZipIsRefused() {
         assertFalse(check("hello".getBytes(StandardCharsets.UTF_8)));
