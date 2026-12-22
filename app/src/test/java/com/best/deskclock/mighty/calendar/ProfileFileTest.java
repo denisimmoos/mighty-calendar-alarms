@@ -224,4 +224,62 @@ public class ProfileFileTest {
             assertEquals(message, e.message);
         }
     }
+
+    /** #128: only brackets, small enough to be read, but far too deep for the JSON parser. */
+    @Test
+    public void deeplyNestedFilesAreRefused() {
+        assertRefused("[".repeat(250_000), R.string.profile_import_not_a_profile);
+        assertRefused("{\"a\":".repeat(40_000), R.string.profile_import_not_a_profile);
+        // The parser also knows '...' as text, in which the check above doesn't see the ".
+        assertRefused("['\"'," + "[".repeat(250_000), R.string.profile_import_not_a_profile);
+    }
+
+    @Test
+    public void bracketsInTextsAreNoNesting() throws Exception {
+        final CalendarProfile source = addProfile("[[[[[[[[[[[[[[[[[[[[[[[[[[ \"Work\" {{{");
+        assertEquals(source.name, ProfileFile.nameOf(ProfileFile.parse(ProfileFile.toText(mContext, source))));
+    }
+
+    private CalendarProfile importWithNumbers(Object number) throws Exception {
+        final JSONObject json = ProfileFile.parse(ProfileFile.toText(mContext, addProfile("Work")));
+        for (String key : new String[]{CalendarProfile.SNOOZE_DURATION, CalendarProfile.SNOOZE_MINUTES_2,
+            CalendarProfile.SNOOZE_MINUTES_3, CalendarProfile.AUTO_SILENCE_DURATION,
+            CalendarProfile.MAX_SNOOZE_COUNT, CalendarProfile.ALL_DAY_MINUTES}) {
+            final String name = CalendarProfileRestore.backupName(key);
+            assertTrue(name, json.has(name));
+            json.put(name, number);
+        }
+        final long id = ProfileFile.importProfile(mContext, json, "Copy " + number, CalendarProfile.INVALID_ID);
+        return CalendarProfile.getProfile(mCr, id);
+    }
+
+    /** #140: numbers the editor doesn't accept are brought into its limits. */
+    @Test
+    public void impossibleNumbersAreCorrected() throws Exception {
+        for (Object number : new Object[]{1_000_000, Integer.MAX_VALUE, 1L << 32, Long.MAX_VALUE}) {
+            final CalendarProfile large = importWithNumbers(number);
+            assertEquals(997, large.snoozeDuration);
+            assertEquals(999, large.snoozeMinutes2);
+            assertEquals(999, large.snoozeMinutes3);
+            assertEquals(9999 * 60, large.autoSilenceDuration);
+            assertEquals(99, large.maxSnoozeCount);
+            assertEquals(23 * 60 + 59, large.allDayMinutes);
+            assertEquals("997, 998, 999", java.util.Arrays.stream(large.getSnoozeChoices())
+                .mapToObj(String::valueOf).collect(java.util.stream.Collectors.joining(", ")));
+        }
+        for (Object number : new Object[]{-1, -500, Long.MIN_VALUE}) {
+            final CalendarProfile small = importWithNumbers(number);
+            assertEquals(CalendarProfile.SNOOZE_DISABLED, small.snoozeDuration);
+            assertEquals(1, small.snoozeMinutes2);
+            assertEquals(1, small.snoozeMinutes3);
+            assertEquals(CalendarProfile.RING_UNTIL_DISMISSED, small.autoSilenceDuration);
+            assertEquals(0, small.maxSnoozeCount);
+            assertEquals(CalendarProfile.ALL_DAY_IGNORED, small.allDayMinutes);
+        }
+        final CalendarProfile fine = importWithNumbers(75);
+        assertEquals(75, fine.snoozeDuration);
+        assertEquals(75, fine.autoSilenceDuration);
+        assertEquals(75, fine.maxSnoozeCount);
+        assertEquals(75, fine.allDayMinutes);
+    }
 }
