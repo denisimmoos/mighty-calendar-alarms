@@ -34,6 +34,7 @@ import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.content.ContextCompat;
 import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -54,7 +55,6 @@ import com.best.deskclock.uidata.UiDataModel;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.ClockUtils;
 import com.best.deskclock.utils.ScreenTransitions;
-import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.ThemeUtils;
 import com.best.deskclock.worldclock.CitySelectionActivity;
 import com.google.android.material.appbar.AppBarLayout;
@@ -253,7 +253,6 @@ public final class ClockFragment extends DeskClockFragment {
         mPrefs.registerOnSharedPreferenceChangeListener(mPrefListener);
     }
 
-    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     @Override
     public void onStart() {
         super.onStart();
@@ -261,11 +260,8 @@ public final class ClockFragment extends DeskClockFragment {
         // Watch for system events that effect clock time or format.
         if (mAlarmChangeReceiver != null) {
             final IntentFilter filter = new IntentFilter(ACTION_NEXT_ALARM_CHANGED_BY_CLOCK);
-            if (SdkUtils.isAtLeastAndroid13()) {
-                requireContext().registerReceiver(mAlarmChangeReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-            } else {
-                requireContext().registerReceiver(mAlarmChangeReceiver, filter);
-            }
+            ContextCompat.registerReceiver(requireContext(), mAlarmChangeReceiver, filter,
+                ContextCompat.RECEIVER_NOT_EXPORTED);
         }
     }
 
