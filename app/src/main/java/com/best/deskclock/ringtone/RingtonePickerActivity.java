@@ -609,7 +609,7 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
 
     /**
      * This task locates a displayable string in the background that is fit for use as the title of
-     * the audio content. It adds a custom ringtone using the uri and title on the main thread.
+     * the audio content. It adds a custom ringtone using the uri and title.
      */
     private void addCustomRingtoneAsync(Uri uri) {
         final Context appContext = getApplicationContext();
@@ -650,14 +650,19 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
                 name = getString(R.string.unknown_ringtone_title);
             }
 
-            final String title = name;
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
+
+            // Copies the file, so not on the main thread.
+            final Uri added = DataModel.getDataModel().customRingtoneToAdd(uri, name);
             AppExecutors.getMainThread().post(() -> {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
 
                 // When the loader completes, it must play the new ringtone.
-                mSelectedRingtoneUri = DataModel.getDataModel().customRingtoneToAdd(uri, title);
+                mSelectedRingtoneUri = added;
                 mIsPlaying = true;
 
                 // Reload the data to reflect the change in the UI.
@@ -668,7 +673,7 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
 
     /**
      * This task locates a displayable string in the background that is fit for use as the title of
-     * the audio content. It adds a custom ringtone using the uri and title on the main thread.
+     * the audio content. It adds a custom ringtone using the uri and title.
      */
     private void addCustomRingtonesFromFolderAsync(Uri treeUri) {
         final Context appContext = getApplicationContext();
@@ -734,15 +739,19 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
                     continue;
                 }
 
-                String finalName = name;
+                if (isFinishing() || isDestroyed()) {
+                    return;
+                }
+
+                // Add the new custom ringtone to the data model. Copies the file, so not on the
+                // main thread.
+                DataModel.getDataModel().customRingtoneToAdd(fileUri,
+                    name != null ? name : appContext.getString(R.string.unknown_ringtone_title));
 
                 AppExecutors.getMainThread().post(() -> {
                     if (isFinishing() || isDestroyed()) {
                         return;
                     }
-
-                    // Add the new custom ringtone to the data model.
-                    DataModel.getDataModel().customRingtoneToAdd(fileUri, finalName);
 
                     // Reload the data to reflect the change in the UI.
                     LoaderManager.getInstance(this).restartLoader(0, null, RingtonePickerActivity.this);

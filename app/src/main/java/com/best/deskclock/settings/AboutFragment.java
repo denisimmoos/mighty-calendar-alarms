@@ -27,6 +27,7 @@ import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.view.HapticFeedbackConstantsCompat;
@@ -552,7 +553,7 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
             SharedPreferences.Editor editor = mPrefs.edit();
             Map<String, ?> settings = mPrefs.getAll();
 
-            releaseAllCustomRingtonePermissions();
+            releaseAllCustomRingtonePermissions(appContext);
             deleteAllCustomRingtoneFiles();
 
             wipeAllCustomFiles(appContext);
@@ -636,8 +637,9 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
      * <p>This ensures that the app no longer holds long-term access to
      * external audio files selected through the Storage Access Framework.</p>
      */
-    private void releaseAllCustomRingtonePermissions() {
-        ContentResolver contentResolver = requireContext().getContentResolver();
+    @VisibleForTesting
+    void releaseAllCustomRingtonePermissions(Context appContext) {
+        ContentResolver contentResolver = appContext.getContentResolver();
         Set<String> ids = mPrefs.getStringSet(RINGTONE_IDS, Collections.emptySet());
 
         for (String id : ids) {

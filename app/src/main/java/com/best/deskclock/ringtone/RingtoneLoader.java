@@ -34,7 +34,6 @@ public class RingtoneLoader extends AsyncTaskLoader<List<RingtoneAdapter.Rington
 
     private final Uri mDefaultRingtoneUri;
     private final String mDefaultRingtoneTitle;
-    private List<CustomRingtone> mCustomRingtones;
 
     RingtoneLoader(Context context, Uri defaultRingtoneUri, String defaultRingtoneTitle) {
         super(context);
@@ -46,7 +45,6 @@ public class RingtoneLoader extends AsyncTaskLoader<List<RingtoneAdapter.Rington
     protected void onStartLoading() {
         super.onStartLoading();
 
-        mCustomRingtones = DataModel.getDataModel().getCustomRingtones();
         forceLoad();
     }
 
@@ -55,6 +53,7 @@ public class RingtoneLoader extends AsyncTaskLoader<List<RingtoneAdapter.Rington
         // Prime the ringtone title cache for later access.
         DataModel.getDataModel().loadRingtoneTitles();
         DataModel.getDataModel().loadRingtonePermissions();
+        final List<CustomRingtone> customRingtones = DataModel.getDataModel().getCustomRingtones();
 
         // Fetch the standard system ringtones.
         final RingtoneManager ringtoneManager = new RingtoneManager(getContext());
@@ -64,7 +63,7 @@ public class RingtoneLoader extends AsyncTaskLoader<List<RingtoneAdapter.Rington
             // Some phones return no cursor: then only the own sounds are listed, not nothing (issue #64).
             final int systemRingtoneCount = systemRingtoneCursor == null ? 0 : systemRingtoneCursor.getCount();
             // item count = # system ringtones + # custom ringtones + 2 headers + button tip
-            final int itemCount = systemRingtoneCount + mCustomRingtones.size() + 3;
+            final int itemCount = systemRingtoneCount + customRingtones.size() + 3;
 
             final List<RingtoneAdapter.RingtoneItem> itemHolders = new ArrayList<>(itemCount);
 
@@ -76,9 +75,9 @@ public class RingtoneLoader extends AsyncTaskLoader<List<RingtoneAdapter.Rington
 
             // Add the item holder for the random custom ringtones only if at least 2 files can be read.
             int readableCount = 0;
-            List<CustomRingtoneHolder> tempCustomRingtoneHolders = new ArrayList<>(mCustomRingtones.size());
+            List<CustomRingtoneHolder> tempCustomRingtoneHolders = new ArrayList<>(customRingtones.size());
 
-            for (CustomRingtone ringtone : mCustomRingtones) {
+            for (CustomRingtone ringtone : customRingtones) {
                 boolean isReadable = RingtoneUtils.isRingtoneUriReadable(getContext(), ringtone.getUri());
                 if (isReadable) {
                     readableCount++;
@@ -117,11 +116,5 @@ public class RingtoneLoader extends AsyncTaskLoader<List<RingtoneAdapter.Rington
             LogUtils.e("Could not get system ringtone cursor", e);
             return new ArrayList<>();
         }
-    }
-
-    @Override
-    protected void onReset() {
-        super.onReset();
-        mCustomRingtones = null;
     }
 }

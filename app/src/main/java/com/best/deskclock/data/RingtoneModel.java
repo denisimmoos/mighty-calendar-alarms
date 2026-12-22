@@ -41,6 +41,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.ListIterator;
@@ -61,7 +62,7 @@ public final class RingtoneModel {
     /**
      * Maps ringtone uri to ringtone title; looking up a title from scratch is expensive.
      */
-    private final Map<Uri, String> mRingtoneTitles = new ArrayMap<>(16);
+    private final Map<Uri, String> mRingtoneTitles = Collections.synchronizedMap(new ArrayMap<>(16));
 
     /**
      * Clears data structures containing data that is locale-sensitive.
@@ -84,7 +85,8 @@ public final class RingtoneModel {
     private final ContentObserver mSystemObserver = new SystemAlarmAlertChangeObserver();
 
     /**
-     * A mutable copy of the custom ringtones.
+     * A mutable copy of the custom ringtones. The sound picker loads and imports sounds in the
+     * background: use it only while holding this object's lock, or read {@link #getCustomRingtones}.
      */
     private List<CustomRingtone> mCustomRingtones;
 
@@ -143,14 +145,17 @@ public final class RingtoneModel {
             LogUtils.e("Failed to copy ringtone to device protected storage, continue using user storage", e);
         }
 
-        final CustomRingtone ringtone = CustomRingtoneDAO.addCustomRingtone(mPrefs, uri, title);
-        getMutableCustomRingtones().add(ringtone);
-        Collections.sort(getMutableCustomRingtones());
+        // The copying above can take long, so only this part keeps other threads waiting.
+        synchronized (this) {
+            final CustomRingtone ringtone = CustomRingtoneDAO.addCustomRingtone(mPrefs, uri, title);
+            getMutableCustomRingtones().add(ringtone);
+            Collections.sort(getMutableCustomRingtones());
+        }
 
         return uri;
     }
 
-    void removeCustomRingtone(Uri uri) {
+    synchronized void removeCustomRingtone(Uri uri) {
         final List<CustomRingtone> ringtones = getMutableCustomRingtones();
         for (CustomRingtone ringtone : ringtones) {
             if (ringtone.getUri().equals(uri)) {
@@ -175,7 +180,7 @@ public final class RingtoneModel {
     }
 
     Uri customRingtoneAlreadyAdded(String name, long size) {
-        for (CustomRingtone ringtone : getMutableCustomRingtones()) {
+        for (CustomRingtone ringtone : getCustomRingtones()) {
             String ringtoneName = ringtone.getTitle();
             Uri ringtoneUri = ringtone.getUri();
 
@@ -192,7 +197,7 @@ public final class RingtoneModel {
     }
 
     private CustomRingtone getCustomRingtone(Uri uri) {
-        for (CustomRingtone ringtone : getMutableCustomRingtones()) {
+        for (CustomRingtone ringtone : getCustomRingtones()) {
             if (ringtone.getUri().equals(uri)) {
                 return ringtone;
             }
@@ -201,12 +206,13 @@ public final class RingtoneModel {
         return null;
     }
 
-    public List<CustomRingtone> getCustomRingtones() {
-        return Collections.unmodifiableList(getMutableCustomRingtones());
+    /** @return the custom ringtones as they are now; later changes don't reach this list */
+    public synchronized List<CustomRingtone> getCustomRingtones() {
+        return Collections.unmodifiableList(new ArrayList<>(getMutableCustomRingtones()));
     }
 
     @SuppressLint("NewApi")
-    void loadRingtonePermissions() {
+    synchronized void loadRingtonePermissions() {
         final List<CustomRingtone> ringtones = getMutableCustomRingtones();
         if (ringtones.isEmpty()) {
             return;

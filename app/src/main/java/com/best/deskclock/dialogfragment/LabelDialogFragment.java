@@ -285,13 +285,10 @@ public class LabelDialogFragment extends DialogFragment {
     public void onResume() {
         super.onResume();
 
-        mBinding.edit.requestFocus();
-        mBinding.edit.postDelayed(() -> {
-            InputMethodManager imm = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-            if (imm != null) {
-                imm.showSoftInput(mBinding.edit, InputMethodManager.SHOW_IMPLICIT);
-            }
-        }, 200);
+        final InputMethodManager input =
+            (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        // The dialog may be closed again before the keyboard opens.
+        DurationFields.showKeyboardSoon(mBinding.edit, () -> mBinding == null ? null : input);
     }
 
     @Override

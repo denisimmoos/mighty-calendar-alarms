@@ -878,7 +878,6 @@ public final class DataModel {
      * @param title the title of the audio content at the given {@code uri}
      */
     public Uri customRingtoneToAdd(Uri uri, String title) {
-        enforceMainLooper();
         return mRingtoneModel.customRingtoneToAdd(uri, title);
     }
 
@@ -899,10 +898,9 @@ public final class DataModel {
     }
 
     /**
-     * @return all available custom ringtones
+     * @return all available custom ringtones, on any thread
      */
     public List<CustomRingtone> getCustomRingtones() {
-        enforceMainLooper();
         return mRingtoneModel.getCustomRingtones();
     }
 
