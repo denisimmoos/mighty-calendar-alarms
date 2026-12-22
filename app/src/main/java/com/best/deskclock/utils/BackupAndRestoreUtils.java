@@ -541,7 +541,7 @@ public class BackupAndRestoreUtils {
                 }
                 final String old = customSounds.optString(key, null);
                 final String value = old == null ? null : newSoundUris.getOrDefault(old, old);
-                if (value != null && isRingtoneAvailable(context, value)) {
+                if (value != null && (isSoundChoice(value) || isRingtoneAvailable(context, value))) {
                     editor.putString(key, value);
                 }
             }
@@ -730,6 +730,13 @@ public class BackupAndRestoreUtils {
      */
     private static boolean isRingtoneKey(String key) {
         return KEY_TIMER_RINGTONE.equals(key) || KEY_DEFAULT_ALARM_RINGTONE.equals(key);
+    }
+
+    /** @return {@code true} for Silent, Random and Random custom, which need no audio file */
+    private static boolean isSoundChoice(String value) {
+        final Uri uri = Uri.parse(value);
+        return RingtoneUtils.RINGTONE_SILENT.equals(uri) || RingtoneUtils.isRandomRingtone(uri)
+            || RingtoneUtils.isRandomCustomRingtone(uri);
     }
 
     /**
