@@ -345,7 +345,7 @@ public class CalendarAlarmSyncTest {
     /** Calendars whose events can't be read: reading them throws every time. */
     static final java.util.Set<Long> BROKEN_CALENDARS = new java.util.HashSet<>();
 
-    static void clearEvents() {
+    public static void clearEvents() {
         BROKEN_CALENDARS.clear();
         INSTANCE_QUERIES = 0;
         ROOM_QUERIES = 0;
@@ -379,7 +379,7 @@ public class CalendarAlarmSyncTest {
         return c.getTimeInMillis();
     }
 
-    static void addEvent(long id, long calendarId, long begin, String title) {
+    public static void addEvent(long id, long calendarId, long begin, String title) {
         EVENTS.add(new FakeEvent(id, calendarId, begin, title));
     }
 
