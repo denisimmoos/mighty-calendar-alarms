@@ -57,7 +57,7 @@ public class CalendarProfileTesterTest {
         mProfile.titleRegex = "^Alarm:";
         mProfile.volumePercent = 40;
         mProfile.vibrate = true;
-        mProfile.autoSilenceDuration = 3;
+        mProfile.autoSilenceDuration = 120;
         mProfile.snoozeDuration = 5;
         mProfile.snoozeMinutes2 = 15;
         mProfile.snoozeMinutes3 = 30;
@@ -101,7 +101,7 @@ public class CalendarProfileTesterTest {
         assertEquals("Test: Work", alarm.label);
         assertEquals(40, alarm.alarmVolume);
         assertTrue(alarm.vibrate);
-        assertEquals(3, alarm.autoSilenceDuration);
+        assertEquals(120, alarm.autoSilenceDuration);
         assertTrue(alarm.deleteAfterUse);
 
         final CalendarAlarmEvent event = CalendarAlarmEvent.getEventForAlarm(mCr, alarm.id);
