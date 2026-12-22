@@ -69,6 +69,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * This activity presents a set of ringtones from which the user may select one. The set includes:
@@ -108,6 +109,12 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
      */
     public static final String EXTRA_RETURN_RESULT_ONLY = "extra_return_result_only";
 
+    /** Whether the profile has no sound of its own: it uses the app's default alarm sound. */
+    private static final String EXTRA_FOLLOWS_DEFAULT = "extra_follows_default";
+
+    /** Instance state: {@link #mChosen}. */
+    private static final String STATE_KEY_CHOSEN = "extra_is_chosen";
+
     /**
      * Key to an instance state value indicating if the selected ringtone is currently playing.
      */
@@ -144,6 +151,9 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
     private int mTitleResourceId;
 
     private boolean mReturnResultOnly;
+
+    /** Whether the user chose a sound here; without a choice, no result is returned. */
+    private boolean mChosen;
 
     private RingtonePickerBinding mRingtonePickerBinding;
     private RingtoneAddButtonBinding mAddButtonBinding;
@@ -204,13 +214,17 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
 
     /**
      * @return an intent that launches the ringtone picker for a calendar alarm profile. The picked
-     * ringtone is only returned as a result.
+     * ringtone is only returned as a result, and only if the user chose one.
+     *
+     * @param currentRingtone the profile's sound, {@code null} for the app's default alarm sound
      */
     public static Intent createCalendarProfileRingtonePickerIntent(Context context, Uri currentRingtone) {
         final Uri defaultUri = RingtoneManager.getDefaultUri(TYPE_ALARM);
         return new Intent(context, RingtonePickerActivity.class)
             .putExtra(EXTRA_TITLE, R.string.alarm_sound)
-            .putExtra(EXTRA_RINGTONE_URI, currentRingtone != null ? currentRingtone : defaultUri)
+            .putExtra(EXTRA_RINGTONE_URI, currentRingtone != null ? currentRingtone
+                : DataModel.getDataModel().getAlarmRingtoneUriFromSettings())
+            .putExtra(EXTRA_FOLLOWS_DEFAULT, currentRingtone == null)
             .putExtra(EXTRA_DEFAULT_RINGTONE_URI, defaultUri)
             .putExtra(EXTRA_DEFAULT_RINGTONE_NAME, R.string.default_alarm_ringtone_title)
             .putExtra(EXTRA_RETURN_RESULT_ONLY, true);
@@ -265,6 +279,7 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
 
         if (savedInstanceState != null) {
             mIsPlaying = savedInstanceState.getBoolean(STATE_KEY_PLAYING);
+            mChosen = savedInstanceState.getBoolean(STATE_KEY_CHOSEN);
             mSelectedRingtoneUri = SdkUtils.isAtLeastAndroid13()
                 ? savedInstanceState.getParcelable(EXTRA_RINGTONE_URI, Uri.class)
                 : savedInstanceState.getParcelable(EXTRA_RINGTONE_URI);
@@ -329,6 +344,7 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
 
             @Override
             public void onRingtoneClick(RingtoneHolder newSelection) {
+                mChosen = true;
                 final RingtoneHolder oldSelection = getSelectedRingtoneHolder();
 
                 if (oldSelection == newSelection) {
@@ -392,7 +408,7 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
 
     @Override
     public void finish() {
-        if (mReturnResultOnly && mSelectedRingtoneUri != null) {
+        if (mReturnResultOnly && mChosen && mSelectedRingtoneUri != null) {
             Intent resultIntent = new Intent();
             resultIntent.putExtra(RingtoneManager.EXTRA_RINGTONE_PICKED_URI, mSelectedRingtoneUri);
             setResult(RESULT_OK, resultIntent);
@@ -405,6 +421,7 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
         super.onSaveInstanceState(outState);
 
         outState.putBoolean(STATE_KEY_PLAYING, mIsPlaying);
+        outState.putBoolean(STATE_KEY_CHOSEN, mChosen);
         outState.putParcelable(EXTRA_RINGTONE_URI, mSelectedRingtoneUri);
     }
 
@@ -663,6 +680,7 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
 
                 // When the loader completes, it must play the new ringtone.
                 mSelectedRingtoneUri = added;
+                mChosen = true;
                 mIsPlaying = true;
 
                 // Reload the data to reflect the change in the UI.
@@ -858,6 +876,7 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
                     return;
                 }
 
+                final Uri selectedBefore = mSelectedRingtoneUri;
                 final List<CustomRingtone> customRingtones = DataModel.getDataModel().getCustomRingtones();
                 int remainingCount = customRingtones.size();
 
@@ -899,6 +918,13 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
                             mRingtoneAdapter.notifyItemChanged(position);
                         }
                     }
+                }
+
+                // The profile's own sound is gone: it gets the one selected instead. A profile
+                // that uses the default keeps doing so.
+                if (!Objects.equals(selectedBefore, mSelectedRingtoneUri)
+                    && !getIntent().getBooleanExtra(EXTRA_FOLLOWS_DEFAULT, false)) {
+                    mChosen = true;
                 }
 
                 // Remove the ringtone from the adapter.
