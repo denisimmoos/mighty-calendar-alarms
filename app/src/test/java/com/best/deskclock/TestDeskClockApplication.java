@@ -5,6 +5,7 @@ import android.os.Looper;
 
 import com.best.deskclock.alarms.AlarmServiceTestHooks;
 import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.base.ForeignFileReader;
 import com.best.deskclock.mighty.calendar.CalendarAlarmSync;
 
 import org.robolectric.Shadows;
@@ -72,6 +73,10 @@ public class TestDeskClockApplication extends DeskClockApplication implements Te
     private static void awaitExecutors() {
         try {
             await(CalendarAlarmSync.EXECUTOR);
+            // A read that hangs on purpose is ended by its test.
+            for (int i = 0; i < 1000 && ForeignFileReader.readingForTest() > 0; i++) {
+                Thread.sleep(5);
+            }
             await(AppExecutors.getDiskIO());
             AlarmServiceTestHooks.awaitFireDecisions();
         } catch (Exception e) {
