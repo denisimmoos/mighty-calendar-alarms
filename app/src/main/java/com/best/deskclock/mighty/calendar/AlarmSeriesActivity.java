@@ -30,6 +30,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AlertDialog;
 import androidx.core.content.ContextCompat;
+import androidx.fragment.app.FragmentManager;
 
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.R;
@@ -85,11 +86,22 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
     private static final String STATE_EDIT_ALL_DAY = "series_edit_all_day";
     private static final String STATE_EDIT_CALENDAR = "series_edit_calendar";
     private static final String STATE_ANCHOR = "series_anchor";
+    private static final String STATE_CALENDAR = "series_calendar";
+    private static final String STATE_OFFSET = "series_offset";
+
+    /** Tags of the pickers; the time picker's ends with the type of the word it adds. */
+    private static final String TAG_TIME = "series_time_";
+    private static final String TAG_LENGTH = "series_length";
+    private static final String TAG_UNTIL = "series_until";
+    private static final String TAG_START = "series_start";
+    private static final String TAG_SKIP = "series_skip";
 
     private AlarmSeriesActivityBinding mBinding;
     private final AlarmSeries mSeries = new AlarmSeries();
     private List<DeviceCalendars.CalendarInfo> mCalendars = List.of();
     private DeviceCalendars.CalendarInfo mCalendar;
+    /** The calendar to choose once the calendars are read, or -1 for the one used last. */
+    private long mSelectCalendarId = -1;
     /** The profiles there are, to warn when one of them already rings for the title. */
     private List<CalendarProfile> mProfiles = List.of();
     /** The profile that already rings for the title, or null. */
@@ -127,6 +139,24 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             }
         });
 
+    private final ActivityResultLauncher<String> mReadPermission = registerForActivityResult(
+        new ActivityResultContracts.RequestPermission(), granted -> {
+            if (granted) {
+                loadCalendars(mSelectCalendarId);
+            } else {
+                CustomToast.showLong(this, getString(R.string.calendar_alarm_permission_denied));
+            }
+        });
+
+    /** Runs {@code action}, or asks for the calendar permission first: without it there is no calendar. */
+    private void withCalendars(Runnable action) {
+        if (DeviceCalendars.hasPermission(this)) {
+            action.run();
+        } else {
+            mReadPermission.launch(Manifest.permission.READ_CALENDAR);
+        }
+    }
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -144,7 +174,7 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             mSeries.clear();
             update();
         });
-        mBinding.seriesEditExisting.setOnClickListener(v -> chooseSeries());
+        mBinding.seriesEditExisting.setOnClickListener(v -> withCalendars(this::chooseSeries));
         mBinding.seriesTitleInput.setText(TITLE_PREFIX);
         mBinding.seriesTitleInput.addTextChangedListener(new TextWatcher() {
             @Override
@@ -161,7 +191,7 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             }
         });
         mBinding.seriesMatch.setOnCheckedStateChangeListener((group, ids) -> updateTitle());
-        mBinding.seriesCalendar.setOnClickListener(v -> chooseCalendar());
+        mBinding.seriesCalendar.setOnClickListener(v -> withCalendars(this::chooseCalendar));
         mBinding.seriesStart.setOnClickListener(v -> pickStart());
         mBinding.seriesSkip.setOnClickListener(v -> pickSkip());
         mBinding.seriesCreate.setOnClickListener(v -> {
@@ -172,6 +202,9 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             mUseExisting = true;
             create();
         });
+        if (savedInstanceState != null) {
+            mOffsetMinutes = savedInstanceState.getInt(STATE_OFFSET);
+        }
         bindOffsets();
         if (savedInstanceState != null) {
             final int[] words = savedInstanceState.getIntArray(STATE_WORDS);
@@ -185,8 +218,10 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             mEditAllDay = savedInstanceState.getBoolean(STATE_EDIT_ALL_DAY);
             mEditCalendarId = savedInstanceState.getLong(STATE_EDIT_CALENDAR, -1);
             mSeries.setAnchor(savedInstanceState.getLong(STATE_ANCHOR));
+            mSelectCalendarId = savedInstanceState.getLong(STATE_CALENDAR, -1);
+            listenToRestoredPickers();
         }
-        loadCalendars(isEditing() ? mEditCalendarId : -1);
+        loadCalendars(isEditing() ? mEditCalendarId : mSelectCalendarId);
         update();
     }
 
@@ -203,6 +238,8 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         outState.putBoolean(STATE_EDIT_ALL_DAY, mEditAllDay);
         outState.putLong(STATE_EDIT_CALENDAR, mEditCalendarId);
         outState.putLong(STATE_ANCHOR, mSeries.anchor());
+        outState.putLong(STATE_CALENDAR, mCalendar == null ? mSelectCalendarId : mCalendar.id);
+        outState.putInt(STATE_OFFSET, mOffsetMinutes);
     }
 
     @VisibleForTesting
@@ -360,6 +397,24 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
 
     // Pickers
 
+    /** Pickers still open after a rotation do what they did before. */
+    private void listenToRestoredPickers() {
+        final FragmentManager fragments = getSupportFragmentManager();
+        for (int type : new int[]{AlarmSeries.TIME, AlarmSeries.ALARM_AT}) {
+            if (fragments.findFragmentByTag(TAG_TIME + type) instanceof MaterialTimePicker picker) {
+                listenToTime(picker, type);
+            }
+        }
+        if (fragments.findFragmentByTag(TAG_LENGTH) instanceof MaterialTimePicker picker) {
+            listenToLength(picker);
+        }
+        for (String tag : new String[]{TAG_UNTIL, TAG_START, TAG_SKIP}) {
+            if (fragments.findFragmentByTag(tag) instanceof MaterialDatePicker<?> picker) {
+                listenToDate(picker, tag);
+            }
+        }
+    }
+
     /** Asks for a number, such as "every 4" or "after 12 times". */
     @VisibleForTesting
     AlertDialog pickNumber(int title, int min, int max, int value, java.util.function.IntConsumer onPicked) {
@@ -386,11 +441,15 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             .setHour(9)
             .setMinute(30)
             .build();
+        listenToTime(picker, type);
+        picker.show(getSupportFragmentManager(), TAG_TIME + type);
+    }
+
+    private void listenToTime(MaterialTimePicker picker, int type) {
         picker.addOnPositiveButtonClickListener(v -> {
             mSeries.add(type, picker.getHour() * 60 + picker.getMinute());
             update();
         });
-        picker.show(getSupportFragmentManager(), "series_time");
     }
 
     /** Any length: hours and minutes, typed in. */
@@ -403,9 +462,13 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             .setHour(1)
             .setMinute(0)
             .build();
-        picker.addOnPositiveButtonClickListener(v -> onLengthPicked(picker.getHour(), picker.getMinute()));
-        picker.show(getSupportFragmentManager(), "series_length");
+        listenToLength(picker);
+        picker.show(getSupportFragmentManager(), TAG_LENGTH);
         return picker;
+    }
+
+    private void listenToLength(MaterialTimePicker picker) {
+        picker.addOnPositiveButtonClickListener(v -> onLengthPicked(picker.getHour(), picker.getMinute()));
     }
 
     @VisibleForTesting
@@ -434,16 +497,14 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
 
     /**
      * A date picker that opens on {@code selection} (UTC day), so OK can be tapped right away, and
-     * starts today. Gives the picked day as local midnight.
+     * starts today. What the picked day does follows from the tag, see {@link #onDayPicked}.
      */
-    private MaterialDatePicker<Long> datePicker(int title, long selection, String tag,
-                                                java.util.function.LongConsumer onLocalDay) {
-        return datePicker(title, selection, todayUtc(), 0, tag, onLocalDay);
+    private MaterialDatePicker<Long> datePicker(int title, long selection, String tag) {
+        return datePicker(title, selection, todayUtc(), 0, tag);
     }
 
     /** As above, with only the days from {@code first} to {@code last} (UTC days; 0 = no end). */
-    private MaterialDatePicker<Long> datePicker(int title, long selection, long first, long last, String tag,
-                                                java.util.function.LongConsumer onLocalDay) {
+    private MaterialDatePicker<Long> datePicker(int title, long selection, long first, long last, String tag) {
         final List<CalendarConstraints.DateValidator> validators = new ArrayList<>();
         validators.add(DateValidatorPointForward.from(first));
         final CalendarConstraints.Builder constraints = new CalendarConstraints.Builder()
@@ -460,14 +521,27 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
             .setSelection(selection)
             .setCalendarConstraints(constraints.build())
             .build();
+        listenToDate(picker, tag);
+        picker.show(getSupportFragmentManager(), tag);
+        return picker;
+    }
+
+    private void listenToDate(MaterialDatePicker<?> picker, String tag) {
         picker.addOnPositiveButtonClickListener(utc -> {
-            if (utc != null) {
-                onLocalDay.accept(AlarmSeries.fromUtcDay(utc));
+            if (utc instanceof Long day) {
+                onDayPicked(tag, AlarmSeries.fromUtcDay(day));
                 update();
             }
         });
-        picker.show(getSupportFragmentManager(), tag);
-        return picker;
+    }
+
+    /** @param day the picked day as local midnight */
+    private void onDayPicked(String tag, long day) {
+        switch (tag) {
+            case TAG_UNTIL -> mSeries.addUntil(day);
+            case TAG_START -> mSeries.setStart(day <= localMidnight(System.currentTimeMillis()) ? 0 : day);
+            default -> skipDay(day);
+        }
     }
 
     /** "Until a date...": opens a month from today. */
@@ -479,8 +553,7 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         final Calendar inAMonth = Calendar.getInstance(TimeZone.getTimeZone("UTC"));
         inAMonth.setTimeInMillis(first);
         inAMonth.add(Calendar.MONTH, 1);
-        return datePicker(R.string.series_until_pick, inAMonth.getTimeInMillis(), first, 0, "series_until",
-            mSeries::addUntil);
+        return datePicker(R.string.series_until_pick, inAMonth.getTimeInMillis(), first, 0, TAG_UNTIL);
     }
 
     @VisibleForTesting
@@ -489,15 +562,14 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         // The start cannot come after the end date.
         final long last = mSeries.hasUntil() ? Math.max(todayUtc(), AlarmSeries.toUtcDay(mSeries.until())) : 0;
         return datePicker(R.string.series_options, last > 0 ? Math.min(start, last) : start, todayUtc(), last,
-            "series_start", day ->
-            mSeries.setStart(day <= localMidnight(System.currentTimeMillis()) ? 0 : day));
+            TAG_START);
     }
 
     @VisibleForTesting
     MaterialDatePicker<Long> pickSkip() {
         final List<Long> next = mSeries.nextDates(System.currentTimeMillis(), 1, false);
         final long first = next.isEmpty() ? todayUtc() : AlarmSeries.toUtcDay(localMidnight(next.get(0)));
-        return datePicker(R.string.series_skip_date, first, "series_skip", this::skipDay);
+        return datePicker(R.string.series_skip_date, first, TAG_SKIP);
     }
 
     /** Skips (or keeps again) the date on that day; says so when there is none. */
@@ -541,8 +613,10 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
                 : getString(R.string.series_offset_before, AlarmSeries.durationWord(getResources(), minutes)));
             chip.setCheckable(true);
             chip.setId(android.view.View.generateViewId());
+            // Ids are new each time: the state is kept in mOffsetMinutes, not in the chips.
+            chip.setSaveEnabled(false);
             mBinding.seriesOffset.addView(chip);
-            chip.setChecked(minutes == 0);
+            chip.setChecked(minutes == mOffsetMinutes);
             chip.setOnCheckedChangeListener((c, checked) -> {
                 if (checked) {
                     mOffsetMinutes = minutes;
@@ -607,7 +681,8 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         }
         mBinding.seriesCalendar.setEnabled(!editing);
         mBinding.seriesCreate.setText(editing ? R.string.series_save : R.string.series_create);
-        mBinding.seriesCreate.setEnabled(named && mCalendar != null
+        // Without the calendar permission a tap asks for it.
+        mBinding.seriesCreate.setEnabled(named && (mCalendar != null || !DeviceCalendars.hasPermission(this))
             && mSeries.ringsAtAll(System.currentTimeMillis()));
     }
 
@@ -713,6 +788,10 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
     }
 
     private void create() {
+        if (!DeviceCalendars.hasPermission(this)) {
+            mReadPermission.launch(Manifest.permission.READ_CALENDAR);
+            return;
+        }
         if (!canWrite()) {
             mWritePermission.launch(Manifest.permission.WRITE_CALENDAR);
             return;
@@ -835,7 +914,7 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
      * yesterday and the changed series is added as a new event. A series that has not begun yet
      * is changed in place.
      *
-     * @return true when saved
+     * @return true when saved; otherwise the calendar is as before
      */
     @VisibleForTesting
     static boolean saveNow(Context context, long eventId, long oldStart, String oldRule, boolean oldAllDay,
@@ -863,36 +942,51 @@ public final class AlarmSeriesActivity extends CollapsingToolbarBaseActivity {
         final ContentResolver resolver = context.getContentResolver();
         final android.net.Uri uri = ContentUris.withAppendedId(CalendarContract.Events.CONTENT_URI, eventId);
         final long calendarId = changed.getAsLong(CalendarContract.Events.CALENDAR_ID);
+        final List<android.net.Uri> added = new ArrayList<>();
         try {
             final long localStart = oldAllDay ? AlarmSeries.fromUtcDay(oldStart) : oldStart;
-            if (localStart >= (oldAllDay ? localMidnight(now) : now)) {
-                if (resolver.update(uri, changed, null, null) <= 0) {
+            final boolean inPlace = localStart >= (oldAllDay ? localMidnight(now) : now);
+            // The new events first, the old series last: a failure never leaves the alarms without either.
+            for (int i = inPlace ? 1 : 0; i < events.size(); i++) {
+                final android.net.Uri event = resolver.insert(CalendarContract.Events.CONTENT_URI, events.get(i));
+                if (event == null) {
+                    removeAdded(resolver, added);
                     return false;
                 }
+                added.add(event);
+            }
+            final ContentValues old;
+            if (inPlace) {
+                old = changed;
             } else {
                 // End the old series yesterday; DTSTART must be in the update (Android rebuilds
                 // its occurrences only then, found 2026-11-29).
-                final ContentValues end = new ContentValues();
-                end.put(CalendarContract.Events.DTSTART, oldStart);
-                end.put(CalendarContract.Events.RRULE, endedRule(oldRule, now, oldAllDay));
-                if (resolver.update(uri, end, null, null) <= 0) {
-                    return false;
-                }
-                if (resolver.insert(CalendarContract.Events.CONTENT_URI, events.get(0)) == null) {
-                    return false;
-                }
+                old = new ContentValues();
+                old.put(CalendarContract.Events.DTSTART, oldStart);
+                old.put(CalendarContract.Events.RRULE, endedRule(oldRule, now, oldAllDay));
             }
-            for (int i = 1; i < events.size(); i++) {
-                if (resolver.insert(CalendarContract.Events.CONTENT_URI, events.get(i)) == null) {
-                    return false;
-                }
+            if (resolver.update(uri, old, null, null) <= 0) {
+                removeAdded(resolver, added);
+                return false;
             }
         } catch (RuntimeException e) {
             LogUtils.e("AlarmSeries: could not save the series", e);
+            removeAdded(resolver, added);
             return false;
         }
         afterChange(context, calendarId, CalendarProfile.INVALID_ID);
         return true;
+    }
+
+    /** The old series could not be changed: the new events go again, so nothing rings twice. */
+    private static void removeAdded(ContentResolver resolver, List<android.net.Uri> added) {
+        for (android.net.Uri event : added) {
+            try {
+                resolver.delete(event, null, null);
+            } catch (RuntimeException e) {
+                LogUtils.e("AlarmSeries: could not remove an added event", e);
+            }
+        }
     }
 
     /** The old rule without its end, ending yesterday. */

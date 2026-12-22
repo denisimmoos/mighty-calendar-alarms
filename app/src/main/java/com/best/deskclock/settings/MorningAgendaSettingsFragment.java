@@ -26,6 +26,8 @@ import java.util.Calendar;
  */
 public class MorningAgendaSettingsFragment extends ScreenFragment {
 
+    private static final String TAG_TIME = "morning_agenda_time";
+
     private GlobalSwitchPreference mSwitchPref;
     private Preference mTimePref;
     private CalendarPauseSheet mSheet;
@@ -55,6 +57,10 @@ public class MorningAgendaSettingsFragment extends ScreenFragment {
             pickTime();
             return true;
         });
+        // Still open after a rotation: the picker sets the time again.
+        if (getParentFragmentManager().findFragmentByTag(TAG_TIME) instanceof MaterialTimePicker picker) {
+            listenTo(picker);
+        }
         refresh();
     }
 
@@ -114,10 +120,14 @@ public class MorningAgendaSettingsFragment extends ScreenFragment {
             .setHour(minutes / 60)
             .setMinute(minutes % 60)
             .build();
+        listenTo(picker);
+        picker.show(getParentFragmentManager(), TAG_TIME);
+    }
+
+    private void listenTo(MaterialTimePicker picker) {
         picker.addOnPositiveButtonClickListener(v -> {
-            MorningAgenda.setMinutes(context, picker.getHour() * 60 + picker.getMinute());
+            MorningAgenda.setMinutes(requireContext(), picker.getHour() * 60 + picker.getMinute());
             refresh();
         });
-        picker.show(getParentFragmentManager(), "morning_agenda_time");
     }
 }

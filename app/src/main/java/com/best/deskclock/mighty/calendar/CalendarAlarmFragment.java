@@ -162,6 +162,10 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         mBinding = CalendarAlarmFragmentBinding.inflate(inflater, container, false);
 
+        if (savedInstanceState != null) {
+            CalendarPauseSheet.dismissRestoredPickers(getChildFragmentManager());
+        }
+
         mAdapter = new ProfileAdapter();
         mBinding.profilesList.setLayoutManager(new LinearLayoutManager(requireContext()));
         mBinding.profilesList.setAdapter(mAdapter);

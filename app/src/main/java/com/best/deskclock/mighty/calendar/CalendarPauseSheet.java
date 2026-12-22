@@ -10,6 +10,7 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
+import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentManager;
 
 import com.best.deskclock.R;
@@ -49,6 +50,9 @@ public final class CalendarPauseSheet {
 
     /** Work weeks that can be added up. */
     static final int MAX_WORK_WEEKS = 5;
+
+    private static final String TAG_DATE = "calendar_pause_date";
+    private static final String TAG_TIME = "calendar_pause_time";
 
     /** The presets, in the order of the chips. */
     static final int PRESET_HOUR = 1;
@@ -538,7 +542,7 @@ public final class CalendarPauseSheet {
             result.set(picked.get(Calendar.YEAR), picked.get(Calendar.MONTH), picked.get(Calendar.DAY_OF_MONTH));
             setCustomEnd(result.getTimeInMillis());
         });
-        picker.show(mFragmentManager, "calendar_pause_date");
+        picker.show(mFragmentManager, TAG_DATE);
     }
 
     private void pickTime() {
@@ -552,7 +556,19 @@ public final class CalendarPauseSheet {
             .build();
         picker.addOnPositiveButtonClickListener(v -> setCustomEnd(withTime(end, picker.getHour(), picker.getMinute(),
             System.currentTimeMillis())));
-        picker.show(mFragmentManager, "calendar_pause_time");
+        picker.show(mFragmentManager, TAG_TIME);
+    }
+
+    /**
+     * After a rotation Android shows an open Date or Time picker again, but this sheet is gone:
+     * the picker would set nothing, so it closes too.
+     */
+    public static void dismissRestoredPickers(FragmentManager fragmentManager) {
+        for (String tag : new String[]{TAG_DATE, TAG_TIME}) {
+            if (fragmentManager.findFragmentByTag(tag) instanceof DialogFragment picker) {
+                picker.dismissAllowingStateLoss();
+            }
+        }
     }
 
     /** @return the day of {@code end} at the time; a time already past today means tomorrow */

@@ -27,6 +27,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 import com.best.deskclock.DeskClock;
 import com.best.deskclock.R;
 import com.best.deskclock.data.SettingsDAO;
+import com.best.deskclock.mighty.calendar.CalendarPauseSheet;
 import com.best.deskclock.utils.BackupAndRestoreUtils;
 import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.ThemeUtils;
@@ -78,6 +79,10 @@ public class BaseActivity extends AppCompatActivity {
         applyThemeAndAccentColor();
 
         super.onCreate(savedInstanceState);
+
+        if (savedInstanceState != null) {
+            CalendarPauseSheet.dismissRestoredPickers(getSupportFragmentManager());
+        }
 
         registerThemeListener();
     }
