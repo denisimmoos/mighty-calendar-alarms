@@ -79,7 +79,12 @@ public final class AlarmKlaxon {
                 int currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM);
                 // Restore the original alarm volume only if it was changed
                 if (currentVolume != instance.mPreviousAlarmVolume) {
-                    audioManager.setStreamVolume(AudioManager.STREAM_ALARM, instance.mPreviousAlarmVolume, 0);
+                    try {
+                        audioManager.setStreamVolume(AudioManager.STREAM_ALARM, instance.mPreviousAlarmVolume, 0);
+                    } catch (SecurityException e) {
+                        // Do Not Disturb went on meanwhile; dismissing must still work.
+                        LogUtils.e("AlarmKlaxon.stop() could not restore the volume", e);
+                    }
                 }
 
 
