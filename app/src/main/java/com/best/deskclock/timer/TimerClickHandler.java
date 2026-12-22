@@ -7,6 +7,7 @@
 package com.best.deskclock.timer;
 
 import android.content.Context;
+import android.text.format.DateUtils;
 import android.view.View;
 
 import com.best.deskclock.R;
@@ -68,12 +69,13 @@ public record TimerClickHandler(TimerFragment mTimerFragment) {
 
         Context context = mTimerFragment.requireContext();
 
-        final long currentTime = timer.getRemainingTime();
-        final String buttonTime = timer.getButtonTime();
-
-        if (currentTime > 0) {
-            AccessibilityUtils.say(v, TimerStringFormatter.formatString(
-                context, R.string.timer_accessibility_custom_time_added, buttonTime, currentTime, true));
+        // The timer as it is now: the one passed in still has the time from before.
+        final Timer changed = DataModel.getDataModel().getTimer(timer.getId());
+        if (changed != null && changed.getRemainingTime() > 0) {
+            final long added = Long.parseLong(changed.getButtonTime());
+            AccessibilityUtils.say(v, context.getString(R.string.timer_accessibility_custom_time_added,
+                TimerDiskView.spokenTime(context, added * DateUtils.SECOND_IN_MILLIS),
+                TimerStringFormatter.formatTimeRemaining(context, changed.getRemainingTime(), true)));
         }
     }
 

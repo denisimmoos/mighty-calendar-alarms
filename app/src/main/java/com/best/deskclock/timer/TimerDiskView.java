@@ -323,7 +323,7 @@ public class TimerDiskView extends View {
     public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
         super.onInitializeAccessibilityNodeInfo(info);
         final AccessibilityNodeInfoCompat node = AccessibilityNodeInfoCompat.wrap(info);
-        node.setStateDescription(spokenTime(mRemainingMillis));
+        node.setStateDescription(spokenTime(getContext(), mRemainingMillis));
         if (!mDragEnabled || !isEnabled()) {
             return;
         }
@@ -352,7 +352,7 @@ public class TimerDiskView extends View {
         if (mListener != null) {
             mListener.onTimeDragged(millis);
         }
-        announceForAccessibility(spokenTime(millis));
+        announceForAccessibility(spokenTime(getContext(), millis));
         return true;
     }
 
@@ -367,7 +367,7 @@ public class TimerDiskView extends View {
     }
 
     /** @return the time in words, such as "12 minutes, 30 seconds" */
-    private String spokenTime(long millis) {
+    static String spokenTime(Context context, long millis) {
         final long seconds = wholeSeconds(millis);
         final List<Measure> parts = new ArrayList<>();
         if (seconds >= 3600) {
@@ -379,7 +379,7 @@ public class TimerDiskView extends View {
         if (seconds % 60 > 0 || parts.isEmpty()) {
             parts.add(new Measure(seconds % 60, MeasureUnit.SECOND));
         }
-        return MeasureFormat.getInstance(getResources().getConfiguration().getLocales().get(0),
+        return MeasureFormat.getInstance(context.getResources().getConfiguration().getLocales().get(0),
             MeasureFormat.FormatWidth.WIDE).formatMeasures(parts.toArray(new Measure[0]));
     }
 

@@ -13,8 +13,6 @@ import static android.text.format.DateUtils.SECOND_IN_MILLIS;
 import android.annotation.SuppressLint;
 import android.content.Context;
 
-import androidx.annotation.StringRes;
-
 import com.best.deskclock.R;
 import com.best.deskclock.utils.FormattedTextUtils;
 
@@ -102,11 +100,5 @@ public class TimerStringFormatter {
             return null;
         }
         return String.format(context.getString(formatStringId), hourSeq, minSeq, remainingSuffix, secSeq);
-    }
-
-    public static String formatString(Context context, @StringRes int stringResId, String buttonTime, long currentTime,
-                                      boolean shouldShowSeconds) {
-
-        return String.format(context.getString(stringResId), buttonTime, formatTimeRemaining(context, currentTime, shouldShowSeconds));
     }
 }
