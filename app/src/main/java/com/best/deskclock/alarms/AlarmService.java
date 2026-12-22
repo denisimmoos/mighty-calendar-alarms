@@ -807,6 +807,11 @@ public class AlarmService extends Service {
     /**
      * Utility method to help stop an alarm properly. Nothing will happen, if alarm is not firing
      * or using a different instance.
+     * <p>
+     * Asks always, not only for the ringing instance: the service also has to hear of one whose
+     * decision before ringing still runs. Android refuses the start while the app is in the
+     * background (#124); then the service isn't running, because it is in the foreground while it
+     * rings or decides, and there is nothing to stop. The caller goes on removing the alarm.
      *
      * @param context  application context
      * @param instance you are trying to stop
@@ -815,7 +820,11 @@ public class AlarmService extends Service {
         final Intent intent = AlarmInstance.createIntent(context, AlarmService.class, instance.mId).setAction(STOP_ALARM_ACTION);
 
         // We don't need a wake lock here, since we are trying to kill an alarm
-        context.startService(intent);
+        try {
+            context.startService(intent);
+        } catch (RuntimeException e) {
+            LogUtils.i("AlarmService not running, nothing to stop for instance %d: %s", instance.mId, e);
+        }
     }
 
 
@@ -870,7 +879,12 @@ public class AlarmService extends Service {
         }
         if (intent != null) {
             intent.putExtra(AlarmStateManager.SOURCE_EXTRA, source);
-            startService(intent);
+            try {
+                startService(intent);
+            } catch (RuntimeException e) {
+                // Refused from the background (#124): the alarm rings on.
+                LogUtils.e("AlarmService: could not handle " + source, e);
+            }
         }
     }
 

@@ -342,7 +342,12 @@ public final class TimerService extends Service {
 
     private void handleAction(boolean actionIsEnabled) {
         if (actionIsEnabled) {
-            startService(createResetExpiredTimersIntent(this));
+            try {
+                startService(createResetExpiredTimersIntent(this));
+            } catch (RuntimeException e) {
+                // Refused from the background (#124): the timer rings on.
+                LogUtils.e("TimerService: could not reset the expired timers", e);
+            }
         }
     }
 
