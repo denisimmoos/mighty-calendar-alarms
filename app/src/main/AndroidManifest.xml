@@ -324,6 +324,7 @@
         <!-- AlarmClock API components.                                     -->
         <!-- ============================================================== -->
 
+        <!-- Open to every app: it only opens the Calendar or Timer tab. -->
         <activity
             android:name="com.best.deskclock.controller.HandleApiCalls"
             android:directBootAware="true"
@@ -334,7 +335,6 @@
             android:exported="true"
             android:theme="@android:style/Theme.NoDisplay">
             <intent-filter>
-                <action android:name="android.intent.action.DISMISS_TIMER" />
                 <action android:name="android.intent.action.SHOW_ALARMS" />
                 <action android:name="android.intent.action.SHOW_TIMERS" />
 
@@ -342,6 +342,8 @@
             </intent-filter>
         </activity>
 
+        <!-- Starts and dismisses timers: only for apps with the SET_ALARM permission.
+             HandleApiCalls refuses these two when they don't come through here. -->
         <activity-alias
             android:name="com.best.deskclock.HandleSetAlarmApiCalls"
             android:permission="com.android.alarm.permission.SET_ALARM"
@@ -349,6 +351,7 @@
             android:targetActivity="com.best.deskclock.controller.HandleApiCalls">
             <intent-filter>
                 <action android:name="android.intent.action.SET_TIMER" />
+                <action android:name="android.intent.action.DISMISS_TIMER" />
 
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>

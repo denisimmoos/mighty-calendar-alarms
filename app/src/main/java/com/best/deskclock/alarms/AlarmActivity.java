@@ -35,6 +35,7 @@ import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.WindowCompat;
 
 import com.best.deskclock.base.AppExecutors;
@@ -241,7 +242,6 @@ public class AlarmActivity extends BaseActivity {
         AlarmUtils.hideSystemBarsOfTriggeredAlarms(getWindow(), getWindow().getDecorView());
     }
 
-    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     @Override
     protected void onResume() {
         super.onResume();
@@ -269,11 +269,9 @@ public class AlarmActivity extends BaseActivity {
             filter.addAction(AlarmService.ALARM_SNOOZE_ACTION);
             filter.addAction(AlarmService.ALARM_DISMISS_ACTION);
             filter.addAction(AlarmService.ALARM_DISABLE_ACTION);
-            if (SdkUtils.isAtLeastAndroid13()) {
-                registerReceiver(mReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-            } else {
-                registerReceiver(mReceiver, filter);
-            }
+            // Only for this app, also before Android 13: otherwise any app could snooze or dismiss
+            // a ringing alarm.
+            ContextCompat.registerReceiver(this, mReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
             mReceiverRegistered = true;
         }
 

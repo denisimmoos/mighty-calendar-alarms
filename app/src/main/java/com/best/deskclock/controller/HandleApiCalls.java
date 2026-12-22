@@ -14,6 +14,7 @@ import static com.best.deskclock.settings.PreferencesKeys.KEY_VISIBLE_TABS;
 import static com.best.deskclock.uidata.UiDataModel.Tab.TIMERS;
 
 import android.app.Activity;
+import android.content.ComponentName;
 import android.content.ContentUris;
 import android.content.Context;
 import android.content.Intent;
@@ -22,6 +23,8 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.provider.AlarmClock;
 import android.text.TextUtils;
+
+import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.DeskClock;
 import com.best.deskclock.R;
@@ -42,12 +45,20 @@ import java.util.Set;
 
 /**
  * This activity is never visible. It processes all public intents defined by {@link AlarmClock}
- * that apply to timers (and opens the Calendar tab for SHOW_ALARMS). Its definition in AndroidManifest.xml requires callers to hold
- * the com.android.alarm.permission.SET_ALARM permission to complete the requested action.
+ * that apply to timers (and opens the Calendar tab for SHOW_ALARMS).
+ * <p>
+ * Any app may open a tab. Starting or dismissing a timer needs the
+ * com.android.alarm.permission.SET_ALARM permission: Android checks it for the entry
+ * {@link #PROTECTED_ENTRY} in AndroidManifest.xml, and {@link #isAllowed} makes sure that a caller
+ * used that entry instead of addressing this class directly.
  */
 public class HandleApiCalls extends Activity {
 
     private static final LogUtils.Logger LOGGER = new LogUtils.Logger("HandleApiCalls");
+
+    /** The activity-alias in AndroidManifest.xml that asks callers for the SET_ALARM permission. */
+    @VisibleForTesting
+    static final String PROTECTED_ENTRY = "com.best.deskclock.HandleSetAlarmApiCalls";
 
     private Context mAppContext;
     private SharedPreferences mPrefs;
@@ -65,7 +76,11 @@ public class HandleApiCalls extends Activity {
             if (action == null) {
                 return;
             }
-            LOGGER.i("onCreate: " + intent);
+            LOGGER.i("onCreate: %s", intent);
+            if (!isAllowed(intent, action)) {
+                LOGGER.w("Refused, it did not come through the entry that needs SET_ALARM: %s", action);
+                return;
+            }
 
             switch (action) {
                 case AlarmClock.ACTION_SHOW_ALARMS -> {
@@ -91,6 +106,21 @@ public class HandleApiCalls extends Activity {
         } finally {
             finish();
         }
+    }
+
+    /**
+     * @return {@code false} for a call that changes a timer but went around the permission. The
+     * shortcut "New timer" addresses this class directly; it has no length and only opens the
+     * timer setup, so it stays allowed.
+     */
+    private static boolean isAllowed(Intent intent, String action) {
+        final boolean changesTimer = switch (action) {
+            case AlarmClock.ACTION_DISMISS_TIMER -> true;
+            case AlarmClock.ACTION_SET_TIMER -> intent.hasExtra(AlarmClock.EXTRA_LENGTH);
+            default -> false;
+        };
+        final ComponentName entry = intent.getComponent();
+        return !changesTimer || (entry != null && PROTECTED_ENTRY.equals(entry.getClassName()));
     }
 
     private void ensureTabIsVisible(String requiredTabStr) {

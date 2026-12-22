@@ -22,7 +22,9 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.text.SimpleDateFormat;
+import java.util.Arrays;
 import java.util.Date;
+import java.util.IllegalFormatException;
 import java.util.Locale;
 import java.util.Objects;
 
@@ -164,10 +166,26 @@ public class LogUtils {
             return BuildConfig.DEBUG || SettingsDAO.isDebugSettingsDisplayed(prefs);
         }
 
+        /**
+         * Fills the arguments into the message. A message without arguments is taken as it is, and
+         * one that doesn't fit its arguments is logged as it is: a log line must never crash the
+         * code that writes it.
+         */
         private String format(String level, String message, Object... args) {
-            String formatted = (args == null || args.length == 0) ? message : String.format(message, args);
+            if (args == null || args.length == 0) {
+                return line(level, message);
+            }
+            try {
+                return line(level, String.format(message, args));
+            } catch (IllegalFormatException e) {
+                return line(level, message + " " + Arrays.toString(args));
+            }
+        }
+
+        /** A finished text with time, level and tag; the text is never used as a format. */
+        private String line(String level, String text) {
             String timestamp = Objects.requireNonNull(DATE_FORMAT.get()).format(new Date());
-            return timestamp + " [" + level + "] " + logTag + ": " + formatted;
+            return timestamp + " [" + level + "] " + logTag + ": " + text;
         }
 
         public void v(String message, Object... args) {
@@ -212,7 +230,7 @@ public class LogUtils {
 
         public void e(String message, Throwable e) {
             if (isErrorLoggable()) {
-                String log = format("ERROR", message) + " — " + Log.getStackTraceString(e);
+                String log = line("ERROR", message) + " — " + Log.getStackTraceString(e);
                 Log.e(logTag, log);
                 appendToFileCompat(log);
             }
@@ -228,7 +246,7 @@ public class LogUtils {
 
         public void wtf(Throwable e) {
             if (isWtfLoggable()) {
-                String log = format("WTF", "Exception") + " — " + Log.getStackTraceString(e);
+                String log = line("WTF", "Exception") + " — " + Log.getStackTraceString(e);
                 Log.wtf(logTag, log);
                 appendToFileCompat(log);
             }

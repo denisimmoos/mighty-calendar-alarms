@@ -8,7 +8,6 @@ package com.best.deskclock.alarms;
 
 import static com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences;
 
-import android.annotation.SuppressLint;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -70,21 +69,20 @@ import java.util.function.BiConsumer;
 public class AlarmService extends Service {
 
     /**
-     * AlarmActivity and AlarmService (when unbound) listen for this broadcast intent
-     * so that other applications can snooze the alarm (after ALARM_ALERT_ACTION and before
-     * ALARM_DONE_ACTION).
+     * AlarmActivity and AlarmService (when unbound) listen for this broadcast intent from this
+     * app to snooze the alarm (after ALARM_ALERT_ACTION and before ALARM_DONE_ACTION).
      */
     public static final String ALARM_SNOOZE_ACTION = "com.best.deskclock.ALARM_SNOOZE";
 
     /**
-     * AlarmActivity and AlarmService listen for this broadcast intent so that other
-     * applications can dismiss the alarm (after ALARM_ALERT_ACTION and before ALARM_DONE_ACTION).
+     * AlarmActivity and AlarmService listen for this broadcast intent from this app to dismiss
+     * the alarm (after ALARM_ALERT_ACTION and before ALARM_DONE_ACTION).
      */
     public static final String ALARM_DISMISS_ACTION = "com.best.deskclock.ALARM_DISMISS";
 
     /**
-     * AlarmActivity and AlarmService listen for this broadcast intent so that other
-     * applications can permanently disable a repeating alarm while it is firing.
+     * AlarmActivity and AlarmService listen for this broadcast intent from this app to
+     * permanently disable a repeating alarm while it is firing.
      */
     public static final String ALARM_DISABLE_ACTION = "com.best.deskclock.ALARM_DISABLE";
 
@@ -350,7 +348,6 @@ public class AlarmService extends Service {
         return super.onUnbind(intent);
     }
 
-    @SuppressLint("UnspecifiedRegisterReceiverFlag")
     @Override
     public void onCreate() {
         super.onCreate();
@@ -360,11 +357,9 @@ public class AlarmService extends Service {
         final IntentFilter filter = new IntentFilter(ALARM_SNOOZE_ACTION);
         filter.addAction(ALARM_DISMISS_ACTION);
         filter.addAction(ALARM_DISABLE_ACTION);
-        if (SdkUtils.isAtLeastAndroid13()) {
-            registerReceiver(mActionsReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
-        } else {
-            registerReceiver(mActionsReceiver, filter);
-        }
+        // Only for this app, also before Android 13: otherwise any app could snooze or dismiss
+        // a ringing alarm.
+        ContextCompat.registerReceiver(this, mActionsReceiver, filter, ContextCompat.RECEIVER_NOT_EXPORTED);
         mIsRegistered = true;
 
         // Setup for flip and shake actions

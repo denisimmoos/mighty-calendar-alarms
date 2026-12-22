@@ -25,7 +25,7 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 
 public class RingtoneUtils {
 
@@ -201,7 +201,7 @@ public class RingtoneUtils {
             return RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
         }
 
-        return uris.get(new Random().nextInt(uris.size()));
+        return uris.get(ThreadLocalRandom.current().nextInt(uris.size()));
     }
 
     /**
@@ -227,7 +227,7 @@ public class RingtoneUtils {
             return RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
         }
 
-        return uris.get(new Random().nextInt(uris.size()));
+        return uris.get(ThreadLocalRandom.current().nextInt(uris.size()));
     }
 
     /**
