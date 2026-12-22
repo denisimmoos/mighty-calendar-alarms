@@ -123,7 +123,7 @@ public class DeviceUtils {
                     return true;
                 }
             }
-        } catch (CameraAccessException e) {
+        } catch (CameraAccessException | RuntimeException e) {
             LogUtils.e("AlarmUtils - Failed to access the flash unit", e);
         }
         return false;

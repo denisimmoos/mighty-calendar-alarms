@@ -174,7 +174,7 @@ public final class AsyncRingtonePlayer {
                         ringtoneUri = RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_ALARM);
                     }
                 } else {
-                    if (RingtoneUtils.isSystemRingtone(ringtoneUri)) {
+                    if (ringtoneUri != null && RingtoneUtils.isSystemRingtone(ringtoneUri)) {
                         ringtoneUri = RingtoneUtils.getFallbackRingtoneUri(context);
                     }
                 }

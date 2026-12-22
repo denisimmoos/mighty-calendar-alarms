@@ -314,29 +314,39 @@ public final class TimerService extends Service {
         }
     };
 
+    /** Flip and shake; the timer rings on without them if the sensor fails (#141). */
     private void attachListeners() {
         if (mIsFlipActionEnabled) {
             mFlipListener.reset();
-            mSensorManager.registerListener(mFlipListener,
-                mSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER),
-                SensorManager.SENSOR_DELAY_NORMAL, 0);
+            registerListener(mFlipListener, SensorManager.SENSOR_DELAY_NORMAL, 0);
         }
 
         if (mIsShakeActionEnabled) {
             mShakeListener.reset();
-            mSensorManager.registerListener(mShakeListener,
-                mSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER),
-                SensorManager.SENSOR_DELAY_GAME, 50 * 1000); // Batch every 50 milliseconds
+            registerListener(mShakeListener, SensorManager.SENSOR_DELAY_GAME, 50 * 1000); // Batch every 50 milliseconds
+        }
+    }
+
+    private void registerListener(SensorEventListener listener, int delay, int latencyUs) {
+        try {
+            mSensorManager.registerListener(listener,
+                mSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER), delay, latencyUs);
+        } catch (RuntimeException e) {
+            LogUtils.e("TimerService: no motion sensor", e);
         }
     }
 
     private void detachListeners() {
-        if (mIsFlipActionEnabled) {
-            mSensorManager.unregisterListener(mFlipListener);
-        }
+        try {
+            if (mIsFlipActionEnabled) {
+                mSensorManager.unregisterListener(mFlipListener);
+            }
 
-        if (mIsShakeActionEnabled) {
-            mSensorManager.unregisterListener(mShakeListener);
+            if (mIsShakeActionEnabled) {
+                mSensorManager.unregisterListener(mShakeListener);
+            }
+        } catch (RuntimeException e) {
+            LogUtils.e("TimerService: could not leave the motion sensor", e);
         }
     }
 

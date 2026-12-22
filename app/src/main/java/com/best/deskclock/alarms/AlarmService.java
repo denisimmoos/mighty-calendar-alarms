@@ -385,7 +385,11 @@ public class AlarmService extends Service {
         };
 
         if (mCameraManager != null) {
-            mCameraManager.registerTorchCallback(mTorchCallback, mHandler);
+            try {
+                mCameraManager.registerTorchCallback(mTorchCallback, mHandler);
+            } catch (RuntimeException e) {
+                LogUtils.e("AlarmService.onCreate - Failed to watch the flash unit", e);
+            }
         }
 
         mFlashRunnable = new Runnable() {
@@ -482,7 +486,11 @@ public class AlarmService extends Service {
         stopFlash();
 
         if (mCameraManager != null && mTorchCallback != null) {
-            mCameraManager.unregisterTorchCallback(mTorchCallback);
+            try {
+                mCameraManager.unregisterTorchCallback(mTorchCallback);
+            } catch (RuntimeException e) {
+                LogUtils.e("AlarmService.onDestroy - Failed to leave the flash unit", e);
+            }
         }
 
         if (mIsRegistered) {
@@ -776,7 +784,8 @@ public class AlarmService extends Service {
             if (mCameraId == null) {
                 LogUtils.e("mCameraId is null");
             }
-        } catch (CameraAccessException e) {
+        } catch (CameraAccessException | RuntimeException e) {
+            // Some phones throw others too; the alarm rings without the flash (#141).
             LogUtils.e("AlarmService.onCreate - Failed to access the flash unit", e);
         }
     }
@@ -786,7 +795,7 @@ public class AlarmService extends Service {
             if (DeviceUtils.hasBackFlash(this) && mCameraId != null) {
                 mCameraManager.setTorchMode(mCameraId, state);
             }
-        } catch (CameraAccessException e) {
+        } catch (CameraAccessException | RuntimeException e) {
             LogUtils.e("AlarmService.toggleFlash - Failed to access the flash unit", e);
         }
     }
@@ -820,6 +829,7 @@ public class AlarmService extends Service {
     }
 
 
+    /** Flip and shake; the alarm rings on without them if the sensor fails (#141). */
     private void attachListeners() {
         // Read at every ring, not only when the service starts: a setting changed after the
         // alarm was planned, or while the service runs, counts for the next alarm.
@@ -827,23 +837,32 @@ public class AlarmService extends Service {
         mShakeAction = SettingsDAO.getShakeAction(mPrefs);
         if (mFlipAction != ALARM_NO_ACTION) {
             mFlipListener.reset();
-            mSensorManager.registerListener(mFlipListener,
-                mSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER),
-                SensorManager.SENSOR_DELAY_NORMAL, 0);
+            registerListener(mFlipListener, SensorManager.SENSOR_DELAY_NORMAL, 0);
         }
 
         if (mShakeAction != ALARM_NO_ACTION) {
             mShakeListener.reset();
-            mSensorManager.registerListener(mShakeListener,
-                mSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER),
-                SensorManager.SENSOR_DELAY_GAME, 50 * 1000); // Batch every 50 milliseconds
+            registerListener(mShakeListener, SensorManager.SENSOR_DELAY_GAME, 50 * 1000); // Batch every 50 milliseconds
+        }
+    }
+
+    private void registerListener(SensorEventListener listener, int delay, int latencyUs) {
+        try {
+            mSensorManager.registerListener(listener,
+                mSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER), delay, latencyUs);
+        } catch (RuntimeException e) {
+            LogUtils.e("AlarmService: no motion sensor", e);
         }
     }
 
     private void detachListeners() {
         // Unregistering a listener that was never registered does nothing.
-        mSensorManager.unregisterListener(mFlipListener);
-        mSensorManager.unregisterListener(mShakeListener);
+        try {
+            mSensorManager.unregisterListener(mFlipListener);
+            mSensorManager.unregisterListener(mShakeListener);
+        } catch (RuntimeException e) {
+            LogUtils.e("AlarmService: could not leave the motion sensor", e);
+        }
     }
 
     /**

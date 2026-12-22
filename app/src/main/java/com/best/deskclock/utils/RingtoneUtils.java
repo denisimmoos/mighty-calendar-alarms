@@ -138,13 +138,18 @@ public class RingtoneUtils {
             .build());
 
         for (Uri uri : ringtoneUris) {
+            if (uri == null) {
+                // The system sound is "None".
+                continue;
+            }
             try {
                 LogUtils.d("Trying to prepare MediaPlayer for URI: " + uri);
                 player.reset();
                 player.setDataSource(storageContext, uri);
                 player.prepare();
                 return player;
-            } catch (IOException e) {
+            } catch (IOException | RuntimeException e) {
+                // Whatever is wrong with this sound, the next one has to play (#141).
                 if (!DeviceUtils.isUserUnlocked(storageContext) && uri.toString().startsWith("content://media")) {
                     LogUtils.w("MediaStore URI not accessible before unlock: " + uri);
                 } else {
@@ -161,7 +166,8 @@ public class RingtoneUtils {
      * @return the duration of the ringtone.
      */
     public static int getRingtoneDuration(Context context, Uri ringtoneUri) {
-        MediaPlayer player = createPreparedMediaPlayer(context, ringtoneUri, RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM));
+        MediaPlayer player = createPreparedMediaPlayer(context, ringtoneUri,
+            RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), getFallbackRingtoneUri(context));
 
         if (player == null) {
             return 0;
