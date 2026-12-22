@@ -100,10 +100,13 @@ public final class TimerDAO {
             // "deleted" state. Such a state is no longer required.
             if (state != null) {
                 final long length = prefs.getLong(LENGTH + id, Long.MIN_VALUE);
-                final long totalLength = prefs.getLong(TOTAL_LENGTH + id, Long.MIN_VALUE);
+                // A reset timer always has its whole length left, see Timer.reset. Backups save every
+                // timer as reset, but with the time a paused, running or expired one had left.
+                final boolean reset = state == RESET;
+                final long totalLength = reset ? length : prefs.getLong(TOTAL_LENGTH + id, Long.MIN_VALUE);
                 final long lastStartTime = prefs.getLong(LAST_START_TIME + id, Timer.UNUSED);
                 final long lastWallClockTime = prefs.getLong(LAST_WALL_CLOCK_TIME + id, Timer.UNUSED);
-                final long remainingTime = prefs.getLong(REMAINING_TIME + id, totalLength);
+                final long remainingTime = reset ? length : prefs.getLong(REMAINING_TIME + id, totalLength);
                 final String label = prefs.getString(LABEL + id, null);
                 final String buttonTime = prefs.getString(BUTTON_TIME + id, "1");
                 final boolean deleteAfterUse = prefs.getBoolean(DELETE_AFTER_USE + id, false);
