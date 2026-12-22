@@ -86,7 +86,9 @@ public final class SettingsDAO {
     public static CitySort getCitySort(SharedPreferences prefs) {
         final int defaultSortOrdinal = CitySort.NAME.ordinal();
         final int citySortOrdinal = prefs.getInt(KEY_SORT_PREFERENCE, defaultSortOrdinal);
-        return CitySort.values()[citySortOrdinal];
+        final CitySort[] sorts = CitySort.values();
+        // A damaged backup can hold any number.
+        return citySortOrdinal >= 0 && citySortOrdinal < sorts.length ? sorts[citySortOrdinal] : CitySort.NAME;
     }
 
     /**

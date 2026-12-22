@@ -108,7 +108,7 @@ public final class TimerDAO {
                 final long lastWallClockTime = prefs.getLong(LAST_WALL_CLOCK_TIME + id, Timer.UNUSED);
                 final long remainingTime = reset ? length : prefs.getLong(REMAINING_TIME + id, totalLength);
                 final String label = prefs.getString(LABEL + id, null);
-                final String buttonTime = prefs.getString(BUTTON_TIME + id, "1");
+                final String buttonTime = buttonTimeOf(prefs, id);
                 final boolean deleteAfterUse = prefs.getBoolean(DELETE_AFTER_USE + id, false);
 
                 timers.add(new Timer(id, state, length, totalLength, lastStartTime, lastWallClockTime, remainingTime, label, buttonTime,
@@ -118,6 +118,17 @@ public final class TimerDAO {
         }
 
         return timers;
+    }
+
+    /** @return the stored seconds of the "add time" button, one minute if they are no number */
+    private static String buttonTimeOf(SharedPreferences prefs, int id) {
+        final String stored = prefs.getString(BUTTON_TIME + id, "1");
+        try {
+            Long.parseLong(stored);
+            return stored;
+        } catch (NumberFormatException e) {
+            return "60";
+        }
     }
 
     /**

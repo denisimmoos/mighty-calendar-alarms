@@ -57,7 +57,8 @@ final class CityDAO {
      * @return the list of city ids selected for display by the user
      */
     static List<City> getSelectedCities(SharedPreferences prefs, Map<String, City> cityMap) {
-        final int size = prefs.getInt(NUMBER_OF_CITIES, 0);
+        // A damaged backup can hold any number.
+        final int size = Math.max(0, Math.min(prefs.getInt(NUMBER_OF_CITIES, 0), cityMap.size()));
         final List<City> selectedCities = new ArrayList<>(size);
 
         for (int i = 0; i < size; i++) {

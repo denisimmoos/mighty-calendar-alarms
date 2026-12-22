@@ -70,6 +70,9 @@ final class StopwatchDAO {
      */
     private static final String LAP_COUNT = "sw_lap_num_";
 
+    /** More laps than the stopwatch ever records. */
+    private static final int MAX_LAPS = 100;
+
     /**
      * Prefix for a key to a preference that stores accumulated time at the end of a lap.
      */
@@ -104,7 +107,9 @@ final class StopwatchDAO {
         for (String stopwatchId : stopwatchIds) {
             final int id = Integer.parseInt(stopwatchId);
             final int stateIndex = prefs.getInt(STATE + id, RESET.ordinal());
-            final State state = State.values()[stateIndex];
+            // A damaged backup can hold any number.
+            final State state = stateIndex >= 0 && stateIndex < State.values().length
+                ? State.values()[stateIndex] : RESET;
             final long lastStartTime = prefs.getLong(LAST_START_TIME + id, Stopwatch.UNUSED);
             final long lastWallClockTime = prefs.getLong(LAST_WALL_CLOCK_TIME + id, Stopwatch.UNUSED);
             final long accumulatedTime = prefs.getLong(ACCUMULATED_TIME + id, 0);
@@ -197,7 +202,7 @@ final class StopwatchDAO {
      * @return a list of recorded laps for the given stopwatch
      */
     static List<Lap> getLaps(SharedPreferences prefs, int stopwatchId) {
-        final int lapCount = prefs.getInt(LAP_COUNT + stopwatchId, 0);
+        final int lapCount = Math.max(0, Math.min(prefs.getInt(LAP_COUNT + stopwatchId, 0), MAX_LAPS));
         final List<Lap> laps = new ArrayList<>(lapCount);
 
         long prevAccumulatedTime = 0;

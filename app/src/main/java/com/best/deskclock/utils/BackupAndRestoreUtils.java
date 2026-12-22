@@ -518,7 +518,7 @@ public class BackupAndRestoreUtils {
         // Custom sounds first: they get new URIs on this phone, which the settings and profiles
         // below are moved to.
         final Map<String, String> newSoundUris = restoreCustomRingtones(context, prefs,
-            jsonObject.optJSONArray(KEY_CUSTOM_RINGTONES));
+            jsonObject.optJSONArray(KEY_CUSTOM_RINGTONES), failedParts);
 
         // City slots beyond this number are leftovers of a longer list of world clock cities.
         final int numberOfCities = jsonObject.getJSONObject("Integer settings").optInt(NUMBER_OF_CITIES, 0);
@@ -738,7 +738,8 @@ public class BackupAndRestoreUtils {
      */
     @androidx.annotation.VisibleForTesting
     public static Map<String, String> restoreCustomRingtones(Context context, SharedPreferences prefs,
-                                                             JSONArray ringtones) {
+                                                             JSONArray ringtones,
+                                                             Set<Integer> failedParts) {
         final Map<String, String> newUris = new HashMap<>();
         if (ringtones == null) {
             return newUris;
@@ -764,7 +765,14 @@ public class BackupAndRestoreUtils {
                     } else {
                         final String safeTitle = title.replaceAll("[^a-zA-Z0-9.\\-]", "_");
                         final File dest = new File(soundDir, safeTitle + "_" + java.util.UUID.randomUUID());
-                        copyFile(restored, dest);
+                        try {
+                            copyFile(restored, dest);
+                        } catch (IOException e) {
+                            // Half a sound would only take up space.
+                            //noinspection ResultOfMethodCallIgnored
+                            dest.delete();
+                            throw e;
+                        }
                         newUri = Uri.fromFile(dest).toString();
                         com.best.deskclock.data.CustomRingtoneDAO.addRestoredRingtone(prefs, Uri.fromFile(dest), title);
                     }
@@ -776,11 +784,15 @@ public class BackupAndRestoreUtils {
                         newUri = oldUri;
                     }
                 }
+                if (newUri == null) {
+                    failedParts.add(R.string.restore_part_files);
+                }
                 if (oldUri != null && newUri != null) {
                     newUris.put(oldUri, newUri);
                 }
             } catch (Exception e) {
                 LogUtils.e("Could not restore a custom sound", e);
+                failedParts.add(R.string.restore_part_files);
             }
         }
         // The copies from the ZIP archive are not needed any more.
