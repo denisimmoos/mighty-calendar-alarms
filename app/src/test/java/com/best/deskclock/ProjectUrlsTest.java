@@ -43,6 +43,23 @@ public class ProjectUrlsTest {
         assertTrue(ProjectUrls.GITHUB_LICENSE.contains("/blob/" + branch + "/"));
     }
 
+    /** About links to the notices: the file is there and names every library of the app. */
+    @Test
+    public void theNoticesNameEveryLibrary() throws Exception {
+        final File root = new File("README.md").exists() ? new File(".") : new File("..");
+        final String name = ProjectUrls.GITHUB_NOTICES.substring(ProjectUrls.GITHUB_NOTICES.lastIndexOf('/') + 1);
+        final String notices = new String(
+            Files.readAllBytes(new File(root, name).toPath()), StandardCharsets.UTF_8);
+        final Matcher m = Pattern.compile("(?m)^\\s+implementation '([^:']+:[^:']+):").matcher(new String(
+            Files.readAllBytes(new File(root, "app/build.gradle").toPath()), StandardCharsets.UTF_8));
+        int libraries = 0;
+        while (m.find()) {
+            libraries++;
+            assertTrue(name + " does not name " + m.group(1), notices.contains("`" + m.group(1) + "`"));
+        }
+        assertTrue("no libraries found in app/build.gradle", libraries > 0);
+    }
+
     @Test
     public void whatsNewOpensTheReleaseOfThisVersion() {
         final String repo = ProjectUrls.GITHUB_REPO;
