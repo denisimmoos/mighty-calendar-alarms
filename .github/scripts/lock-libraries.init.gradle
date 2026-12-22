@@ -1,0 +1,7 @@
+// Lets Gradle write app/gradle.lockfile, the list of all libraries that Trivy reads.
+// Only for the Security Scan (security.yml); the file is not committed.
+allprojects {
+    dependencyLocking {
+        lockAllConfigurations()
+    }
+}

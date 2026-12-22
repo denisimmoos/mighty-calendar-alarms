@@ -19,7 +19,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - `app/src/androidTest/java/…`: tests for a device; not run in CI.
 - `docs/`: `guide/` (deep help pages linked from the README), `release-notes/` (one file per version), `test-plans/` (one per debug build), `screenshots/` (README images), `fdroid/`.
 - `fastlane/metadata/android/{en-US,de-DE}/`: store texts and changelogs per `versionCode`.
-- `.github/`: `workflows/` (`tests.yml`, `release.yml`), `scripts/`, issue templates, `dependabot.yml`.
+- `.github/`: `workflows/` (`tests.yml`, `security.yml`, `release.yml`), `scripts/`, issue templates, `dependabot.yml`.
 - `.agents/skills/`: the skills listed below. `tools/tasker/`: Tasker tasks (MCA Issues; MCA Tasker Test, MCA Daily Quote, MCA Spruch des Tages for the profile option "Run a Tasker task"), each `<name>.tsk.xml` with its own `<name>.md`, listed in `tools/tasker/README.md`.
 
 ## Rules
@@ -35,6 +35,7 @@ Machine-specific settings (SDK location, JDK path, git and gh credentials) belon
 - Settings, profiles and alarms survive every update: no destructive database migration, no renamed preference keys without a migration.
 - Functionality before battery: never lengthen sync or check intervals, never remove features; make each cycle cheap instead (see `.agents/skills/battery`).
 - Everything that can be switched off can also be switched off until a set time: a long press on its switch opens the same "Off until" sheet (`CalendarPauseSheet`, same presets), and it turns back on by itself. Its end time is a setting too (backup).
+- Security Scan (`security.yml`): Semgrep and Trivy run on GitHub, never locally, on every push to `feature/development` that changes more than docs (`*.md`, `docs/`, `fastlane/`), every Monday and by hand. After each such push, check the result (`gh api "repos/{owner}/{repo}/actions/workflows/security.yml/runs?per_page=1"`, then the log of a failed job) and fix every finding right away; the push of the fix still needs the user's ok. "Did not read" in the log means the scan itself is broken: repair it, never remove the check. A false alarm is explained to the user before it is silenced, with the reason next to it (`// nosemgrep: <rule>` in the code, or `.trivyignore`). A release needs no second scan.
 - README and its images: show them to the user before pushing. Email addresses and the user's surname are always pixelated in images.
 - No phone is connected. Verify as in `.agents/skills/emulator-testing`: unit tests, emulator, then the user tests the downloaded debug build.
 - Every debug APK for the user comes with a test plan of at most 6 steps, committed in `docs/test-plans/` (see `.agents/skills/test-plans`).

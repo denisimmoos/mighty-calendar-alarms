@@ -1,0 +1,101 @@
+# Scans the whole app with Semgrep (risky code patterns) and Trivy (known security holes in the
+# libraries, secrets left in the repo).
+# On every push to feature/development that changes more than docs, every Monday, and by hand.
+# main only gets commits that were scanned here before, so a release is not scanned again.
+# A job fails when its scanner could not read the code (check-scan.py) and when it finds something.
+# The findings are in the log of the check step and under Security > Code scanning.
+name: Security Scan
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - feature/development
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'fastlane/**'
+  schedule:
+    - cron: '0 4 * * 1'
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    name: Semgrep
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      # Without --error Semgrep ends green also with findings; the check below decides.
+      - name: Run Semgrep
+        run: |
+          pipx install semgrep==1.190.0
+          semgrep scan --metrics off --config p/security-audit --config p/secrets \
+            --json-output "$RUNNER_TEMP/semgrep.json" --sarif-output "$RUNNER_TEMP/semgrep.sarif"
+
+      - name: Check that Semgrep read the code, list the findings
+        id: check
+        run: python3 .github/scripts/check-scan.py semgrep "$RUNNER_TEMP/semgrep.json"
+
+      # Also with findings, but never when the code was not read: that would close all alerts.
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: always() && steps.check.outputs.read == 'true'
+        with:
+          sarif_file: ${{ runner.temp }}/semgrep.sarif
+          category: semgrep
+
+  trivy:
+    name: Trivy
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      security-events: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      # Trivy can't read build.gradle: without this list it checks no library and shows 0 findings.
+      # Gradle only looks the libraries up, it does not build the app.
+      - name: List the libraries for Trivy
+        run: >
+          ./gradlew --no-daemon --no-configuration-cache --quiet
+          -I .github/scripts/lock-libraries.init.gradle
+          :app:dependencies --configuration releaseRuntimeClasspath --write-locks
+
+      - uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: fs
+          scan-ref: .
+          scanners: vuln,secret
+          severity: CRITICAL,HIGH,MEDIUM
+          format: json
+          list-all-pkgs: true
+          output: trivy.json
+
+      - name: Turn the result into the format GitHub reads
+        run: trivy convert --format sarif --output trivy.sarif trivy.json
+
+      - name: Check that Trivy read the libraries, list the findings
+        id: check
+        run: python3 .github/scripts/check-scan.py trivy trivy.json
+
+      - uses: github/codeql-action/upload-sarif@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        if: always() && steps.check.outputs.read == 'true'
+        with:
+          sarif_file: trivy.sarif
+          category: trivy
