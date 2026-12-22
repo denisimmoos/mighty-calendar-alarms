@@ -75,10 +75,27 @@ public class CalendarAlarmReproTest {
     }
 
     @Test
-    public void openEventsScreen() {
-        Robolectric.buildActivity(CalendarProfileEventsActivity.class,
-            CalendarProfileEventsActivity.createIntent(mContext, mProfile.id)).setup();
-        ShadowLooper.idleMainLooper();
+    public void openEventsScreen() throws Exception {
+        final androidx.recyclerview.widget.RecyclerView list = openEventsList();
+        assertEquals(1, list.getChildCount());
+        final android.widget.CompoundButton rings =
+            list.getChildAt(0).findViewById(com.best.deskclock.R.id.event_switch);
+        org.junit.Assert.assertTrue(rings.isChecked());
+    }
+
+    /** @return the rows of the profile's list of upcoming alarms, once they are loaded. */
+    private androidx.recyclerview.widget.RecyclerView openEventsList() throws Exception {
+        final CalendarProfileEventsActivity activity = Robolectric.buildActivity(CalendarProfileEventsActivity.class,
+            CalendarProfileEventsActivity.createIntent(mContext, mProfile.id)).setup().get();
+        for (int i = 0; i < 5; i++) {
+            CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
+            com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+            ShadowLooper.idleMainLooper();
+        }
+        final androidx.recyclerview.widget.RecyclerView list = activity.findViewById(com.best.deskclock.R.id.events_list);
+        list.measure(1080, 1920);
+        list.layout(0, 0, 1080, 1920);
+        return list;
     }
 
     @Test
@@ -197,12 +214,28 @@ public class CalendarAlarmReproTest {
     }
 
     @Test
-    public void openEditScreenAndSave() {
+    public void openEditScreenAndSave() throws Exception {
         final CalendarProfileEditActivity activity = Robolectric.buildActivity(CalendarProfileEditActivity.class,
             CalendarProfileEditActivity.createIntent(mContext, mProfile.id)).setup().get();
         ProfileEditTestUtil.awaitLoaded();
         activity.findViewById(com.best.deskclock.R.id.save_button).performClick();
+        CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
         ShadowLooper.idleMainLooper();
+        // Saving without a change keeps the profile and its alarm.
+        org.junit.Assert.assertTrue(activity.isFinishing());
+        final CalendarProfile saved = CalendarProfile.getProfile(mCr, mProfile.id);
+        assertEquals(mProfile.name, saved.name);
+        assertEquals(mProfile.titleRegex, saved.titleRegex);
+        assertEquals(mProfile.calendarId, saved.calendarId);
+        assertEquals(1, Alarm.getAlarms(mCr, null).size());
+    }
+
+    private static void assertCalendarTabOpen(DeskClock activity) {
+        org.junit.Assert.assertFalse(activity.isFinishing());
+        assertEquals(com.best.deskclock.uidata.UiDataModel.Tab.CALENDAR_ALARM,
+            com.best.deskclock.uidata.UiDataModel.getUiDataModel().getSelectedTab());
+        org.junit.Assert.assertNotNull("the tab shows no profiles",
+            activity.findViewById(com.best.deskclock.R.id.profiles_list));
     }
 
     @Test
@@ -211,8 +244,9 @@ public class CalendarAlarmReproTest {
             .putBoolean(com.best.deskclock.settings.PreferencesKeys.KEY_IS_FIRST_LAUNCH, false)
             .putBoolean(com.best.deskclock.settings.PreferencesKeys.KEY_ESSENTIAL_PERMISSIONS_GRANTED, true)
             .commit();
-        Robolectric.buildActivity(DeskClock.class).setup();
+        final DeskClock activity = Robolectric.buildActivity(DeskClock.class).setup().get();
         ShadowLooper.idleMainLooper();
+        assertCalendarTabOpen(activity);
     }
 
     @Test
@@ -227,11 +261,12 @@ public class CalendarAlarmReproTest {
         ShadowLooper.idleMainLooper();
         c.pause().stop().destroy();
         org.robolectric.shadows.ShadowLog.stream = System.out;
-        Robolectric.buildActivity(DeskClock.class).setup();
+        final DeskClock activity = Robolectric.buildActivity(DeskClock.class).setup().get();
         for (int i = 0; i < 20; i++) {
             ShadowLooper.idleMainLooper(500, java.util.concurrent.TimeUnit.MILLISECONDS);
             try { Thread.sleep(50); } catch (InterruptedException ignored) { }
         }
+        assertCalendarTabOpen(activity);
     }
 
     @Test
@@ -239,10 +274,12 @@ public class CalendarAlarmReproTest {
         com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences(mContext).edit()
             .putBoolean(com.best.deskclock.settings.PreferencesKeys.KEY_IS_FIRST_LAUNCH, false)
             .putBoolean(com.best.deskclock.settings.PreferencesKeys.KEY_ESSENTIAL_PERMISSIONS_GRANTED, true)
+            .putInt("selected_tab", com.best.deskclock.uidata.UiDataModel.Tab.CLOCKS.ordinal())
             .putString(com.best.deskclock.settings.PreferencesKeys.KEY_TAB_TO_DISPLAY, "4")
             .commit();
-        Robolectric.buildActivity(DeskClock.class).setup();
+        final DeskClock activity = Robolectric.buildActivity(DeskClock.class).setup().get();
         ShadowLooper.idleMainLooper();
+        assertCalendarTabOpen(activity);
     }
 
     private void syncInBackground() throws Exception {
@@ -332,7 +369,7 @@ public class CalendarAlarmReproTest {
     }
 
     @Test
-    public void reopenAfterDismiss() {
+    public void reopenAfterDismiss() throws Exception {
         final long alarmId = CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).get(0).alarmId;
         AlarmInstance instance = AlarmInstance.getInstancesByAlarmId(mCr, alarmId).get(0);
         AlarmStateManager.setFiredState(mContext, instance);
@@ -340,11 +377,13 @@ public class CalendarAlarmReproTest {
         AlarmStateManager.deleteInstanceAndUpdateParent(mContext, instance, false);
         CalendarAlarmSync.syncAll(mContext);
         openMainPrefs();
-        Robolectric.buildActivity(DeskClock.class).setup();
+        final DeskClock activity = Robolectric.buildActivity(DeskClock.class).setup().get();
         ShadowLooper.idleMainLooper();
-        Robolectric.buildActivity(CalendarProfileEventsActivity.class,
-            CalendarProfileEventsActivity.createIntent(mContext, mProfile.id)).setup();
-        ShadowLooper.idleMainLooper();
+        assertCalendarTabOpen(activity);
+        final android.widget.CompoundButton rings =
+            openEventsList().getChildAt(0).findViewById(com.best.deskclock.R.id.event_switch);
+        org.junit.Assert.assertFalse("the dismissed alarm shows as on", rings.isChecked());
+        assertEquals("opening the app set the dismissed alarm again", 0, Alarm.getAlarms(mCr, null).size());
     }
 
     @Test
@@ -356,10 +395,16 @@ public class CalendarAlarmReproTest {
         Robolectric.buildActivity(DeskClock.class).setup();
         ShadowLooper.idleMainLooper();
         instance = AlarmInstance.getInstancesByAlarmId(mCr, alarmId).get(0);
+        assertEquals("opening the app stopped the ringing alarm",
+            AlarmInstance.FIRED_STATE, instance.mAlarmState);
         AlarmStateManager.setMissedState(mContext, instance);
         CalendarAlarmSync.syncAll(mContext);
-        Robolectric.buildActivity(DeskClock.class).setup();
+        final DeskClock activity = Robolectric.buildActivity(DeskClock.class).setup().get();
         ShadowLooper.idleMainLooper();
+        assertCalendarTabOpen(activity);
+        final java.util.List<AlarmInstance> after = AlarmInstance.getInstancesByAlarmId(mCr, alarmId);
+        assertEquals(1, after.size());
+        assertEquals(AlarmInstance.MISSED_STATE, after.get(0).mAlarmState);
     }
 
     @Test(timeout = 60000)
@@ -480,16 +525,18 @@ public class CalendarAlarmReproTest {
         org.junit.Assert.assertTrue(found);
     }
 
-    @org.junit.Ignore("AlarmActivity animations keep the looper busy under Robolectric")
-    @Test
+    /** Not visible(): the screen's animations keep the looper busy under Robolectric. */
+    @Test(timeout = 60000)
     public void fireAlarm() {
         final long alarmId = CalendarAlarmEvent.getEventsForProfile(mCr, mProfile.id).get(0).alarmId;
         final AlarmInstance instance = AlarmInstance.getInstancesByAlarmId(mCr, alarmId).get(0);
         AlarmStateManager.setFiredState(mContext, instance);
-        Robolectric.buildActivity(AlarmActivity.class,
+        final AlarmActivity activity = Robolectric.buildActivity(AlarmActivity.class,
             new android.content.Intent(mContext, AlarmActivity.class)
-                .setData(AlarmInstance.getContentUri(instance.mId))).setup();
-        ShadowLooper.idleMainLooper();
+                .setData(AlarmInstance.getContentUri(instance.mId))).create().start().postCreate(null).resume().get();
+        assertEquals(AlarmInstance.FIRED_STATE, AlarmInstance.getInstance(mCr, instance.mId).mAlarmState);
+        assertEquals("a % in the title is no placeholder", "🔕 Aufstehen %s 100%",
+            ((android.widget.TextView) activity.findViewById(com.best.deskclock.R.id.alarm_title)).getText().toString());
     }
 
     @Test(timeout = 60000)
