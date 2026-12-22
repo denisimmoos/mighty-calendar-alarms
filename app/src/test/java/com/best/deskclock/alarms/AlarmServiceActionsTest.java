@@ -263,4 +263,25 @@ public class AlarmServiceActionsTest {
         assertEquals(-1, requestedState());
         assertNotNull(AlarmInstance.getInstance(mCr, mInstance.mId));
     }
+
+    /** Issue #124: a start refused in the background must not crash the app; the alarm rings on. */
+    @Test
+    public void aRefusedStartAfterAFlipKeepsTheAlarmRinging() throws Exception {
+        DeskClockApplication.getDefaultSharedPreferences(mContext).edit()
+            .putString(PreferencesKeys.KEY_FLIP_ACTION, "1").commit();
+        final ShadowSensorManager sm = accelerometer();
+        final AlarmService service = ring();
+        org.robolectric.util.ReflectionHelpers.setField(android.content.ContextWrapper.class, service, "mBase",
+            new android.content.ContextWrapper(service.getBaseContext()) {
+                @Override
+                public android.content.ComponentName startService(Intent intent) {
+                    throw new IllegalStateException("app is in background");
+                }
+            });
+        for (int i = 0; i < 6; i++) {
+            feed(sm, 0f, i < 3 ? SensorManager.STANDARD_GRAVITY : -SensorManager.STANDARD_GRAVITY);
+        }
+        assertEquals(mInstance.mId, AlarmService.getRingingInstanceId());
+        assertEquals(AlarmInstance.FIRED_STATE, state());
+    }
 }
