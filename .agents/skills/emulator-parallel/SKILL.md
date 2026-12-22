@@ -94,6 +94,5 @@ Not checked: <what this run could not show>.
 - Screen on and unlocked: an expired timer shows only a heads-up notification, no full screen. Normal.
 - Android 16+: the one-time "Viewing full screen" system hint can cover the first screenshot; tap "Got it" and take it again.
 - Android 8: System UI crashes (`NavigationBarFragment` NPE) come after a full-screen activity covers the lock screen; they are the image's, not the app's, and they don't stop the screen from opening. `settings_test.sh` closes the leftover dialog first.
-- Android 8, known app bug (not a test problem): a calendar alarm rings with the screen off but its screen does not open, also in v1.7.2-beta. The "Alarm check" foreground notice and the firing notification share one id, and Android 8 sends a full-screen intent only for a new notification, not an update.
 - `AudioHardening ... would be muted` in the log on 36/37: log only, as long as the player says `USAGE_ALARM`.
 - Turning off automatic time on `mca26` hangs the alarm script: leave it on.

@@ -1,27 +1,27 @@
-Mighty Calendar Alarms macht aus Terminen in deinem Kalender echte Vollbild-Wecker. Mit Profilen bestimmst du, welche Termine klingeln: Jedes Profil beobachtet einen Kalender und klingelt bei jedem Termin, dessen Titel zu seinem Muster passt, zum Beispiel bei jedem Termin, der mit „Alarm:“ beginnt oder ⏰ enthält. Uhr, Timer und Stoppuhr sind dabei.
+Mighty Calendar Alarms macht aus Terminen in deinem Kalender echte Vollbild-Wecker. Mit Profilen bestimmst du, welche Termine klingeln: Jedes Profil beobachtet einen Kalender und klingelt bei Terminen, deren Titel zu seinem Muster passt, zum Beispiel mit „Alarm:“ am Anfang oder mit ⏰. Uhr, Timer und Stoppuhr sind dabei.
 
-Die App funktioniert mit jedem Kalender, der mit deinem Handy synchronisiert wird: Google Kalender, Outlook / Microsoft 365 (mit der Outlook-App), Exchange, CalDAV (zum Beispiel Nextcloud über DAVx⁵), ICS-Links (über ICSx⁵) und Kalender nur auf dem Handy. Die App selbst hat keine Internet-Berechtigung: Deine Konten und ihre Sync-Apps bringen die Termine aufs Handy. Der Standortzugriff dient nur dazu, WLANs in der Nähe für die optionalen WLAN-Optionen eines Profils zu lesen.
+Die App funktioniert mit jedem Kalender, der mit deinem Handy synchronisiert wird: Google Kalender, Outlook / Microsoft 365 (mit der Outlook-App), Exchange, CalDAV (zum Beispiel Nextcloud über DAVx⁵), ICS-Links (über ICSx⁵) und Kalender nur auf dem Handy. Die App selbst hat keine Internet-Berechtigung: Deine Konten und ihre Sync-Apps bringen die Termine aufs Handy. Den Standortzugriff braucht sie nur für die optionalen WLAN-Optionen eines Profils.
 
 <b>Kalender-Wecker</b>
 <ul>
   <li>Mehrere Profile, jedes mit eigenem Kalender, Filtern für Titel, Ort und Beschreibung (reguläre Ausdrücke), Klang und Verhalten; ein Kalender kann mehreren Profilen dienen;</li>
   <li>Pro Profil: Klingelton, Lautstärke (Anteil der Wecker-Lautstärke der App), Vibrationsmuster, Taschenlampe, ansteigende Lautstärke und maximale Klingeldauer;</li>
   <li>Klingeln vor oder bei Terminbeginn und optional vor oder bei Terminende;</li>
-  <li>Großer Beenden-Knopf und drei Schlummerlängen auf dem Weckerbildschirm und in der Benachrichtigung; optional wird der Termin verlängert oder verschoben;</li>
+  <li>Großer Knopf „Verwerfen“ und drei Schlummerlängen, auch in der Benachrichtigung; optional wird der Termin verlängert oder verschoben;</li>
   <li>WLAN-Optionen: nur in der Nähe gewählter Netze klingeln, oder in der Nähe anderer nur vibrieren oder blinken;</li>
-  <li>Glocke an jedem Profil: seine Wecker vibrieren ohne Ton, bis zum erneuten Tippen oder bis zu einem Zeitpunkt;</li>
-  <li>Ruhezeit für alle Wecker: Globaler Stummmodus (kein Ton) oder Global aus (kein Wecker klingelt), beide auch per Schalter im Kalender-Tab, bis zum Ausschalten oder bis zu einem Zeitpunkt;</li>
+  <li>Glocke an jedem Profil: seine Wecker vibrieren ohne Ton, auf Wunsch bis zu einem Zeitpunkt;</li>
+  <li>Ruhezeit für alle Wecker: Globaler Stummmodus (kein Ton) oder Global aus (kein Wecker klingelt), beide auch per Schalter im Kalender-Tab und bis zu einem Zeitpunkt;</li>
   <li>Fokus: „Nicht stören“ während passender Termine, die Wecker klingeln trotzdem;</li>
   <li>Schnelleinstellungs-Kacheln, um alle Wecker auszuschalten oder stummzuschalten;</li>
   <li>Abgelehnte oder mit „vielleicht“ beantwortete Termine überspringen, optional bei ganztägigen Terminen klingeln;</li>
   <li>Vorausschau von 7 bis 30 Tagen; Tippen auf ein Profil zeigt die kommenden Wecker, einzelne lassen sich ausschalten;</li>
-  <li>Ein Profil bis zu einem Zeitpunkt ausschalten (Schnellwahl, Arbeitswochen oder Datum); es schaltet sich von selbst wieder ein;</li>
+  <li>Ein Profil bis zu einem Zeitpunkt ausschalten; es schaltet sich von selbst wieder ein;</li>
   <li>Profil testen, Alarmserien anlegen (zum Beispiel jeden 27. im Monat) und gelöschte Profile wiederherstellen;</li>
-  <li>Einstellbares Kalender-Sync-Intervall, ein Sync-Knopf, ein Wecker-Protokoll und ein Verlauf pro Profil;</li>
+  <li>Einstellbares Kalender-Sync-Intervall, ein Sync-Knopf, ein Alarm-Protokoll und ein Verlauf pro Profil;</li>
   <li>Aufgabenlisten, die beim Klingeln erscheinen: zum Abhaken, mit Links, Kontakten und Dateien; unfertige Listen kommen wieder; optional startet auch ein Tasker-Task;</li>
-  <li>Morgen-Agenda: eine leise Benachrichtigung mit den Kalender-Weckern des Tages und ein Fenster mit derselben Liste;</li>
+  <li>Morgen-Agenda: die Kalender-Wecker des Tages in einer leisen Benachrichtigung und einem Fenster;</li>
   <li>Widgets: der nächste Kalender-Wecker mit einem Menü zum Bearbeiten, Auslassen oder Löschen, die Wecker des Tages mit ihrem Status, die Ruhezeit und eine Statistik;</li>
-  <li>Sicherung und Wiederherstellung aller Profile und Einstellungen, auch zeitgesteuert; Profile als .mca-Datei teilen und importieren.</li>
+  <li>Sicherung und Wiederherstellung aller Profile und Einstellungen, auch automatisch; Profile als .mca-Datei teilen und importieren.</li>
 </ul>
 
 <b>Außerdem enthalten</b>
@@ -33,6 +33,6 @@ Die App funktioniert mit jedem Kalender, der mit deinem Handy synchronisiert wir
 </ul>
 
 <b>Über dieses Projekt</b>
-Diese App ist komplett „vibe coded“, also mit KI geschrieben. Ich habe sie vor allem für mich selbst gemacht und habe wenig Zeit für neue Funktionen oder Fehlerbehebungen. Neue Versionen kommen in meinem eigenen Tempo. Wer sie weiterentwickeln möchte, ist herzlich eingeladen, sie zu forken.
+Diese App ist komplett „vibe coded“, also mit KI geschrieben. Ich habe sie vor allem für mich selbst gemacht und habe wenig Zeit für neue Funktionen oder Fehlerbehebungen. Neue Versionen kommen in meinem eigenen Tempo. Wer sie weiterentwickeln möchte, darf sie gern forken.
 
 Mighty Calendar Alarms ist ein Fork von AlarmClock Deluxe von HutterSoft (github.com/RapidAppCoder/mighty-alarm-clock), das selbst ein Fork von Clock von BlackyHawky ist (basierend auf AOSP Clock). Die App steht unter der GNU General Public License v3.0.

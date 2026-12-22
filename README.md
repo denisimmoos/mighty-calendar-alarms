@@ -286,7 +286,7 @@ Next to the trash can. Tapping it switches all timers between ring, digits and d
 Dragging its handle sets the time. Long pressing the disk resets it.
 
 **1 min / 5 min**\
-Under the disk. While the Timer tab is open, the timer beeps or vibrates every minute or every five minutes.
+Under the disk. The timer beeps or vibrates every minute or every five minutes. This also works with the screen off or another app open.
 </details>
 
 ## 🔒 Privacy and permissions

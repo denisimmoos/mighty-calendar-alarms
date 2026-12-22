@@ -47,8 +47,8 @@ public class CalendarAlarmReproTest {
         mProfile = new CalendarProfile();
         mProfile.name = "🔕 Profil";
         mProfile.calendarId = 7;
-        mProfile.calendarName = "denis";
-        mProfile.accountName = "denis@example.com";
+        mProfile.calendarName = "Personal";
+        mProfile.accountName = "me@example.com";
         mProfile.titleRegex = "🔕";
         mProfile.addProfile(mCr);
         final Calendar c = Calendar.getInstance();
@@ -56,7 +56,7 @@ public class CalendarAlarmReproTest {
         c.set(Calendar.MILLISECOND, 0);
         c.add(Calendar.HOUR_OF_DAY, 2);
         CalendarAlarmSyncTest.clearEvents();
-        CalendarAlarmSyncTest.CALENDARS.put(7L, "denis@example.com");
+        CalendarAlarmSyncTest.CALENDARS.put(7L, "me@example.com");
         CalendarAlarmSyncTest.addEvent(1, 7, c.getTimeInMillis(), "🔕 Aufstehen %s 100%");
         CalendarAlarmSync.syncAll(mContext);
         assertEquals(1, Alarm.getAlarms(mCr, null).size());
@@ -86,7 +86,7 @@ public class CalendarAlarmReproTest {
         Robolectric.buildActivity(CalendarProfileEventsActivity.class,
             CalendarProfileEventsActivity.createIntent(mContext, mProfile.id)).setup();
         CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
-        final android.accounts.Account account = new android.accounts.Account("denis@example.com", "com.google");
+        final android.accounts.Account account = new android.accounts.Account("me@example.com", "com.google");
         org.junit.Assert.assertTrue(org.robolectric.shadows.ShadowContentResolver.getStatus(
             account, CalendarContract.AUTHORITY).syncRequests > 0);
     }
@@ -292,7 +292,7 @@ public class CalendarAlarmReproTest {
     public void movedEventOffMainThreadLeavesOneAlert() throws Exception {
         org.robolectric.shadows.ShadowLog.stream = System.out;
         CalendarAlarmSyncTest.clearEvents();
-        CalendarAlarmSyncTest.CALENDARS.put(7L, "denis@example.com");
+        CalendarAlarmSyncTest.CALENDARS.put(7L, "me@example.com");
         final Calendar c = Calendar.getInstance();
         c.set(Calendar.SECOND, 0);
         c.set(Calendar.MILLISECOND, 0);

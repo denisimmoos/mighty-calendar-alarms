@@ -18,7 +18,7 @@ updates:
     patterns: ["*"]
     multi-ecosystem-group: "all-updates"
 
-  # actions/checkout, actions/setup-java, actions/upload-artifact in .github/workflows/.
+  # actions/checkout, actions/setup-java, actions/cache, actions/upload-artifact in .github/workflows/.
   - package-ecosystem: "github-actions"
     directory: "/"
     patterns: ["*"]

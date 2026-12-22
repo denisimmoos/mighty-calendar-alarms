@@ -60,8 +60,8 @@ Which emulator for what (Android 17 is `mca37`, `system-images;android-37.0;defa
 | `mca26` | 8 | minSdk: oldest APIs, no exact-alarm permission |
 | `mca31` | 12 | exact alarms become a permission; foreground-service starts from the background restricted; widgets round their corners |
 | `mca34` | 14 | exact alarms off by default for new installs; full-screen intent can be revoked; foreground-service types |
-| `mca36` | 16 | current target; edge to edge |
-| `mca37` | 17 | next target: background audio only `USAGE_ALARM` |
+| `mca36` | 16 | edge to edge; large screens ignore orientation locks |
+| `mca37` | 17 | current target: background audio only `USAGE_ALARM` |
 
 Every change: `mca36`. Version-dependent code: all five. Several emulators run at once (32 GB RAM is enough for five): give each its own port (`emulator -avd mca31 -port 5566 …`) and its serial (`export ANDROID_SERIAL=emulator-5566`) before every `adb` call, so the scripts of `.agents/skills/emulator-parallel` and `adb` reach the right one; never `adb emu kill` without `-s`. Long checks run in the background, one agent per emulator, so the conversation stays free: `.agents/skills/emulator-parallel` (ports, scripts, brief, report). Wait 60 s after `sys.boot_completed`: the emulator corrects its clock after boot, and the `TIME_SET` marks a pending alarm missed (state 6 or 4), which is not an app bug. `pm clear` the debug app before each check: left-over test data (a Global mute) makes an alarm vibrate only. Afterwards reset `wm size`, `wm density` and `font_scale`, and stop the emulator (`adb emu kill`).
 

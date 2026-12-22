@@ -19,7 +19,7 @@ For each point: does the change touch it, and is it handled on Android 8, 12, 14
 - Full-screen intent (14+): `USE_FULL_SCREEN_INTENT` can be revoked; fall back to a heads-up notification that still rings.
 - Notifications (13+): `POST_NOTIFICATIONS` can be denied; the alarm must still ring.
 - Foreground services (14+): type declared (`specialUse`), started only while allowed.
-- Large screens (16, targetSdk 36): orientation locks are ignored at a smallest width of 600dp or more.
+- Large screens (since 16, current target 37): orientation locks are ignored at a smallest width of 600dp or more.
 - Screen off: anything that only runs while a screen is open doesn't run in the background (#8).
 - The moment an alarm rings: `setAlarmClock` with a `PendingIntent.getForegroundService` for `AlarmService`. A plain service start was refused with battery optimization on ("Background start not allowed"), and `setExactAndAllowWhileIdle` allows the foreground start only in Doze (awake: `ForegroundServiceStartNotAllowedException`, crash, silent alarm). Every `startForeground` from the background is in a try/catch with a fallback.
 - Background audio (17+, target 37): in the background only `USAGE_ALARM` may play and change its volume (with the exact alarm permission). No media playback, no `STREAM_MUSIC` volume changes, no other focus usage outside a visible activity; they fail silently.
