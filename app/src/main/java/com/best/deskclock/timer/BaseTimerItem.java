@@ -211,7 +211,8 @@ public abstract class BaseTimerItem extends ConstraintLayout {
 
             mCachedAddButtonText = getContext().getString(R.string.timer_add_custom_time, buttonTimeFormatted);
             mCachedAddButtonContentDesc = buttonTimeSeconds == 0
-                ? getContext().getString(R.string.timer_add_custom_time_description, String.valueOf(buttonTimeMinutes))
+                ? getContext().getResources().getQuantityString(
+                    R.plurals.timer_add_custom_time_description, (int) buttonTimeMinutes, (int) buttonTimeMinutes)
                 : getContext().getString(R.string.timer_add_custom_time_with_seconds_description,
                 String.valueOf(buttonTimeMinutes),
                 String.valueOf(buttonTimeSeconds));

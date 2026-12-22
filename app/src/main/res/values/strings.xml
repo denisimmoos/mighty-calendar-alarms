@@ -210,6 +210,8 @@
     <string name="custom_font_dialog_title">Font</string>
     <!-- Toast message when a font is successfully selected. -->
     <string name="custom_font_toast_message_selected">Font successfully selected</string>
+    <!-- Toast message displayed when the chosen font could not be imported -->
+    <string name="custom_font_toast_message_error">Font could not be imported</string>
     <!-- Toast message when a font is successfully deleted. -->
     <string name="custom_font_toast_message_deleted">Font successfully deleted</string>
     <!-- Category title for ringtone settings -->
@@ -394,6 +396,8 @@
     <string name="background_image_dialog_title">Background image</string>
     <!-- Toast message when an image is successfully selected. -->
     <string name="background_image_toast_message_selected">Image successfully selected</string>
+    <!-- Toast message displayed when the chosen image could not be imported -->
+    <string name="background_image_toast_message_error">Image could not be imported</string>
     <!-- Toast message when an image is successfully deleted. -->
     <string name="background_image_toast_message_deleted">Image successfully deleted</string>
     <!-- Setting title to enable a blur effect. -->
@@ -548,9 +552,12 @@
     <!-- Talkback description for deleting a number. -->
     <string name="timer_descriptive_delete">Delete <xliff:g id="number_string">%s</xliff:g></string>
     <!-- Describes the purpose of the button increase the remaining time on a timer by x minute. -->
-    <string name="timer_add_custom_time_description">Add %s Minute</string>
+    <plurals name="timer_add_custom_time_description">
+        <item quantity="one">Add %d minute</item>
+        <item quantity="other">Add %d minutes</item>
+    </plurals>
     <!-- Describes the purpose of the button increase the remaining time on a timer by x minute and x seconds. -->
-    <string name="timer_add_custom_time_with_seconds_description">Add %1$s Minute %2$s Seconds</string>
+    <string name="timer_add_custom_time_with_seconds_description">Add %1$s minute(s), %2$s second(s)</string>
     <!-- Like "timer_add_custom_time_description", but with 'minute' abbreviated for the notification. -->
     <string name="timer_add_custom_time_for_notification">Add %s min</string>
     <!-- Like "timer_add_custom_time_with_seconds_description", but with 'minute' and 'second' abbreviated for the notification. -->
@@ -705,13 +712,13 @@
     <!-- License for about screen -->
     <string name="license">Open-source license</string>
     <!-- License dialog message in about screen -->
-    <string name="license_dialog_message">Read the licence:\n\n%s</string>
+    <string name="license_dialog_message">Read the license:\n\n%s</string>
     <!-- License link for about screen -->
     <string name="gnu_gpl">GNU General Public License v3.0</string>
     <!-- Title button to reset all settings -->
     <string name="reset_settings_title">Reset settings</string>
     <!-- Confirmation message to reset all settings -->
-    <string name="reset_settings_message">All settings, profiles, custom sounds and the alarm log will be reset.\n\nA full backup is saved first. If that fails, nothing is reset.</string>
+    <string name="reset_settings_message">All settings, profiles, task lists, custom sounds and the alarm log will be reset.\n\nA full backup is saved first. If that fails, nothing is reset.</string>
     <!-- Toast before the file picker for the backup made before a reset -->
     <string name="reset_settings_pick_backup">Choose where to save the backup before the reset</string>
     <!-- Toast when the backup before a reset failed, so nothing was reset -->
@@ -805,9 +812,9 @@
     <!-- Summary of timer preferences for volume buttons action. -->
     <string name="timer_buttons_action_summary">Only works on the lock screen</string>
     <!-- Setting title to enable flip action for expired timers. -->
-    <string name="timer_flip_action_title">Flip the device to stop the alarm</string>
+    <string name="timer_flip_action_title">Flip the device to stop the timer</string>
     <!-- Setting title to enable shake action for expired timers. -->
-    <string name="timer_shake_action_title">Shake the device to stop the alarm</string>
+    <string name="timer_shake_action_title">Shake the device to stop the timer</string>
     <!-- Setting title to enable the single timer mode. -->
     <string name="single_timer_mode_title">Single timer mode</string>
     <!-- Setting summary about the single timer mode. -->

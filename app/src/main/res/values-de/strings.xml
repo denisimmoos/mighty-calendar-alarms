@@ -23,7 +23,7 @@
     <string name="alarm_alert_disable_text">Dauerhaft ausschalten</string>
     <string name="alarm_missed_title" msgid="3828345099754063392">Entgangener Wecker</string>
     <string name="alarm_missed_text" msgid="6585658367289194023"><xliff:g id="alarm_time">%1$s</xliff:g> - <xliff:g id="alarm_label">%2$s</xliff:g></string>
-    <string name="alarm_alert_snoozed_text" msgid="7064642998528766113">Stumm</string>
+    <string name="alarm_alert_snoozed_text" msgid="7064642998528766113">Schlummert</string>
     <string name="alarm_alert_off_text" msgid="4472073417593915002">Wecker ausgeschaltet</string>
     <string name="alarm_alert_snooze_text" msgid="1774416052207651584">"Schlummern"</string>
     <plurals name="alarm_alert_snooze_set" formatted="false" msgid="3212729193036041768">
@@ -110,7 +110,10 @@
     <string name="timer_add_timer" msgid="862733633862574752">"Timer hinzufügen"</string>
     <string name="timer_start" msgid="6158486445614356442">"Starten"</string>
     <string name="timer_descriptive_delete" msgid="8794915342760383536">"<xliff:g id="NUMBER_STRING">%s</xliff:g> löschen"</string>
-    <string name="timer_add_custom_time_description" msgid="6631211310420106116">"%s Minute hinzufügen"</string>
+    <plurals name="timer_add_custom_time_description">
+        <item quantity="one">%d Minute hinzufügen</item>
+        <item quantity="other">%d Minuten hinzufügen</item>
+    </plurals>
     <string name="timer_add_custom_time_for_notification" msgid="8645224089494875062">"%s Min. hinzufügen"</string>
     <string name="timer_stop" msgid="3361154678667736722">"Anhalten"</string>
     <string name="timer_stop_all" msgid="9080780442843034376">"Alle Timer anhalten"</string>
@@ -179,7 +182,7 @@
     <string name="timer_created" msgid="4381027137335885547">"Timer erstellt"</string>
     <plurals name="expired_timers_dismissed" formatted="false" msgid="1294953410988488149">
         <item quantity="one">Timer verworfen</item>
-        <item quantity="other"><xliff:g example="5" id="number">%d</xliff:g> Timer ausgeschaltet</item>
+        <item quantity="other"><xliff:g example="5" id="number">%d</xliff:g> Timer verworfen</item>
     </plurals>
     <string name="invalid_timer_length" msgid="3104567893212932487">"Ungültige Dauer für Timer"</string>
     <string name="invalid_timer" msgid="900957020728335675">"Ungültiger Timer ausgewählt"</string>
@@ -246,7 +249,7 @@
     <string name="calendar_permission_title">KALENDERZUGRIFF ERLAUBEN</string>
     <string name="calendar_permission_requirement">Nur für Kalender-Alarme</string>
     <string name="calendar_permission_dialog_title">Kalender</string>
-    <string name="calendar_permission_dialog_text">Die App liest die Kalender deiner Profile, um bei passenden Terminen zu klingeln. Sie ändert den Kalender nur auf Wunsch: Verlängern oder Verschieben beim Schlummern, Alarmserien, Termin löschen. Nichts verlässt dein Handy.\n\nOhne sie stellt die App keine neuen Wecker. Gestellte klingeln weiter.</string>
+    <string name="calendar_permission_dialog_text">Die App liest die Kalender deiner Profile, um bei passenden Terminen zu klingeln. Sie ändert den Kalender nur auf Wunsch: Verlängern oder Verschieben beim Schlummern, Alarmserien, Termin löschen. Nichts verlässt dein Handy.\n\nOhne Zugriff stellt die App keine neuen Wecker. Gestellte klingeln weiter.</string>
     <string name="location_permission_title">STANDORT IMMER ERLAUBEN</string>
     <string name="location_permission_requirement">Nur für Profile mit WLAN-Bedingung</string>
     <string name="location_permission_dialog_title">Standort für WLAN</string>
@@ -258,10 +261,10 @@
     <string name="contacts_permission_requirement">Nur für Kontakt hinzufügen in Aufgabenlisten</string>
     <string name="contacts_permission_dialog_title">E-Mail eines gewählten Kontakts</string>
     <string name="contacts_permission_dialog_text">Kontakt hinzufügen übergibt die gewählte Nummer ohne Berechtigung. Für die E-Mail-Adresse des Kontakts braucht Android die Kontakte-Berechtigung.\n\nDie App liest nur die E-Mail-Adresse des gewählten Kontakts. Nichts verlässt das Handy.\n\nOhne sie kannst du die E-Mail-Adresse selbst eintippen.</string>
-    <string name="tasker_permission_title">TASKER-AUFGABEN AUSFÜHREN</string>
-    <string name="tasker_permission_requirement">Nur für Profile mit Tasker-Aufgabe</string>
-    <string name="tasker_permission_dialog_title">Tasker-Aufgaben ausführen</string>
-    <string name="tasker_permission_dialog_text">Die App braucht diese Berechtigung, um die Tasker-Aufgabe eines Profils zu starten. Android bietet sie nur an, wenn Tasker installiert ist.\n\nOhne sie läuft keine Tasker-Aufgabe.</string>
+    <string name="tasker_permission_title">TASKER-TASKS STARTEN</string>
+    <string name="tasker_permission_requirement">Nur für Profile mit Tasker-Task</string>
+    <string name="tasker_permission_dialog_title">Tasker-Tasks starten</string>
+    <string name="tasker_permission_dialog_text">Die App braucht diese Berechtigung, um den Tasker-Task eines Profils zu starten. Android bietet sie nur an, wenn Tasker installiert ist.\n\nOhne sie startet kein Tasker-Task.</string>
     <string name="location_permission_dialog_text">Ein Profil kann nur in der Nähe eines gewählten WLANs klingeln. Android zeigt WLAN-Namen nur Apps mit Standortzugriff. Die Prüfung läuft im Hintergrund, darum braucht sie \u201eImmer zulassen\u201c.\n\nDie App liest nur WLAN-Namen und MAC-Adressen. Sie verfolgt dich nicht. Nichts verlässt dein Handy.\n\nOhne die Berechtigung klingeln Profile mit WLAN-Bedingung nicht.</string>
     <string name="notifications_dialog_title">Benachrichtigungen</string>
     <string name="permission_dialog_revoke_title">Berechtigung aufheben</string>
@@ -276,7 +279,7 @@
     <string name="city_name_default_color_title">Standardfarbe für Stadtnamen verwenden</string>
     <string name="city_name_color_title">Stadtnamenfarbe</string>
     <string name="digital_widget_message_summary">„Städte anzeigen“ muss deaktiviert sein, um auf diese Einstellung zugreifen zu können</string>
-    <string name="max_clock_font_size_title">Schriftgröße der Hauptuhr</string>
+    <string name="max_clock_font_size_title">Maximale Schriftgröße der Hauptuhr</string>
     <string name="exact_alarm_permission_title">WECKER UND ERINNERUNGEN ERLAUBEN</string>
     <string name="exact_alarm_dialog_title">Wecker und Erinnerungen</string>
     <string name="exact_alarm_dialog_text">Unter Android 12 klingeln Wecker nur mit „Wecker und Erinnerungen“ pünktlich. Ohne die Erlaubnis löscht Android die geplanten Wecker. Die App plant sie neu, sobald es erlaubt ist.</string>
@@ -306,7 +309,7 @@
         ► Profile wählen die Termine am Titel, zum Beispiel „Alarm:“; &lt;br&gt; &lt;br&gt;
         ► Jedes Profil hat eigenen Ton, eigenes Vibrationsmuster und Schlummerzeiten; &lt;br&gt; &lt;br&gt;
         ► Ein Profil oder alle pausieren oder stummschalten, auch bis zu einem Zeitpunkt; &lt;br&gt; &lt;br&gt;
-        ► Freiwillig: WLAN-Regeln, Fokus („Nicht stören“), Aufgabenlisten und Tasker-Aufgaben; &lt;br&gt; &lt;br&gt;
+        ► Freiwillig: WLAN-Regeln, Fokus („Nicht stören“), Aufgabenlisten und Tasker-Tasks; &lt;br&gt; &lt;br&gt;
         ► Timer, Stoppuhr, Weltuhr, Widgets und Schnelleinstellungs-Kacheln; &lt;br&gt; &lt;br&gt;
         ► Sicherungen von Profilen, Einstellungen, Aufgabenlisten und dem Alarm-Protokoll; Profile als .mca-Datei teilen; &lt;br&gt; &lt;br&gt;
         ► %s</string>
@@ -321,13 +324,13 @@
         • &lt;b&gt;STANDORT IMMER ERLAUBEN&lt;/b&gt;: WLAN-Optionen &lt;br&gt; &lt;br&gt;
         • &lt;b&gt;ÜBER ANDEREN APPS EINBLENDEN&lt;/b&gt;: Aufgabenlisten &lt;br&gt; &lt;br&gt;
         • &lt;b&gt;KONTAKTE LESEN&lt;/b&gt;: E-Mail-Adressen in Aufgabenlisten &lt;br&gt; &lt;br&gt;
-        • &lt;b&gt;TASKER-AUFGABEN AUSFÜHREN&lt;/b&gt;: Tasker &lt;br&gt; &lt;br&gt;
+        • &lt;b&gt;TASKER-TASKS STARTEN&lt;/b&gt;: Tasker &lt;br&gt; &lt;br&gt;
         Ändere sie jetzt oder später in der Berechtigungsverwaltung:</string>
     <string name="dismiss_button_color">Farbe des „Verwerfen“-Buttons</string>
     <string name="clock_font_size">Schriftgröße der Uhr</string>
     <string name="alarm_title_font_size">Schriftgröße des Weckernamens</string>
     <string name="settings_tab_indicator_title">Unten im Navigationsmenü aktives Tab-Symbol mit Hintergrund anzeigen</string>
-    <string name="settings_fade_transitions_title">Einblenden von Übergängen beim Bildschirmwechsel</string>
+    <string name="settings_fade_transitions_title">Überblendung beim Bildschirmwechsel</string>
     <string name="vertical_widget">Vertikale Digitaluhr</string>
     <string name="sort_timer_title">Sortierung der Timer</string>
     <string name="alarm_title_default_color">Standardfarbe für Weckernamen verwenden</string>
@@ -368,7 +371,7 @@
     <string name="sw_start_pause_action">Start / Pause</string>
     <string name="sw_long_press_volume_down_action_title">Leiser-Taste (lange drücken)</string>
     <string name="hour_default_color_title">Standardfarbe für Stunden verwenden</string>
-    <string name="widget_max_font_size_title">Schriftgröße des Widgets</string>
+    <string name="widget_max_font_size_title">Maximale Schriftgröße des Widgets</string>
     <string name="restart_app_dialog_title_for_restore">Wiederherstellung abgeschlossen</string>
     <string name="restart_app_dialog_title_restore_incomplete">Wiederherstellung unvollständig</string>
     <string name="restore_parts_failed">Diese Teile konnten nicht vollständig wiederhergestellt werden: %1$s.</string>
@@ -413,11 +416,11 @@
     <string name="clock_style_analog_material">Analog (Material)</string>
     <string name="clock_style_spinner">Scrollen</string>
     <string name="settings_tab_to_display">Tab, der beim Öffnen der App angezeigt wird</string>
-    <string name="timer_button_time_minutes_warning_box_text">Gib einen Wert von 0 bis und 60 Minuten ein</string>
+    <string name="timer_button_time_minutes_warning_box_text">Gib einen Wert von 0 bis 60 Minuten ein</string>
     <string name="last_tab_used_title">Zuletzt verwendeter Tab</string>
     <string name="timer_time_warning_box_title">Falscher Wert eingegeben</string>
     <string name="reset_settings_title">Einstellungen zurücksetzen</string>
-    <string name="reset_settings_message">Alle Einstellungen, Profile, eigenen Töne und das Alarm-Protokoll werden zurückgesetzt.\n\nVorher wird eine vollständige Sicherung gespeichert. Klappt das nicht, wird nichts zurückgesetzt.</string>
+    <string name="reset_settings_message">Alle Einstellungen, Profile, Aufgabenlisten, eigenen Töne und das Alarm-Protokoll werden zurückgesetzt.\n\nVorher wird eine vollständige Sicherung gespeichert. Klappt das nicht, wird nichts zurückgesetzt.</string>
     <string name="reset_settings_pick_backup">Wähle, wo die Sicherung vor dem Zurücksetzen gespeichert wird</string>
     <string name="reset_settings_backup_failed">Sicherung fehlgeschlagen, nichts wurde zurückgesetzt</string>
     <string name="reset_settings_backup_saved_in_folder">Sicherung im Sicherungsordner gespeichert: %s</string>
@@ -495,7 +498,7 @@
     <string name="enable_blur_effect_title">Unschärfeeffekt auf das Hintergrundbild anwenden</string>
     <string name="progress_ringtones">Klingeltöne hinzufügen… (%1$d/%2$d)</string>
     <string name="display_timer_state_indicator_title">Zustandsanzeigen für Timer anzeigen</string>
-    <string name="running_timer_indicator_color_title">Farbe für laufendenen Timer</string>
+    <string name="running_timer_indicator_color_title">Farbe für laufenden Timer</string>
     <string name="paused_timer_indicator_color_title">Farbe für pausierten Timer</string>
     <string name="expired_timer_indicator_color_title">Farbe für abgelaufenen Timer</string>
     <string name="customize_background_corner_radius_title">Hintergrund-Eckenradius anpassen</string>
@@ -508,11 +511,13 @@
     <string name="custom_font_title_variant">Wechsle oder entferne eine eigene Schriftart</string>
     <string name="custom_font_dialog_title">Schriftart</string>
     <string name="custom_font_toast_message_selected">Schriftart erfolgreich ausgewählt</string>
+    <string name="custom_font_toast_message_error">Schriftart konnte nicht importiert werden</string>
     <string name="custom_font_toast_message_deleted">Schriftart erfolgreich entfernt</string>
     <string name="vibration_category_title">Vibration</string>
     <string name="display_settings_title">Anzeigeeinstellungen</string>
     <string name="background_image_title_variant">Ändere oder entferne das Hintergrundbild</string>
     <string name="background_image_dialog_title">Hintergrundbild</string>
+    <string name="background_image_toast_message_error">Bild konnte nicht importiert werden</string>
     <string name="background_image_toast_message_deleted">Bild erfolgreich entfernt</string>
     <string name="sw_laps_title">Runden</string>
     <string name="sw_split_title">Zwischenstand</string>
@@ -557,7 +562,7 @@
     <string name="display_next_alarm_title_setting_title">Name des nächsten Weckers anzeigen</string>
     <string name="next_alarm_title_default_color_title">Standardfarbe für den Namen des nächsten Weckers verwenden</string>
     <string name="next_alarm_title_color_title">Farbe des Namens des nächsten Weckers</string>
-    <string name="display_low_alarm_volume_warning_title">Warnung anzeigen, wenn die Wecker-Lautstärke sehr niedrig ist</string>
+    <string name="display_low_alarm_volume_warning_title">Warnung anzeigen, wenn die Wecker-Lautstärke auf dem Minimum steht</string>
     <string name="toast_message_restore_error">Wiederherstellen fehlgeschlagen</string>
     <string name="toast_message_backup_error">Sichern fehlgeschlagen</string>
     <string name="alarm_minutes_warning_box_text">Gib einen Wert von 0 bis 59 Minuten ein</string>
@@ -662,7 +667,7 @@
     <string name="task_list_for_alarm_none">Keine Aufgabenliste für diesen Alarm</string>
     <string name="task_list_for_alarm_when_title">Wann erscheint %s?</string>
     <string name="task_list_for_alarm_row">Aufgabenliste: %1$s · %2$s</string>
-    <string name="task_list_for_alarm_deleted">Ihre Aufgabenliste wurde gelöscht: Die Liste des Profils gilt</string>
+    <string name="task_list_for_alarm_deleted">Die Aufgabenliste dieses Weckers wurde gelöscht: Die Liste des Profils gilt</string>
     <string name="task_list_for_alarm_auto">Automatisch: %1$s (Regex %2$s)</string>
     <string name="task_list_for_alarm_profile_row">Aufgabenliste des Profils: %s</string>
     <string name="task_list_for_alarm_regex">Aufgabenliste: %1$s · %2$s · Regex %3$s</string>
@@ -740,7 +745,7 @@
     <string name="calendar_alarm_wifi_bssid_hint">MAC-Adresse (BSSID), zum Beispiel aa:bb:cc:dd:ee:ff</string>
     <string name="calendar_alarm_wifi_error_entry">Gib einen WLAN-Namen, eine MAC-Adresse oder beides ein. Eine MAC-Adresse sieht so aus: aa:bb:cc:dd:ee:ff.</string>
     <string name="calendar_alarm_wifi_error_no_network">Wähle mindestens ein WLAN oder schalte die WLAN-Prüfung aus.</string>
-    <string name="calendar_alarm_wifi_permission">Erlaube Standort \u201eImmer\u201c, damit das WLAN geprüft werden kann. Ohne sie bleiben die Wecker dieses Profils still.</string>
+    <string name="calendar_alarm_wifi_permission">Erlaube Standort \u201eImmer\u201c, damit das WLAN geprüft werden kann. Ohne diese Berechtigung bleiben die Wecker dieses Profils still.</string>
     <string name="calendar_alarm_wifi_permission_button">Standort erlauben</string>
     <string name="calendar_alarm_wifi_background_title">Standort immer erlauben</string>
     <string name="calendar_alarm_wifi_background_message">Android zeigt WLAN-Namen im Hintergrund nur mit Standort \u201eImmer zulassen\u201c. Wähle das auf dem nächsten Bildschirm. Die App verfolgt dich nicht.</string>
@@ -823,7 +828,7 @@
     <string name="calendar_alarm_section_dismiss">Sperrbildschirm</string>
     <!-- Tasker (#77) -->
     <string name="tasker_section">Tasker</string>
-    <string name="tasker_intro"><![CDATA[<a href="https://tasker.joaoapps.com">Tasker</a> automatisiert dein Handy. Dieses Profil kann beim Klingeln eine deiner Tasker-Aufgaben starten. Schalte zuerst in Tasker „Externen Zugriff erlauben“ ein (Einstellungen &gt; Verschiedenes).]]></string>
+    <string name="tasker_intro"><![CDATA[<a href="https://tasker.joaoapps.com">Tasker</a> automatisiert dein Handy. Dieses Profil kann beim Klingeln einen deiner Tasker-Tasks starten. Schalte zuerst in Tasker „Externen Zugriff erlauben“ ein (Einstellungen &gt; Verschiedenes).]]></string>
     <string name="tasker_run_task">Tasker-Task starten</string>
     <string name="tasker_pick_task">Tasker-Task wählen</string>
     <string name="tasker_task_button">Task: %s</string>
@@ -836,7 +841,7 @@
     <string name="tasker_when_hint">Nur die unter Zeitpunkt eingeschalteten Alarme können gewählt werden.</string>
     <string name="tasker_on_snooze">Auch beim Schlummern starten</string>
     <string name="tasker_on_snooze_ring">Auch starten, wenn ein geschlummerter Alarm wieder klingelt</string>
-    <string name="tasker_help" formatted="false">Die Aufgabe läuft, wenn einer dieser Wecker wirklich klingelt.\n\nNicht, wenn das Profil aus ist, Global aus an ist oder WLAN ihn stumm hält.\nTasker bekommt den Termin als %mca_-Variablen, zum Beispiel %mca_title.\nDie Beispielaufgabe MCA Tasker Test zeigt sie alle.</string>
+    <string name="tasker_help" formatted="false">Der Task startet, wenn einer dieser Wecker wirklich klingelt.\n\nNicht, wenn das Profil aus ist, Global aus an ist oder WLAN ihn stumm hält.\nTasker bekommt den Termin als %mca_-Variablen, zum Beispiel %mca_title.\nDer Beispiel-Task MCA Tasker Test zeigt sie alle.</string>
     <string name="tasker_missing">Tasker ist nicht installiert, darum ist dieser Schalter grau. Er geht, sobald Tasker auf dem Handy ist.</string>
     <string name="tasker_status_not_installed">Tasker ist nicht installiert</string>
     <string name="tasker_status_no_permission">MCA darf noch keine Tasker-Tasks starten</string>
@@ -1247,8 +1252,8 @@
     <string name="series_note_no_alarm">Diese Serie hat keinen Wecker: Das Enddatum liegt vor dem ersten Termin, oder alle Termine sind ausgelassen.</string>
     <string name="series_note_clock_change">Am Tag der Zeitumstellung auf Sommerzeit gibt es %1$s nicht. An dem Tag klingelt der Wecker meist eine Stunde später.</string>
     <plurals name="series_note_count_skips">
-        <item quantity="one">Ausgelassene Termine zählen zum %d-mal.</item>
-        <item quantity="other">Ausgelassene Termine zählen zu den %d-mal, es klingeln also weniger Wecker.</item>
+        <item quantity="one">Ausgelassene Termine zählen bei dem %d Mal mit.</item>
+        <item quantity="other">Ausgelassene Termine zählen bei den %d Malen mit, es klingeln also weniger Wecker.</item>
     </plurals>
     <string name="default_calendar_title">Standardkalender</string>
     <string name="default_calendar_none_summary">Keiner: für jedes neue Profil wählen</string>
@@ -1355,7 +1360,7 @@
     <string name="calendar_quiet_both">Vibration und Blitz, kein Ton, in der Nähe von %s</string>
     <string name="calendar_quiet_split">Kein Ton: nur Vibration in der Nähe von %1$s, nur Blitz in der Nähe von %2$s</string>
     <string name="calendar_alarm_sound_wifi_help">In der Nähe eines dieser Netze hat der Wecker keinen Ton. Nähe heißt verbunden oder in den letzten %1$s gesehen. Anderswo klingelt er wie gewohnt.</string>
-    <string name="calendar_alarm_sound_wifi_permission">Tippe hier, um Standort \u201eImmer\u201c zu erlauben. Ohne sie klingeln die Wecker mit Ton.</string>
+    <string name="calendar_alarm_sound_wifi_permission">Tippe hier, um Standort \u201eImmer\u201c zu erlauben. Ohne diese Berechtigung klingeln die Wecker mit Ton.</string>
     <string name="wifi_seen_category">In Reichweite</string>
     <string name="wifi_seen_slider_title">Ein WLAN gilt als in Reichweite für</string>
     <string name="wifi_seen_shorter">Kürzer</string>
@@ -1596,7 +1601,7 @@
     <string name="task_list_when">Wann</string>
     <string name="task_list_when_hint">Nur die unter Zeitpunkt eingeschalteten Alarme können gewählt werden.</string>
     <string name="task_list_help">Die Liste erscheint, wenn einer dieser Wecker wirklich klingelt.\n\nNicht, wenn das Profil aus ist, Global aus an ist oder WLAN ihn stumm hält.\nNach dem Schlummern kommt eine unfertige Liste zurück.\nLange auf den Schalter drücken pausiert sie bis zu einer Zeit.\nEin Wecker kann eine eigene Liste bekommen: Drücke ihn lange in den kommenden Weckern.</string>
-    <string name="task_list_overlay_missing">Auf einem entsperrten Handy erscheint eine Liste nur mit \u201eÜber anderen Apps einblenden\u201c. Ohne sie wartet die Liste in einer Benachrichtigung.</string>
+    <string name="task_list_overlay_missing">Auf einem entsperrten Handy erscheint eine Liste nur mit \u201eÜber anderen Apps einblenden\u201c. Ohne diese Berechtigung wartet die Liste in einer Benachrichtigung.</string>
     <string name="task_list_overlay_allow">Über anderen Apps einblenden erlauben</string>
     <string name="task_list_error_no_list">Wähle eine Aufgabenliste oder schalte Aufgabenliste anzeigen aus.</string>
     <string name="task_list_error_no_when">Wähle, wann die Aufgabenliste erscheint.</string>
@@ -1674,7 +1679,7 @@
     <string name="focus_permission_title">ZUGRIFF AUF „NICHT STÖREN“ ERLAUBEN</string>
     <string name="focus_permission_requirement">Nur für Profile mit Fokus</string>
     <string name="focus_permission_dialog_title">Zugriff auf „Nicht stören“</string>
-    <string name="focus_permission_dialog_text">Damit kann Fokus „Nicht stören“ während deiner Termine ein- und ausschalten.\n\nOhne ihn bleibt Fokus aus. Die Alarme klingeln trotzdem.</string>
+    <string name="focus_permission_dialog_text">Damit kann Fokus „Nicht stören“ während deiner Termine ein- und ausschalten.\n\nOhne diesen Zugriff bleibt Fokus aus. Die Alarme klingeln trotzdem.</string>
     <!-- Statistik auf leeren Widgets (#113) -->
     <string name="widget_stats_title">Statistik, wenn leer</string>
     <string name="widget_stats_enabled_summary">Nächster Wecker und Wecker von heute zeigen Statistik, wenn sie keine Wecker haben</string>

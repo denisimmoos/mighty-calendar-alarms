@@ -644,7 +644,8 @@ public abstract class ScreenFragment extends PreferenceFragmentCompat {
                         CustomToast.show(appContext, font ? R.string.custom_font_toast_message_selected
                             : R.string.background_image_toast_message_selected);
                     } else {
-                        CustomToast.show(appContext, font ? "Error importing font" : "Error importing image");
+                        CustomToast.show(appContext, font ? R.string.custom_font_toast_message_error
+                            : R.string.background_image_toast_message_error);
                     }
                     if (isAdded()) {
                         onDone.accept(copiedUri != null || oldPath != null);

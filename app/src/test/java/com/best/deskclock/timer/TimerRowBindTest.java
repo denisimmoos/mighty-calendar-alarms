@@ -107,7 +107,7 @@ public class TimerRowBindTest {
         assertEquals("", label.getText().toString());
         assertSame(regular, label.getTypeface());
         assertEquals(context.getString(R.string.timer_add_custom_time, "2:00"), addButton.getText().toString());
-        assertEquals(context.getString(R.string.timer_add_custom_time_description, "2"),
+        assertEquals("Add 2 minutes",
             addButton.getContentDescription().toString());
         assertEquals(View.VISIBLE, resetOrEdit.getVisibility());
 

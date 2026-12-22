@@ -977,7 +977,7 @@ public final class DataModel {
                 try {
                     context.startActivity(new Intent(ACTION_SOUND_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
                 } catch (ActivityNotFoundException ex) {
-                    CustomToast.show(context, "application_not_found");
+                    CustomToast.show(context, R.string.task_list_no_app);
                 }
             }
         }
