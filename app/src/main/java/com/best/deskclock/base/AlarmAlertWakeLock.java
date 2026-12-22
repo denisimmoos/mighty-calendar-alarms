@@ -10,6 +10,9 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.PowerManager;
 
+import java.util.EnumMap;
+import java.util.Map;
+
 /**
  * Utility class to hold wake lock in app.
  */
@@ -17,7 +20,13 @@ public class AlarmAlertWakeLock {
 
     private static final String TAG = "com.best.deskclock:AlarmAlertWakeLock";
 
-    private static PowerManager.WakeLock sCpuWakeLock;
+    /** What rings. Each has its own lock, so one that stops leaves the other awake (#127). */
+    public enum Owner {
+        ALARM, TIMER
+    }
+
+    /** The locks held now; changed on the main thread only. */
+    private static final Map<Owner, PowerManager.WakeLock> sCpuWakeLocks = new EnumMap<>(Owner.class);
 
     public static PowerManager.WakeLock createPartialWakeLock(Context context) {
         PowerManager pm = context.getApplicationContext().getSystemService(PowerManager.class);
@@ -25,19 +34,20 @@ public class AlarmAlertWakeLock {
     }
 
     @SuppressLint("WakelockTimeout")
-    public static void acquireCpuWakeLock(Context context) {
-        if (sCpuWakeLock != null) {
+    public static void acquireCpuWakeLock(Context context, Owner owner) {
+        if (sCpuWakeLocks.containsKey(owner)) {
             return;
         }
 
-        sCpuWakeLock = createPartialWakeLock(context);
-        sCpuWakeLock.acquire();
+        final PowerManager.WakeLock lock = createPartialWakeLock(context);
+        lock.acquire();
+        sCpuWakeLocks.put(owner, lock);
     }
 
-    public static void releaseCpuLock() {
-        if (sCpuWakeLock != null && sCpuWakeLock.isHeld()) {
-            sCpuWakeLock.release();
-            sCpuWakeLock = null;
+    public static void releaseCpuLock(Owner owner) {
+        final PowerManager.WakeLock lock = sCpuWakeLocks.remove(owner);
+        if (lock != null && lock.isHeld()) {
+            lock.release();
         }
     }
 }

@@ -778,7 +778,7 @@ final class TimerModel {
 
         // If the timer is the first to expire, start ringing.
         if (afterState == EXPIRED && mRingingIds.add(after.getId()) && mRingingIds.size() == 1) {
-            AlarmAlertWakeLock.acquireCpuWakeLock(mContext);
+            AlarmAlertWakeLock.acquireCpuWakeLock(mContext, AlarmAlertWakeLock.Owner.TIMER);
             TimerKlaxon.start();
             stopRingtoneAfterDelay();
         }
@@ -787,7 +787,7 @@ final class TimerModel {
         if (beforeState == EXPIRED && mRingingIds.remove(before.getId()) && mRingingIds.isEmpty()) {
             TimerKlaxon.stop();
             TimerKlaxon.deactivateRingtonePlayback();
-            AlarmAlertWakeLock.releaseCpuLock();
+            AlarmAlertWakeLock.releaseCpuLock(AlarmAlertWakeLock.Owner.TIMER);
 
             if (mAutoSilenceRunnable != null) {
                 mMainHandler.removeCallbacks(mAutoSilenceRunnable);
@@ -818,7 +818,7 @@ final class TimerModel {
             TimerKlaxon.stop();
             TimerKlaxon.deactivateRingtonePlayback();
             markExpiredTimersAsMissed();
-            AlarmAlertWakeLock.releaseCpuLock();
+            AlarmAlertWakeLock.releaseCpuLock(AlarmAlertWakeLock.Owner.TIMER);
         };
 
         mMainHandler.postDelayed(mAutoSilenceRunnable, duration);

@@ -517,10 +517,8 @@ public class AlarmService extends Service {
             // Gone, or it waits: a calendar alarm whose clock time came before its
             // real moment (the repeated hour in autumn) is scheduled again for it.
             LogUtils.e("No instance found to start alarm: %d", instanceId);
-            if (mCurrentAlarm != null) {
-                // Only release lock if we are not firing alarm
-                AlarmAlertWakeLock.releaseCpuLock();
-            } else {
+            // While another alarm rings, the service and its wake lock stay (#127).
+            if (mCurrentAlarm == null) {
                 // Nothing rings, for example a calendar alarm kept quiet away from
                 // its Wi-Fi. Don't keep the service running.
                 leaveForegroundIfDecided();
@@ -615,7 +613,7 @@ public class AlarmService extends Service {
         // The ringing alarm's notification takes over the foreground from the "checking" notice.
         mForegroundWhileDeciding = false;
 
-        AlarmAlertWakeLock.acquireCpuWakeLock(this);
+        AlarmAlertWakeLock.acquireCpuWakeLock(this, AlarmAlertWakeLock.Owner.ALARM);
 
         mCurrentAlarm = instance;
         sRingingInstanceId = instance.mId;
@@ -752,7 +750,7 @@ public class AlarmService extends Service {
         mCurrentAlarm = null;
         sRingingInstanceId = -1;
         detachListeners();
-        AlarmAlertWakeLock.releaseCpuLock();
+        AlarmAlertWakeLock.releaseCpuLock(AlarmAlertWakeLock.Owner.ALARM);
     }
 
     private void stopFlash() {
