@@ -653,7 +653,7 @@ public class BackupAndRestoreUtils {
                     newUris.put(oldUri, newUri);
                 }
             } catch (Exception e) {
-                LogUtils.e("Could not restore the custom sound " + title, e);
+                LogUtils.e("Could not restore a custom sound", e);
             }
         }
         // The copies from the ZIP archive are not needed any more.

@@ -71,6 +71,7 @@ public class DeskClockApplication extends Application implements Application.Act
         migrateDebugAccentToOrange(getDefaultSharedPreferences(this), BuildConfig.IS_DEBUG_BUILD);
         // Renamed settings and leftovers of removed features.
         PreferenceCleanup.cleanUp(getDefaultSharedPreferences(this));
+        LogUtils.deleteLogFileIfOff(this);
 
         String theme = SettingsDAO.getTheme(getDefaultSharedPreferences(this));
         applySystemNightMode(theme);

@@ -1055,10 +1055,10 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         }
     }
 
+    /** For the log, so without titles and names (#139). */
     @NonNull
     @Override
     public String toString() {
-        return "CalendarProfile{id=" + id + ", name='" + name + "', enabled=" + enabled
-            + ", calendarId=" + calendarId + ", titleRegex='" + titleRegex + "'}";
+        return "CalendarProfile{id=" + id + ", enabled=" + enabled + ", calendarId=" + calendarId + "}";
     }
 }

@@ -97,7 +97,7 @@ public final class TaskListContacts {
                 }
             }
         } catch (RuntimeException e) {
-            LogUtils.w("TaskListContacts: could not read the email address: " + e);
+            LogUtils.w("TaskListContacts: could not read the email address: " + e.getClass().getSimpleName());
         }
         return null;
     }
@@ -127,7 +127,7 @@ public final class TaskListContacts {
                 return new Picked(text, c.getString(1), contact == null ? null : contact.toString());
             }
         } catch (RuntimeException e) {
-            LogUtils.w("TaskListContacts: could not read the contact: " + e);
+            LogUtils.w("TaskListContacts: could not read the contact: " + e.getClass().getSimpleName());
         }
         return null;
     }

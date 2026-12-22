@@ -7,26 +7,39 @@
 package com.best.deskclock.utils;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.os.Build;
 import android.util.Log;
+
+import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.BuildConfig;
 import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.data.SettingsDAO;
 
+import org.json.JSONException;
+
 import java.io.BufferedReader;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.FileReader;
-import java.io.FileWriter;
 import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.charset.StandardCharsets;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 import java.util.Objects;
 
 public class LogUtils {
+
+    /** At this size the older half of the log file is dropped. */
+    @VisibleForTesting
+    static final long MAX_LOG_FILE_BYTES = 1024 * 1024;
+
+    /** A debug build always logs; a test can switch it off to log like the release version. */
+    @VisibleForTesting
+    static boolean sDebugBuild = BuildConfig.DEBUG;
 
     /**
      * Default logger used for generic logging, i.eTAG. when a specific log tag isn't specified.
@@ -103,6 +116,23 @@ public class LogUtils {
     }
 
     /**
+     * Deletes the log file of an older version, which wrote it even with logging off (#139).
+     */
+    public static void deleteLogFileIfOff(Context context) {
+        AppExecutors.getDiskIO().execute(() -> {
+            if (!isLoggingEnabled(context)) {
+                clearSavedLocalLogs(context);
+            }
+        });
+    }
+
+    /** @return {@code true} in a debug build or while logging is switched on in the settings */
+    private static boolean isLoggingEnabled(Context context) {
+        return sDebugBuild
+            || SettingsDAO.isDebugSettingsDisplayed(DeskClockApplication.getDefaultSharedPreferences(context));
+    }
+
+    /**
      * Return the local file where custom logs are saved.
      * The file is located in the application's private directory (accessible via getFilesDir()).
      */
@@ -115,11 +145,50 @@ public class LogUtils {
      * Add a line of text to the end of the custom log file.
      */
     private static void appendToFile(Context context, String logLine) {
-        try (FileWriter writer = new FileWriter(getLocalLogFile(context), true)) {
-            writer.write(logLine + "\n");
+        final File file = getLocalLogFile(context);
+        final byte[] line = (logLine + "\n").getBytes(StandardCharsets.UTF_8);
+        try {
+            if (file.length() + line.length > MAX_LOG_FILE_BYTES) {
+                keepNewestHalf(file);
+            }
+            try (FileOutputStream out = new FileOutputStream(file, true)) {
+                out.write(line);
+            }
         } catch (IOException e) {
             Log.e("LogUtils", "Error writing to local log file", e);
         }
+    }
+
+    /** Drops the oldest lines of the log file, so that at most half the size limit is left. */
+    private static void keepNewestHalf(File file) throws IOException {
+        final byte[] newest;
+        try (RandomAccessFile in = new RandomAccessFile(file, "r")) {
+            in.seek(Math.max(0, in.length() - MAX_LOG_FILE_BYTES / 2));
+            // The rest of a line that is cut in the middle.
+            in.readLine();
+            newest = new byte[(int) (in.length() - in.getFilePointer())];
+            in.readFully(newest);
+        }
+        try (FileOutputStream out = new FileOutputStream(file)) {
+            out.write(newest);
+        }
+    }
+
+    /**
+     * The message of a {@link JSONException} quotes the text that could not be read (task lists,
+     * networks, a backup), so only its type and place go into the log (#139).
+     */
+    private static String stackTraceOf(Throwable e) {
+        for (Throwable t = e; t != null; t = t.getCause()) {
+            if (t instanceof JSONException) {
+                final StringBuilder trace = new StringBuilder(t.getClass().getName());
+                for (StackTraceElement element : t.getStackTrace()) {
+                    trace.append("\n\tat ").append(element);
+                }
+                return trace.toString();
+            }
+        }
+        return Log.getStackTraceString(e);
     }
 
     /**
@@ -158,10 +227,7 @@ public class LogUtils {
 
         private boolean isLoggingEnabled() {
             Context context = DeskClockApplication.getAppContext();
-            if (context == null) return false;
-
-            SharedPreferences prefs = DeskClockApplication.getDefaultSharedPreferences(context);
-            return BuildConfig.DEBUG || SettingsDAO.isDebugSettingsDisplayed(prefs);
+            return context != null && LogUtils.isLoggingEnabled(context);
         }
 
         private String format(String level, String message, Object... args) {
@@ -212,7 +278,7 @@ public class LogUtils {
 
         public void e(String message, Throwable e) {
             if (isErrorLoggable()) {
-                String log = format("ERROR", message) + " — " + Log.getStackTraceString(e);
+                String log = format("ERROR", message) + " — " + stackTraceOf(e);
                 Log.e(logTag, log);
                 appendToFileCompat(log);
             }
@@ -228,13 +294,17 @@ public class LogUtils {
 
         public void wtf(Throwable e) {
             if (isWtfLoggable()) {
-                String log = format("WTF", "Exception") + " — " + Log.getStackTraceString(e);
+                String log = format("WTF", "Exception") + " — " + stackTraceOf(e);
                 Log.wtf(logTag, log);
                 appendToFileCompat(log);
             }
         }
 
+        /** Errors go to logcat even with logging off, but into the file only while it is on. */
         private void appendToFileCompat(String log) {
+            if (!isLoggingEnabled()) {
+                return;
+            }
             AppExecutors.getDiskIO().execute(() -> {
                 Context context = DeskClockApplication.getAppContext();
                 if (context != null) {

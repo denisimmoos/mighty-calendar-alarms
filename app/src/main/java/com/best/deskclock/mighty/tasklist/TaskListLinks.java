@@ -203,7 +203,8 @@ public final class TaskListLinks {
             context.startActivity(start);
             return true;
         } catch (ActivityNotFoundException | SecurityException e) {
-            LogUtils.w("TaskListLinks: nothing opens " + intent + ": " + e);
+            // The link can be a phone number, an email address or a place (#139).
+            LogUtils.w("TaskListLinks: nothing opens " + intent.getAction() + ": " + e.getClass().getSimpleName());
             CustomToast.showLong(context,
                 context.getString(R.string.task_list_no_app));
             return false;

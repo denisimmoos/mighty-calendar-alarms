@@ -445,6 +445,7 @@ public final class AlarmInstance implements ClockContract.InstancesColumns {
         return Long.valueOf(mId).hashCode();
     }
 
+    /** For the log, so without titles and names (#139). */
     @NonNull
     @Override
     public String toString() {
@@ -455,7 +456,6 @@ public final class AlarmInstance implements ClockContract.InstancesColumns {
             ", mDay=" + mDay +
             ", mHour=" + mHour +
             ", mMinute=" + mMinute +
-            ", mLabel=" + mLabel +
             ", mSyncByLabel=" + mSyncByLabel +
             ", mVibrate=" + mVibrate +
             ", mVibrationPattern=" + mVibrationPattern +

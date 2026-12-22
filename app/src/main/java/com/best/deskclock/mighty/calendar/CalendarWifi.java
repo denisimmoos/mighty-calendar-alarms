@@ -177,7 +177,7 @@ public final class CalendarWifi {
                 }
             }
         } catch (JSONException e) {
-            LogUtils.e("CalendarWifi: unreadable networks " + json, e);
+            LogUtils.e("CalendarWifi: unreadable networks", e);
         }
         return networks;
     }

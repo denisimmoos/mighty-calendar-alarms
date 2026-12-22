@@ -66,6 +66,7 @@ public final class EventLogStore implements ClockContract.EventLogColumns {
             details = c.isNull(DETAILS_INDEX) ? null : c.getString(DETAILS_INDEX);
         }
 
+        /** For the log, so without titles and names (#139). */
         @NonNull
         @Override
         public String toString() {
@@ -74,8 +75,6 @@ public final class EventLogStore implements ClockContract.EventLogColumns {
                 ", timestamp=" + timestamp +
                 ", eventType='" + eventType + '\'' +
                 ", alarmUuid='" + alarmUuid + '\'' +
-                ", alarmLabel='" + alarmLabel + '\'' +
-                ", details='" + details + '\'' +
                 '}';
         }
     }

@@ -820,6 +820,7 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
         return Long.valueOf(id).hashCode();
     }
 
+    /** For the log, so without titles and names (#139). */
     @NonNull
     @Override
     public String toString() {
@@ -836,7 +837,6 @@ public final class Alarm implements Parcelable, ClockContract.AlarmsColumns {
             ", vibrate=" + vibrate +
             ", vibrationPattern=" + vibrationPattern +
             ", flash=" + flash +
-            ", label='" + label + '\'' +
             ", syncByLabel=" + syncByLabel +
             ", deleteAfterUse=" + deleteAfterUse +
             ", autoSilenceDuration=" + autoSilenceDuration +

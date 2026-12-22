@@ -420,7 +420,7 @@ public class BackupRestoreFragment extends ScreenFragment
                 zip.closeEntry();
             }
         } catch (IOException | JSONException | RuntimeException e) {
-            LogUtils.w("Restore: the file is not a readable backup: " + e);
+            LogUtils.w("Restore: the file is not a readable backup: " + e.getClass().getSimpleName());
             return false;
         }
         return settingsOk;

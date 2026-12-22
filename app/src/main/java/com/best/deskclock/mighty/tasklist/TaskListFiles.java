@@ -189,7 +189,7 @@ public final class TaskListFiles {
                 // Only files from the system file picker can be kept; others are read once, which is fine.
                 context.getContentResolver().takePersistableUriPermission(source, Intent.FLAG_GRANT_READ_URI_PERMISSION);
             } catch (RuntimeException e) {
-                LogUtils.i("TaskListFiles: the picked file can't be read again later: " + e);
+                LogUtils.i("TaskListFiles: the picked file can't be read again later: " + e.getClass().getSimpleName());
             }
         }
         synchronized (TaskListFiles.class) {
@@ -205,7 +205,7 @@ public final class TaskListFiles {
                     trimRights(context, sources, source.toString());
                 }
             } catch (RuntimeException e) {
-                LogUtils.w("TaskListFiles: could not check the kept read rights: " + e);
+                LogUtils.w("TaskListFiles: could not check the kept read rights: " + e.getClass().getSimpleName());
             }
         }
     }
@@ -304,7 +304,7 @@ public final class TaskListFiles {
                 }
             }
         } catch (IOException | RuntimeException e) {
-            LogUtils.w("TaskListFiles: could not copy the file: " + e);
+            LogUtils.w("TaskListFiles: could not copy the file: " + e.getClass().getSimpleName());
             deleteFile(target);
             return Problem.UNREADABLE;
         }
@@ -313,7 +313,7 @@ public final class TaskListFiles {
 
     private static void deleteFile(File file) {
         if (file.exists() && !file.delete()) {
-            LogUtils.w("TaskListFiles: could not delete " + file.getName());
+            LogUtils.w("TaskListFiles: could not delete a file");
         }
     }
 
@@ -402,7 +402,7 @@ public final class TaskListFiles {
                 return cursor.getString(0);
             }
         } catch (RuntimeException e) {
-            LogUtils.w("TaskListFiles: no file name: " + e);
+            LogUtils.w("TaskListFiles: no file name: " + e.getClass().getSimpleName());
         }
         final String last = uri.getLastPathSegment();
         return last == null ? "" : last;
@@ -432,7 +432,7 @@ public final class TaskListFiles {
         if (files != null) {
             for (File f : files) {
                 if (!f.delete()) {
-                    LogUtils.w("TaskListFiles: could not delete " + f.getName());
+                    LogUtils.w("TaskListFiles: could not delete a file");
                 }
             }
         }
