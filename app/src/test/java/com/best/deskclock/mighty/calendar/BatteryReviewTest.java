@@ -16,12 +16,14 @@ import android.app.Application;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.ContentResolver;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ShortcutManager;
 import android.os.Looper;
 import android.provider.CalendarContract;
+import android.widget.TextView;
 
 import androidx.test.core.app.ApplicationProvider;
 
@@ -36,6 +38,7 @@ import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.utils.AlarmUtils;
 import com.best.deskclock.utils.WidgetUtils;
+import com.best.deskclock.widgets.DailyWidgetUpdateReceiver;
 import com.best.deskclock.widgets.NextAlarmAppWidgetProvider;
 import com.best.deskclock.widgets.TodayAppWidgetProvider;
 
@@ -54,6 +57,8 @@ import java.time.Duration;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.SimpleTimeZone;
+import java.util.TimeZone;
 import java.util.function.ObjIntConsumer;
 
 /**
@@ -158,6 +163,62 @@ public class BatteryReviewTest {
 
         assertFalse(AlarmStateManager.sNextAlarmReadOnMainForTest);
         assertNotNull(Shadows.shadowOf(wm).getViewFor(widget));
+    }
+
+    private String eventTimeOf(int widget) {
+        final TextView line = Shadows.shadowOf(AppWidgetManager.getInstance(mContext)).getViewFor(widget)
+            .findViewById(R.id.nextAlarmEventTime);
+        return line.getText().toString();
+    }
+
+    private static TimeZone zoneAtHour(int hour) {
+        final int offset = hour - Calendar.getInstance(TimeZone.getTimeZone("UTC")).get(Calendar.HOUR_OF_DAY);
+        return new SimpleTimeZone(offset * 3_600_000, "Test" + hour);
+    }
+
+    /**
+     * #136: the update at midnight also shows "Today" on the Next alarm widget, reads off the main
+     * thread and plans the next midnight. The phone's time zone moves the test over midnight.
+     */
+    @Test
+    public void nextAlarmWidgetSaysTodayAfterMidnight() throws Exception {
+        final TimeZone zone = TimeZone.getDefault();
+        try {
+            // 23:xx: an event in two hours is tomorrow.
+            TimeZone.setDefault(zoneAtHour(23));
+            addProfile();
+            CalendarAlarmSyncTest.addEvent(1, 7, hoursFromNow(2), "Alarm: Dentist");
+            CalendarAlarmSync.syncAll(mContext);
+            final int widget = Shadows.shadowOf(AppWidgetManager.getInstance(mContext)).createWidget(
+                NextAlarmAppWidgetProvider.class, R.layout.appwidget_next_alarm);
+            Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+            drain();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            final String tomorrow = mContext.getString(R.string.calendar_info_tomorrow);
+            assertTrue(eventTimeOf(widget), eventTimeOf(widget).startsWith(tomorrow));
+
+            // 0:xx the next day.
+            TimeZone.setDefault(zoneAtHour(24));
+            AlarmStateManager.sNextAlarmReadOnMainForTest = false;
+            mContext.sendBroadcast(new Intent(mContext, DailyWidgetUpdateReceiver.class));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            AppExecutors.getDiskIO().submit(() -> { }).get();
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+
+            final String today = mContext.getString(R.string.calendar_info_today);
+            assertTrue(eventTimeOf(widget), eventTimeOf(widget).startsWith(today));
+            assertFalse(AlarmStateManager.sNextAlarmReadOnMainForTest);
+            final long nextMidnight = TodayAlarms.endOfDay(System.currentTimeMillis());
+            boolean planned = false;
+            for (ShadowAlarmManager.ScheduledAlarm alarm : mAlarms.getScheduledAlarms()) {
+                planned |= alarm.operation != null && alarm.getTriggerAtMs() == nextMidnight
+                    && new ComponentName(mContext, DailyWidgetUpdateReceiver.class).equals(
+                        Shadows.shadowOf(alarm.operation).getSavedIntent().getComponent());
+            }
+            assertTrue("next midnight planned", planned);
+        } finally {
+            TimeZone.setDefault(zone);
+        }
     }
 
     /** #86: changes in a row outside a check share one refresh too. */
