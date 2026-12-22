@@ -57,6 +57,16 @@ public final class CalendarProfileRestore {
         return name == null ? column : name;
     }
 
+    /** Lengths, counts and times of day; an impossible number in a file must stay impossible. */
+    private static final String[] INT_COLUMNS = {
+        CalendarProfile.AUTO_SILENCE_DURATION,
+        CalendarProfile.SNOOZE_DURATION,
+        CalendarProfile.SNOOZE_MINUTES_2,
+        CalendarProfile.SNOOZE_MINUTES_3,
+        CalendarProfile.MAX_SNOOZE_COUNT,
+        CalendarProfile.ALL_DAY_MINUTES,
+    };
+
     /**
      * @return all calendar alarm profiles as JSON, as stored in backups.
      */
@@ -263,6 +273,15 @@ public final class CalendarProfileRestore {
                 values.put(key, bool ? 1 : 0);
             } else {
                 values.put(key, value.toString());
+            }
+        }
+
+        // Larger than an int: kept large instead of cut to any number. The profile brings it into
+        // range when it is read back (#140).
+        for (String key : INT_COLUMNS) {
+            final Long number = values.getAsLong(key);
+            if (number != null) {
+                values.put(key, (int) Math.max(Integer.MIN_VALUE, Math.min(Integer.MAX_VALUE, number)));
             }
         }
 

@@ -40,6 +40,12 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
     public static final int DEFAULT_SNOOZE_MINUTES_2 = 10;
     public static final int DEFAULT_SNOOZE_MINUTES_3 = 20;
     public static final int MAX_SNOOZE_MINUTES = 999;
+    /** The most snoozes that can be entered; 0 is unlimited. */
+    public static final int MOST_SNOOZES = 99;
+
+    /** Shortest and longest ring time that can be entered: 1 and 9999 minutes. */
+    public static final int MIN_RING_SECONDS = 60;
+    public static final int MAX_RING_SECONDS = 9999 * 60;
 
     public static final int MIN_VOLUME_PERCENT = 10;
     public static final int MAX_VOLUME_PERCENT = 100;
@@ -414,9 +420,9 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         ringtone = c.isNull(RINGTONE_INDEX) ? null : Uri.parse(c.getString(RINGTONE_INDEX));
         volumePercent = clampVolumePercent(c.getInt(VOLUME_PERCENT_INDEX));
         vibrate = c.getInt(VIBRATE_INDEX) == 1;
-        autoSilenceDuration = c.getInt(AUTO_SILENCE_DURATION_INDEX);
-        snoozeDuration = c.getInt(SNOOZE_DURATION_INDEX);
-        maxSnoozeCount = c.getInt(MAX_SNOOZE_COUNT_INDEX);
+        autoSilenceDuration = clampRingSeconds(c.getInt(AUTO_SILENCE_DURATION_INDEX));
+        snoozeDuration = clampSnoozeDuration(c.getInt(SNOOZE_DURATION_INDEX));
+        maxSnoozeCount = clampSnoozeCount(c.getInt(MAX_SNOOZE_COUNT_INDEX));
         dismissMethod = c.getString(DISMISS_METHOD_INDEX);
         lookaheadDays = clampLookaheadDays(c.getInt(LOOKAHEAD_DAYS_INDEX));
         flash = c.getInt(FLASH_INDEX) == 1;
@@ -426,7 +432,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         ignoreCase = c.getInt(IGNORE_CASE_INDEX) == 1;
         skipDeclined = c.getInt(SKIP_DECLINED_INDEX) == 1;
         skipTentative = c.getInt(SKIP_TENTATIVE_INDEX) == 1;
-        allDayMinutes = c.getInt(ALL_DAY_MINUTES_INDEX);
+        allDayMinutes = clampAllDayMinutes(c.getInt(ALL_DAY_MINUTES_INDEX));
         createdAt = c.getLong(CREATED_AT_INDEX);
         updatedAt = c.getLong(UPDATED_AT_INDEX);
         showDetailsLocked = c.getInt(SHOW_DETAILS_LOCKED_INDEX) == 1;
@@ -439,8 +445,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         wifiOffRings = c.getInt(WIFI_OFF_RINGS_INDEX) == 1;
         ringAtEnd = c.getInt(RING_AT_END_INDEX) == 1;
         extendOnSnooze = c.getInt(EXTEND_ON_SNOOZE_INDEX) == 1;
-        snoozeMinutes2 = c.getInt(SNOOZE_MINUTES_2_INDEX);
-        snoozeMinutes3 = c.getInt(SNOOZE_MINUTES_3_INDEX);
+        snoozeMinutes2 = clampSnoozeMinutes(c.getInt(SNOOZE_MINUTES_2_INDEX));
+        snoozeMinutes3 = clampSnoozeMinutes(c.getInt(SNOOZE_MINUTES_3_INDEX));
         sortOrder = c.getInt(SORT_ORDER_INDEX);
         offUntil = enabled ? 0 : Math.max(0, c.getLong(OFF_UNTIL_INDEX));
         deletedAt = Math.max(0, c.getLong(DELETED_AT_INDEX));
@@ -544,9 +550,9 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         }
         values.put(VOLUME_PERCENT, clampVolumePercent(volumePercent));
         values.put(VIBRATE, vibrate ? 1 : 0);
-        values.put(AUTO_SILENCE_DURATION, autoSilenceDuration);
-        values.put(SNOOZE_DURATION, snoozeDuration);
-        values.put(MAX_SNOOZE_COUNT, maxSnoozeCount);
+        values.put(AUTO_SILENCE_DURATION, clampRingSeconds(autoSilenceDuration));
+        values.put(SNOOZE_DURATION, clampSnoozeDuration(snoozeDuration));
+        values.put(MAX_SNOOZE_COUNT, clampSnoozeCount(maxSnoozeCount));
         values.put(DISMISS_METHOD, dismissMethod == null ? DISMISS_METHOD_DEFAULT : dismissMethod);
         values.put(LOOKAHEAD_DAYS, clampLookaheadDays(lookaheadDays));
         values.put(FLASH, flash ? 1 : 0);
@@ -556,7 +562,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(IGNORE_CASE, ignoreCase ? 1 : 0);
         values.put(SKIP_DECLINED, skipDeclined ? 1 : 0);
         values.put(SKIP_TENTATIVE, skipTentative ? 1 : 0);
-        values.put(ALL_DAY_MINUTES, allDayMinutes);
+        values.put(ALL_DAY_MINUTES, clampAllDayMinutes(allDayMinutes));
         values.put(SHOW_DETAILS_LOCKED, showDetailsLocked ? 1 : 0);
         values.put(OFFSET_ENABLED, offsetEnabled ? 1 : 0);
         values.put(OFFSET_MINUTES, clampOffsetMinutes(offsetMinutes));
@@ -567,8 +573,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         values.put(WIFI_OFF_RINGS, wifiOffRings ? 1 : 0);
         values.put(RING_AT_END, ringAtEnd ? 1 : 0);
         values.put(EXTEND_ON_SNOOZE, extendOnSnooze ? 1 : 0);
-        values.put(SNOOZE_MINUTES_2, snoozeMinutes2);
-        values.put(SNOOZE_MINUTES_3, snoozeMinutes3);
+        values.put(SNOOZE_MINUTES_2, clampSnoozeMinutes(snoozeMinutes2));
+        values.put(SNOOZE_MINUTES_3, clampSnoozeMinutes(snoozeMinutes3));
         values.put(SORT_ORDER, sortOrder);
         // Switching a profile on, in any way, ends its pause.
         values.put(OFF_UNTIL, enabled ? 0 : Math.max(0, offUntil));
@@ -767,6 +773,31 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
 
     public static int clampVibrationStrength(int percent) {
         return Math.max(MIN_VIBRATION_STRENGTH, Math.min(MAX_VIBRATION_STRENGTH, percent));
+    }
+
+    /** @return the ring time within its limits; nothing or less rings until dismissed */
+    public static int clampRingSeconds(int seconds) {
+        return seconds <= 0 ? RING_UNTIL_DISMISSED
+            : Math.max(MIN_RING_SECONDS, Math.min(MAX_RING_SECONDS, seconds));
+    }
+
+    /** @return the first snooze length, which leaves room for two longer ones, or no snooze */
+    public static int clampSnoozeDuration(int minutes) {
+        return minutes <= 0 ? SNOOZE_DISABLED : Math.min(MAX_SNOOZE_MINUTES - 2, minutes);
+    }
+
+    /** @return the second or third snooze length within its limits, see {@link #getSnoozeChoices} */
+    public static int clampSnoozeMinutes(int minutes) {
+        return Math.max(1, Math.min(MAX_SNOOZE_MINUTES, minutes));
+    }
+
+    public static int clampSnoozeCount(int count) {
+        return Math.max(0, Math.min(MOST_SNOOZES, count));
+    }
+
+    /** @return a time of day in minutes, or {@link #ALL_DAY_IGNORED} */
+    public static int clampAllDayMinutes(int minutes) {
+        return minutes < 0 ? ALL_DAY_IGNORED : Math.min(24 * 60 - 1, minutes);
     }
 
     public static int clampEndOffsetMinutes(int minutes) {
