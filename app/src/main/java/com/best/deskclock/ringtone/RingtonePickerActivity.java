@@ -9,7 +9,6 @@ package com.best.deskclock.ringtone;
 import static android.content.Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION;
 import static android.content.Intent.FLAG_GRANT_READ_URI_PERMISSION;
 import static android.media.RingtoneManager.TYPE_ALARM;
-import static android.provider.OpenableColumns.DISPLAY_NAME;
 import static androidx.core.util.TypedValueCompat.dpToPx;
 import static com.best.deskclock.DeskClockApplication.getDefaultSharedPreferences;
 import static com.best.deskclock.settings.PreferencesDefaultValues.AMOLED_DARK_MODE;
@@ -20,18 +19,18 @@ import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.database.Cursor;
 import android.graphics.Typeface;
 import android.media.AudioManager;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Bundle;
-import android.provider.MediaStore;
 import android.util.DisplayMetrics;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.content.res.AppCompatResources;
@@ -39,7 +38,6 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout;
 import androidx.core.graphics.Insets;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
-import androidx.documentfile.provider.DocumentFile;
 import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.loader.app.LoaderManager;
@@ -67,7 +65,6 @@ import com.best.deskclock.utils.SdkUtils;
 import com.best.deskclock.utils.ThemeUtils;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
@@ -115,6 +112,11 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
     /** Instance state: {@link #mChosen}. */
     private static final String STATE_KEY_CHOSEN = "extra_is_chosen";
 
+    /** Instance state: {@link #mImportId}. */
+    private static final String STATE_KEY_IMPORT = "extra_import_id";
+
+    private static final int PROGRESS_DELAY_MS = 300;
+
     /**
      * Key to an instance state value indicating if the selected ringtone is currently playing.
      */
@@ -155,6 +157,9 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
     /** Whether the user chose a sound here; without a choice, no result is returned. */
     private boolean mChosen;
 
+    /** The {@link SoundImport} this screen waits for, 0 if none. */
+    private long mImportId;
+
     private RingtonePickerBinding mRingtonePickerBinding;
     private RingtoneAddButtonBinding mAddButtonBinding;
     private DialogProgressBinding mDialogProgressBinding;
@@ -185,7 +190,7 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
             }
 
             // Start a task to fetch the display name of the audio content and add the custom ringtone.
-            addCustomRingtoneAsync(uri);
+            startImport(uri, false);
         });
 
     /**
@@ -209,7 +214,7 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
             );
 
             // Start a task to fetch the display name of the audio content and add the custom ringtone.
-            addCustomRingtonesFromFolderAsync(treeUri);
+            startImport(treeUri, true);
         });
 
     /**
@@ -280,6 +285,8 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
         if (savedInstanceState != null) {
             mIsPlaying = savedInstanceState.getBoolean(STATE_KEY_PLAYING);
             mChosen = savedInstanceState.getBoolean(STATE_KEY_CHOSEN);
+            final long importId = savedInstanceState.getLong(STATE_KEY_IMPORT);
+            mImportId = SoundImport.isCurrent(importId) ? importId : 0;
             mSelectedRingtoneUri = SdkUtils.isAtLeastAndroid13()
                 ? savedInstanceState.getParcelable(EXTRA_RINGTONE_URI, Uri.class)
                 : savedInstanceState.getParcelable(EXTRA_RINGTONE_URI);
@@ -327,9 +334,14 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
 
         MaterialAlertDialogBuilder builder = new MaterialAlertDialogBuilder(this)
             .setView(mDialogProgressBinding.getRoot())
-            .setCancelable(false);
+            // Leaving it ends the waiting, for a file that never comes.
+            .setOnCancelListener(dialog -> {
+                SoundImport.cancel(mImportId);
+                mImportId = 0;
+            });
 
         mProgressDialog = builder.create();
+        mProgressDialog.setCanceledOnTouchOutside(false);
 
         applyWindowInsets();
 
@@ -374,6 +386,21 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
         }
 
         LoaderManager.getInstance(this).initLoader(0, null, this);
+
+        if (mImportId != 0) {
+            showProgressSoon();
+        }
+        SoundImport.state().observe(this, this::onImportChanged);
+    }
+
+    @Override
+    protected void onDestroy() {
+        // Closed for good (not rotated): nobody waits for the import any more.
+        if (isFinishing()) {
+            SoundImport.cancel(mImportId);
+        }
+        mProgressDialog.dismiss();
+        super.onDestroy();
     }
 
     @Override
@@ -422,6 +449,7 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
 
         outState.putBoolean(STATE_KEY_PLAYING, mIsPlaying);
         outState.putBoolean(STATE_KEY_CHOSEN, mChosen);
+        outState.putLong(STATE_KEY_IMPORT, mImportId);
         outState.putParcelable(EXTRA_RINGTONE_URI, mSelectedRingtoneUri);
     }
 
@@ -624,177 +652,49 @@ public class RingtonePickerActivity extends CollapsingToolbarBaseActivity
         }
     }
 
-    /**
-     * This task locates a displayable string in the background that is fit for use as the title of
-     * the audio content. It adds a custom ringtone using the uri and title.
-     */
-    private void addCustomRingtoneAsync(Uri uri) {
-        final Context appContext = getApplicationContext();
-
-        AppExecutors.getDiskIO().execute(() -> {
-            final ContentResolver contentResolver = appContext.getContentResolver();
-            String name = null;
-
-            // Take the long-term permission to read (playback) the audio at the uri.
-            contentResolver.takePersistableUriPermission(uri, FLAG_GRANT_READ_URI_PERMISSION);
-
-            try (Cursor cursor = contentResolver.query(uri, null, null, null, null)) {
-                if (cursor != null && cursor.moveToFirst()) {
-                    // If the file was a media file, return its title.
-                    final int titleIndex = cursor.getColumnIndex(MediaStore.Audio.Media.TITLE);
-                    if (titleIndex != -1) {
-                        name = cursor.getString(titleIndex);
-                    } else {
-                        // If the file was a simple openable, return its display name.
-                        final int displayNameIndex = cursor.getColumnIndex(DISPLAY_NAME);
-                        if (displayNameIndex != -1) {
-                            String displayName = cursor.getString(displayNameIndex);
-                            final int dotIndex = displayName.lastIndexOf(".");
-                            if (dotIndex > 0) {
-                                displayName = displayName.substring(0, dotIndex);
-                            }
-                            name = displayName;
-                        }
-                    }
-                } else {
-                    LogUtils.e("No ringtone for uri: %s", uri);
-                }
-            } catch (Exception e) {
-                LogUtils.e("Unable to locate title for custom ringtone: " + uri, e);
-            }
-
-            if (name == null) {
-                name = getString(R.string.unknown_ringtone_title);
-            }
-
-            if (isFinishing() || isDestroyed()) {
-                return;
-            }
-
-            // Copies the file, so not on the main thread.
-            final Uri added = DataModel.getDataModel().customRingtoneToAdd(uri, name);
-            AppExecutors.getMainThread().post(() -> {
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
-
-                // When the loader completes, it must play the new ringtone.
-                mSelectedRingtoneUri = added;
-                mChosen = true;
-                mIsPlaying = true;
-
-                // Reload the data to reflect the change in the UI.
-                LoaderManager.getInstance(this).restartLoader(0, null, RingtonePickerActivity.this);
-            });
-        });
+    /** Adds a sound, or all sounds of a folder, and shows the progress until it has ended. */
+    @VisibleForTesting
+    void startImport(Uri uri, boolean folder) {
+        SoundImport.cancel(mImportId);
+        mImportId = SoundImport.start(this, uri, folder);
+        showProgressSoon();
     }
 
-    /**
-     * This task locates a displayable string in the background that is fit for use as the title of
-     * the audio content. It adds a custom ringtone using the uri and title.
-     */
-    private void addCustomRingtonesFromFolderAsync(Uri treeUri) {
-        final Context appContext = getApplicationContext();
-
-        AppExecutors.getDiskIO().execute(() -> {
-            // Convert the treeUri to a DocumentFile to browse the folder
-            DocumentFile directory = DocumentFile.fromTreeUri(appContext, treeUri);
-            if (directory == null || !directory.isDirectory()) {
-                LogUtils.e("Invalid directory selected: %s", treeUri);
-                AppExecutors.getMainThread().post(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        mProgressDialog.dismiss();
-                    }
-                });
-                return;
-            }
-
-            // Recover all audio files
-            List<DocumentFile> audioFiles = new ArrayList<>();
-            for (DocumentFile file : directory.listFiles()) {
-                if (file.isFile() && file.getType() != null && file.getType().startsWith("audio/")) {
-                    audioFiles.add(file);
-                }
-            }
-
-            final int totalFiles = audioFiles.size();
-
-            // Case where no file is found
-            if (totalFiles == 0) {
-                AppExecutors.getMainThread().post(() -> {
-                    if (!isFinishing() && !isDestroyed()) {
-                        mProgressDialog.dismiss();
-                    }
-                });
-
-                return;
-            }
-
-            AppExecutors.getMainThread().post(() -> {
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
-
+    /** A small file is there at once: its progress would only flash up. */
+    private void showProgressSoon() {
+        final long id = mImportId;
+        AppExecutors.getMainThread().postDelayed(() -> {
+            if (id != 0 && id == mImportId && !isFinishing() && !isDestroyed()) {
                 mProgressDialog.show();
-                mDialogProgressBinding.dialogProgressIndicator.setMax(totalFiles);
-                mDialogProgressBinding.dialogProgressIndicator.setProgress(0);
-                mDialogProgressBinding.dialogProgressText.setText(getString(R.string.progress_ringtones, 0, totalFiles));
-            });
-
-            int processed = 0;
-
-            for (DocumentFile file : audioFiles) {
-                Uri fileUri = file.getUri();
-
-                String name = file.getName();
-                if (name != null && name.contains(".")) {
-                    name = name.substring(0, name.lastIndexOf("."));
-                }
-
-                long size = file.length();
-
-                if (DataModel.getDataModel().isCustomRingtoneAlreadyAdded(name, size)) {
-                    continue;
-                }
-
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
-
-                // Add the new custom ringtone to the data model. Copies the file, so not on the
-                // main thread.
-                DataModel.getDataModel().customRingtoneToAdd(fileUri,
-                    name != null ? name : appContext.getString(R.string.unknown_ringtone_title));
-
-                AppExecutors.getMainThread().post(() -> {
-                    if (isFinishing() || isDestroyed()) {
-                        return;
-                    }
-
-                    // Reload the data to reflect the change in the UI.
-                    LoaderManager.getInstance(this).restartLoader(0, null, RingtonePickerActivity.this);
-                });
-
-                processed++;
-                int finalProcessed = processed;
-                AppExecutors.getMainThread().post(() -> {
-                    if (isFinishing() || isDestroyed()) {
-                        return;
-                    }
-
-                    mDialogProgressBinding.dialogProgressIndicator.setProgress(finalProcessed);
-                    mDialogProgressBinding.dialogProgressText.setText(getString(R.string.progress_ringtones, finalProcessed, totalFiles));
-                });
             }
+        }, PROGRESS_DELAY_MS);
+    }
 
-            AppExecutors.getMainThread().post(() -> {
-                if (isFinishing() || isDestroyed()) {
-                    return;
-                }
-
-                mProgressDialog.dismiss();
-            });
-        });
+    private void onImportChanged(@Nullable SoundImport.State state) {
+        if (state == null || mImportId == 0 || state.id() != mImportId) {
+            return;
+        }
+        if (!state.ended()) {
+            mDialogProgressBinding.dialogProgressIndicator.setMax(Math.max(1, state.total()));
+            mDialogProgressBinding.dialogProgressIndicator.setProgress(state.done());
+            mDialogProgressBinding.dialogProgressText.setText(
+                getString(R.string.progress_ringtones, state.done(), state.total()));
+            if (state.done() > 0) {
+                LoaderManager.getInstance(this).restartLoader(0, null, this);
+            }
+            return;
+        }
+        SoundImport.cancel(mImportId);
+        mImportId = 0;
+        mProgressDialog.dismiss();
+        if (state.added() != null) {
+            // When the loader completes, it must play the new ringtone.
+            mSelectedRingtoneUri = state.added();
+            mChosen = true;
+            mIsPlaying = true;
+        }
+        // Reload the data to reflect the change in the UI.
+        LoaderManager.getInstance(this).restartLoader(0, null, this);
     }
 
     /**
