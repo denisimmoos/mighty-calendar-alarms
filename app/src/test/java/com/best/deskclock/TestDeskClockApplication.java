@@ -77,6 +77,9 @@ public class TestDeskClockApplication extends DeskClockApplication implements Te
             for (int i = 0; i < 1000 && ForeignFileReader.readingForTest() > 0; i++) {
                 Thread.sleep(5);
             }
+            for (int i = 0; i < 1000 && com.best.deskclock.ringtone.SoundImportTestHooks.running() > 0; i++) {
+                Thread.sleep(5);
+            }
             await(AppExecutors.getDiskIO());
             AlarmServiceTestHooks.awaitFireDecisions();
         } catch (Exception e) {

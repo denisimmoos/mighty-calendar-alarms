@@ -5,6 +5,7 @@ package com.best.deskclock.ringtone;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import static org.robolectric.Shadows.shadowOf;
 
 import android.app.Activity;
@@ -105,6 +106,68 @@ public class ProfileRingtoneResultTest {
             awaitList(c.get());
             c.get().finish();
             assertEquals(RingtoneUtils.RINGTONE_SILENT, resultOf(c.get()));
+        }
+    }
+
+    /** A picked file whose app answers only when it is let go. */
+    private java.util.concurrent.CountDownLatch slowSound(Uri uri) {
+        final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        shadowOf(mContext.getContentResolver()).registerInputStreamSupplier(uri, () -> new java.io.InputStream() {
+            @Override
+            public int read() {
+                try {
+                    release.await(30, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return -1;
+            }
+        });
+        return release;
+    }
+
+    private static void awaitImport() throws Exception {
+        for (int i = 0; i < 500 && SoundImport.runningForTest() > 0; i++) {
+            Thread.sleep(10);
+        }
+        shadowOf(Looper.getMainLooper()).idle();
+    }
+
+    /** #143: alarm actions wait for the disk thread, so a slow file never runs there. */
+    @Test
+    public void aSlowSoundBlocksNothingAndIsChosenAfterARotation() throws Exception {
+        final Uri uri = Uri.parse("content://com.example.cloud/slow");
+        final java.util.concurrent.CountDownLatch release = slowSound(uri);
+        try (ActivityController<RingtonePickerActivity> c = open(null)) {
+            c.get().startImport(uri, false);
+            com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { })
+                .get(10, java.util.concurrent.TimeUnit.SECONDS);
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
+            assertTrue(org.robolectric.shadows.ShadowDialog.getLatestDialog().isShowing());
+            c.recreate();
+            release.countDown();
+            awaitImport();
+            c.get().finish();
+            assertEquals("file", resultOf(c.get()).getScheme());
+        } finally {
+            release.countDown();
+        }
+    }
+
+    @Test
+    public void aCancelledSoundIsNotChosen() throws Exception {
+        final Uri uri = Uri.parse("content://com.example.cloud/never");
+        final java.util.concurrent.CountDownLatch release = slowSound(uri);
+        try (ActivityController<RingtonePickerActivity> c = open(null)) {
+            c.get().startImport(uri, false);
+            shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofSeconds(1));
+            org.robolectric.shadows.ShadowDialog.getLatestDialog().cancel();
+            release.countDown();
+            awaitImport();
+            c.get().finish();
+            assertEquals(Activity.RESULT_CANCELED, shadowOf(c.get()).getResultCode());
+        } finally {
+            release.countDown();
         }
     }
 }
