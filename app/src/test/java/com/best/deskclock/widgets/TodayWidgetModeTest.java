@@ -102,4 +102,30 @@ public class TodayWidgetModeTest {
         }
         assertTrue(all.toString().contains(TodayAppWidgetProvider.KEY_UPCOMING_ONLY));
     }
+
+    /** Issue #148: the statistics screen shows the reset numbers at once. */
+    @Test
+    public void resettingTheStatisticsRefreshesTheWidget() throws Exception {
+        final org.robolectric.shadows.ShadowAppWidgetManager widgets =
+            org.robolectric.Shadows.shadowOf(android.appwidget.AppWidgetManager.getInstance(context));
+        widgets.setAlwaysRecreateViewsDuringUpdate(true);
+        final int id = widgets.createWidget(TodayAppWidgetProvider.class, R.layout.appwidget_today);
+        try (org.robolectric.android.controller.ActivityController<com.best.deskclock.settings.SettingsActivity> c =
+                 org.robolectric.Robolectric.buildActivity(com.best.deskclock.settings.SettingsActivity.class).setup()) {
+            settle();
+            final View before = widgets.getViewFor(id);
+            com.best.deskclock.settings.MightySettingsRows.showDeviceStatsDialog(c.get(), null);
+            ((androidx.appcompat.app.AlertDialog) org.robolectric.shadows.ShadowDialog.getLatestDialog())
+                .getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick();
+            settle();
+            org.junit.Assert.assertNotSame("The widget still shows the old numbers", before, widgets.getViewFor(id));
+        }
+    }
+
+    private static void settle() throws Exception {
+        for (int i = 0; i < 3; i++) {
+            com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+            ShadowLooper.idleMainLooper();
+        }
+    }
 }
