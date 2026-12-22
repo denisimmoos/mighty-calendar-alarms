@@ -1,0 +1,8 @@
+• Verschobene oder gelöschte Termine behalten ihren alten Wecker nicht mehr.
+• Ein schwieriger Regex hält die Kalenderprüfung nicht mehr an.
+• Wecker klingeln auch, wenn Ton, Blitz oder Sensor versagen.
+• Backups werden vor dem Wiederherstellen ganz geprüft.
+• Uhr und Widgets zeigen nach Mitternacht das richtige Datum.
+• Eingaben bleiben beim Drehen erhalten.
+• Besser mit Screenreader, korrigierte Texte.
+• Keine Logdatei, solange das Logging aus ist.
