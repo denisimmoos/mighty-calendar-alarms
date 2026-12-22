@@ -30,6 +30,17 @@ public class TestDeskClockApplication extends DeskClockApplication implements Te
     /** Work that queues more work again (executor, main thread, executor) ends within a few rounds. */
     private static final int MAX_ROUNDS = 10;
 
+    /**
+     * Android gives an app the permission it declares for its own private receivers (#126, used
+     * below Android 13); Robolectric doesn't.
+     */
+    @Override
+    public void onCreate() {
+        Shadows.shadowOf(this).grantPermissions(
+            getPackageName() + ".DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION");
+        super.onCreate();
+    }
+
     @Override
     public void beforeTest(Method method) {
         // The app start queues work too (DeskClockApplication.onCreate): let it finish first,
