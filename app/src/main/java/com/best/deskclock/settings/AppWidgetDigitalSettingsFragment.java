@@ -5,7 +5,6 @@ package com.best.deskclock.settings;
 import static android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
 import static com.best.deskclock.settings.PreferencesKeys.*;
 
-import android.appwidget.AppWidgetManager;
 import android.os.Bundle;
 import android.text.format.DateFormat;
 
@@ -416,8 +415,7 @@ public class AppWidgetDigitalSettingsFragment extends ScreenFragment implements 
     }
 
     private void updateDigitalWidget() {
-        AppWidgetManager wm = AppWidgetManager.getInstance(requireContext());
-        DigitalAppWidgetProvider.updateAppWidget(requireContext(), wm, mAppWidgetId);
+        WidgetUtils.updateDigitalWidget(requireContext(), DigitalAppWidgetProvider.class, mAppWidgetId);
 
         WidgetUtils.confirmWidgetSettings(this, mAppWidgetId);
     }

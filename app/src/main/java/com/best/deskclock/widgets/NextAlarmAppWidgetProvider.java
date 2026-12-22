@@ -346,7 +346,9 @@ public class NextAlarmAppWidgetProvider extends BaseDigitalAppWidgetProvider {
     protected void configureNextAlarm(RemoteViews rv, Context context, SharedPreferences prefs, String nextAlarmTime) {
         final Context localizedContext = Utils.getLocalizedContext(context);
         mContext = context;
-        mLocation = TextUtils.isEmpty(nextAlarmTime) ? "" : mInfo != null ? mInfo.location() : getNextAlarmLocation(context);
+        mLocation = TextUtils.isEmpty(nextAlarmTime) ? "" : mInfo != null ? mInfo.location()
+            // Read and no calendar alarm: it has no place, so nothing to read again (#144).
+            : mInfoFor != -1 ? "" : getNextAlarmLocation(context);
         final boolean isDefaultTitleColor = WidgetDAO.isNextAlarmWidgetDefaultTitleColor(prefs);
         final int customTitleColor = WidgetDAO.getNextAlarmWidgetCustomTitleColor(prefs);
 

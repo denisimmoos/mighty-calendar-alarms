@@ -2,16 +2,12 @@
 
 package com.best.deskclock.widgets;
 
-import android.app.AlarmManager;
-import android.app.PendingIntent;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
 
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.WidgetUtils;
-
-import java.util.Calendar;
 
 /**
  * This class is responsible for handling the daily update of app widgets at midnight
@@ -27,23 +23,7 @@ public class DailyWidgetUpdateReceiver extends BroadcastReceiver {
         LOGGER.i("onReceive:" + intent);
 
         // Reschedule the alarm for the next day at midnight
-        Calendar calendar = Calendar.getInstance();
-        calendar.set(Calendar.HOUR_OF_DAY, 0);
-        calendar.set(Calendar.MINUTE, 0);
-        calendar.set(Calendar.SECOND, 0);
-        calendar.set(Calendar.MILLISECOND, 0);
-
-        if (calendar.getTimeInMillis() <= System.currentTimeMillis()) {
-            calendar.add(Calendar.DAY_OF_YEAR, 1);
-        }
-
-        Intent newIntent = new Intent(context, DailyWidgetUpdateReceiver.class);
-        PendingIntent newPendingIntent = PendingIntent.getBroadcast(
-            context, 0, newIntent, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-
-        AlarmManager alarmManager = context.getApplicationContext().getSystemService(AlarmManager.class);
-        com.best.deskclock.utils.WidgetUtils.setExactIfAllowed(context, alarmManager, AlarmManager.RTC,
-            calendar.getTimeInMillis(), newPendingIntent);
+        WidgetUtils.scheduleDailyWidgetUpdate(context, DailyWidgetUpdateReceiver.class);
 
         // The date, and "Today" or "Tomorrow" of the next alarm, on all widgets that show them.
         final PendingResult result = goAsync();

@@ -52,7 +52,9 @@ import android.widget.TextView;
 import android.widget.RemoteViews;
 
 import androidx.annotation.DrawableRes;
+import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
+import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.DeskClock;
 import com.best.deskclock.R;
@@ -115,6 +117,9 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
     public static void cancelOldDayChangeCallback(Context context) {
         cancelDayChange(context, new Intent(ACTION_ON_DAY_CHANGE));
     }
+
+    /** The orientations of the update being built that show the city list (Android 12+). */
+    private final List<RemoteViews> mCityLists = new ArrayList<>(2);
 
     protected abstract int getLayoutWithShadowId();
 
@@ -338,8 +343,8 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
      *   <li>Take a stable snapshot of the selected cities and optionally prefix the home city.</li>
      *   <li>Build RemoteViews for both portrait and landscape orientations.</li>
      *   <li>On Android 12 and later, construct {@link RemoteViews.RemoteCollectionItems} from the
-     *       snapshot and assign the collection adapter to both orientation RemoteViews before
-     *       combining them.</li>
+     *       snapshot once and assign the collection adapter to the orientation RemoteViews that
+     *       show the city list before combining them.</li>
      *   <li>Combine the two orientation RemoteViews into a single RemoteViews and call
      *       {@link AppWidgetManager#updateAppWidget(int, RemoteViews)} to push the update.</li>
      *   <li>On pre-Android 12 devices, call {@link AppWidgetManager#notifyAppWidgetViewDataChanged(int, int)}
@@ -367,26 +372,24 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
             cities.add(0, home);
         }
 
+        mCityLists.clear();
         final RemoteViews portrait = buildRemoteViewsForOrientation(context, wm, widgetId, options, true, cities);
         final RemoteViews landscape = buildRemoteViewsForOrientation(context, wm, widgetId, options, false, cities);
 
-        if (SdkUtils.isAtLeastAndroid12()) {
-            if (cities.isEmpty()) {
-                final RemoteViews widget = new RemoteViews(landscape, portrait);
-                wm.updateAppWidget(widgetId, widget);
-                return;
+        // Both orientations show the same city rows: build them once, and only when shown (#144).
+        if (SdkUtils.isAtLeastAndroid12() && !mCityLists.isEmpty()) {
+            final RemoteViews.RemoteCollectionItems items = buildRemoteCollectionItemsForCities(context, prefs, widgetId, cities);
+            for (RemoteViews rv : mCityLists) {
+                rv.setRemoteAdapter(getWorldCityListViewId(), items);
             }
-
-            RemoteViews.RemoteCollectionItems items = buildRemoteCollectionItemsForCities(context, prefs, widgetId, cities);
-            portrait.setRemoteAdapter(getWorldCityListViewId(), items);
-            landscape.setRemoteAdapter(getWorldCityListViewId(), items);
+            mCityLists.clear();
         }
 
         final RemoteViews widget = new RemoteViews(landscape, portrait);
         wm.updateAppWidget(widgetId, widget);
         updateDayChangeCallback(context);
 
-        if (SdkUtils.isBeforeAndroid12()) {
+        if (SdkUtils.isBeforeAndroid12() && getCityServiceClass() != null) {
             wm.notifyAppWidgetViewDataChanged(widgetId, getWorldCityListViewId());
         }
     }
@@ -522,8 +525,8 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
         rv.setViewVisibility(getWorldCityListViewId(), VISIBLE);
 
         if (SdkUtils.isAtLeastAndroid12()) {
-            RemoteViews.RemoteCollectionItems items = buildRemoteCollectionItemsForCities(context, prefs, widgetId, cities);
-            rv.setRemoteAdapter(getWorldCityListViewId(), items);
+            // The rows are the same for both orientations: relayoutWidgetNow() adds them.
+            mCityLists.add(rv);
         } else {
             Intent intent = new Intent(context, getCityServiceClass());
             intent.putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, widgetId);
@@ -638,8 +641,9 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
      * @return RemoteViews.RemoteCollectionItems ready to be passed to RemoteViews.setRemoteAdapter(...)
      */
     @RequiresApi(api = Build.VERSION_CODES.S)
-    private RemoteViews.RemoteCollectionItems buildRemoteCollectionItemsForCities(Context context, SharedPreferences prefs,
-                                                                                  int widgetId, List<City> cities) {
+    @VisibleForTesting
+    RemoteViews.RemoteCollectionItems buildRemoteCollectionItemsForCities(Context context, SharedPreferences prefs,
+                                                                          int widgetId, List<City> cities) {
 
         RemoteViews.RemoteCollectionItems.Builder builder = new RemoteViews.RemoteCollectionItems.Builder();
         if (cities == null || cities.isEmpty()) {
@@ -971,9 +975,7 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
                 case ACTION_TIME_CHANGED:
                 case ACTION_TIMEZONE_CHANGED:
                 case ACTION_ON_DAY_CHANGE:
-                    for (int widgetId : widgetIds) {
-                        relayoutWidget(context, wm, widgetId, wm.getAppWidgetOptions(widgetId));
-                    }
+                    relayoutWidgets(context, wm, widgetIds, null);
             }
         }
 
@@ -993,9 +995,7 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
 
         registerReceivers(context);
 
-        for (int widgetId : widgetIds) {
-            relayoutWidget(context, wm, widgetId, wm.getAppWidgetOptions(widgetId));
-        }
+        relayoutWidgets(context, wm, widgetIds, null);
     }
 
     /**
@@ -1006,7 +1006,26 @@ public abstract class BaseDigitalAppWidgetProvider extends AppWidgetProvider {
         super.onAppWidgetOptionsChanged(context, wm, widgetId, options);
 
         // Scale the fonts of the clock to fit inside the new size
-        relayoutWidget(context, AppWidgetManager.getInstance(context), widgetId, options);
+        relayoutWidgets(context, AppWidgetManager.getInstance(context), new int[]{widgetId}, options);
+    }
+
+    /**
+     * Updates these widgets after reading the next alarm off the main thread (#144). The broadcast
+     * stays open until then, so Android keeps the process. Called at most once per broadcast.
+     *
+     * @param options the size of the widgets, or {@code null} to look it up
+     */
+    private void relayoutWidgets(Context context, AppWidgetManager wm, int[] widgetIds, @Nullable Bundle options) {
+        if (widgetIds.length == 0) {
+            return;
+        }
+        final Context appContext = context.getApplicationContext();
+        final PendingResult result = goAsync();
+        WidgetUtils.withNextAlarmReadAhead(appContext, this instanceof NextAlarmAppWidgetProvider, () -> {
+            for (int widgetId : widgetIds) {
+                relayoutWidget(appContext, wm, widgetId, options != null ? options : wm.getAppWidgetOptions(widgetId));
+            }
+        }, result == null ? null : result::finish);
     }
 
     /**

@@ -62,6 +62,8 @@ public class AnalogClock extends FrameLayout {
     private Calendar mTime;
     private TimeZone mTimeZone;
     private boolean mEnableSeconds = true;
+    /** Whether the clock is on screen: attached, with all its parents and the window visible. */
+    private boolean mOnScreen;
     private final BroadcastReceiver mIntentReceiver = new BroadcastReceiver() {
         @Override
         public void onReceive(Context context, Intent intent) {
@@ -77,7 +79,7 @@ public class AnalogClock extends FrameLayout {
         public void run() {
             onTimeChanged();
 
-            if (mEnableSeconds) {
+            if (mEnableSeconds && mOnScreen) {
                 final long now = System.currentTimeMillis();
                 final long delay = SECOND_IN_MILLIS - now % SECOND_IN_MILLIS;
                 postDelayed(this, delay);
@@ -126,9 +128,21 @@ public class AnalogClock extends FrameLayout {
         // wasn't registered.
         mTime = Calendar.getInstance(mTimeZone != null ? mTimeZone : TimeZone.getDefault());
         onTimeChanged();
+    }
 
-        // Tick every second.
-        if (mEnableSeconds) {
+    /** The second hand ticks only while the clock is on screen (#144). */
+    @Override
+    public void onVisibilityAggregated(boolean isVisible) {
+        super.onVisibilityAggregated(isVisible);
+
+        if (isInEditMode()) {
+            return;
+        }
+
+        mOnScreen = isVisible;
+        removeCallbacks(mClockTick);
+        if (isVisible) {
+            // Shows the time at once, then ticks every second.
             mClockTick.run();
         }
     }
@@ -138,6 +152,7 @@ public class AnalogClock extends FrameLayout {
         super.onDetachedFromWindow();
 
         getContext().unregisterReceiver(mIntentReceiver);
+        mOnScreen = false;
         removeCallbacks(mClockTick);
     }
 
@@ -480,6 +495,8 @@ public class AnalogClock extends FrameLayout {
 
     public void enableSeconds(boolean enable) {
         mEnableSeconds = enable;
+        // One timer, however often this is called.
+        removeCallbacks(mClockTick);
         if (mEnableSeconds) {
             mSecondHand.setVisibility(VISIBLE);
             mClockTick.run();

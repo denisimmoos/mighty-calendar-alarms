@@ -5,7 +5,6 @@ package com.best.deskclock.settings;
 import static android.appwidget.AppWidgetManager.INVALID_APPWIDGET_ID;
 import static com.best.deskclock.settings.PreferencesKeys.*;
 
-import android.appwidget.AppWidgetManager;
 import android.os.Bundle;
 
 import androidx.core.view.HapticFeedbackConstantsCompat;
@@ -209,8 +208,7 @@ public class AppWidgetNextAlarmSettingsFragment extends ScreenFragment implement
     }
 
     private void updateNextAlarmWidget() {
-        AppWidgetManager wm = AppWidgetManager.getInstance(requireContext());
-        NextAlarmAppWidgetProvider.updateAppWidget(requireContext(), wm, mAppWidgetId);
+        WidgetUtils.updateDigitalWidget(requireContext(), NextAlarmAppWidgetProvider.class, mAppWidgetId);
 
         WidgetUtils.confirmWidgetSettings(this, mAppWidgetId);
     }

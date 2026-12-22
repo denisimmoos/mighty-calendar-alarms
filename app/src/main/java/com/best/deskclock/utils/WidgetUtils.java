@@ -59,6 +59,7 @@ import com.best.deskclock.widgets.TodayAppWidgetProvider;
 import com.best.deskclock.widgets.VerticalAppWidgetProvider;
 
 import java.text.SimpleDateFormat;
+import java.util.Arrays;
 import java.util.Calendar;
 import java.util.Date;
 import java.util.Locale;
@@ -395,7 +396,8 @@ public class WidgetUtils {
     }
 
     /**
-     * Schedule alarm for daily widget update at midnight.
+     * Schedule alarm for daily widget update at midnight. It doesn't wake the phone: a new date can
+     * wait until the phone is awake, and the update then comes at once (#144).
      */
     public static void scheduleDailyWidgetUpdate(Context context, Class<? extends BroadcastReceiver> receiverClass) {
         Calendar calendar = Calendar.getInstance();
@@ -412,7 +414,7 @@ public class WidgetUtils {
         PendingIntent pendingIntent = PendingIntent.getBroadcast(context, 0, intent,
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        setExactIfAllowed(context, getAlarmManager(context), AlarmManager.RTC_WAKEUP, calendar.getTimeInMillis(), pendingIntent);
+        setExactIfAllowed(context, getAlarmManager(context), AlarmManager.RTC, calendar.getTimeInMillis(), pendingIntent);
 
         LogUtils.i("Alarm scheduled for widget receiver: " + receiverClass.getSimpleName());
     }
@@ -465,21 +467,48 @@ public class WidgetUtils {
     /**
      * Helper method to update a widget.
      * <p>Note: The widget provider class must declare a public static method named
-     * {@code updateAppWidget(Context, AppWidgetManager, int)}.</p>
+     * {@code updateAppWidget(Context, AppWidgetManager, int)}. The widgets that show the next alarm
+     * are updated a moment later, once it is read off the main thread (#144).</p>
      */
     public static void updateWidget(Context context, Class<?> widgetProviderClass) {
+        if (!Arrays.asList(DIGITAL_WIDGETS).contains(widgetProviderClass)) {
+            updateWidgetNow(context, widgetProviderClass);
+        } else if (hasWidget(context, widgetProviderClass)) {
+            final Context appContext = context.getApplicationContext();
+            withNextAlarmReadAhead(appContext, widgetProviderClass == NextAlarmAppWidgetProvider.class,
+                () -> updateWidgetNow(appContext, widgetProviderClass), null);
+        }
+    }
+
+    /**
+     * Updates one digital, vertical or next alarm widget, for example from its settings screen.
+     */
+    public static void updateDigitalWidget(Context context, Class<?> widgetProviderClass, int widgetId) {
+        if (widgetId == AppWidgetManager.INVALID_APPWIDGET_ID) {
+            return;
+        }
+        final Context appContext = context.getApplicationContext();
+        withNextAlarmReadAhead(appContext, widgetProviderClass == NextAlarmAppWidgetProvider.class,
+            () -> updateWidgetNow(appContext, widgetProviderClass, widgetId), null);
+    }
+
+    private static void updateWidgetNow(Context context, Class<?> widgetProviderClass) {
         AppWidgetManager appWidgetManager = AppWidgetManager.getInstance(context);
         ComponentName widget = new ComponentName(context, widgetProviderClass);
         int[] widgetIds = appWidgetManager.getAppWidgetIds(widget);
 
         for (int widgetId : widgetIds) {
-            try {
-                // Use the static "updateAppWidget()" method on the appropriate provider
-                widgetProviderClass.getMethod(METHOD_UPDATE_APP_WIDGET, Context.class, AppWidgetManager.class, int.class)
-                    .invoke(null, context, appWidgetManager, widgetId);
-            } catch (Exception e) {
-                LogUtils.e("Error updating widget " + widgetProviderClass.getSimpleName(), e);
-            }
+            updateWidgetNow(context, widgetProviderClass, widgetId);
+        }
+    }
+
+    private static void updateWidgetNow(Context context, Class<?> widgetProviderClass, int widgetId) {
+        try {
+            // Use the static "updateAppWidget()" method on the appropriate provider
+            widgetProviderClass.getMethod(METHOD_UPDATE_APP_WIDGET, Context.class, AppWidgetManager.class, int.class)
+                .invoke(null, context, AppWidgetManager.getInstance(context), widgetId);
+        } catch (Exception e) {
+            LogUtils.e("Error updating widget " + widgetProviderClass.getSimpleName(), e);
         }
     }
 
@@ -497,9 +526,6 @@ public class WidgetUtils {
     public static void updateAllWidgets(Context context) {
         Class<?>[] widgetProviders = {
             AnalogAppWidgetProvider.class,
-            DigitalAppWidgetProvider.class,
-            NextAlarmAppWidgetProvider.class,
-            VerticalAppWidgetProvider.class,
             TodayAppWidgetProvider.class,
             QuietTimeAppWidgetProvider.class
         };
@@ -507,6 +533,7 @@ public class WidgetUtils {
         for (Class<?> provider : widgetProviders) {
             updateWidget(context, provider);
         }
+        updateDigitalWidgets(context, null);
     }
 
     /**
@@ -543,35 +570,45 @@ public class WidgetUtils {
             }
             return;
         }
-        // The next alarm and its calendar event are read off the main thread; the widgets are
-        // built on it, as their clock and city data need (#93).
         final Context appContext = context.getApplicationContext();
+        withNextAlarmReadAhead(appContext, true, () -> {
+            // What the widgets show now, so the Wi-Fi listener knows it too (#89).
+            final AlarmInstance next = AlarmStateManager.getNextRingingAlarm(appContext);
+            NextAlarmWifiRefresher.noteShown(appContext, next == null ? -1 : next.mId);
+            for (Class<?> provider : DIGITAL_WIDGETS) {
+                updateWidgetNow(appContext, provider);
+            }
+        }, finished);
+    }
+
+    /**
+     * Reads the next alarm off the main thread, then runs {@code build} on the main thread with
+     * {@link AlarmStateManager#getNextRingingAlarm} answering it: the widgets are built there, as
+     * their clock and city data need (#93).
+     *
+     * @param withEvent also reads its calendar event, which only the next alarm widget shows
+     * @param finished  runs at the end in any case; after a failed read {@code build} doesn't run
+     */
+    public static void withNextAlarmReadAhead(Context appContext, boolean withEvent, Runnable build,
+                                              @Nullable Runnable finished) {
+        final Runnable end = finished != null ? finished : () -> { };
         AppExecutors.getDiskIO().execute(() -> {
             final AlarmInstance next;
             try {
                 next = AlarmStateManager.getNextRingingAlarm(appContext);
-                NextAlarmAppWidgetProvider.prefetch(appContext, next);
+                if (withEvent) {
+                    NextAlarmAppWidgetProvider.prefetch(appContext, next);
+                }
             } catch (RuntimeException e) {
                 LogUtils.e("WidgetUtils: could not read the next alarm for the widgets", e);
-                if (finished != null) {
-                    finished.run();
-                }
+                end.run();
                 return;
             }
             AppExecutors.getMainThread().post(() -> {
                 try {
-                    AlarmStateManager.withNextRingingAlarm(next, () -> {
-                        // What the widgets show now, so the Wi-Fi listener knows it too (#89).
-                        NextAlarmWifiRefresher.noteShown(appContext,
-                            next == null ? -1 : next.mId);
-                        for (Class<?> provider : DIGITAL_WIDGETS) {
-                            updateWidget(appContext, provider);
-                        }
-                    });
+                    AlarmStateManager.withNextRingingAlarm(next, build);
                 } finally {
-                    if (finished != null) {
-                        finished.run();
-                    }
+                    end.run();
                 }
             });
         });
@@ -579,12 +616,16 @@ public class WidgetUtils {
 
     /** @return whether a digital, vertical or next alarm widget is on the home screen */
     public static boolean hasDigitalWidget(Context context) {
+        return hasWidget(context, DIGITAL_WIDGETS);
+    }
+
+    private static boolean hasWidget(Context context, Class<?>... widgetProviders) {
         try {
             final AppWidgetManager wm = AppWidgetManager.getInstance(context);
             if (wm == null) {
                 return false;
             }
-            for (Class<?> provider : DIGITAL_WIDGETS) {
+            for (Class<?> provider : widgetProviders) {
                 if (wm.getAppWidgetIds(new ComponentName(context, provider)).length > 0) {
                     return true;
                 }
