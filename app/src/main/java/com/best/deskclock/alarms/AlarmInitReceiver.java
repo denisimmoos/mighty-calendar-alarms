@@ -48,6 +48,8 @@ public class AlarmInitReceiver extends BroadcastReceiver {
     private static final String ACTION_BOOT_COMPLETED = Intent.ACTION_LOCKED_BOOT_COMPLETED;
 
     /** The actions declared in the manifest; an explicit broadcast can carry any other (#128). */
+    // Android 12 and older just never send the locale action of Android 13.
+    @SuppressLint("InlinedApi")
     private static final List<String> ACTIONS = List.of(Intent.ACTION_LOCKED_BOOT_COMPLETED,
         Intent.ACTION_BOOT_COMPLETED, ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
         ACTION_LOCALE_CHANGED, ACTION_APPLICATION_LOCALE_CHANGED);
