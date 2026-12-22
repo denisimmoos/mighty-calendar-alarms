@@ -255,4 +255,23 @@ public class TimerServiceTest {
         assertTrue(timer(id).isReset());
         assertTrue(Shadows.shadowOf(mController.get()).isStoppedBySelf());
     }
+
+    /** Issue #124: a start refused in the background must not crash the app; the timer rings on. */
+    @Test
+    public void aRefusedStartAfterAFlipKeepsTheTimerRinging() {
+        final int id = add(false);
+        send(TimerService.ACTION_START_TIMER, id);
+        send(TimerService.createTimerExpiredIntent(mContext, timer(id)));
+        final TimerService service = mController.get();
+        org.robolectric.util.ReflectionHelpers.setField(android.content.ContextWrapper.class, service, "mBase",
+            new android.content.ContextWrapper(service.getBaseContext()) {
+                @Override
+                public android.content.ComponentName startService(Intent intent) {
+                    throw new IllegalStateException("app is in background");
+                }
+            });
+        org.robolectric.util.ReflectionHelpers.callInstanceMethod(service, "handleAction",
+            org.robolectric.util.ReflectionHelpers.ClassParameter.from(boolean.class, true));
+        assertTrue(timer(id).isExpired());
+    }
 }
