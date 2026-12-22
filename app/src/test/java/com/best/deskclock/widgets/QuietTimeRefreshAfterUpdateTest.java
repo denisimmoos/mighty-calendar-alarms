@@ -10,6 +10,7 @@ import android.content.Intent;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import com.best.deskclock.alarms.AlarmInitReceiver;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.base.PackageReplacedReceiver;
 import com.best.deskclock.mighty.mute.GlobalMuteController;
@@ -42,14 +43,23 @@ public class QuietTimeRefreshAfterUpdateTest {
 
     @Test
     public void anUpdateRefreshesTheTilesAndTheWidget() throws Exception {
+        checkRefreshed(new Intent(Intent.ACTION_MY_PACKAGE_REPLACED).setClass(mContext, PackageReplacedReceiver.class));
+    }
+
+    /** Issue #148: the widget shows its texts in the new language at once. */
+    @Test
+    public void aNewLanguageRefreshesTheTilesAndTheWidget() throws Exception {
+        checkRefreshed(new Intent(Intent.ACTION_LOCALE_CHANGED).setClass(mContext, AlarmInitReceiver.class));
+    }
+
+    private void checkRefreshed(Intent broadcast) throws Exception {
         final long end = System.currentTimeMillis() + 3_600_000L;
         GlobalMuteController.offUntil(mContext, end);
         final AlarmManager am = mContext.getSystemService(AlarmManager.class);
         // The planned refresh shows that refresh() ran; take it away first.
         am.cancel(QuietTimeAppWidgetProvider.refreshIntent(mContext));
 
-        mContext.sendBroadcast(new Intent(Intent.ACTION_MY_PACKAGE_REPLACED)
-            .setClass(mContext, PackageReplacedReceiver.class));
+        mContext.sendBroadcast(broadcast);
         ShadowLooper.idleMainLooper();
         AppExecutors.getDiskIO().submit(() -> { }).get(10, TimeUnit.SECONDS);
 
@@ -57,6 +67,6 @@ public class QuietTimeRefreshAfterUpdateTest {
         for (ShadowAlarmManager.ScheduledAlarm alarm : Shadows.shadowOf(am).getScheduledAlarms()) {
             planned |= alarm.getTriggerAtMs() == end + 1000;
         }
-        assertTrue("the update did not refresh the tiles and the widget", planned);
+        assertTrue("the broadcast did not refresh the tiles and the widget", planned);
     }
 }
