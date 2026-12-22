@@ -46,6 +46,9 @@ public class ProfileImportActivityTest {
     }
 
     private static void drain() throws Exception {
+        for (int i = 0; i < 1000 && com.best.deskclock.base.ForeignFileReader.readingForTest() > 0; i++) {
+            Thread.sleep(5);
+        }
         for (int i = 0; i < 4; i++) {
             CalendarAlarmSync.EXECUTOR.submit(() -> { }).get();
             com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
@@ -134,5 +137,73 @@ public class ProfileImportActivityTest {
             .setDataAndType(Uri.parse("content://com.example.files/root/document/42"), "application/octet-stream");
         assertFalse(mContext.getPackageManager().queryIntentActivities(other, 0).stream()
             .anyMatch(r -> r.activityInfo.name.equals(ProfileImportActivity.class.getName())));
+    }
+
+    private static String shownMessage() {
+        final AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+        assertTrue(dialog.isShowing());
+        return ((android.widget.TextView) dialog.findViewById(android.R.id.message)).getText().toString();
+    }
+
+    /** #128: a file that is only brackets says so instead of ending the app. */
+    @Test
+    public void deeplyNestedFileShowsTheError() throws Exception {
+        final Uri uri = Uri.parse("content://com.example.files/document/deep.json.mca");
+        Shadows.shadowOf(mCr).registerInputStream(uri,
+            new ByteArrayInputStream("[".repeat(250_000).getBytes(StandardCharsets.UTF_8)));
+        try (ActivityController<ProfileImportActivity> c = open(uri)) {
+            drain();
+            assertEquals(mContext.getString(R.string.profile_import_not_a_profile), shownMessage());
+            assertFalse(c.get().isFinishing());
+        }
+    }
+
+    /** #128: whatever the other app throws ends in the error message. */
+    @Test
+    public void failingFileSourceShowsTheError() throws Exception {
+        final Uri uri = Uri.parse("content://com.example.files/document/broken.json.mca");
+        Shadows.shadowOf(mCr).registerInputStream(uri, new java.io.InputStream() {
+            @Override
+            public int read() {
+                throw new IllegalStateException("broken");
+            }
+        });
+        try (ActivityController<ProfileImportActivity> c = open(uri)) {
+            drain();
+            assertEquals(mContext.getString(R.string.profile_import_unreadable), shownMessage());
+        }
+    }
+
+    /** #128: the app's background thread goes on while a file source hangs, and the user is told. */
+    @Test
+    public void hangingFileSourceBlocksNothingAndShowsTheError() throws Exception {
+        final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        final Uri uri = Uri.parse("content://com.example.files/document/hangs.json.mca");
+        Shadows.shadowOf(mCr).registerInputStream(uri, new java.io.InputStream() {
+            @Override
+            public int read() {
+                try {
+                    release.await(60, java.util.concurrent.TimeUnit.SECONDS);
+                } catch (InterruptedException e) {
+                    Thread.currentThread().interrupt();
+                }
+                return -1;
+            }
+        });
+        try (ActivityController<ProfileImportActivity> c = open(uri)) {
+            com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { })
+                .get(10, java.util.concurrent.TimeUnit.SECONDS);
+            assertEquals(1, com.best.deskclock.base.ForeignFileReader.readingForTest());
+            ShadowLooper.idleMainLooper(com.best.deskclock.base.ForeignFileReader.TIMEOUT_MS + 1000,
+                java.util.concurrent.TimeUnit.MILLISECONDS);
+            assertEquals(mContext.getString(R.string.profile_import_unreadable), shownMessage());
+            final android.app.Dialog dialog = ShadowDialog.getLatestDialog();
+            // The late answer changes nothing.
+            release.countDown();
+            drain();
+            assertEquals(dialog, ShadowDialog.getLatestDialog());
+        } finally {
+            release.countDown();
+        }
     }
 }
