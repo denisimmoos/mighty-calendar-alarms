@@ -468,4 +468,31 @@ public class BatteryReviewTest {
         }
         AppExecutors.getDiskIO().submit(() -> { }).get();
     }
+
+    /** #138: a longer meeting reaches the widgets with one refresh, a check without changes asks for none. */
+    @Test
+    public void changedEndRefreshesTheWidgetsOnce() {
+        addProfile();
+        for (int i = 1; i <= 3; i++) {
+            CalendarAlarmSyncTest.addEvent(i, 7, hoursFromNow(i + 1), "Alarm: " + i);
+        }
+        CalendarAlarmSync.syncAll(mContext);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        Shadows.shadowOf(mContext).clearBroadcastIntents();
+
+        CalendarAlarmSync.syncAll(mContext);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals("nothing changed", 0, nextAlarmBroadcasts());
+
+        // Two events end later; their alarms at the start stay as they are.
+        CalendarAlarmSyncTest.ENDS.put(1L, hoursFromNow(8));
+        CalendarAlarmSyncTest.ENDS.put(2L, hoursFromNow(9));
+        CalendarAlarmSync.syncAll(mContext);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals("two ends changed", 1, nextAlarmBroadcasts());
+
+        CalendarAlarmSync.syncAll(mContext);
+        Shadows.shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(2));
+        assertEquals("nothing changed since", 1, nextAlarmBroadcasts());
+    }
 }
