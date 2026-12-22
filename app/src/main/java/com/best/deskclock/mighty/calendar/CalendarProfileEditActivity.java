@@ -50,6 +50,8 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private static final String EXTRA_PROFILE_ID = "extra_profile_id";
     private static final String EXTRA_CLONE_FROM = "extra_clone_from";
     private static final String EXTRA_DELETED = "extra_deleted";
+    /** The form's values, only there once the profile was read. */
+    private static final String STATE_FORM = "state_form";
     private static final String STATE_CALENDAR_ID = "state_calendar_id";
     private static final String STATE_ACCOUNT_NAME = "state_account_name";
     private static final String STATE_CALENDAR_NAME = "state_calendar_name";
@@ -59,6 +61,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private static final String STATE_FLASH_WIFI_NETWORKS = "state_flash_wifi_networks";
     /** Which list a chosen network goes to: 0 ring condition, 1 vibrate only, 2 flash only. */
     private static final String STATE_WIFI_TARGET = "state_wifi_target";
+    private static final String STATE_WIFI_CHOOSE = "state_wifi_choose";
     private static final String STATE_ALL_DAY_MINUTES = "state_all_day_minutes";
     private static final String STATE_OPENED_ENABLED = "state_opened_enabled";
     private static final String STATE_OPENED_CALENDAR_ID = "state_opened_calendar_id";
@@ -76,6 +79,16 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
     /** The profile being edited; its form fields are only copied in on save. */
     private CalendarProfile mProfile;
+
+    /**
+     * The form's values from before the screen was rebuilt, or {@code null}. A result that arrives
+     * before the profile is read is written here, so it is applied with them.
+     */
+    @Nullable
+    private Bundle mSavedForm;
+
+    /** Results that need the form and arrived before the profile was read. */
+    private final List<Runnable> mWhenLoaded = new java.util.ArrayList<>();
 
     private boolean mIsNew;
     /** Shows a profile in Settings > Deleted profiles: its settings can't be changed, only restored. */
@@ -108,7 +121,14 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             if (result.getResultCode() == RESULT_OK && result.getData() != null) {
                 final Uri uri = androidx.core.content.IntentCompat.getParcelableExtra(result.getData(),
                     RingtoneManager.EXTRA_RINGTONE_PICKED_URI, Uri.class);
-                mProfile.ringtone = uri != null ? uri : RingtoneUtils.RINGTONE_SILENT;
+                final Uri sound = uri != null ? uri : RingtoneUtils.RINGTONE_SILENT;
+                if (mProfile == null) {
+                    if (mSavedForm != null) {
+                        mSavedForm.putString(STATE_RINGTONE, sound.toString());
+                    }
+                    return;
+                }
+                mProfile.ringtone = sound;
                 bindRingtone();
             }
         });
@@ -139,6 +159,12 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         new ActivityResultContracts.StartActivityForResult(), result -> {
             final String task = TaskerBridge.pickedTask(result.getData());
             if (result.getResultCode() == RESULT_OK && task != null && mBinding != null) {
+                if (mProfile == null) {
+                    if (mSavedForm != null) {
+                        mSavedForm.putString(STATE_TASKER_TASK, task);
+                    }
+                    return;
+                }
                 mTaskerTask = task;
                 bindTaskerTask();
             }
@@ -159,7 +185,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
     private boolean mChooseWifiAfterPermission;
 
     private final ActivityResultLauncher<String[]> mLocationPermissionLauncher = registerForActivityResult(
-        new ActivityResultContracts.RequestMultiplePermissions(), result -> {
+        new ActivityResultContracts.RequestMultiplePermissions(), result -> whenLoaded(() -> {
             if (CalendarWifi.hasForegroundPermission(this)) {
                 if (mChooseWifiAfterPermission) {
                     mChooseWifiAfterPermission = false;
@@ -172,13 +198,13 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                 CustomToast.showLong(this, getString(R.string.calendar_alarm_wifi_permission));
             }
             updateWifiPermission();
-        });
+        }));
 
     private final ActivityResultLauncher<String> mBackgroundLocationLauncher = registerForActivityResult(
         new ActivityResultContracts.RequestPermission(), granted -> updateWifiPermission());
 
     private final ActivityResultLauncher<String> mWriteCalendarLauncher = registerForActivityResult(
-        new ActivityResultContracts.RequestPermission(), granted -> {
+        new ActivityResultContracts.RequestPermission(), granted -> whenLoaded(() -> {
             if (!granted && mBinding != null) {
                 // Both options change the calendar: neither works without the permission.
                 final boolean moving = mBinding.moveStartOnSnoozeSwitch.isChecked();
@@ -187,16 +213,25 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
                 CustomToast.showLong(this, getString(moving
                     ? R.string.calendar_alarm_move_start_permission : R.string.calendar_alarm_extend_permission));
             }
-        });
+        }));
 
     private final ActivityResultLauncher<String> mPermissionLauncher = registerForActivityResult(
-        new ActivityResultContracts.RequestPermission(), granted -> {
+        new ActivityResultContracts.RequestPermission(), granted -> whenLoaded(() -> {
             if (granted) {
                 chooseCalendar();
             } else {
                 CustomToast.showLong(this, getString(R.string.calendar_alarm_permission_denied));
             }
-        });
+        }));
+
+    /** Runs {@code action} now, or once the profile is read. */
+    private void whenLoaded(Runnable action) {
+        if (mProfile == null) {
+            mWhenLoaded.add(action);
+        } else {
+            action.run();
+        }
+    }
 
     public static Intent createIntent(Context context, long profileId) {
         return new Intent(context, CalendarProfileEditActivity.class).putExtra(EXTRA_PROFILE_ID, profileId);
@@ -231,6 +266,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
 
         mBinding = CalendarProfileEditActivityBinding.inflate(getLayoutInflater(), mBaseBinding.contentFrame, true);
         mShare.restoreState(savedInstanceState);
+        mSavedForm = savedInstanceState == null ? null : savedInstanceState.getBundle(STATE_FORM);
 
         final long profileId = getIntent().getLongExtra(EXTRA_PROFILE_ID, CalendarProfile.INVALID_ID);
         final boolean deletedExtra = getIntent().getBooleanExtra(EXTRA_DELETED, false);
@@ -246,7 +282,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
             final Loaded loaded = load(resolver, profileId, deletedExtra, cloneFrom);
             AppExecutors.getMainThread().post(() -> {
                 if (mBinding != null && !isFinishing() && !isDestroyed()) {
-                    onLoaded(loaded, savedInstanceState);
+                    onLoaded(loaded, mSavedForm);
                 }
             });
         });
@@ -284,6 +320,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         return loaded;
     }
 
+    /** @param savedInstanceState the form's values from before the screen was rebuilt, or {@code null} */
     private void onLoaded(Loaded loaded, @Nullable Bundle savedInstanceState) {
         if (loaded.gone) {
             // Restored or deleted permanently meanwhile.
@@ -341,6 +378,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         if (savedInstanceState != null) {
             final int target = savedInstanceState.getInt(STATE_WIFI_TARGET, 0);
             mWifiTarget = target == 1 ? mVibrateWifiNetworks : target == 2 ? mFlashWifiNetworks : mWifiNetworks;
+            mChooseWifiAfterPermission = savedInstanceState.getBoolean(STATE_WIFI_CHOOSE);
         }
         if (savedInstanceState != null) {
             mAllDayMinutes = savedInstanceState.getInt(STATE_ALL_DAY_MINUTES, mAllDayMinutes);
@@ -377,6 +415,11 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         mBinding.getRoot().setVisibility(VISIBLE);
         mBaseBinding.collapsingToolbar.setTitle(getActivityTitle());
         updateWifiPermission();
+        mSavedForm = null;
+        for (Runnable action : mWhenLoaded) {
+            action.run();
+        }
+        mWhenLoaded.clear();
     }
 
     /**
@@ -429,8 +472,16 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         super.onSaveInstanceState(outState);
         mShare.saveState(outState);
         if (mProfile == null) {
+            // Not read yet: only what was already there before is kept.
+            outState.putBundle(STATE_FORM, mSavedForm);
             return;
         }
+        final Bundle form = new Bundle();
+        saveForm(form);
+        outState.putBundle(STATE_FORM, form);
+    }
+
+    private void saveForm(Bundle outState) {
         outState.putLong(STATE_CALENDAR_ID, mProfile.calendarId);
         outState.putString(STATE_ACCOUNT_NAME, mProfile.accountName);
         outState.putString(STATE_CALENDAR_NAME, mProfile.calendarName);
@@ -448,6 +499,7 @@ public final class CalendarProfileEditActivity extends CollapsingToolbarBaseActi
         outState.putLong(STATE_TASKER_OFF_UNTIL, mTaskerOffUntil);
         outState.putLong(STATE_FOCUS_OFF_UNTIL, mFocusOffUntil);
         outState.putInt(STATE_WIFI_TARGET, mWifiTarget == mVibrateWifiNetworks ? 1 : mWifiTarget == mFlashWifiNetworks ? 2 : 0);
+        outState.putBoolean(STATE_WIFI_CHOOSE, mChooseWifiAfterPermission);
     }
 
     @Override

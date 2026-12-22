@@ -78,6 +78,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     /** Contacts picked with Add contact, see {@link TaskLists.TaskList#contacts()}. */
     private final Map<String, String> mContacts = new TreeMap<>();
     private boolean mSaved;
+    /** Whether the list was read; before, there is nothing to keep when the screen is rebuilt. */
+    private boolean mLoaded;
     private TaskAdapter mAdapter;
     private ItemTouchHelper mTouchHelper;
     /** Index of a task just added, to give it the keyboard once it is shown. */
@@ -147,7 +149,8 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
             () -> TaskLists.clean(mListId, currentName(), mTasks, mFiles, mContacts));
         mBringBack = new TaskListBringBackEditor(this, mBinding);
 
-        if (savedInstanceState != null) {
+        if (savedInstanceState != null && savedInstanceState.containsKey(STATE_TASKS)) {
+            mLoaded = true;
             mTasks.addAll(savedInstanceState.getStringArrayList(STATE_TASKS));
             final ArrayList<String> uris = savedInstanceState.getStringArrayList(STATE_FILE_URIS);
             final ArrayList<String> names = savedInstanceState.getStringArrayList(STATE_FILE_NAMES);
@@ -178,6 +181,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                 if (isFinishing() || isDestroyed()) {
                     return;
                 }
+                mLoaded = true;
                 if (list != null) {
                     mBinding.taskListNameInput.setText(list.name());
                     mTasks.addAll(list.tasks());
@@ -198,6 +202,9 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
+        if (!mLoaded) {
+            return;
+        }
         outState.putStringArrayList(STATE_TASKS, new ArrayList<>(mTasks));
         final ArrayList<String> uris = new ArrayList<>();
         final ArrayList<String> names = new ArrayList<>();
