@@ -48,7 +48,9 @@ public class BackupCompletenessTest {
         CalendarAlarmSync.KEY_LAST_CHECK,
         "key_calendar_alarm_permission_notified",
         CalendarAlarmStatus.KEY_CALENDAR_PERMISSION_ASKED,
-        CalendarAlarmWakeReceiver.KEY_NEXT_CHECK, MorningAgenda.KEY_SHOWN_DAY));
+        CalendarAlarmWakeReceiver.KEY_NEXT_CHECK, MorningAgenda.KEY_SHOWN_DAY,
+        "key_location_permission_asked", "key_tasker_permission_asked", "key_contacts_permission_asked",
+        AlarmSeriesActivity.KEY_LAST_CALENDAR));
 
     private static final int[] SCREENS = {
         R.xml.settings, R.xml.settings_about, R.xml.settings_alarm, R.xml.settings_alarm_display,
@@ -107,6 +109,11 @@ public class BackupCompletenessTest {
             .putInt(com.best.deskclock.mighty.tasklist.TaskListBringBack.KEY_STOP, 120)
             .putInt(com.best.deskclock.mighty.tasklist.TaskListBringBack.KEY_SIGNAL,
                 com.best.deskclock.mighty.tasklist.TaskListBringBack.SIGNAL_VIBRATE)
+            // State of the old phone, not restored (#132).
+            .putBoolean("key_location_permission_asked", true)
+            .putBoolean("key_tasker_permission_asked", true)
+            .putBoolean("key_contacts_permission_asked", true)
+            .putLong(AlarmSeriesActivity.KEY_LAST_CALENDAR, 7L)
             // Two named stopwatches, the first one running.
             .putStringSet("stopwatches_list", new HashSet<>(Arrays.asList("1", "2")))
             .putString("sw_label_1", "Tea")
@@ -141,7 +148,9 @@ public class BackupCompletenessTest {
         DeviceStats.reset(context);
         com.best.deskclock.mighty.mute.GlobalMuteController.disable(context);
         com.best.deskclock.mighty.mute.GlobalMuteController.disableOff(context);
-        BackupAndRestoreUtils.readJson(context, prefs, new ByteArrayInputStream(out.toByteArray()));
+        final Set<Integer> failed =
+            BackupAndRestoreUtils.readJson(context, prefs, new ByteArrayInputStream(out.toByteArray()));
+        assertTrue("A good backup must not name failed parts: " + failed, failed.isEmpty());
         com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
 
         final Map<String, ?> after = prefs.getAll();
@@ -161,6 +170,9 @@ public class BackupCompletenessTest {
             }
         }
         assertTrue("Settings not restored: " + missing, missing.isEmpty());
+        for (String key : NOT_RESTORED) {
+            assertTrue(key + " of the old phone was restored", !after.containsKey(key));
+        }
         assertTrue(JsonBackupManager.isScheduleEnabled(context));
         assertEquals(12, JsonBackupManager.getIntervalHours(context));
         assertEquals(3, DeviceStats.getTotalRingCount(context));
