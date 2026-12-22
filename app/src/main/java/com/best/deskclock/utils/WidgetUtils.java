@@ -518,43 +518,73 @@ public class WidgetUtils {
         // And the morning agenda, while today's is shown.
         MorningAgenda.refreshIfShown(context);
 
-        Class<?>[] widgetProviders = {
-            DigitalAppWidgetProvider.class,
-            NextAlarmAppWidgetProvider.class,
-            VerticalAppWidgetProvider.class
-        };
+        updateDigitalWidgets(context, null);
+    }
 
+    /** The widgets that show the date or the next alarm; they share the midnight update. */
+    private static final Class<?>[] DIGITAL_WIDGETS = {
+        DigitalAppWidgetProvider.class,
+        NextAlarmAppWidgetProvider.class,
+        VerticalAppWidgetProvider.class
+    };
+
+    /**
+     * Shows the date and the next alarm on the digital, vertical and next alarm widgets as they are
+     * now, with one read of the next alarm for all of them.
+     *
+     * @param finished runs once the widgets are updated, also when there are none or a read failed
+     */
+    public static void updateDigitalWidgets(Context context, @Nullable Runnable finished) {
         // All digital widgets show the same next alarm: work it out once for all of them (#87).
         // Only with widgets on the home screen, and only once the storage is unlocked.
-        if (!hasDigitalWidget(context, widgetProviders)) {
+        if (!hasDigitalWidget(context)) {
+            if (finished != null) {
+                finished.run();
+            }
             return;
         }
         // The next alarm and its calendar event are read off the main thread; the widgets are
         // built on it, as their clock and city data need (#93).
         final Context appContext = context.getApplicationContext();
         AppExecutors.getDiskIO().execute(() -> {
-            final AlarmInstance next =
-                AlarmStateManager.getNextRingingAlarm(appContext);
-            NextAlarmAppWidgetProvider.prefetch(appContext, next);
-            AppExecutors.getMainThread().post(() ->
-                AlarmStateManager.withNextRingingAlarm(next, () -> {
-                    // What the widgets show now, so the Wi-Fi listener knows it too (#89).
-                    NextAlarmWifiRefresher.noteShown(appContext,
-                        next == null ? -1 : next.mId);
-                    for (Class<?> provider : widgetProviders) {
-                        updateWidget(appContext, provider);
+            final AlarmInstance next;
+            try {
+                next = AlarmStateManager.getNextRingingAlarm(appContext);
+                NextAlarmAppWidgetProvider.prefetch(appContext, next);
+            } catch (RuntimeException e) {
+                LogUtils.e("WidgetUtils: could not read the next alarm for the widgets", e);
+                if (finished != null) {
+                    finished.run();
+                }
+                return;
+            }
+            AppExecutors.getMainThread().post(() -> {
+                try {
+                    AlarmStateManager.withNextRingingAlarm(next, () -> {
+                        // What the widgets show now, so the Wi-Fi listener knows it too (#89).
+                        NextAlarmWifiRefresher.noteShown(appContext,
+                            next == null ? -1 : next.mId);
+                        for (Class<?> provider : DIGITAL_WIDGETS) {
+                            updateWidget(appContext, provider);
+                        }
+                    });
+                } finally {
+                    if (finished != null) {
+                        finished.run();
                     }
-                }));
+                }
+            });
         });
     }
 
-    private static boolean hasDigitalWidget(Context context, Class<?>[] widgetProviders) {
+    /** @return whether a digital, vertical or next alarm widget is on the home screen */
+    public static boolean hasDigitalWidget(Context context) {
         try {
             final AppWidgetManager wm = AppWidgetManager.getInstance(context);
             if (wm == null) {
                 return false;
             }
-            for (Class<?> provider : widgetProviders) {
+            for (Class<?> provider : DIGITAL_WIDGETS) {
                 if (wm.getAppWidgetIds(new ComponentName(context, provider)).length > 0) {
                     return true;
                 }

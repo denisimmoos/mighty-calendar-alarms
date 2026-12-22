@@ -26,9 +26,6 @@ public class DailyWidgetUpdateReceiver extends BroadcastReceiver {
     public void onReceive(Context context, Intent intent) {
         LOGGER.i("onReceive:" + intent);
 
-        WidgetUtils.updateWidget(context, DigitalAppWidgetProvider.class);
-        WidgetUtils.updateWidget(context, VerticalAppWidgetProvider.class);
-
         // Reschedule the alarm for the next day at midnight
         Calendar calendar = Calendar.getInstance();
         calendar.set(Calendar.HOUR_OF_DAY, 0);
@@ -47,6 +44,10 @@ public class DailyWidgetUpdateReceiver extends BroadcastReceiver {
         AlarmManager alarmManager = context.getApplicationContext().getSystemService(AlarmManager.class);
         com.best.deskclock.utils.WidgetUtils.setExactIfAllowed(context, alarmManager, AlarmManager.RTC,
             calendar.getTimeInMillis(), newPendingIntent);
+
+        // The date, and "Today" or "Tomorrow" of the next alarm, on all widgets that show them.
+        final PendingResult result = goAsync();
+        WidgetUtils.updateDigitalWidgets(context, result == null ? null : result::finish);
     }
 
 }
