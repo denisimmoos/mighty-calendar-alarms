@@ -1,0 +1,8 @@
+• Security: on Android 12 and older, other apps can no longer stop a ringing alarm.
+• Moved or deleted events no longer keep their old alarm.
+• A difficult regex can't stop the calendar checks any more.
+• Alarms ring even if a sound, the flash or a sensor fails.
+• Backups are checked completely before a restore.
+• Right date on the Clock tab and widgets after midnight.
+• Entries stay when you rotate the phone.
+• Better with a screen reader, corrected texts.
