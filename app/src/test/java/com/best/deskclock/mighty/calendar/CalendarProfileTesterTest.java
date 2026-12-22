@@ -201,4 +201,17 @@ public class CalendarProfileTesterTest {
         assertNull(CalendarProfileTester.create(mContext, id, System.currentTimeMillis()));
         assertTrue(Alarm.getAlarms(mCr, null).isEmpty());
     }
+
+    /** Issue #148: a test that can't ring says so. */
+    @Test
+    public void aFailedTestIsShown() throws Exception {
+        CalendarProfileTester.start(mContext, mProfile.id + 100);
+        drain();
+        Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+
+        final android.widget.Toast toast = org.robolectric.shadows.ShadowToast.getLatestToast();
+        assertNotNull("The failed test says nothing", toast);
+        assertEquals(mContext.getString(com.best.deskclock.R.string.calendar_alarm_test_failed),
+            ((android.widget.TextView) toast.getView().findViewById(com.best.deskclock.R.id.toast_text)).getText().toString());
+    }
 }
