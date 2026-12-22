@@ -20,10 +20,12 @@ import android.provider.CalendarContract;
 
 import androidx.test.core.app.ApplicationProvider;
 
+import com.best.deskclock.DeskClockApplication;
 import com.best.deskclock.alarms.AlarmInitReceiver;
 import com.best.deskclock.alarms.PowerOffAlarmReceiver;
 import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.base.PackageReplacedReceiver;
+import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarProfile;
 
@@ -41,6 +43,8 @@ import org.robolectric.shadows.ShadowPowerManager;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 
 /**
  * After a restart, an app update, a change of time or of time zone, Android has dropped or
@@ -177,6 +181,51 @@ public class AlarmInitReceiverTest {
     @Test
     public void appUpdateSetsTheAlarmsAgain() throws Exception {
         assertAlarmsSetAgainAfter(Intent.ACTION_MY_PACKAGE_REPLACED);
+    }
+
+    private int globalId() {
+        return SettingsDAO.getGlobalIntentId(DeskClockApplication.getDefaultSharedPreferences(mContext));
+    }
+
+    /** #128: the receiver is exported, so an explicit broadcast can bring any action, or none. */
+    @Test
+    public void otherActionsChangeNothing() throws Exception {
+        deleteAllAlarms();
+        final int before = globalId();
+        for (String action : new String[]{Intent.ACTION_TIME_TICK, "com.example.ANYTHING", null}) {
+            send(new Intent(action).setClass(mContext, AlarmInitReceiver.class));
+        }
+        assertEquals(before, globalId());
+        assertTrue(mAlarms.getScheduledAlarms().isEmpty());
+    }
+
+    /**
+     * #128: the wake-ups already set stay valid until the repair that sets them again has its
+     * turn, also if the background thread is busy.
+     */
+    @Test
+    public void alarmsStayValidUntilTheRepairRuns() throws Exception {
+        final int before = globalId();
+        final CountDownLatch release = new CountDownLatch(1);
+        AppExecutors.getDiskIO().execute(() -> {
+            try {
+                release.await(30, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        try {
+            mContext.sendBroadcast(new Intent(Intent.ACTION_TIME_CHANGED).setPackage(mContext.getPackageName()));
+            Shadows.shadowOf(Looper.getMainLooper()).idle();
+            assertEquals(before, globalId());
+        } finally {
+            release.countDown();
+        }
+        drain();
+        assertEquals(before + 1, globalId());
+        for (AlarmInstance instance : AlarmInstance.getInstances(mCr, null)) {
+            assertTrue(hasWakeUpAt(instance.getNotificationTime(mContext).getTimeInMillis()));
+        }
     }
 
     @Test
