@@ -15,6 +15,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.storage.StorageManager;
 import android.service.quicksettings.TileService;
 import android.text.format.DateFormat;
 
@@ -399,7 +400,7 @@ public class BackupRestoreFragment extends ScreenFragment
     @VisibleForTesting
     List<Integer> restoreBackup(Context context, Uri uri) throws IOException, JSONException {
         // Files that don't fit on the phone must be found before the old ones are deleted too.
-        final long free = context.getFilesDir().getUsableSpace();
+        final long free = freeSpace(context);
         try (InputStream check = context.getContentResolver().openInputStream(uri)) {
             if (!isReadableBackup(check, MAX_SETTINGS_BYTES, MAX_ENTRY_BYTES,
                 free > 0 ? Math.min(free, MAX_TOTAL_BYTES) : MAX_TOTAL_BYTES, MAX_ENTRIES)) {
@@ -410,6 +411,17 @@ public class BackupRestoreFragment extends ScreenFragment
         wipeCustomMediaBeforeRestore(context);
 
         return restorePreferences(context, uri);
+    }
+
+    /** @return the bytes that fit on the phone, with the cache Android can clear; 0 if unknown */
+    private static long freeSpace(Context context) {
+        try {
+            final StorageManager storage = context.getSystemService(StorageManager.class);
+            return storage.getAllocatableBytes(storage.getUuidForPath(context.getFilesDir()));
+        } catch (IOException | RuntimeException e) {
+            LogUtils.w("BackupRestoreFragment: the free space is unknown", e);
+            return 0;
+        }
     }
 
     static boolean isReadableBackup(@androidx.annotation.Nullable InputStream in) {
