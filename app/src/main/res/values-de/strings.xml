@@ -370,6 +370,9 @@
     <string name="hour_default_color_title">Standardfarbe für Stunden verwenden</string>
     <string name="widget_max_font_size_title">Schriftgröße des Widgets</string>
     <string name="restart_app_dialog_title_for_restore">Wiederherstellung abgeschlossen</string>
+    <string name="restart_app_dialog_title_restore_incomplete">Wiederherstellung unvollständig</string>
+    <string name="restore_parts_failed">Diese Teile konnten nicht vollständig wiederhergestellt werden: %1$s.</string>
+    <string name="restore_part_files">Schriften, Bilder und Töne</string>
     <string name="black_accent_color">Schwarz</string>
     <string name="sw_volume_up_action_title">Lauter-Taste</string>
     <string name="sw_long_press_volume_up_action_title">Lauter-Taste (lange drücken)</string>

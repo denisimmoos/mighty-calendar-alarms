@@ -104,6 +104,11 @@ public final class CalendarAlarmStatus {
         editor.remove(CalendarAlarmSync.KEY_LAST_CHECK).remove(KEY_PERMISSION_NOTIFIED)
             // Whether Android was already asked for calendar access on this phone.
             .remove(KEY_CALENDAR_PERMISSION_ASKED)
+            // The same for location, Tasker and contacts.
+            .remove("key_location_permission_asked").remove("key_tasker_permission_asked")
+            .remove(com.best.deskclock.mighty.tasklist.TaskListContacts.KEY_PERMISSION_ASKED)
+            // The calendar of the last new series: its number is another calendar on another phone.
+            .remove(AlarmSeriesActivity.KEY_LAST_CALENDAR)
             // When this phone plans its next hourly calendar check.
             .remove(CalendarAlarmWakeReceiver.KEY_NEXT_CHECK)
             // Which day's morning agenda this phone shows.

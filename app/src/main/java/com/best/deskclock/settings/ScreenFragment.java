@@ -699,12 +699,17 @@ public abstract class ScreenFragment extends PreferenceFragmentCompat {
      * @return a dialog to be displayed after a restore or reset.
      */
     protected AlertDialog restartAppDialog(Context appContext, boolean isResettingApp) {
+        final boolean partsFailed = !isResettingApp && !BackupAndRestoreUtils.failedRestoreParts.isEmpty();
         final AlertDialog dialog = CustomDialog.create(
             requireActivity(),
             null,
             AppCompatResources.getDrawable(requireContext(), isResettingApp ? R.drawable.ic_reset_settings :R.drawable.ic_backup_restore),
-            getString(isResettingApp ? R.string.restart_app_dialog_title_for_reset : R.string.restart_app_dialog_title_for_restore),
-            getString(R.string.restart_app_dialog_message),
+            getString(isResettingApp ? R.string.restart_app_dialog_title_for_reset
+                : partsFailed ? R.string.restart_app_dialog_title_restore_incomplete
+                : R.string.restart_app_dialog_title_for_restore),
+            (partsFailed ? BackupAndRestoreUtils.getFailedPartsText(requireContext(),
+                BackupAndRestoreUtils.failedRestoreParts) + "\n\n" : "")
+                + getString(R.string.restart_app_dialog_message),
             null,
             getString(android.R.string.ok),
             (d, w) -> {

@@ -90,9 +90,11 @@ import com.best.deskclock.uicomponents.pagetransformers.DepthPageTransformer;
 import com.best.deskclock.uicomponents.pagetransformers.FlipPageTransformer;
 import com.best.deskclock.uicomponents.pagetransformers.GatePageTransformer;
 import com.best.deskclock.uicomponents.pagetransformers.ZoomOutPageTransformer;
+import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.best.deskclock.uicomponents.toast.SnackbarManager;
 import com.best.deskclock.uidata.TabListener;
 import com.best.deskclock.uidata.UiDataModel;
+import com.best.deskclock.utils.BackupAndRestoreUtils;
 import com.best.deskclock.utils.InsetsUtils;
 import com.best.deskclock.utils.NotificationUtils;
 import com.best.deskclock.utils.PermissionUtils;
@@ -118,6 +120,9 @@ public class DeskClock extends BaseActivity implements FabContainer {
 
     /** Opens the Calendar tab, e.g. from an alarm notification. */
     public static final String ACTION_SHOW_CALENDAR_ALARMS = "com.best.deskclock.action.SHOW_CALENDAR_ALARMS";
+
+    /** The parts a restore could not bring back, see {@link BackupAndRestoreUtils#readJson}. */
+    public static final String EXTRA_FAILED_RESTORE_PARTS = "extra_failed_restore_parts";
 
 
     private DeskClockBinding mBinding;
@@ -232,6 +237,13 @@ public class DeskClock extends BaseActivity implements FabContainer {
             if (intent.getBooleanExtra(EXTRA_UPDATE_ALARM_NOTIFICATIONS, false)) {
                 NotificationUtils.updateAlarmNotifications(this);
                 intent.removeExtra(EXTRA_UPDATE_ALARM_NOTIFICATIONS);
+            }
+
+            // The app restarted by itself after a restore: what did not come back.
+            final List<Integer> failedParts = intent.getIntegerArrayListExtra(EXTRA_FAILED_RESTORE_PARTS);
+            if (failedParts != null && !failedParts.isEmpty()) {
+                CustomToast.showLong(this, BackupAndRestoreUtils.getFailedPartsText(this, failedParts));
+                intent.removeExtra(EXTRA_FAILED_RESTORE_PARTS);
             }
         }
 

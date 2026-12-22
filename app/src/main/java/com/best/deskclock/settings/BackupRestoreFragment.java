@@ -53,7 +53,11 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.io.OutputStream;
+import java.util.ArrayList;
 import java.util.Date;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipInputStream;
 
@@ -65,6 +69,12 @@ public class BackupRestoreFragment extends ScreenFragment
     implements Preference.OnPreferenceClickListener, Preference.OnPreferenceChangeListener {
 
     private static final String BACKUP_JSON_FILE_NAME = "settings.json";
+
+    // Far above any real backup: a larger file is damaged or made to fill the phone.
+    private static final long MAX_SETTINGS_BYTES = 32L << 20;
+    private static final long MAX_ENTRY_BYTES = 256L << 20;
+    private static final long MAX_TOTAL_BYTES = 2L << 30;
+    private static final int MAX_ENTRIES = 5000;
 
     Preference mBackupToFilePref;
     Preference mRestoreFromFilePref;
@@ -126,17 +136,7 @@ public class BackupRestoreFragment extends ScreenFragment
 
             AppExecutors.getDiskIO().execute(() -> {
                 try {
-                    // Check the whole file first: a ZIP that isn't a backup of this app, or a
-                    // broken one, must change nothing and show the error (issue #55).
-                    try (InputStream check = appContext.getContentResolver().openInputStream(uri)) {
-                        if (!isReadableBackup(check)) {
-                            throw new IOException("Not a readable backup of this app");
-                        }
-                    }
-
-                    wipeCustomMediaBeforeRestore(appContext);
-
-                    restorePreferences(appContext, uri);
+                    BackupAndRestoreUtils.failedRestoreParts = restoreBackup(appContext, uri);
                     // Linked task-list files are not in the backup: links whose copy is gone get
                     // their file again from where it was picked, where that can still be read.
                     com.best.deskclock.mighty.tasklist.TaskListFiles.restoreMissing(appContext);
@@ -159,12 +159,14 @@ public class BackupRestoreFragment extends ScreenFragment
                             restartIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
                             restartIntent.putExtra(EXTRA_UPDATE_WIDGETS, true);
                             restartIntent.putExtra(EXTRA_UPDATE_ALARM_NOTIFICATIONS, true);
+                            restartIntent.putIntegerArrayListExtra(DeskClock.EXTRA_FAILED_RESTORE_PARTS,
+                                new ArrayList<>(BackupAndRestoreUtils.failedRestoreParts));
 
                             appContext.startActivity(restartIntent);
                             Runtime.getRuntime().exit(0);
                         }
                     });
-                } catch (Exception e) {
+                } catch (Exception | OutOfMemoryError | StackOverflowError e) {
                     LogUtils.e("Error reading the restore file", e);
 
                     AppExecutors.getMainThread().post(() -> {
@@ -389,12 +391,40 @@ public class BackupRestoreFragment extends ScreenFragment
     }
 
     /**
+     * Restores a backup. The whole file is checked first: a ZIP that isn't a backup of this app,
+     * or a broken one, changes nothing (issue #55).
+     *
+     * @return the names (string resources) of the parts that could not be restored
+     */
+    @VisibleForTesting
+    List<Integer> restoreBackup(Context context, Uri uri) throws IOException, JSONException {
+        // Files that don't fit on the phone must be found before the old ones are deleted too.
+        final long free = context.getFilesDir().getUsableSpace();
+        try (InputStream check = context.getContentResolver().openInputStream(uri)) {
+            if (!isReadableBackup(check, MAX_SETTINGS_BYTES, MAX_ENTRY_BYTES,
+                free > 0 ? Math.min(free, MAX_TOTAL_BYTES) : MAX_TOTAL_BYTES, MAX_ENTRIES)) {
+                throw new IOException("Not a readable backup of this app");
+            }
+        }
+
+        wipeCustomMediaBeforeRestore(context);
+
+        return restorePreferences(context, uri);
+    }
+
+    static boolean isReadableBackup(@androidx.annotation.Nullable InputStream in) {
+        return isReadableBackup(in, MAX_SETTINGS_BYTES, MAX_ENTRY_BYTES, MAX_TOTAL_BYTES, MAX_ENTRIES);
+    }
+
+    /**
      * @return {@code true} if the stream is a complete ZIP that contains a {@code settings.json}
      *     with the settings sections of this app's backups. Reads every entry to the end, so a
-     *     cut-off file is found before anything is changed.
+     *     cut-off file is found before anything is changed. A file above one of the limits is
+     *     refused.
      */
-    @androidx.annotation.VisibleForTesting
-    static boolean isReadableBackup(@androidx.annotation.Nullable InputStream in) {
+    @VisibleForTesting
+    static boolean isReadableBackup(@androidx.annotation.Nullable InputStream in, long maxSettings, long maxEntry,
+                                    long maxTotal, int maxEntries) {
         if (in == null) {
             return false;
         }
@@ -402,11 +432,22 @@ public class BackupRestoreFragment extends ScreenFragment
         try (ZipInputStream zip = new ZipInputStream(in)) {
             final byte[] buffer = new byte[8192];
             ZipEntry entry;
+            long total = 0;
+            int entries = 0;
             while ((entry = zip.getNextEntry()) != null) {
+                if (++entries > maxEntries) {
+                    throw new IOException("Too many files");
+                }
+                long size = 0;
                 final java.io.ByteArrayOutputStream json = BACKUP_JSON_FILE_NAME.equals(entry.getName())
                     ? new java.io.ByteArrayOutputStream() : null;
                 int read;
                 while ((read = zip.read(buffer)) > 0) {
+                    size += read;
+                    total += read;
+                    if (size > (json != null ? maxSettings : maxEntry) || total > maxTotal) {
+                        throw new IOException("Too large: " + entry.getName());
+                    }
                     if (json != null) {
                         json.write(buffer, 0, read);
                     }
@@ -414,33 +455,41 @@ public class BackupRestoreFragment extends ScreenFragment
                 if (json != null) {
                     final org.json.JSONObject settings = new org.json.JSONObject(
                         json.toString(java.nio.charset.StandardCharsets.UTF_8.name()));
-                    settingsOk = settings.has("Boolean settings") && settings.has("String settings")
-                        && settings.has("Integer settings") && settings.has("Long settings");
+                    BackupAndRestoreUtils.checkStructure(settings);
+                    settingsOk = true;
                 }
                 zip.closeEntry();
             }
-        } catch (IOException | JSONException | RuntimeException e) {
+        } catch (IOException | JSONException | RuntimeException | OutOfMemoryError | StackOverflowError e) {
             LogUtils.w("Restore: the file is not a readable backup: " + e.getClass().getSimpleName());
             return false;
         }
         return settingsOk;
     }
 
-    private void restorePreferences(Context context, Uri uri) throws IOException, JSONException {
+    private List<Integer> restorePreferences(Context context, Uri uri) throws IOException, JSONException {
         try (InputStream inputStream = context.getContentResolver().openInputStream(uri);
              ZipInputStream zipInputStream = new ZipInputStream(inputStream)) {
 
+            final Set<Integer> failedParts = new LinkedHashSet<>();
             ZipEntry zipEntry;
 
             while ((zipEntry = zipInputStream.getNextEntry()) != null) {
                 if (zipEntry.getName().equals(BACKUP_JSON_FILE_NAME)) {
-                    BackupAndRestoreUtils.readJson(context, mPrefs, zipInputStream);
-                } else {
-                    restoreFileFromZip(context, zipInputStream, zipEntry.getName());
+                    failedParts.addAll(BackupAndRestoreUtils.readJson(context, mPrefs, zipInputStream));
+                } else if (!zipEntry.isDirectory()) {
+                    try {
+                        restoreFileFromZip(context, zipInputStream, zipEntry.getName());
+                    } catch (IOException e) {
+                        // The other files and the settings still come back.
+                        LogUtils.e("Could not restore " + zipEntry.getName(), e);
+                        failedParts.add(R.string.restore_part_files);
+                    }
                 }
 
                 zipInputStream.closeEntry();
             }
+            return new ArrayList<>(failedParts);
         }
     }
 
@@ -452,17 +501,20 @@ public class BackupRestoreFragment extends ScreenFragment
             return;
         }
 
-        File outputFile = new File(context.getFilesDir(), fileName);
+        final String prefKey = getCustomFilePrefKey(fileName);
+        // Fonts and images go where picked ones are, so the alarm screen has them before the first
+        // unlock. Custom sounds are moved there with the settings.
+        final File dir = (prefKey == null ? context : Utils.getSafeStorageContext(context)).getFilesDir();
+        File outputFile = new File(dir, fileName);
         // Only files inside the app's folder, such as the custom sounds in their own folder.
-        final String base = context.getFilesDir().getCanonicalPath() + File.separator;
+        final String base = dir.getCanonicalPath() + File.separator;
         if (!outputFile.getCanonicalPath().startsWith(base)) {
             LogUtils.w("Backup entry outside the app's folder ignored: " + fileName);
             return;
         }
         final File parent = outputFile.getParentFile();
         if (parent != null && !parent.isDirectory() && !parent.mkdirs()) {
-            LogUtils.e("Could not create the folder for " + fileName);
-            return;
+            throw new IOException("No folder for " + fileName);
         }
 
         try (FileOutputStream fos = new FileOutputStream(outputFile)) {
@@ -471,9 +523,10 @@ public class BackupRestoreFragment extends ScreenFragment
             while ((length = zipInputStream.read(buffer)) > 0) {
                 fos.write(buffer, 0, length);
             }
+        } catch (IOException e) {
+            clearFile(outputFile.getAbsolutePath());
+            throw e;
         }
-
-        final String prefKey = getCustomFilePrefKey(fileName);
 
         if (prefKey != null) {
             String oldFilePath = mPrefs.getString(prefKey, null);

@@ -834,6 +834,12 @@
     <string name="restart_app_dialog_title_for_reset">Reset completed</string>
     <!-- Toast message when restore is complete -->
     <string name="restart_app_dialog_title_for_restore">Restore completed</string>
+    <!-- Title instead of "Restore completed" when parts of the backup could not be restored -->
+    <string name="restart_app_dialog_title_restore_incomplete">Restore incomplete</string>
+    <!-- Shown after an incomplete restore. %1$s = names of the parts, for example "Statistics, Profiles" -->
+    <string name="restore_parts_failed">These parts could not be restored completely: %1$s.</string>
+    <!-- One of the parts of a backup, named in restore_parts_failed -->
+    <string name="restore_part_files">Fonts, images and sounds</string>
     <!-- Dialog message when the reset or restore is complete. -->
     <string name="restart_app_dialog_message">The application needs to be restarted for the changes to take effect.</string>
     <!-- Button to close a dialog where neither "ok" nor "cancel" are suitable -->

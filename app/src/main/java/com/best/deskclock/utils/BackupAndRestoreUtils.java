@@ -23,9 +23,12 @@ import android.net.Uri;
 import android.provider.MediaStore;
 import android.text.format.DateFormat;
 
+import androidx.annotation.Nullable;
+
 import com.best.deskclock.BuildConfig;
 import com.best.deskclock.R;
 import com.best.deskclock.mighty.backup.PreferenceCleanup;
+import com.best.deskclock.mighty.backup.PreferenceTypes;
 import com.best.deskclock.alarms.AlarmStateManager;
 import com.best.deskclock.data.SettingsDAO;
 import com.best.deskclock.data.Timer;
@@ -52,6 +55,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Iterator;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -79,6 +83,7 @@ public class BackupAndRestoreUtils {
     /** Decimal settings. */
     private static final String KEY_FLOAT_SETTINGS = "Float settings";
     // Stopwatch keys, see StopwatchDAO.
+    private static final String STOPWATCH_IDS = "stopwatches_list";
     private static final String STOPWATCH_STATE = "sw_state_";
     private static final String STOPWATCH_START_TIME = "sw_start_time_";
     private static final String STOPWATCH_WALL_CLOCK_TIME = "sw_wall_clock_time_";
@@ -86,6 +91,9 @@ public class BackupAndRestoreUtils {
     public static final String RINGTONES_ZIP_DIR = "ringtones/";
 
     public static boolean appNeedsRestart = false;
+
+    /** What the last restore could not restore, as names (string resources); empty if all is well. */
+    public static List<Integer> failedRestoreParts = List.of();
 
     /**
      * Settings of removed features: the normal alarms (list, editor, per-alarm defaults, exchange)
@@ -375,11 +383,108 @@ public class BackupAndRestoreUtils {
     }
 
     /**
+     * Checks the sections of a backup's settings.json, so a damaged file is refused before the
+     * restore changes anything.
+     *
+     * @throws JSONException if a settings section is missing or a section is no object or list
+     */
+    public static void checkStructure(JSONObject json) throws JSONException {
+        for (String section : List.of("Boolean settings", "String settings", "Integer settings", "Long settings")) {
+            json.getJSONObject(section);
+        }
+        for (String section : List.of(KEY_STRING_SET_SETTINGS, KEY_FLOAT_SETTINGS, KEY_CUSTOM_SOUNDS,
+            KEY_MIGHTY_SETTINGS)) {
+            if (!json.isNull(section)) {
+                json.getJSONObject(section);
+            }
+        }
+        for (String section : List.of("Visible tabs", "Timers IDs", KEY_CUSTOM_RINGTONES,
+            KEY_CALENDAR_ALARM_PROFILES, OLD_KEY_CALENDAR_ALARM_PROFILES, KEY_CALENDAR_ALARM_LOG)) {
+            if (!json.isNull(section)) {
+                json.getJSONArray(section);
+            }
+        }
+    }
+
+    /**
+     * @param type    the type of the backup's section the setting is in
+     * @param current the settings of this phone before the restore, for settings that
+     *                {@link PreferenceTypes} doesn't know
+     * @return {@code true} if the app reads this setting with another type. It must not be stored
+     * then: reading it would crash the app.
+     */
+    private static boolean hasOtherType(String key, Class<?> type, Map<String, ?> current) {
+        Class<?> known = PreferenceTypes.typeOf(key);
+        if (known == null && current.get(key) != null) {
+            known = current.get(key) instanceof Set<?> ? Set.class : current.get(key).getClass();
+        }
+        return known != null && known != type;
+    }
+
+    /**
+     * @param ids {@code true} for a list of whole numbers, such as the ids of the timers
+     * @return the texts of a list, or {@code null} if something else is in it
+     */
+    @Nullable
+    private static Set<String> readTexts(JSONArray array, boolean ids) {
+        final Set<String> texts = new HashSet<>();
+        for (int i = 0; i < array.length(); i++) {
+            if (!(array.opt(i) instanceof String text)) {
+                return null;
+            }
+            if (ids) {
+                try {
+                    Integer.parseInt(text);
+                } catch (NumberFormatException e) {
+                    return null;
+                }
+            }
+            texts.add(text);
+        }
+        return texts;
+    }
+
+    /**
+     * @return a part of the settings kept outside the main settings, {@code null} if the backup
+     * doesn't have it
+     * @throws JSONException if it is damaged
+     */
+    @Nullable
+    private static JSONObject optionalPart(JSONObject parent, String name) throws JSONException {
+        return parent.isNull(name) ? null : parent.getJSONObject(name);
+    }
+
+    /** @return for example "These parts could not be restored: Statistics, Profiles." */
+    public static String getFailedPartsText(Context context, Iterable<Integer> parts) {
+        final StringBuilder names = new StringBuilder();
+        for (int part : parts) {
+            names.append(names.length() == 0 ? "" : ", ").append(context.getString(part));
+        }
+        return context.getString(R.string.restore_parts_failed, names);
+    }
+
+    /**
      * Read and apply values to restore in SharedPreferences.
+     *
+     * @return the names (string resources) of the parts that could not be restored completely
      */
     @SuppressLint("ApplySharedPref")
-    public static void readJson(Context context, SharedPreferences prefs, InputStream inputStream)
+    public static Set<Integer> readJson(Context context, SharedPreferences prefs, InputStream inputStream)
         throws IOException, JSONException {
+
+        BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
+        StringBuilder jsonBuilder = new StringBuilder();
+        String line;
+
+        while ((line = reader.readLine()) != null) {
+            jsonBuilder.append(line);
+        }
+
+        JSONObject jsonObject = new JSONObject(jsonBuilder.toString());
+        // Before anything is changed: a broken file must leave everything as it is.
+        checkStructure(jsonObject);
+
+        final Set<Integer> failedParts = new LinkedHashSet<>();
 
         SharedPreferences.Editor editor = prefs.edit();
 
@@ -388,7 +493,8 @@ public class BackupAndRestoreUtils {
         // if the corresponding files are found in the ZIP archive.
         // Finally, exclude the essential permissions key, as it reflects the current system state and should not be saved, restored,
         // or reset like other preferences.
-        for (Map.Entry<String, ?> entry : prefs.getAll().entrySet()) {
+        final Map<String, ?> current = prefs.getAll();
+        for (Map.Entry<String, ?> entry : current.entrySet()) {
             String key = entry.getKey();
 
             if (!key.equals(KEY_GENERAL_FONT)
@@ -409,16 +515,6 @@ public class BackupAndRestoreUtils {
             }
         }
 
-        BufferedReader reader = new BufferedReader(new InputStreamReader(inputStream, StandardCharsets.UTF_8));
-        StringBuilder jsonBuilder = new StringBuilder();
-        String line;
-
-        while ((line = reader.readLine()) != null) {
-            jsonBuilder.append(line);
-        }
-
-        JSONObject jsonObject = new JSONObject(jsonBuilder.toString());
-
         // Custom sounds first: they get new URIs on this phone, which the settings and profiles
         // below are moved to.
         final Map<String, String> newSoundUris = restoreCustomRingtones(context, prefs,
@@ -435,6 +531,11 @@ public class BackupAndRestoreUtils {
             }
             final String stored = key;
             key = PreferenceCleanup.currentName(key);
+            if (!(booleans.opt(stored) instanceof Boolean)
+                || hasOtherType(key, Boolean.class, current)) {
+                failedParts.add(R.string.settings);
+                continue;
+            }
             boolean value = booleans.getBoolean(stored);
             editor.putBoolean(key, value);
         }
@@ -447,6 +548,11 @@ public class BackupAndRestoreUtils {
             }
             final String stored = key;
             key = PreferenceCleanup.currentName(key);
+            if (!(strings.opt(stored) instanceof String)
+                || hasOtherType(key, String.class, current)) {
+                failedParts.add(R.string.settings);
+                continue;
+            }
             String value = strings.getString(stored);
 
             if (isRingtoneKey(key)) {
@@ -472,6 +578,11 @@ public class BackupAndRestoreUtils {
             }
             final String stored = key;
             key = PreferenceCleanup.currentName(key);
+            if (!(integers.opt(stored) instanceof Integer)
+                || hasOtherType(key, Integer.class, current)) {
+                failedParts.add(R.string.settings);
+                continue;
+            }
             int value = integers.getInt(stored);
             editor.putInt(key, value);
         }
@@ -484,39 +595,42 @@ public class BackupAndRestoreUtils {
             }
             final String stored = key;
             key = PreferenceCleanup.currentName(key);
+            if (!(longs.opt(stored) instanceof Integer || longs.opt(stored) instanceof Long)
+                || hasOtherType(key, Long.class, current)) {
+                failedParts.add(R.string.settings);
+                continue;
+            }
             long value = longs.getLong(stored);
             editor.putLong(key, value);
         }
 
-        if (jsonObject.has("Visible tabs")) {
-            JSONArray visibleTabsArray = jsonObject.getJSONArray("Visible tabs");
-            Set<String> visibleTabs = new HashSet<>();
-            for (int i = 0; i < visibleTabsArray.length(); i++) {
-                visibleTabs.add(visibleTabsArray.getString(i));
+        for (Map.Entry<String, String> list : Map.of("Visible tabs", KEY_VISIBLE_TABS, "Timers IDs", TIMER_IDS).entrySet()) {
+            final JSONArray array = jsonObject.optJSONArray(list.getKey());
+            if (array == null) {
+                continue;
             }
-            editor.putStringSet(KEY_VISIBLE_TABS, visibleTabs);
-        }
-
-        if (jsonObject.has("Timers IDs")) {
-            JSONArray timerIdsArray = jsonObject.getJSONArray("Timers IDs");
-            Set<String> timerIds = new HashSet<>();
-            for (int i = 0; i < timerIdsArray.length(); i++) {
-                timerIds.add(timerIdsArray.getString(i));
+            final Set<String> values = readTexts(array, TIMER_IDS.equals(list.getValue()));
+            if (values == null) {
+                failedParts.add(R.string.settings);
+            } else {
+                editor.putStringSet(list.getValue(), values);
             }
-            editor.putStringSet(TIMER_IDS, timerIds);
         }
 
         final JSONObject sets = jsonObject.optJSONObject(KEY_STRING_SET_SETTINGS);
         if (sets != null) {
             for (Iterator<String> it = sets.keys(); it.hasNext(); ) {
-                final String key = it.next();
-                final JSONArray array = sets.optJSONArray(key);
-                if (array == null || isLeftover(key, numberOfCities) || key.equals(RINGTONE_IDS)) {
+                final String stored = it.next();
+                if (isLeftover(stored, numberOfCities) || stored.equals(RINGTONE_IDS)) {
                     continue;
                 }
-                final Set<String> values = new HashSet<>();
-                for (int i = 0; i < array.length(); i++) {
-                    values.add(array.getString(i));
+                final String key = PreferenceCleanup.currentName(stored);
+                final JSONArray array = sets.optJSONArray(stored);
+                final Set<String> values = array == null || hasOtherType(key, Set.class, current) ? null
+                    : readTexts(array, STOPWATCH_IDS.equals(key) || TIMER_IDS.equals(key));
+                if (values == null) {
+                    failedParts.add(R.string.settings);
+                    continue;
                 }
                 editor.putStringSet(key, values);
             }
@@ -525,10 +639,16 @@ public class BackupAndRestoreUtils {
         final JSONObject decimals = jsonObject.optJSONObject(KEY_FLOAT_SETTINGS);
         if (decimals != null) {
             for (Iterator<String> it = decimals.keys(); it.hasNext(); ) {
-                final String key = it.next();
-                if (!isLeftover(key, numberOfCities)) {
-                    editor.putFloat(PreferenceCleanup.currentName(key), (float) decimals.getDouble(key));
+                final String stored = it.next();
+                if (isLeftover(stored, numberOfCities)) {
+                    continue;
                 }
+                final String key = PreferenceCleanup.currentName(stored);
+                if (!(decimals.opt(stored) instanceof Number number) || hasOtherType(key, Float.class, current)) {
+                    failedParts.add(R.string.settings);
+                    continue;
+                }
+                editor.putFloat(key, number.floatValue());
             }
         }
 
@@ -568,20 +688,23 @@ public class BackupAndRestoreUtils {
         final JSONObject mighty = jsonObject.optJSONObject(KEY_MIGHTY_SETTINGS);
         if (mighty != null) {
             try {
-                com.best.deskclock.mighty.backup.JsonBackupManager.restoreSettings(context, mighty.optJSONObject("backup"));
+                com.best.deskclock.mighty.backup.JsonBackupManager.restoreSettings(context, optionalPart(mighty, "backup"));
             } catch (Throwable e) {
                 LogUtils.e("Could not restore the automatic backup settings", e);
+                failedParts.add(R.string.mighty_category_backup);
             }
             try {
-                com.best.deskclock.mighty.stats.DeviceStats.restoreFromBackup(context, mighty.optJSONObject("stats"));
+                com.best.deskclock.mighty.stats.DeviceStats.restoreFromBackup(context, optionalPart(mighty, "stats"));
             } catch (Throwable e) {
                 LogUtils.e("Could not restore the statistics", e);
+                failedParts.add(R.string.mighty_category_stats);
             }
             try {
                 GlobalMuteController.restoreFromBackup(context,
-                    mighty.optJSONObject("globalMute"));
+                    optionalPart(mighty, "globalMute"));
             } catch (Throwable e) {
                 LogUtils.e("Could not restore Global mute and Global off", e);
+                failedParts.add(R.string.quiet_time_title);
             }
         }
 
@@ -591,15 +714,19 @@ public class BackupAndRestoreUtils {
                 ? jsonObject.optJSONArray(KEY_CALENDAR_ALARM_PROFILES)
                 : jsonObject.optJSONArray(OLD_KEY_CALENDAR_ALARM_PROFILES);
             moveProfileSounds(profiles, newSoundUris);
-            CalendarProfileRestore.replaceAll(context,
+            if (!CalendarProfileRestore.replaceAll(context,
                 profiles,
-                jsonObject.optJSONArray(KEY_CALENDAR_ALARM_LOG));
+                jsonObject.optJSONArray(KEY_CALENDAR_ALARM_LOG))) {
+                failedParts.add(R.string.deleted_profiles_list_category_title);
+            }
         } catch (Throwable e) {
             // Never let the profiles stop the rest of the restore.
             LogUtils.e("Could not restore calendar alarm profiles", e);
+            failedParts.add(R.string.deleted_profiles_list_category_title);
         }
 
         AlarmStateManager.updateNextAlarm(context);
+        return failedParts;
     }
 
     /**

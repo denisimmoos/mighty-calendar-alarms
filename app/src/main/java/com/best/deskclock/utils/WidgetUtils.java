@@ -130,7 +130,7 @@ public class WidgetUtils {
     /**
      * Suffix for a key to a preference that stores the instance count for a given widget type.
      */
-    private static final String WIDGET_COUNT = "_widget_count";
+    public static final String WIDGET_COUNT = "_widget_count";
 
     /**
      * Calculate the scale factor of the fonts in the widget
