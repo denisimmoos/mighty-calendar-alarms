@@ -362,4 +362,27 @@ public class MainBackupRestoreTest {
         assertEquals(60, CalendarSyncInterval.getMinutes(context));
         com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
     }
+
+    /** Silent, Random and Random custom as default sound come back, for alarms and timers (#130). */
+    @Test(timeout = 120000)
+    public void silentAndRandomDefaultSoundsComeBack() throws Exception {
+        final Application context = ApplicationProvider.getApplicationContext();
+        final SharedPreferences prefs = DeskClockApplication.getDefaultSharedPreferences(context);
+        final String alarmKey = com.best.deskclock.settings.PreferencesKeys.KEY_DEFAULT_ALARM_RINGTONE;
+        final String timerKey = com.best.deskclock.settings.PreferencesKeys.KEY_TIMER_RINGTONE;
+        for (android.net.Uri sound : List.of(com.best.deskclock.utils.RingtoneUtils.RINGTONE_SILENT,
+            com.best.deskclock.utils.RingtoneUtils.RANDOM_RINGTONE,
+            com.best.deskclock.utils.RingtoneUtils.RANDOM_CUSTOM_RINGTONE)) {
+            prefs.edit().putString(alarmKey, sound.toString()).putString(timerKey, sound.toString()).commit();
+            final ByteArrayOutputStream out = new ByteArrayOutputStream();
+            BackupAndRestoreUtils.settingsToJsonStream(context, prefs, prefs.getAll(), out);
+            prefs.edit().remove(alarmKey).remove(timerKey).commit();
+
+            BackupAndRestoreUtils.readJson(context, prefs, new ByteArrayInputStream(out.toByteArray()));
+
+            assertEquals(sound.toString(), prefs.getString(alarmKey, null));
+            assertEquals(sound.toString(), prefs.getString(timerKey, null));
+        }
+        com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { }).get();
+    }
 }
