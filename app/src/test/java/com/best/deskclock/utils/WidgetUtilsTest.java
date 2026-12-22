@@ -31,8 +31,8 @@ import org.robolectric.shadows.ShadowAlarmManager;
 import java.util.Calendar;
 
 /**
- * The widget helpers: the midnight update is set for the next midnight (inexactly when exact
- * alarms are not allowed) and can be cancelled, widget counts report the change, stable ids
+ * The widget helpers: the midnight update is set for the next midnight (without waking the
+ * phone, #144; inexactly when exact alarms are not allowed) and can be cancelled, widget counts report the change, stable ids
  * never become 0, lock screen widgets are not clickable, font scaling stays within its bounds,
  * and the background colors and AM/PM ratio follow the settings and Android version.
  */
@@ -58,7 +58,7 @@ public class WidgetUtilsTest {
 
     private boolean hasMidnightUpdate() {
         for (ShadowAlarmManager.ScheduledAlarm alarm : alarms().getScheduledAlarms()) {
-            if (alarm.getTriggerAtMs() == nextMidnight() && alarm.getType() == AlarmManager.RTC_WAKEUP) {
+            if (alarm.getTriggerAtMs() == nextMidnight() && alarm.getType() == AlarmManager.RTC) {
                 return true;
             }
         }
