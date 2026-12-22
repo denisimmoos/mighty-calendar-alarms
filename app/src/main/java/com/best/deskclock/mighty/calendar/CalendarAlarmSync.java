@@ -84,6 +84,12 @@ public final class CalendarAlarmSync {
     @Nullable
     private static Snapshot sSnapshot;
 
+    /**
+     * The running check stored another title, start or end of an event, which the widgets show
+     * (#138). Guarded by {@link #LOCK}.
+     */
+    private static boolean sShownEventChanged;
+
     private CalendarAlarmSync() {
     }
 
@@ -146,6 +152,7 @@ public final class CalendarAlarmSync {
         // Several profiles can watch the same calendar: read it once, as far ahead as the
         // profile that looks furthest.
         final CalendarReader reader = new CalendarReader(appContext, now, profiles);
+        sShownEventChanged = false;
         sSnapshot = Snapshot.load(cr);
         // The alarms before the check, to tell the alarm log what it changed.
         final Map<Long, Alarm> before = sSnapshot == null ? null : new HashMap<>(sSnapshot.mAlarms);
@@ -163,6 +170,11 @@ public final class CalendarAlarmSync {
             }
         } finally {
             sSnapshot = null;
+        }
+
+        if (sShownEventChanged) {
+            // Changed alarms ask for the same refresh: together they get one.
+            AlarmStateManager.updateNextAlarm(appContext);
         }
 
         CalendarAlarmStatus.update(appContext, canReadCalendar, !profiles.isEmpty(), now);
@@ -685,6 +697,7 @@ public final class CalendarAlarmSync {
                         keepConsumedFromDatabase(cr, event, before);
                     }
                     event.save(cr);
+                    sShownEventChanged |= before != null && isShownDifferently(before, event);
                 }
                 if (arrivedLate && !ringsLate) {
                     CalendarAlarmLog.recordSkippedIfNothingLogged(context, profile, event,
@@ -702,6 +715,17 @@ public final class CalendarAlarmSync {
         if (profile.enabled) {
             setProfileCheck(context, profile.id, now);
         }
+    }
+
+    /** @return {@code true} if a widget or list shows the event another way than before */
+    private static boolean isShownDifferently(ContentValues before, CalendarAlarmEvent event) {
+        final ContentValues after = event.createContentValues();
+        for (String column : new String[]{CalendarAlarmEvent.TITLE, CalendarAlarmEvent.BEGIN, CalendarAlarmEvent.END}) {
+            if (!java.util.Objects.equals(before.get(column), after.get(column))) {
+                return true;
+            }
+        }
+        return false;
     }
 
     /**
