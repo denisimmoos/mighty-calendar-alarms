@@ -910,8 +910,8 @@ public class BackupAndRestoreUtils {
     public static final String BACKUP_JSON_FILE_NAME = "settings.json";
 
     /**
-     * Writes a full backup (settings, alarms, tags, calendar alarm profiles, fonts and images) as
-     * a ZIP archive. Used by the manual backup in the settings and by the automatic backup, so
+     * Writes a full backup (settings, calendar alarm profiles and their log, custom sounds, fonts
+     * and images) as a ZIP archive. Used by the manual backup in the settings and by the automatic backup, so
      * both can be restored the same way.
      */
     public static void writeFullBackup(Context context, SharedPreferences prefs, OutputStream outputStream)

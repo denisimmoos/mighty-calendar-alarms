@@ -594,18 +594,19 @@ public abstract class ScreenFragment extends PreferenceFragmentCompat {
      */
     protected ActivityResultLauncher<Intent> registerFontPicker(String prefKey, String fileTitle,
                                                                 Supplier<Preference> row) {
-        return registerCopyPicker(prefKey, fileTitle, true, copied -> {
+        return registerCopyPicker(prefKey, fileTitle, true, isSet -> {
             final Preference pref = row.get();
             if (pref != null) {
-                pref.setTitle(getString(copied ? R.string.custom_font_title_variant : R.string.custom_font_title));
+                pref.setTitle(getString(isSet ? R.string.custom_font_title_variant : R.string.custom_font_title));
             }
         });
     }
 
     /**
      * The picker of a background image: copies the picked image into the app, saves its path
-     * under {@code prefKey} and replaces the old one. {@code onDone} gets whether it worked, on
-     * the main thread and only while the screen is still shown.
+     * under {@code prefKey} and replaces the old one. {@code onDone} gets whether an image is set
+     * now (the old one stays if copying failed), on the main thread and only while the screen is
+     * still shown.
      */
     protected ActivityResultLauncher<Intent> registerImagePicker(String prefKey, String fileTitle,
                                                                  Consumer<Boolean> onDone) {
@@ -629,13 +630,14 @@ public abstract class ScreenFragment extends PreferenceFragmentCompat {
             final String safeTitle = Utils.toSafeFileName(fileTitle);
             final String oldPath = mPrefs.getString(prefKey, null);
             AppExecutors.getDiskIO().execute(() -> {
-                clearFile(oldPath);
-                if (font) {
-                    ThemeUtils.removeFontFromCache(oldPath);
-                }
+                // Copied first: the old file stays in use if that fails.
                 final Uri copiedUri = Utils.copyFileToDeviceProtectedStorage(appContext, sourceUri, safeTitle);
                 if (copiedUri != null) {
                     mPrefs.edit().putString(prefKey, copiedUri.getPath()).apply();
+                    clearFile(oldPath);
+                    if (font) {
+                        ThemeUtils.removeFontFromCache(oldPath);
+                    }
                 }
                 AppExecutors.getMainThread().post(() -> {
                     if (copiedUri != null) {
@@ -645,7 +647,7 @@ public abstract class ScreenFragment extends PreferenceFragmentCompat {
                         CustomToast.show(appContext, font ? "Error importing font" : "Error importing image");
                     }
                     if (isAdded()) {
-                        onDone.accept(copiedUri != null);
+                        onDone.accept(copiedUri != null || oldPath != null);
                     }
                 });
             });

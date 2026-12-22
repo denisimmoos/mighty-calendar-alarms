@@ -773,6 +773,7 @@
     <string name="calendar_alarm_clone_profile">Profil klonen</string>
     <string name="calendar_alarm_test_profile">Profil testen</string>
     <string name="calendar_alarm_test_title">Test: %s</string>
+    <string name="calendar_alarm_test_failed">Der Test-Wecker konnte nicht starten</string>
     <string name="calendar_alarm_clone_name">%s (Klon)</string>
     <string name="calendar_alarm_extended_until">Termin verlängert bis %s</string>
     <string name="calendar_alarm_extend_no_permission">Termin nicht verlängert: keine Berechtigung, den Kalender zu ändern</string>

@@ -11,15 +11,6 @@
     <string name="app_label">Mighty Calendar Alarms</string>
     <!-- Default label to display for an alarm -->
     <string name="default_label">Alarm</string>
-    <!-- Label title in the alarm editing panel to schedule alarm -->
-    <!-- Label title in the alarm editing panel to pause alarm -->
-    <!-- Label title in the alarm editing panel when the pause is set -->
-    <!-- Setting labels on Set alarm screen: Vibration on or off -->
-    <!-- Setting labels on Set alarm screen: Flash on or off -->
-    <!-- Setting labels on Set alarm screen: Delete alarm once dismissed on or off -->
-    <!-- Title of dialog box to choose the alarm time -->
-    <!-- Title of dialog box to choose the alarm delay -->
-    <!-- Title of dialog box to choose the alarm date -->
     <!-- Title of dialog box for editing alarm label -->
     <string name="alarm_label_box_title">Alarm label</string>
     <!-- Title in the dialog box for editing alarm label allowing the synchronization of alarms sharing the same label -->
@@ -30,10 +21,8 @@
     <string name="label_off">Off</string>
     <!-- Label "Never" -->
     <string name="label_never">Never</string>
-    <!-- Label "Indefinitely" -->
     <!-- Label "Delete" -->
     <string name="delete">Delete</string>
-    <!-- Setting labels on Set alarm screen: Duplicate -->
     <!-- Dialog label to choose a new background image. -->
     <string name="label_new_image">New image</string>
     <!-- Dialog label to choose a new font. -->
@@ -82,13 +71,10 @@
     <string name="alarm_tomorrow">Tomorrow</string>
     <!-- Label shown when user is setting up non-repeating alarm for later today -->
     <string name="alarm_today">Today</string>
-    <!-- Label shown when user has set a non-repeating alarm for a specific day -->
     <!-- Button label on the alarm notification panel: Dismiss -->
     <string name="alarm_alert_dismiss_text">Dismiss</string>
     <!-- Notification action to permanently disable a repeating alarm. -->
     <string name="alarm_alert_disable_text">Turn off permanently</string>
-    <!-- Button label on the alarm notification panel: Dismiss & Delete -->
-    <!-- Button label on the alarm editing panel: Dismiss & Delete -->
     <!-- Notification title when an alarm is missed -->
     <string name="alarm_missed_title">Missed alarm</string>
     <!-- Notification content for a missed alarm. -->
@@ -101,8 +87,6 @@
     <string name="alarm_alert_snoozed_text">Snoozed</string>
     <!-- The text shown after user dismissed a repeated alarm -->
     <string name="alarm_alert_off_text">Alarm off</string>
-    <!-- Text displayed while a repeating alarm is being permanently disabled -->
-    <!-- The text shown after user dismissed a single alarm -->
     <!-- Button labels on the alarm dialog: Snooze -->
     <string name="alarm_alert_snooze_text">Snooze</string>
     <!-- Toast that appears after Alarm is snoozed from the Alarm
@@ -117,8 +101,6 @@
     <string name="alarm_alert_snooze_until">Snoozing until <xliff:g id="time">%s</xliff:g></string>
     <!-- Text to appear in the notification title while an alarm is about to go off. -->
     <string name="alarm_alert_predismiss_title">Upcoming alarm</string>
-    <!-- Text to appear in the notification title while an occasional alarm is about to go off. -->
-    <!-- Text to appear in when trying to view a missed alarm that has been deleted -->
     <!-- 0: nothing
          1: days
          2:      hours
@@ -151,15 +133,6 @@
         Ex. "2 minutes remaining"
     -->
     <string name="timer_remaining_multiple">remaining</string>
-    <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 1 -->
-    <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 2 -->
-    <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 3 -->
-    <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 4 -->
-    <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 5 -->
-    <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 6 -->
-    <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 7 -->
-    <!-- Alarm confirmation toast: Describes how long from now until alarm fires - Toast 8 -->
-    <!-- Alarm confirmation toast: days -->
     <!-- Alarm confirmation toast, timer notification and world clock ahead/behind: hours -->
     <plurals name="hours">
         <!-- Duration for one hour -->
@@ -307,28 +280,8 @@
     <string name="settings_language_system">System language</string>
     <!-- Setting title for changing the language to English (US). -->
     <string name="settings_language_english_us">English (US)</string>
-    <!-- Setting title for changing the language to French. -->
     <!-- Setting title for changing the language to German. -->
     <string name="settings_language_german">German</string>
-    <!-- Setting title for changing the language to Chinese (simplified, PRC). -->
-    <!-- Setting title for changing the language to Estonian. -->
-    <!-- Setting title for changing the language to Italian. -->
-    <!-- Setting title for changing the language to Polish. -->
-    <!-- Setting title for changing the language to Portuguese. -->
-    <!-- Setting title for changing the language to Serbian. -->
-    <!-- Setting title for changing the language to Spanish. -->
-    <!-- Setting title for changing the language to Ukrainian. -->
-    <!-- Setting title for changing the language to Dutch. -->
-    <!-- Setting title for changing the language to Russian. -->
-    <!-- Setting title for changing the language to Turkish. -->
-    <!-- Setting title for changing the language to Korean. -->
-    <!-- Setting title for changing the language to Czech. -->
-    <!-- Setting title for changing the language to Chinese (traditional, Taiwan). -->
-    <!-- Setting title for changing the language to Bulgarian. -->
-    <!-- Setting title for changing the language to Tamil. -->
-    <!-- Setting title for changing the language to Arabic. -->
-    <!-- Setting title for changing the language to Hungarian. -->
-    <!-- Setting title for changing the language to Hebrew. -->
     <!-- Setting title to choose which tabs are visible in the bottom navigation menu. -->
     <string name="visible_tabs_title">Visible tabs</string>
     <!-- Setting title for changing the tab to display when opening the application. -->
@@ -369,21 +322,6 @@
     <string name="settings_keep_screen_on_title">Keep the screen on</string>
     <!-- Setting summary about keeping the screen on. -->
     <string name="settings_keep_screen_on_summary">The screen always stays on while a timer or stopwatch runs on its open tab.</string>
-    <!-- Setting title to enable the use of a custom snooze duration for each alarm. -->
-    <!-- Dialog message when the "Use a custom snooze duration for each alarm" setting is disabled. -->
-    <!-- Setting title for changing the snooze duration. -->
-    <!-- Setting title to enable the use of a custom volume for each alarm. -->
-    <!-- Dialog message when the user disables the "Use a custom volume for each alarm" setting -->
-    <!-- Setting title to display the Dismiss button -->
-    <!-- Setting summary to specify when the Dismiss button will appear if the
-         "Display Dismiss button as soon as alarm is enabled" setting is disabled. -->
-    <!-- Setting title to enable the use of a custom missed alarm repeat count for each alarm. -->
-    <!-- Dialog message when the "Use a custom missed alarm repeat count for each alarm" setting is disabled. -->
-    <!-- Setting title for changing the "Repeat missed alarms" setting. -->
-    <!-- Setting title for changing the "Repeat missed alarms" setting to 1 ring. -->
-    <!-- Setting title for changing the "Repeat missed alarms" setting to 3 rings. -->
-    <!-- Setting title for changing the "Repeat missed alarms" setting to 5 rings. -->
-    <!-- Setting title for changing the "Repeat missed alarms" setting to 10 rings. -->
     <!-- Setting title for changing the notification reminder. -->
     <string name="alarm_notification_reminder_title">Notification reminder</string>
     <!-- Second summary line of "Notification reminder": what the setting does -->
@@ -404,10 +342,6 @@
     <string name="connect_external_audio_device_title">Connect an external audio device to access this setting</string>
     <!-- Setting title to indicate that an external audio device should be disconnected. -->
     <string name="disconnect_external_audio_device_title">Disconnect the external audio device to access this setting</string>
-    <!-- Setting title to enable vibrations when alarm is triggered -->
-    <!-- Dialog message when the "Enable vibrations when alarm is triggered" setting is disabled. -->
-    <!-- Setting title to enable the use of a custom vibration pattern for each alarm. -->
-    <!-- Dialog message when the "Use a custom vibration pattern for each alarm" setting is disabled. -->
     <!-- Setting title to change the vibration pattern -->
     <string name="vibration_pattern_title">Vibration pattern</string>
     <!-- Setting title to change the vibration pattern to Soft -->
@@ -420,44 +354,18 @@
     <string name="vibration_pattern_escalating">Escalating</string>
     <!-- Setting title to change the vibration pattern to Tick-Tock -->
     <string name="vibration_pattern_tick_tock">Tick-Tock</string>
-    <!-- Setting title to enable vibrations when alarm is snoozed or dismissed -->
-    <!-- Setting summary about vibrations when alarm is snoozed or dismissed -->
-    <!-- Setting title to turn on flash when alarm is triggered -->
-    <!-- Setting title to display the button for deleting single alarms in the alarm editing panel -->
-    <!-- Dialog message when the "Enable automatic deletion of occasional alarms by default" setting is disabled. -->
     <!-- Setting title to display a warning when the alarm volume is set to the minimum-->
     <string name="display_low_alarm_volume_warning_title">Display a warning when the alarm volume is set to the minimum</string>
-    <!-- Setting title for changing the time picker style. -->
-    <!-- Setting title for changing the date picker style. -->
-    <!-- Title to sort alarms -->
-    <!-- Setting title for changing the alarm sorting order to By hour. -->
-    <!-- Setting title for changing the alarm sorting order to By next alarm time. -->
     <!-- Setting title for changing the sorting order to By name. -->
     <string name="sort_name">By name</string>
-    <!-- Setting title for changing the sorting order to By creation order (oldest last). -->
-    <!-- Setting title for changing the sorting order to By creation order (oldest first). -->
-    <!-- Setting title to display the enabled alarms first -->
-    <!-- Setting title to enable long press on the floating action button in the alarm tab -->
-    <!-- Setting summary to display two separate buttons for creating alarms if long press on the floating action button is not enabled -->
-    <!-- Setting title for changing the date picker style to calendar. -->
-    <!-- Setting title for changing the date picker style to text. -->
-    <!-- Setting summary to indicate that this setting can be changed for each alarm -->
-    <!-- Setting title for customizing the slide zone color. -->
     <!-- Setting title for customizing the color of "Snooze" title. -->
     <string name="snooze_title_color">Color of the \"Snooze\" label</string>
-    <!-- Setting title for customizing the color of the "Snooze" button. -->
-    <!-- Setting title for customizing the color of "Dismiss" title. -->
     <!-- Setting title for customizing the color of the "Dismiss" button. -->
     <string name="dismiss_button_color">Color of the \"Dismiss\" button</string>
-    <!-- Setting title for customizing the alarm button color. -->
     <!-- Setting title for customizing the snooze zone color. -->
     <string name="snooze_zone_color_title">Snooze bubble color</string>
-    <!-- Setting title for customizing the color of the "-" button. -->
-    <!-- Setting title for customizing the color of the "+" button. -->
     <!-- Setting title for customizing the snooze selector text color. -->
     <string name="snooze_selector_text_color_title">Snooze bubble text color</string>
-    <!-- Setting title for customizing the color of the "-" symbol. -->
-    <!-- Setting title for customizing the color of the "+" symbol. -->
     <!-- Setting title for customizing the alarm clock font size. -->
     <string name="clock_font_size">Clock font size</string>
     <!-- Setting title for customizing the alarm title font size. -->
@@ -490,21 +398,12 @@
     <string name="background_image_toast_message_deleted">Image successfully deleted</string>
     <!-- Setting title to enable a blur effect. -->
     <string name="enable_blur_effect_title">Apply a blur effect to the background image</string>
-    <!-- Setting title to enable the use of a custom volume increase duration for each alarm. -->
-    <!-- Dialog message when the "Use a custom volume increase duration for each alarm" setting is disabled. -->
     <!-- Setting title for changing the crescendo duration. -->
     <string name="crescendo_duration_title">Gradually increase volume</string>
     <!-- Auto silence preference title -->
     <string name="auto_silence_title">Mute after</string>
-    <!-- Setting title to enable the use of a custom alarm stop duration for each alarm. -->
-    <!-- Dialog message when the "Use a custom alarm stop duration for each alarm" setting is disabled. -->
     <!-- Auto silence summary when set at "The end of the ringtone" or for changing the auto silence.-->
     <string name="auto_silence_end_of_ringtone">The end of the ringtone</string>
-    <!-- Setting title for changing the snooze duration to None. -->
-    <!-- Week start day preference title. -->
-    <!-- Setting title for changing the start of the week to Saturday. -->
-    <!-- Setting title for changing the start of the week to Sunday. -->
-    <!-- Setting title for changing the start of the week to Monday. -->
     <!-- Setting title for changing the alarm volume. -->
     <string name="alarm_volume_title">Alarm volume</string>
     <!-- Title for the silent ringtone. -->
@@ -523,8 +422,6 @@
     <string name="change_setting_action">Change</string>
     <!-- Text to display when do-not-disturb is blocking alarms. [CHAR LIMIT=60] -->
     <string name="alarms_blocked_by_dnd">Device is set to total silence</string>
-    <!-- Title of the setting to enable swiping to dismiss or snooze alarms -->
-    <!-- Title of the setting to display the snooze selector -->
     <!-- Title of the setting to change hardware button behavior. This string
          should be changed for each piece of hardware. [CHAR LIMIT=20] -->
     <string name="volume_button_setting_title">Volume buttons</string>
@@ -532,7 +429,6 @@
     <string name="button_action_snooze">Snooze</string>
     <!-- Setting title for changing the button action to Dismiss. -->
     <string name="button_action_dismiss">Dismiss</string>
-    <!-- Setting title for permanently disabling a repeating alarm when dismissing. -->
     <!-- Setting title for changing the button action to Control volume. -->
     <string name="button_action_control_volume">Control volume</string>
     <!-- Setting title for changing the button action to Nothing. -->
@@ -553,10 +449,8 @@
     <!-- Describes the purpose of the tab button which switches the activity to the Stopwatch page -->
     <string name="menu_stopwatch">Stopwatch</string>
     <!-- Clock view buttons strings-->
-    <!-- Describes the purpose of the button to start the activity to add/edit/delete alarms -->
     <!-- Describes the purpose of the button which provides a list of cities for the world clock settings -->
     <string name="button_cities">Cities</string>
-    <!-- Menu item on most screens to get to more settings -->
     <!-- Menu item on Cities screen to sort by GMT offset -->
     <string name="menu_item_sort_by_gmt_offset">Sort by time</string>
     <!-- Menu item on Cities screen to sort by alphabetical order -->
@@ -670,15 +564,10 @@
     <string name="timer_canceled">Timer canceled</string>
     <!-- Notification content shown when a timer has completed and has no more time remaining -->
     <string name="timer_times_up">Time\'s up</string>
-    <!--
-        Notification content shown when multiple timers have completed and have no more time
-        remaining. Arg is the number of timers. [CHAR LIMIT=25]
-    -->
     <!-- Shown only for 2 or more timers, so no plural form is needed. -->
     <string name="timer_multi_times_up" tools:ignore="PluralsCandidate"><xliff:g example="2" id="NUM_TIMERS">%d</xliff:g> timers expired</string>
     <!-- Label associated with a notification for a Timer -->
     <string name="timer_notification_label">Timer</string>
-    <!-- Label associated with a notification for a missed Timer. [CHAR LIMIT=30] -->
     <!-- Label associated with a notification for a missed named Timer. [CHAR LIMIT=NONE] -->
     <string name="missed_named_timer_notification_label">Missed timer: <xliff:g example="Pick up kids" id="name">%s</xliff:g></string>
     <!-- Describes the purpose of the notification button to pause the timer. [CHAR LIMIT=15] -->
@@ -769,7 +658,6 @@
     <string name="automatic_home_clock_summary">While traveling in an area where the time is different, add a clock for home</string>
     <!-- Title in the preferences change the time zone for the user's home -->
     <string name="home_time_zone">Home time zone</string>
-    <!-- Title in a list dialog box to pick a time zone for the user's home -->
 
     <!-- Time zone for Baker and Howland Islands -->
     <string name="timezone_baker_howland">Baker &amp; Howland Islands</string>
@@ -807,13 +695,10 @@
     <string name="whats_new_dialog_message">Discover what\'s new:\n\n%s</string>
     <!-- Features title -->
     <string name="features_title">Main features</string>
-    <!-- Features dialog message in about screen -->
     <!-- GitHub repo link for about screen -->
     <string name="about_github_link">View on GitHub</string>
     <!-- GitHub dialog message in about screen -->
     <string name="github_dialog_message">Visit the project GitHub page:\n\n%s</string>
-    <!-- Translate link for about screen -->
-    <!-- Translate dialog message in about screen -->
     <!-- License for about screen -->
     <string name="license">Open-source license</string>
     <!-- License dialog message in about screen -->
@@ -846,12 +731,6 @@
     <string name="dialog_close">Close</string>
     <!-- Label for the disabled shortcuts. -->
     <string name="shortcut_disabled">Tab hidden</string>
-    <!-- Short label for a shortcut to create a new alarm. The maximum length is ~10 characters
-         (longer translations may be truncated). -->
-    <!-- Long label for a shortcut to create a new alarm. The maximum length is ~25 characters
-         (longer translations may be truncated). -->
-    <!-- Short label for a shortcut to create a new timer. The maximum length is ~10 characters
-         (longer translations may be truncated). -->
     <!-- Short label of the app shortcut that creates a new calendar profile. -->
     <string name="shortcut_new_profile_short">New profile</string>
     <!-- Long label of the app shortcut that creates a new calendar profile. -->
@@ -886,19 +765,8 @@
     <string name="stopwatch_service_desc">Processes actions from stopwatch notifications.</string>
     <!-- Description for the paused stop watch -->
     <string name="swn_paused">Paused</string>
-    <!-- Hint under the slide control for permanently disabling a repeating alarm. -->
-    <!-- Text instruction for alarm icon on alarm lock screen when swipe action is enabled.
-         The snooze button will still be on the left even on RTL languages so please do not reverse this during translation. -->
-    <!-- Accessibility: swipe left/right/down for recurring alarms. -->
-    <!-- Text instruction for occasional alarm icon on alarm lock screen when swipe action is enabled.
-         The snooze button will still be on the left even on RTL languages so please do not reverse this during translation. -->
-    <!-- Text instruction for non-repeatable alarm icon on alarm lock screen when swipe action is enabled. -->
-    <!-- Text instruction for occasional non-repeatable alarm icon on alarm lock screen when swipe action is enabled. -->
-    <!-- Text instruction for the "Snooze" button on alarm lock screen when swipe action is disabled. -->
     <!-- Text instruction for the "Dismiss" button on alarm lock screen when swipe action is disabled. -->
     <string name="description_dismiss_button">Click to dismiss alarm</string>
-    <!-- Text instruction for the "Dismiss" button on a repeating alarm: tap dismisses once, long-press disables. -->
-    <!-- Text instruction for the "Dismiss" button on alarm lock screen for occasional alarm when swipe action is disabled. -->
     <!-- Timer preference title in the settings -->
     <string name="timer_settings">Timers</string>
     <!-- Timer preference summary in the settings -->
@@ -992,7 +860,6 @@
     <string name="second_hand_color_title">Second hand color</string>
     <!-- Title to set the default second hand color. -->
     <string name="second_hand_default_color_title">Use the default color for the second hand</string>
-    <!-- Title of battery color. -->
     <!-- Title of date color. -->
     <string name="date_color_title">Date color</string>
     <!-- Title to set the default color of the date. -->
@@ -1021,19 +888,8 @@
     <string name="alarm_title_color">Alarm title color</string>
     <!-- Title to set the default color of the alarm title. -->
     <string name="alarm_title_default_color">Use the default color for the alarm title</string>
-    <!-- Title of slider for selecting clock brightness -->
-    <!-- Title for switch to pick if the clock text is displayed in bold -->
-    <!-- Title for switch to pick if the clock text is displayed in italic -->
-    <!-- Title for switch to pick if the battery level is displayed in bold -->
-    <!-- Title for switch to pick if the battery level is displayed in italics -->
-    <!-- Title for switch to pick if the date is displayed in bold -->
-    <!-- Title for switch to pick if the date text is displayed in italics -->
-    <!-- Title for switch to pick if the next alarm is displayed in bold -->
-    <!-- Title for switch to pick if the next alarm is displayed in italics -->
     <!-- Label for the preview in settings -->
     <string name="preview_title">Preview</string>
-    <!-- Description of the button to undo change to alarm -->
-    <!-- Toast content when an alarm was deleted  -->
     <!-- slash between date and next alarm in the clock: used for the DigitalAppWidget -->
     <string name="world_day_of_week_label">/ <xliff:g id="label">%s</xliff:g></string>
     <!-- Number of hours or minutes the world city is ahead of the current city [CHAR LIMIT=NONE] -->
@@ -1050,37 +906,6 @@
     <string name="world_hours_yesterday">Yesterday, <xliff:g example="4 hours behind" id="time">%1$s</xliff:g></string>
     <!-- Description of field showing the next alarm time in the clock page, for accessibility. -->
     <string name="next_alarm_description">Next alarm: <xliff:g example="Wed 8:00am" id="alarm_time">%s</xliff:g></string>
-    <!-- String for no alarms -->
-    <!-- String that represents that invalid time for an alarm was specified, e.g. 23:00am
-     or 27:68pm.
-    First %d represents hour, second %d represents minutes, %s represents am/pm,
-    If no am/pm is passed in (e.g. the locale uses 24h time) only hour and minute are printed.
-    [CHAR LIMIT=NONE]
-    -->
-    <!-- String that represents that no alarm has been specified for a requested hour:minutes.
-    This happens when a user sends a voice command 'dismiss my alarm at 3:00pm' but they have no
-    alarms specified for that time. %s represents the time of the alarm.
-    [CHAR LIMIT=NONE]
-    -->
-    <!-- String that represents that the user doesn't have any alarms scheduled. This happens when
-    a user sends a voice command 'dismiss next alarm' or 'dismiss all of my alarms' but they have
-    no alarms scheduled in the app.
-    [CHAR LIMIT=NONE]
-    -->
-    <!-- String that represents that the user specified that they want to select an alarm to
-    dismiss by specifying a 'label' but they didn't specify any labels.
-    [CHAR LIMIT=NONE]
-    -->
-    <!-- String that represents that no alarm has been specified for a requested label.
-    This happens when a user sends a voice command 'dismiss my alarm with label pick up kids'
-     but they have no alarms with that label.
-    [CHAR LIMIT=NONE]
-    -->
-    <!-- String that represents that the user has sent a voice command 'dismiss my alarm at 3pm' when
-    there was no alarm scheduled for that time (they might have had an alarm for 3pm on the list
-    but it was disabled).
-    [CHAR LIMIT=NONE]
-    -->
     <!-- String that represents that the user has dismissed an alarm through a voice action.
     %s represents alarm time, e.g. 14:20
     [CHAR LIMIT=NONE]
@@ -1088,14 +913,6 @@
     <string name="alarm_is_dismissed"><xliff:g example="14:20" id="alarm_time">%s</xliff:g> alarm dismissed</string>
     <!-- Toast when a repeating alarm was permanently disabled while dismissing. %s is the alarm time. -->
     <string name="alarm_is_disabled"><xliff:g example="14:20" id="alarm_time">%s</xliff:g> alarm turned off permanently</string>
-    <!-- String that represents that the user has dismissed a repetitive alarm. %s indicates the day of the next alarm -->
-    <!-- Toast content when an occasional alarm is dismissed and deleted.
-    %s represents alarm time, e.g. 14:20
-    -->
-    <!-- String that represents that the user has dismissed an alarm through a voice action.
-    %s represents alarm time, e.g. 14:20
-    [CHAR LIMIT=NONE]
-    -->
     <!-- String that represents that the user has successfully created a timer through a voice action.
     [CHAR LIMIT=NONE]
     -->
@@ -1107,8 +924,6 @@
         <item quantity="one">Timer dismissed</item>
         <item quantity="other"><xliff:g example="5" id="number">%d</xliff:g> timers dismissed</item>
     </plurals>
-    <!-- String that represents that the user has successfully deleted a timer. [CHAR LIMIT=NONE]
-    -->
 
     <!-- String that represents that the user attempted to start a timer through a voice action
     but specified invalid length.
@@ -1125,28 +940,6 @@
     [CHAR_LIMIT=NONE]
     -->
     <string name="no_expired_timers">No expired timers</string>
-    <!-- String that represents that the user attempted to dismiss an alarm that is more than
-    24 hours away
-    %s represents the time of the alarm (e.g. 15:39)
-    [CHAR LIMIT=NONE]
-    -->
-    <!-- String that shows up in the action bar for the Picker Activity
-         where a use gets to pick which alarm to dismiss
-   [CHAR LIMIT=NONE]
-   -->
-    <!-- String that represents that further action is needed from the user in case their
-    voice command was ambiguous or there are more than 1 alarms that match their request.
-    The user needs to choose an alarm they want to dismiss through the UI
-   [CHAR LIMIT=NONE]
-   -->
-    <!-- String that represents that the user doesn't have any alarms firing at the moment.
-    [CHAR LIMIT=NONE]
-    -->
-    <!-- String that represents that the user has snoozed an alarm through a voice action for 10
-    minutes.
-    %s represents alarm time, e.g. 14:20
-    [CHAR LIMIT=NONE]
-    -->
     <!-- Setting title for the flip action setting. -->
     <string name="flip_action_title">Device flip action</string>
     <!-- Setting title for the shake action setting. -->
@@ -1313,9 +1106,6 @@
     <string name="mighty_backup_now_summary">Saves a backup in the backup folder right away</string>
     <string name="calendars_title">Calendars</string>
     <string name="calendars_summary">Sync every %1$s · default calendar: %2$s · finished series: %3$s</string>
-    <!-- Back up & Restore dialog message -->
-    <!-- Back up button in the Backup and Restore dialog -->
-    <!-- Restore button in the Backup and Restore dialog -->
     <!-- Toast message when backup is complete -->
     <string name="toast_message_for_backup">Backup completed</string>
     <!-- Toast message when backup fails -->
@@ -1327,18 +1117,7 @@
     <!-- **     MIGHTY ADDITIONS      ** -->
     <!-- ******************************* -->
 
-    <!-- Title of the dialog shown when creating a brand-new alarm, prompting for a name/label -->
-    <!-- Step 2 of new-alarm wizard: pick time, repeat days and optional date -->
-    <!-- Step 3 of new-alarm wizard: assign category/tag -->
-    <!-- Title of the dialog allowing the user to pick an explicit snooze duration (long-press on the snooze button) -->
-    <!-- Suffix appended to the label of a duplicated alarm -->
-
-    <!-- Hint shown in the alarm list search field -->
-    <!-- Filter chip label: only show enabled alarms -->
-    <!-- Filter chip label: only show repeating alarms -->
-    <!-- Filter chip label: only show one-shot (non-repeating) alarms -->
     <!-- Chip that clears active list filters and tag selection (sort order is kept) -->
-
 
     <string name="mighty_category_stats">Statistics</string>
     <!-- Title of the device statistics preference -->
@@ -1357,14 +1136,11 @@
     <string name="mighty_device_stats_dialog_message">Total alarm rings: %1$d\nTotal snoozes: %2$d</string>
     <!-- Button that resets device statistics -->
     <string name="mighty_reset_stats">Reset</string>
-    <!-- Preference that shares the event log as a CSV-like text -->
-    <!-- Preference that opens an in-app event log viewer -->
     <!-- Single event log row. %1$s = date/time, %2$s = event type, %3$s = alarm label, %4$s = details -->
 
     <string name="mighty_category_global_mute">All alarms</string>
     <!-- Title of the global mute preference and dialog -->
     <string name="mighty_global_mute_title">Global mute</string>
-
 
     <string name="mighty_category_backup">Automatic backup</string>
     <string name="mighty_backup_folder_title">Backup folder</string>
@@ -1382,43 +1158,15 @@
     <string name="mighty_backup_failed_title">Automatic backups are failing</string>
     <string name="mighty_backup_failed_text">The last backups could not be saved. Check the backup folder in Settings &gt; Backup, Restore &amp; Import.</string>
 
-    <!-- Summary showing the number of configured exchange folders. %1$d = count -->
-    <!-- List row: %1$s = folder name, %2$s = import policy label -->
-    <!-- Summary showing the number of pending exchange imports. %1$d = count -->
-    <!-- Inbox item: %1$s = folder, %2$s = sender, %3$s = alarm summary -->
     <!-- Inbox item with explicit recipient: %1$s = folder, %2$s = sender, %3$s = recipient, %4$s = alarm summary -->
 
     <string name="mighty_display_timezone_globe_title">Show timezone globe</string>
-
-    <!-- Extra alarm sort spinner options -->
 
     <!-- JSON backup interval options -->
     <string name="mighty_backup_interval_6h">Every 6 hours</string>
     <string name="mighty_backup_interval_12h">Every 12 hours</string>
     <string name="mighty_backup_interval_24h">Every 24 hours</string>
     <string name="mighty_backup_interval_48h">Every 48 hours</string>
-
-    <!-- Alarm edit bottom sheet: snooze extension section -->
-
-    <!-- Alarm edit bottom sheet: Wi-Fi rule section -->
-
-    <!-- Alarm edit bottom sheet: move to exchange section -->
-
-    <!-- Alarm list: tag filter -->
-    <!-- Spinner row label: %1$s = tag filter option (all / untagged / tag name) -->
-
-
-    <!-- Interval repeat -->
-    <!-- %1$d = interval in minutes -->
-    <!-- %1$d = interval in hours -->
-    <!-- %1$s = interval summary, %2$d = max count -->
-    <!-- %1$s = start date, %2$s = interval summary -->
-
-    <!-- Skip current occurrence of a recurring alarm; %1$d = days/hours/minutes until the one after -->
-    <!-- %1$s = short label such as "+2d" -->
-    <!-- Postpone a snoozed alarm from now; %1$d = hours -->
-
-    <!-- Sample alarms / tags seeded on first launch -->
 
     <!-- Calendar Alarm tab -->
     <string name="menu_calendar_alarm">Calendar</string>
@@ -1570,6 +1318,8 @@
     <string name="calendar_alarm_clone_profile">Clone profile</string>
     <string name="calendar_alarm_test_profile">Test profile</string>
     <string name="calendar_alarm_test_title">Test: %s</string>
+    <!-- Toast when "Test profile" could not ring -->
+    <string name="calendar_alarm_test_failed">The test alarm could not start</string>
     <string name="calendar_alarm_clone_name">%s (clone)</string>
     <string name="calendar_alarm_extended_until">Event extended until %s</string>
     <string name="calendar_alarm_extend_no_permission">Event not extended: no permission to change the calendar</string>
@@ -1593,7 +1343,6 @@
     <string name="calendar_alarm_skip_tentative">Skip events I answered \"maybe\" to</string>
     <string name="calendar_alarm_all_day">Ring for all-day events</string>
     <string name="calendar_alarm_all_day_time">All-day events ring at %s</string>
-    <!-- Note under the all-day time: all-day events ring once, without offset or end alarms (#71) -->
     <!-- Symbols and joins that are the same in every language -->
     <string name="color_dot" translatable="false">●</string>
     <string name="two_lines" translatable="false">%1$s\n%2$s</string>

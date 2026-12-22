@@ -324,24 +324,8 @@ public class Utils {
     public static Uri copyFileToDeviceProtectedStorage(Context context, Uri sourceUri, String title) {
         final Context storageContext = getSafeStorageContext(context);
 
-        long sourceSize = getFileSize(storageContext, sourceUri);
-
-        File[] existingFiles = storageContext.getFilesDir().listFiles();
-        String safeTitle = toSafeFileName(title);
-
-        if (existingFiles != null) {
-            for (File file : existingFiles) {
-                if (file.getName().startsWith(safeTitle)) {
-                    if (file.length() == sourceSize) {
-                        // Already copied
-                        return Uri.fromFile(file);
-                    }
-                }
-            }
-        }
-
-        // Copy if not found
-        String filename = safeTitle + "_" + UUID.randomUUID().toString();
+        // Always a new file: one with the same title is the old font or image, which the caller deletes.
+        String filename = toSafeFileName(title) + "_" + UUID.randomUUID().toString();
         File destFile = new File(storageContext.getFilesDir(), filename);
         try (InputStream inputStream = storageContext.getContentResolver().openInputStream(sourceUri);
              OutputStream outputStream = new FileOutputStream(destFile)) {
@@ -359,6 +343,9 @@ public class Utils {
             LogUtils.e("Failed to copy ringtone", e);
         }
 
+        // Nothing usable was copied.
+        //noinspection ResultOfMethodCallIgnored
+        destFile.delete();
         return null;
     }
 

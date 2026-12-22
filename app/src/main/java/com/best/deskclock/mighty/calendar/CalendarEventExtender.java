@@ -35,9 +35,6 @@ public final class CalendarEventExtender {
     }
 
     /**
-     * @return {@code true} if the app may change calendar events.
-     */
-    /**
      * @return {@code true} if snoozing the profile's alarm at the end extends the event: the
      * profile does that and its calendar is not an Outlook calendar, which is never changed.
      * Reads the calendars, so call it off the main thread.
@@ -47,6 +44,9 @@ public final class CalendarEventExtender {
             && !DeviceCalendars.isOutlookCalendar(context, profile.calendarId);
     }
 
+    /**
+     * @return {@code true} if the app may change calendar events.
+     */
     public static boolean hasPermission(Context context) {
         return ContextCompat.checkSelfPermission(context, Manifest.permission.WRITE_CALENDAR)
             == PackageManager.PERMISSION_GRANTED;

@@ -86,11 +86,6 @@ public class WidgetUtils {
     }
 
     /**
-     * Adds a back-press callback that finishes the activity if the fragment was launched from a widget.
-     *
-     * @param fragment The fragment in which to add the back-press behavior.
-     */
-    /**
      * Starts a widget settings screen: Back closes it when the launcher opened it, the launcher
      * is told "cancelled" until a change is confirmed, and the widget's id is read from the
      * launch intent.
@@ -114,6 +109,11 @@ public class WidgetUtils {
         fragment.requireActivity().setResult(Activity.RESULT_OK, result);
     }
 
+    /**
+     * Adds a back-press callback that finishes the activity if the fragment was launched from a widget.
+     *
+     * @param fragment The fragment in which to add the back-press behavior.
+     */
     public static void addFinishOnBackPressedIfLaunchedFromWidget(@NonNull Fragment fragment) {
         if (isLaunchedFromWidget(fragment.getArguments())) {
             fragment.requireActivity()

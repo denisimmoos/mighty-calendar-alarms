@@ -104,7 +104,12 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
             final Context appContext = requireContext().getApplicationContext();
 
             AppExecutors.getDiskIO().execute(() -> {
-                exportLogsAsZip(appContext, uri);
+                if (!exportLogsAsZip(appContext, uri)) {
+                    // Not completed: say so, and don't offer to delete the logs.
+                    AppExecutors.getMainThread().post(() ->
+                        CustomToast.show(appContext, R.string.toast_message_backup_error));
+                    return;
+                }
 
                 boolean hasLogs = !LogUtils.getSavedLocalLogs(appContext).isEmpty();
 
@@ -658,8 +663,10 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
      * Export the application logs to a ZIP archive containing two files:
      * - logcat_logs.txt: system logs retrieved via logcat
      * - local_logs.txt: custom logs saved via LogUtils
+     *
+     * @return {@code false} if the archive could not be written
      */
-    private void exportLogsAsZip(Context context, Uri zipUri) {
+    private boolean exportLogsAsZip(Context context, Uri zipUri) {
         try {
             // Temp files
             File logcatFile = new File(context.getCacheDir(), "logcat_logs.txt");
@@ -685,7 +692,7 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
             // 3. Write both files into the zip
             OutputStream outputStream = context.getContentResolver().openOutputStream(zipUri);
             if (outputStream == null) {
-                return;
+                return false;
             }
 
             ZipOutputStream zipOut = new ZipOutputStream(new BufferedOutputStream(outputStream));
@@ -702,8 +709,10 @@ public class AboutFragment extends ScreenFragment implements Preference.OnPrefer
                 LogUtils.w("Failed to delete temporary local log file: " + localLogFile.getAbsolutePath());
             }
 
-        } catch (IOException e) {
+            return true;
+        } catch (IOException | RuntimeException e) {
             LogUtils.e("Error exporting logs", e);
+            return false;
         }
     }
 

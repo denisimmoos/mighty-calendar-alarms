@@ -8,6 +8,7 @@ import androidx.preference.Preference;
 
 import com.best.deskclock.R;
 import com.best.deskclock.mighty.stats.DeviceStats;
+import com.best.deskclock.widgets.TodayAppWidgetProvider;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 
@@ -42,6 +43,8 @@ public final class MightySettingsRows {
             .setPositiveButton(android.R.string.ok, null)
             .setNegativeButton(R.string.mighty_reset_stats, (dialog, which) -> {
                 DeviceStats.reset(context);
+                // Today's widget can show the statistics.
+                TodayAppWidgetProvider.refresh(context);
                 updateDeviceStatsSummary(context, pref);
             })
             .show();

@@ -33,6 +33,7 @@ import com.best.deskclock.utils.NotificationUtils;
 import com.best.deskclock.utils.Utils;
 import com.best.deskclock.utils.WidgetUtils;
 import com.best.deskclock.widgets.DigitalAppWidgetProvider;
+import com.best.deskclock.widgets.QuietTimeAppWidgetProvider;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -116,6 +117,7 @@ public class InterfaceCustomizationFragment extends ScreenFragment
 
         if (isLanguageChanged) {
             WidgetUtils.updateAllDigitalWidgets(requireContext());
+            QuietTimeAppWidgetProvider.refresh(requireContext());
             Controller.getController().updateShortcuts();
             NotificationUtils.updateAlarmNotifications(requireContext().getApplicationContext());
             KeepAliveService.updateKeepAliveServiceNotification(requireContext().getApplicationContext());

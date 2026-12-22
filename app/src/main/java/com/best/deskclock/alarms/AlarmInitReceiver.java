@@ -108,6 +108,10 @@ public class AlarmInitReceiver extends BroadcastReceiver {
             DataModel.getDataModel().updateAllNotifications();
 
             NotificationUtils.updateNotificationChannels(context);
+            if (!ACTION_BOOT_COMPLETED.equals(action)) {
+                // In the new language. After a restart it is refreshed below.
+                com.best.deskclock.widgets.QuietTimeAppWidgetProvider.refresh(context);
+            }
         }
 
         AppExecutors.getDiskIO().execute(() -> {

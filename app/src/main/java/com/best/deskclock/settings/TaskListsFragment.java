@@ -67,7 +67,6 @@ import java.util.function.Consumer;
 public class TaskListsFragment extends ScreenFragment {
 
     private GlobalSwitchPreference mBringBackPref;
-    private CalendarPauseSheet mBringBackSheet;
     /** Switches "Bring back" on again on screen when its "Off until" ends while the screen is open. */
     private final Handler mHandler = new Handler(Looper.getMainLooper());
     private final Runnable mRefreshBringBack = this::refreshBringBack;
@@ -119,7 +118,7 @@ public class TaskListsFragment extends ScreenFragment {
                 refreshBringBack();
                 return false;
             });
-            mBringBackPref.setOnLongPress(() -> mBringBackSheet = CalendarPauseSheet.showBringBack(requireContext(),
+            mBringBackPref.setOnLongPress(() -> CalendarPauseSheet.showBringBack(requireContext(),
                 getParentFragmentManager(), TaskListBringBack.getOffUntil(requireContext()), end -> {
                     TaskListBringBack.offUntil(requireContext(), end);
                     refreshBringBack();
@@ -186,11 +185,6 @@ public class TaskListsFragment extends ScreenFragment {
             })
             .setNegativeButton(android.R.string.cancel, null)
             .show();
-    }
-
-    @VisibleForTesting
-    public CalendarPauseSheet getBringBackSheet() {
-        return mBringBackSheet;
     }
 
     /**

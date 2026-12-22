@@ -76,7 +76,7 @@ public final class DeviceCalendars {
         public final int selfAttendeeStatus;
         /** When the event ends, 0 if unknown or for all-day events. */
         public final long end;
-        /** The event's location field, empty if not set. See {@link #placeOf} for booked rooms. */
+        /** The event's location field, empty if not set. */
         public final String location;
         /** The event's description, empty if not set. */
         public final String description;
@@ -604,19 +604,6 @@ public final class DeviceCalendars {
             }
         }
         return result;
-    }
-
-    /**
-     * @return where the event takes place, as the app shows it: its location, or else the rooms
-     * booked for it. Reads the rooms only when the location is empty, so call it off the main
-     * thread.
-     */
-    @NonNull
-    public static String placeOf(Context context, EventInstance instance) {
-        if (!instance.location.isEmpty()) {
-            return instance.location;
-        }
-        return instance.eventId < 0 ? "" : getRoomAttendees(context, instance.eventId);
     }
 
     /**

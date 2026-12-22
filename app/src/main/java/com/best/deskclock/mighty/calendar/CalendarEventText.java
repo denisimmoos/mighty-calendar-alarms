@@ -21,10 +21,6 @@ public final class CalendarEventText {
     }
 
     /**
-     * @return ways to show the place, best first: Google Maps, any maps app, then the Google Maps
-     * website.
-     */
-    /**
      * @return the whole minutes until the event, rounded up, so an alarm 10 minutes before says
      * 10 minutes and not 9.
      */

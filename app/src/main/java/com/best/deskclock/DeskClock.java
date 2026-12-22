@@ -1057,17 +1057,17 @@ public class DeskClock extends BaseActivity implements FabContainer {
         }
     }
 
+    /** Disk timer view: how long the screen stays on after the last timer ended. */
+    static final long TIMER_KEEP_SCREEN_ON_AFTER_END = 5000;
+    private boolean mTimersWereActive;
+    private long mTimerKeepScreenOnUntil;
+
     /**
      * Update screen state based on selected tab and user preferences.
      * <p>
      * If the active tab requires the screen to remain on (e.g. timer in progress, stopwatch active,
      * or user preference enabled), apply the {@code FLAG_KEEP_SCREEN_ON} flag.
      */
-    /** Disk timer view: how long the screen stays on after the last timer ended. */
-    static final long TIMER_KEEP_SCREEN_ON_AFTER_END = 5000;
-    private boolean mTimersWereActive;
-    private long mTimerKeepScreenOnUntil;
-
     public void updateKeepScreenOn() {
         boolean screenShouldStayOn = SettingsDAO.shouldScreenRemainOn(mPrefs);
 

@@ -47,9 +47,6 @@ public class AlarmUtils {
     public static final String ACTION_NEXT_ALARM_CHANGED_BY_CLOCK = "com.best.deskclock.NEXT_ALARM_CHANGED_BY_CLOCK";
 
     /**
-     * Hide system bars when alarm goes off or timer expires.
-     */
-    /**
      * Lets a ringing screen turn the screen on, show over the lock screen and keep the screen on.
      */
     public static void showOverLockScreen(Activity activity) {

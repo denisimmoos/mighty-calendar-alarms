@@ -11,10 +11,12 @@ import androidx.annotation.VisibleForTesting;
 
 import com.best.deskclock.R;
 import com.best.deskclock.alarms.AlarmStateManager;
+import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.provider.Alarm;
 import com.best.deskclock.provider.AlarmInstance;
 import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.best.deskclock.utils.LogUtils;
 
 import java.util.Calendar;
@@ -43,8 +45,14 @@ public final class CalendarProfileTester {
             final AlarmInstance instance = create(appContext, profileId, System.currentTimeMillis());
             if (instance != null) {
                 ring(appContext, instance);
+            } else {
+                showFailed(appContext);
             }
         });
+    }
+
+    private static void showFailed(Context context) {
+        AppExecutors.getMainThread().post(() -> CustomToast.show(context, R.string.calendar_alarm_test_failed));
     }
 
     /**
@@ -111,6 +119,7 @@ public final class CalendarProfileTester {
             context.startService(intent);
         } catch (Throwable e) {
             LogUtils.e("CalendarProfileTester: could not start the test alarm", e);
+            showFailed(context);
         }
     }
 
