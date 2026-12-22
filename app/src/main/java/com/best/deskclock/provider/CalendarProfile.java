@@ -65,14 +65,8 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
 
     /** Titles are cut to this length before matching, which keeps a bad regex from taking long. */
     private static final int MAX_MATCHED_TITLE_LENGTH = 500;
-    /** Descriptions are longer than titles; the read budget below still bounds the time. */
+    /** Descriptions are longer than titles; the limit of {@link RegexGuard} bounds the time. */
     private static final int MAX_MATCHED_DESCRIPTION_LENGTH = 5000;
-    /**
-     * Characters the regex engine may read for one title before the match is given up. Counting
-     * reads instead of clock time gives the same answer on a slow or paused phone. Normal
-     * patterns read a few thousand at most; a runaway pattern reaches this in well under a second.
-     */
-    private static final int MAX_MATCH_READS = 5_000_000;
 
     private static final String[] QUERY_COLUMNS = {
         _ID,
@@ -746,54 +740,7 @@ public final class CalendarProfile implements ClockContract.CalendarProfilesColu
         if (text == null) {
             return false;
         }
-        final String cut = text.length() > maxLength ? text.substring(0, maxLength) : text;
-        try {
-            return pattern.matcher(new BudgetCharSequence(cut, new int[]{MAX_MATCH_READS})).find();
-        } catch (MatchTimeoutException e) {
-            return null;
-        }
-    }
-
-    private static final class MatchTimeoutException extends RuntimeException {
-    }
-
-    /**
-     * Gives up once the regex engine has read too many characters. The engine reads characters all
-     * the time, so this stops even a runaway match. The budget is shared with sub-sequences.
-     */
-    private static final class BudgetCharSequence implements CharSequence {
-        private final CharSequence mText;
-        private final int[] mReadsLeft;
-
-        BudgetCharSequence(CharSequence text, int[] readsLeft) {
-            mText = text;
-            mReadsLeft = readsLeft;
-        }
-
-        @Override
-        public char charAt(int index) {
-            if (--mReadsLeft[0] < 0) {
-                throw new MatchTimeoutException();
-            }
-            return mText.charAt(index);
-        }
-
-        @Override
-        public int length() {
-            return mText.length();
-        }
-
-        @NonNull
-        @Override
-        public CharSequence subSequence(int start, int end) {
-            return new BudgetCharSequence(mText.subSequence(start, end), mReadsLeft);
-        }
-
-        @NonNull
-        @Override
-        public String toString() {
-            return mText.toString();
-        }
+        return RegexGuard.find(pattern, text.length() > maxLength ? text.substring(0, maxLength) : text);
     }
 
     /** @return the percent brought into 10 to 100, rounded to a step of 10. */
