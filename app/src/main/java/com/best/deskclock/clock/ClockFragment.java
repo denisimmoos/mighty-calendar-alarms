@@ -280,6 +280,9 @@ public final class ClockFragment extends DeskClockFragment {
             mBinding.timezoneGlobeView.resumeAutoRotation();
         }
 
+        // The day may have changed while the app was in the background.
+        refreshDate();
+
         if (getView() != null) {
             getView().post(() -> {
                 if (!isAdded()) {
@@ -355,6 +358,28 @@ public final class ClockFragment extends DeskClockFragment {
         }
     }
 
+    /**
+     * Refresh the date below the clock.
+     */
+    private void refreshDate() {
+        if (mBinding != null) {
+            ClockUtils.updateDate(
+                mDateFormat, mDateFormatForAccessibility, mBinding.mainClockFrame.mainClockContainer, mSettings.isTextUppercase);
+        }
+    }
+
+    /**
+     * Shows or hides the home clock when the difference to the home time zone changed.
+     */
+    private void refreshHomeClock() {
+        final boolean showHomeClock = SettingsDAO.getShowHomeClock(requireContext(), mPrefs);
+        if (showHomeClock != mSettings.showHomeClock) {
+            mSettings.showHomeClock = showHomeClock;
+            mTouchHelperCallback.setShowHomeClock(showHomeClock);
+            mCityAdapter.updateSettings(mSettings);
+        }
+    }
+
     private void refreshSettings() {
         mSettings.clockStyle = SettingsDAO.getClockStyle(mPrefs);
         mSettings.is24HourFormat = DataModel.getDataModel().is24HourFormat();
@@ -415,9 +440,8 @@ public final class ClockFragment extends DeskClockFragment {
             ClockUtils.setAnalogClockSecondsEnabled(mSettings.clockStyle, analogClock, mSettings.showSeconds);
         }
 
-        ClockUtils.updateDate(
-            mDateFormat, mDateFormatForAccessibility, mBinding.mainClockFrame.mainClockContainer, mSettings.isTextUppercase);
-        AlarmUtils.refreshAlarm(mBinding.mainClockFrame.mainClockContainer, mSettings.isTextUppercase);
+        refreshDate();
+        refreshAlarm();
     }
 
     private void updateDragAndDrop() {
@@ -509,11 +533,16 @@ public final class ClockFragment extends DeskClockFragment {
     /**
      * This runnable executes at every quarter-hour (e.g. 1:00, 1:15, 1:30, 1:45, etc...) and
      * updates the dates displayed within the UI. Quarter-hour increments were chosen to accommodate
-     * the "weirdest" timezones (e.g. Nepal is UTC/GMT +05:45).
+     * the "weirdest" timezones (e.g. Nepal is UTC/GMT +05:45). It also runs when the time or the
+     * time zone is changed.
      */
     private final class QuarterHourRunnable implements Runnable {
         @Override
         public void run() {
+            refreshDate();
+            refreshAlarm();
+            refreshHomeClock();
+
             int itemCount = mCityAdapter.getItemCount();
             if (itemCount > 0) {
                 mCityAdapter.notifyItemRangeChanged(0, itemCount);
