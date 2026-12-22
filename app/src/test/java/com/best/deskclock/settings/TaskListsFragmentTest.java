@@ -95,4 +95,36 @@ public class TaskListsFragmentTest {
         assertEquals(mContext.getString(R.string.task_lists_import_default_name),
             "Imported list");
     }
+
+    /** #128: another app's file that never comes doesn't hold up the app's background thread. */
+    @Test
+    public void hangingFileSaysItCantBeReadAndBlocksNothing() throws Exception {
+        final TaskListsFragment fragment = open();
+        final java.util.concurrent.CountDownLatch release = new java.util.concurrent.CountDownLatch(1);
+        final android.net.Uri uri = android.net.Uri.parse("content://com.example.files/document/hangs.txt");
+        org.robolectric.Shadows.shadowOf(mContext.getContentResolver()).registerInputStream(uri,
+            new java.io.InputStream() {
+                @Override
+                public int read() {
+                    try {
+                        release.await(60, java.util.concurrent.TimeUnit.SECONDS);
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                    return -1;
+                }
+            });
+        try {
+            fragment.readImport(uri);
+            com.best.deskclock.base.AppExecutors.getDiskIO().submit(() -> { })
+                .get(10, java.util.concurrent.TimeUnit.SECONDS);
+            ShadowLooper.idleMainLooper(com.best.deskclock.base.ForeignFileReader.TIMEOUT_MS + 1000,
+                java.util.concurrent.TimeUnit.MILLISECONDS);
+            final AlertDialog dialog = (AlertDialog) ShadowDialog.getLatestDialog();
+            final String message = ((TextView) dialog.findViewById(android.R.id.message)).getText().toString();
+            assertTrue(message, message.startsWith(mContext.getString(R.string.task_lists_import_unreadable)));
+        } finally {
+            release.countDown();
+        }
+    }
 }
