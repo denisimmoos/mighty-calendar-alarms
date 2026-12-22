@@ -34,7 +34,6 @@ import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.google.android.material.color.MaterialColors;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
@@ -128,9 +127,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                 if (a < 0 || b < 0) {
                     return false;
                 }
-                Collections.swap(mTasks, a, b);
-                Collections.swap(mFiles, a, b);
-                mAdapter.notifyItemMoved(a, b);
+                move(a, b);
                 return true;
             }
 
@@ -217,6 +214,13 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         mCoupling.saveState(outState);
         mBringBack.saveState(outState);
         outState.putString(STATE_EXPORT, mExportText);
+    }
+
+    /** Moves a task with its file to another place; the tasks between shift by one. */
+    private void move(int from, int to) {
+        mTasks.add(to, mTasks.remove(from));
+        mFiles.add(to, mFiles.remove(from));
+        mAdapter.notifyItemMoved(from, to);
     }
 
     /** Adds a task at the end, empty or with a text, and puts the cursor in it. */

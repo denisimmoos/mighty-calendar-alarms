@@ -52,7 +52,6 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -269,7 +268,7 @@ public class TaskListsFragment extends ScreenFragment {
                 return false;
             }
             // Only the rows move while dragging; the drop saves the order and shows the lists again.
-            Collections.swap(mOrder, i, j);
+            mOrder.add(j, mOrder.remove(i));
             if (view.getAdapter() != null) {
                 view.getAdapter().notifyItemMoved(from.getBindingAdapterPosition(), to.getBindingAdapterPosition());
             }
