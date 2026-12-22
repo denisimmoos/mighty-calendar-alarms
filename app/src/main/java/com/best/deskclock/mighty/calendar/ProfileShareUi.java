@@ -20,6 +20,7 @@ import androidx.fragment.app.Fragment;
 
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.base.ForeignFileReader;
 import com.best.deskclock.mighty.tasklist.TaskListFiles;
 import com.best.deskclock.mighty.tasklist.TaskListImport;
 import com.best.deskclock.provider.CalendarProfile;
@@ -245,40 +246,44 @@ public final class ProfileShareUi {
             return;
         }
         final Context appContext = context.getApplicationContext();
-        AppExecutors.getDiskIO().execute(() -> {
-            int error = 0;
-            JSONObject profile = null;
-            CalendarProfile existing = null;
-            try (InputStream in = appContext.getContentResolver().openInputStream(uri)) {
-                if (in == null) {
-                    throw new IOException("no stream");
-                }
-                profile = ProfileFile.parse(TaskListImport.read(in, ProfileFile.MAX_BYTES));
-                existing = ProfileFile.findByName(appContext.getContentResolver(), ProfileFile.nameOf(profile));
-            } catch (ProfileFile.InvalidFileException e) {
-                error = e.message;
-            } catch (IOException | SecurityException | IllegalArgumentException e) {
-                error = R.string.profile_import_unreadable;
+        // Any app can hand over a file: one that never answers must not block the app (#128).
+        ForeignFileReader.read(() -> readFile(appContext, uri), file -> {
+            if (mHost.get() == null) {
+                done();
+            } else if (file == null) {
+                showError(R.string.profile_import_unreadable);
+            } else if (file.error() != 0) {
+                showError(file.error());
+            } else if (file.sameName() == null && confirm) {
+                askImport(file.profile());
+            } else if (file.sameName() == null) {
+                importProfile(file.profile(), CalendarProfile.INVALID_ID, false);
+            } else {
+                askOverwrite(file.profile(), file.sameName());
             }
-            final int message = error;
-            final JSONObject parsed = profile;
-            final CalendarProfile sameName = existing;
-            AppExecutors.getMainThread().post(() -> {
-                if (mHost.get() == null) {
-                    done();
-                    return;
-                }
-                if (message != 0) {
-                    showError(message);
-                } else if (sameName == null && confirm) {
-                    askImport(parsed);
-                } else if (sameName == null) {
-                    importProfile(parsed, CalendarProfile.INVALID_ID, false);
-                } else {
-                    askOverwrite(parsed, sameName);
-                }
-            });
         });
+    }
+
+    /**
+     * What a file holds.
+     *
+     * @param error    the message why it can't be imported, or 0
+     * @param sameName the profile that already has its name, or {@code null}
+     */
+    private record ReadFile(int error, @Nullable JSONObject profile, @Nullable CalendarProfile sameName) {
+    }
+
+    private static ReadFile readFile(Context context, Uri uri) throws IOException {
+        try (InputStream in = context.getContentResolver().openInputStream(uri)) {
+            if (in == null) {
+                throw new IOException("no stream");
+            }
+            final JSONObject profile = ProfileFile.parse(TaskListImport.read(in, ProfileFile.MAX_BYTES));
+            return new ReadFile(0, profile,
+                ProfileFile.findByName(context.getContentResolver(), ProfileFile.nameOf(profile)));
+        } catch (ProfileFile.InvalidFileException e) {
+            return new ReadFile(e.message, null, null);
+        }
     }
 
     private void showError(int message) {

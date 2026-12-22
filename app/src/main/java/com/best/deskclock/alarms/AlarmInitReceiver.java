@@ -33,6 +33,8 @@ import com.best.deskclock.mighty.calendar.CalendarAlarmWorker;
 import com.best.deskclock.utils.LogUtils;
 import com.best.deskclock.utils.NotificationUtils;
 
+import java.util.List;
+
 
 public class AlarmInitReceiver extends BroadcastReceiver {
 
@@ -44,6 +46,11 @@ public class AlarmInitReceiver extends BroadcastReceiver {
      * the user is still locked, so that we can schedule alarms.
      */
     private static final String ACTION_BOOT_COMPLETED = Intent.ACTION_LOCKED_BOOT_COMPLETED;
+
+    /** The actions declared in the manifest; an explicit broadcast can carry any other (#128). */
+    private static final List<String> ACTIONS = List.of(Intent.ACTION_LOCKED_BOOT_COMPLETED,
+        Intent.ACTION_BOOT_COMPLETED, ACTION_TIME_CHANGED, Intent.ACTION_TIMEZONE_CHANGED,
+        ACTION_LOCALE_CHANGED, ACTION_APPLICATION_LOCALE_CHANGED);
 
     /**
      * This receiver handles a variety of actions:
@@ -61,6 +68,9 @@ public class AlarmInitReceiver extends BroadcastReceiver {
     public void onReceive(final Context context, Intent intent) {
         final String action = intent.getAction();
         LogUtils.i("AlarmInitReceiver " + action);
+        if (action == null || !ACTIONS.contains(action)) {
+            return;
+        }
 
         SharedPreferences prefs = getDefaultSharedPreferences(context);
 
@@ -68,9 +78,6 @@ public class AlarmInitReceiver extends BroadcastReceiver {
         final WakeLock wl = AlarmAlertWakeLock.createPartialWakeLock(context);
         // A limit, so a check that hangs can never keep the phone awake.
         wl.acquire(RECEIVER_WAKE_LOCK_TIMEOUT_MS);
-
-        // We need to increment the global id out of the async task to prevent race conditions
-        SettingsDAO.updateGlobalIntentId(prefs);
 
         // Updates stopwatch and timer data after a device reboot so they are as accurate as
         // possible.
@@ -105,6 +112,11 @@ public class AlarmInitReceiver extends BroadcastReceiver {
 
         AppExecutors.getDiskIO().execute(() -> {
             try {
+                // Wake-ups set before are old from now on, and all are set again right below.
+                // Both in one task: while it waits its turn, an alarm that fires still counts
+                // instead of being dropped as an old one (#128).
+                SettingsDAO.updateGlobalIntentId(prefs);
+
                 // An alarm instance keeps its time as clock time. After a change of time zone
                 // (also while the phone was off), calendar alarms go back to their real moment
                 // first: otherwise one can look past and count as missed, or ring hours late.

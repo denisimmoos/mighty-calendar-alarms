@@ -53,6 +53,9 @@ public final class ProfileFile {
     /** Larger files are refused before they are read: a profile is a few kilobytes. */
     public static final int MAX_BYTES = 256 * 1024;
 
+    /** Objects in objects a file may have; this version writes two. */
+    private static final int MAX_DEPTH = 20;
+
     /** The longest file name, without the extension. */
     @VisibleForTesting
     static final int MAX_FILE_NAME = 60;
@@ -160,10 +163,13 @@ public final class ProfileFile {
         if (text == null || text.length() > MAX_BYTES) {
             throw new InvalidFileException(R.string.profile_import_not_a_profile);
         }
+        if (isNestedTooDeep(text)) {
+            throw new InvalidFileException(R.string.profile_import_not_a_profile);
+        }
         final JSONObject file;
         try {
             file = new JSONObject(text);
-        } catch (JSONException e) {
+        } catch (JSONException | StackOverflowError e) {
             throw new InvalidFileException(R.string.profile_import_not_a_profile);
         }
         if (!FORMAT.equals(file.optString(KEY_FORMAT))) {
@@ -177,6 +183,34 @@ public final class ProfileFile {
             throw new InvalidFileException(R.string.profile_import_not_a_profile);
         }
         return profile;
+    }
+
+    /**
+     * The JSON parser calls itself for every level, so a file of only brackets would end the app
+     * (#128). Brackets inside texts don't count.
+     */
+    private static boolean isNestedTooDeep(String text) {
+        int depth = 0;
+        boolean inText = false;
+        for (int i = 0; i < text.length(); i++) {
+            final char c = text.charAt(i);
+            if (inText) {
+                if (c == '\\') {
+                    i++;
+                } else if (c == '"') {
+                    inText = false;
+                }
+            } else if (c == '"') {
+                inText = true;
+            } else if (c == '{' || c == '[') {
+                if (++depth > MAX_DEPTH) {
+                    return true;
+                }
+            } else if (c == '}' || c == ']') {
+                depth--;
+            }
+        }
+        return false;
     }
 
     /** @return the profile's name in a parsed file */

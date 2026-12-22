@@ -34,6 +34,7 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.best.deskclock.R;
 import com.best.deskclock.base.AppExecutors;
+import com.best.deskclock.base.ForeignFileReader;
 import com.best.deskclock.mighty.calendar.ProfileActionBubbles;
 import com.best.deskclock.mighty.calendar.CalendarPauseSheet;
 import com.best.deskclock.mighty.calendar.CalendarProfilePause;
@@ -534,22 +535,15 @@ public class TaskListsFragment extends ScreenFragment {
     }
 
     /** Reads the picked file off the main thread, then checks it: see {@link TaskListImport}. */
-    private void readImport(Uri uri) {
+    @VisibleForTesting
+    void readImport(Uri uri) {
         final Context appContext = requireContext().getApplicationContext();
-        AppExecutors.getDiskIO().execute(() -> {
-            TaskListImport.Result result;
-            try {
-                result = TaskListImport.parse(TaskListFiles.displayName(appContext, uri), readText(appContext, uri),
-                    TaskLists.MAX_TASKS);
-            } catch (IOException | SecurityException e) {
-                result = null;
+        // The app that has the file may never answer (#128).
+        ForeignFileReader.read(() -> TaskListImport.parse(TaskListFiles.displayName(appContext, uri),
+            readText(appContext, uri), TaskLists.MAX_TASKS), read -> {
+            if (isAdded()) {
+                showImport(read);
             }
-            final TaskListImport.Result read = result;
-            AppExecutors.getMainThread().post(() -> {
-                if (isAdded()) {
-                    showImport(read);
-                }
-            });
         });
     }
 
