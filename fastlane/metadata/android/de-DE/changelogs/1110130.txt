@@ -1,0 +1,4 @@
+• Sicherheit: Bis Android 12 können andere Apps einen klingelnden Wecker nicht mehr schlummern lassen, verwerfen oder ausschalten. Von der App gestartete Tasker-Tasks laufen wie bisher.
+• Andere Apps brauchen die Berechtigung SET_ALARM, um einen Timer zu beenden.
+• Bibliothek Guava aktualisiert (Sicherheit).
+• Ein Prozentzeichen in einer Log-Meldung bringt die App nicht mehr zum Absturz.

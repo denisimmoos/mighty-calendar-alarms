@@ -1,0 +1,4 @@
+• Security: on Android 12 and older, other apps can no longer snooze, dismiss or disable a ringing alarm. Tasker tasks started by the app work as before.
+• Other apps need the SET_ALARM permission to dismiss a timer.
+• Library Guava updated (security).
+• A percent sign in a log message no longer crashes the app.
