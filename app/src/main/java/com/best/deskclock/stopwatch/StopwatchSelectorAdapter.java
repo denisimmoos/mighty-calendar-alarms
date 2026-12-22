@@ -93,7 +93,11 @@ final class StopwatchSelectorAdapter extends RecyclerView.Adapter<StopwatchSelec
                 mChip.setText(label);
             }
 
-            // Indicate running stopwatches with a trailing marker in the chip text.
+            // Indicate running stopwatches with a trailing marker in the chip text. A screen reader
+            // says it in words; as a state it would replace "checked" of the selected chip.
+            final CharSequence name = mChip.getText();
+            mChip.setContentDescription(stopwatch.isRunning() ? context.getString(R.string.stopwatch_chip_running_description, name)
+                : stopwatch.isPaused() ? context.getString(R.string.stopwatch_chip_paused_description, name) : null);
             if (stopwatch.isRunning()) {
                 mChip.setText(mChip.getContext().getString(R.string.stopwatch_chip_running, mChip.getText()));
             } else if (stopwatch.isPaused()) {

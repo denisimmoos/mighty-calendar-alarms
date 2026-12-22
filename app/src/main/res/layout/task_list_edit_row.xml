@@ -13,7 +13,7 @@
 
     <ImageView
         android:id="@+id/task_drag_handle"
-        android:layout_width="40dp"
+        android:layout_width="48dp"
         android:layout_height="48dp"
         android:contentDescription="@string/task_list_drag"
         android:scaleType="center"
@@ -32,7 +32,7 @@
 
     <ImageButton
         android:id="@+id/task_file"
-        android:layout_width="40dp"
+        android:layout_width="48dp"
         android:layout_height="48dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:contentDescription="@string/task_list_file_add"

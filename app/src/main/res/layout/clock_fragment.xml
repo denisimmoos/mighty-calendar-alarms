@@ -29,6 +29,7 @@
             android:id="@+id/timezone_globe_view"
             android:layout_width="match_parent"
             android:layout_height="240dp"
+            android:importantForAccessibility="no"
             android:visibility="gone" />
 
     </com.google.android.material.appbar.AppBarLayout>

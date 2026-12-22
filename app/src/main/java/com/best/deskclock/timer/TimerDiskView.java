@@ -3,6 +3,7 @@
 package com.best.deskclock.timer;
 
 import static android.text.format.DateUtils.HOUR_IN_MILLIS;
+import static android.text.format.DateUtils.MINUTE_IN_MILLIS;
 import static android.text.format.DateUtils.SECOND_IN_MILLIS;
 
 import android.annotation.SuppressLint;
@@ -11,18 +12,31 @@ import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.RectF;
+import android.icu.text.MeasureFormat;
+import android.icu.util.Measure;
+import android.icu.util.MeasureUnit;
+import android.os.Bundle;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewParent;
+import android.view.accessibility.AccessibilityNodeInfo;
+import android.widget.SeekBar;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.graphics.ColorUtils;
 import androidx.core.view.HapticFeedbackConstantsCompat;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat;
+import androidx.core.view.accessibility.AccessibilityNodeInfoCompat.AccessibilityActionCompat;
 
+import com.best.deskclock.R;
 import com.best.deskclock.utils.Utils;
 import com.google.android.material.color.MaterialColors;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Visual timer: a 60-minute face with a colored disk that covers the remaining minutes and
@@ -30,7 +44,8 @@ import com.google.android.material.color.MaterialColors;
  *
  * <p>The edge of the disk carries a round handle. Dragging the handle forwards or backwards
  * changes the time to the second (0:01 to 60:00; near a whole minute it lands on it). While dragging, {@link OnTimeDragListener}
- * gets the new value; it is applied when the finger is lifted.</p>
+ * gets the new value; it is applied when the finger is lifted. With a screen reader the disk
+ * works like a slider, in steps of one minute.</p>
  */
 public class TimerDiskView extends View {
 
@@ -87,6 +102,9 @@ public class TimerDiskView extends View {
         mHandleRingPaint.setColor(primary);
         mHandleRingPaint.setStyle(Paint.Style.STROKE);
         mHandleRingPaint.setStrokeWidth(3 * mDensity);
+
+        setContentDescription(context.getString(R.string.timer_disk_time));
+        ViewCompat.setScreenReaderFocusable(this, true);
     }
 
     public void setOnTimeDragListener(@Nullable OnTimeDragListener listener) {
@@ -96,6 +114,7 @@ public class TimerDiskView extends View {
     /** The settings preview turns dragging off. */
     public void setDragEnabled(boolean enabled) {
         mDragEnabled = enabled;
+        ViewCompat.setScreenReaderFocusable(this, enabled);
     }
 
     public boolean isDragging() {
@@ -293,6 +312,75 @@ public class TimerDiskView extends View {
             }
         }
         return mDragging;
+    }
+
+    @Override
+    public CharSequence getAccessibilityClassName() {
+        return SeekBar.class.getName();
+    }
+
+    @Override
+    public void onInitializeAccessibilityNodeInfo(AccessibilityNodeInfo info) {
+        super.onInitializeAccessibilityNodeInfo(info);
+        final AccessibilityNodeInfoCompat node = AccessibilityNodeInfoCompat.wrap(info);
+        node.setStateDescription(spokenTime(mRemainingMillis));
+        if (!mDragEnabled || !isEnabled()) {
+            return;
+        }
+        if (canStep(1)) {
+            node.addAction(AccessibilityActionCompat.ACTION_SCROLL_FORWARD);
+        }
+        if (canStep(-1)) {
+            node.addAction(AccessibilityActionCompat.ACTION_SCROLL_BACKWARD);
+        }
+    }
+
+    @Override
+    public boolean performAccessibilityAction(int action, @Nullable Bundle arguments) {
+        final int step = action == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD ? 1
+            : action == AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD ? -1 : 0;
+        if (step == 0) {
+            return super.performAccessibilityAction(action, arguments);
+        }
+        if (!mDragEnabled || !isEnabled() || mDragging || !canStep(step)) {
+            return false;
+        }
+        final long millis = Math.max(SECOND_IN_MILLIS,
+            Math.min(FACE_MILLIS, wholeSeconds(mRemainingMillis) * SECOND_IN_MILLIS + step * MINUTE_IN_MILLIS));
+        mRemainingMillis = millis;
+        invalidate();
+        if (mListener != null) {
+            mListener.onTimeDragged(millis);
+        }
+        announceForAccessibility(spokenTime(millis));
+        return true;
+    }
+
+    /** One minute more or less stays on the face, as with the handle: 0:01 to 60:00. */
+    private boolean canStep(int step) {
+        return step > 0 ? mRemainingMillis < FACE_MILLIS : mRemainingMillis > SECOND_IN_MILLIS;
+    }
+
+    /** The time rounded up to seconds, as the time text shows it. */
+    private static long wholeSeconds(long millis) {
+        return (Math.max(0, millis) + SECOND_IN_MILLIS - 1) / SECOND_IN_MILLIS;
+    }
+
+    /** @return the time in words, such as "12 minutes, 30 seconds" */
+    private String spokenTime(long millis) {
+        final long seconds = wholeSeconds(millis);
+        final List<Measure> parts = new ArrayList<>();
+        if (seconds >= 3600) {
+            parts.add(new Measure(seconds / 3600, MeasureUnit.HOUR));
+        }
+        if (seconds / 60 % 60 > 0) {
+            parts.add(new Measure(seconds / 60 % 60, MeasureUnit.MINUTE));
+        }
+        if (seconds % 60 > 0 || parts.isEmpty()) {
+            parts.add(new Measure(seconds % 60, MeasureUnit.SECOND));
+        }
+        return MeasureFormat.getInstance(getResources().getConfiguration().getLocales().get(0),
+            MeasureFormat.FormatWidth.WIDE).formatMeasures(parts.toArray(new Measure[0]));
     }
 
     /** Seconds where a drag starts: the remaining time rounded up, 0:01 to 60:00. */

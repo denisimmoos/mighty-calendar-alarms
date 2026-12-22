@@ -45,6 +45,7 @@ import com.best.deskclock.mighty.tasklist.TaskListImport;
 import com.best.deskclock.mighty.tasklist.TaskListFiles;
 import com.best.deskclock.mighty.tasklist.TaskLists;
 import com.best.deskclock.provider.CalendarProfile;
+import com.best.deskclock.uicomponents.MoveActions;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.google.android.material.button.MaterialButton;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -288,17 +289,33 @@ public class TaskListsFragment extends ScreenFragment {
                 return;
             }
             mMoved = false;
-            final List<Long> order = new ArrayList<>(mOrder);
-            final Context appContext = requireContext().getApplicationContext();
-            AppExecutors.getDiskIO().execute(() -> {
-                TaskLists.reorder(appContext, order);
-                AppExecutors.getMainThread().post(() -> {
-                    if (isAdded()) {
-                        reload();
-                    }
-                });
-            });
+            saveOrder();
         }
+    }
+
+    /** Saves the order on screen and shows the lists again. */
+    private void saveOrder() {
+        final List<Long> order = new ArrayList<>(mOrder);
+        final Context appContext = requireContext().getApplicationContext();
+        AppExecutors.getDiskIO().execute(() -> {
+            TaskLists.reorder(appContext, order);
+            AppExecutors.getMainThread().post(() -> {
+                if (isAdded()) {
+                    reload();
+                }
+            });
+        });
+    }
+
+    /** "Move up" (-1) or "Move down" (1) of a screen reader: moves the list and saves, as a drag does. */
+    private void moveList(long listId, int by) {
+        final int from = mOrder.indexOf(listId);
+        final int to = from + by;
+        if (from < 0 || to < 0 || to >= mOrder.size()) {
+            return;
+        }
+        mOrder.add(to, mOrder.remove(from));
+        saveOrder();
     }
 
     @Override
@@ -626,6 +643,7 @@ public class TaskListsFragment extends ScreenFragment {
             public void onBindViewHolder(@NonNull PreferenceViewHolder holder) {
                 super.onBindViewHolder(holder);
                 holder.itemView.setTag(R.id.task_list_drag_handle, listId >= 0 ? listId : null);
+                MoveActions.bind(holder.itemView, mOrder.indexOf(listId), mOrder.size(), by -> moveList(listId, by));
                 if (!PressableRow.bind(holder, onPress, onTap)) {
                     return;
                 }

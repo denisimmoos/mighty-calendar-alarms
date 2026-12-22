@@ -4,4 +4,7 @@
     <item name="calendar_profile_settings_gear" type="id" />
     <!-- ThemeUtils: the TextViews found in a view, kept on the view itself (issue #66). -->
     <item name="theme_text_views" type="id" />
+    <!-- MoveActions: "Move up" and "Move down" for a screen reader. -->
+    <item name="action_move_up" type="id" />
+    <item name="action_move_down" type="id" />
 </resources>

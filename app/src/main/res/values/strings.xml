@@ -498,6 +498,9 @@
     <string name="sw_add_stopwatch">Add stopwatch</string>
     <!-- Fallback name for an unnamed stopwatch in the selector -->
     <string name="sw_unnamed">Stopwatch <xliff:g id="number">%d</xliff:g></string>
+    <!-- A stopwatch in the list, for a screen reader -->
+    <string name="stopwatch_chip_running_description">%s, running</string>
+    <string name="stopwatch_chip_paused_description">%s, paused</string>
     <!-- Confirms deletion of a stopwatch -->
     <string name="sw_delete_confirm">Delete this stopwatch?</string>
     <!-- Abbreviation for temporal hours [CHAR LIMIT=1] -->
@@ -1596,6 +1599,8 @@
     <string name="timer_disk_vibrate_count_left">Full minutes left (25:00, 24:00 …)</string>
     <string name="timer_disk_vibrate_count_elapsed">Minutes since the start (set 4:23: at 3:23, 2:23 …)</string>
     <string name="timer_disk_vibration_defaults_note">Defaults for new timers. Each timer has its own minute switches below the disk. The beep or vibration applies to all timers.</string>
+    <!-- Name of the timer disk for a screen reader, followed by the time in words -->
+    <string name="timer_disk_time">Time on the disk</string>
     <string name="timer_disk_description">Drag the handle to change the time. Long press the disk to reset the timer.</string>
     <!-- Turn off until a set time (long press on a profile switch) -->
     <string name="calendar_pause_title">Turn off “%s” until…</string>
@@ -2114,6 +2119,9 @@
     <string name="task_list_shortcut_unusable">This app gives no shortcut other apps can open</string>
     <string name="task_list_contact_unreadable">This contact has no phone number.</string>
     <string name="task_list_drag">Drag to sort</string>
+    <!-- Actions of a screen reader in lists sorted by dragging -->
+    <string name="action_move_up">Move up</string>
+    <string name="action_move_down">Move down</string>
     <string name="task_list_remove_task">Remove task</string>
     <string name="task_list_edit_hint">Drag \u2261 to sort the tasks. At most 50 tasks.\n\nThe clip links a file on this phone to a task.\nAdd contact makes a task of a contact.\nAdd app links an app or a shortcut. It opens only when you tap it.\nTest task list shows the pop-up with your unsaved changes.\nExport as .txt saves the list as text. Linked files stay on the phone.</string>
     <string name="task_list_export">Export as .txt</string>

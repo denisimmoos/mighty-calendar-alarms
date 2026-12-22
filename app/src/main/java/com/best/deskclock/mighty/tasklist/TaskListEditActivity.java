@@ -30,6 +30,7 @@ import com.best.deskclock.base.AppExecutors;
 import com.best.deskclock.databinding.TaskListEditActivityBinding;
 import com.best.deskclock.databinding.TaskListEditRowBinding;
 import com.best.deskclock.uicomponents.CollapsingToolbarBaseActivity;
+import com.best.deskclock.uicomponents.MoveActions;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 import com.google.android.material.color.MaterialColors;
 
@@ -228,6 +229,15 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         mTasks.add(to, mTasks.remove(from));
         mFiles.add(to, mFiles.remove(from));
         mAdapter.notifyItemMoved(from, to);
+        bindMoveActions();
+    }
+
+    /** After a change of the list: the first task can't move up, the last can't move down. */
+    private void bindMoveActions() {
+        final RecyclerView list = mBinding.taskListTasks;
+        for (int i = 0; i < list.getChildCount(); i++) {
+            ((TaskHolder) list.getChildViewHolder(list.getChildAt(i))).bindMoveActions();
+        }
     }
 
     /** Adds a task at the end, empty or with a text, and puts the cursor in it. */
@@ -245,6 +255,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         mFiles.add(file);
         mFocusIndex = mTasks.size() - 1;
         mAdapter.notifyItemInserted(mFocusIndex);
+        bindMoveActions();
     }
 
     /**
@@ -595,6 +606,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
         @Override
         public void onBindViewHolder(@NonNull TaskHolder holder, int position) {
             holder.bind(mTasks.get(position), mFiles.get(position));
+            holder.bindMoveActions();
             if (position == mFocusIndex) {
                 mFocusIndex = -1;
                 holder.mBinding.taskText.post(holder.mBinding.taskText::requestFocus);
@@ -645,6 +657,7 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                     mTasks.remove(position);
                     mFiles.remove(position);
                     mAdapter.notifyItemRemoved(position);
+                    TaskListEditActivity.this.bindMoveActions();
                 }
             });
             binding.taskFile.setOnClickListener(v -> onFileButton(v, getBindingAdapterPosition()));
@@ -653,6 +666,16 @@ public final class TaskListEditActivity extends CollapsingToolbarBaseActivity {
                     mTouchHelper.startDrag(this);
                 }
                 return true;
+            });
+        }
+
+        /** "Move up" and "Move down" are on the drag handle: the row itself takes no focus. */
+        void bindMoveActions() {
+            MoveActions.bind(mBinding.taskDragHandle, getBindingAdapterPosition(), mTasks.size(), by -> {
+                final int from = getBindingAdapterPosition();
+                if (from >= 0 && from + by >= 0 && from + by < mTasks.size()) {
+                    move(from, from + by);
+                }
             });
         }
 

@@ -520,6 +520,9 @@
     <string name="stopwatch_label_box_title">Stoppuhr-Name</string>
     <string name="sw_add_stopwatch">Stoppuhr hinzufügen</string>
     <string name="sw_unnamed">Stoppuhr <xliff:g id="number">%d</xliff:g></string>
+    <!-- A stopwatch in the list, for a screen reader -->
+    <string name="stopwatch_chip_running_description">%s, läuft</string>
+    <string name="stopwatch_chip_paused_description">%s, angehalten</string>
     <string name="sw_delete_confirm">Diese Stoppuhr löschen?</string>
     <string name="analog_clock_size_title">Analoguhr-Größe</string>
     <string name="display_compact_timers_title">Aktive Timer im Kompaktmodus anzeigen</string>
@@ -1052,6 +1055,8 @@
     <string name="timer_disk_vibrate_count_left">Volle Minuten Restzeit (25:00, 24:00 …)</string>
     <string name="timer_disk_vibrate_count_elapsed" tools:ignore="Typos">Minuten seit dem Start (4:23 gestellt: bei 3:23, 2:23 …)</string>
     <string name="timer_disk_vibration_defaults_note">Standards für neue Timer. Jeder Timer hat unter der Scheibe eigene Minutenschalter. Piepton oder Vibration gilt für alle Timer.</string>
+    <!-- Name of the timer disk for a screen reader, followed by the time in words -->
+    <string name="timer_disk_time">Zeit auf der Scheibe</string>
     <string name="timer_disk_description">Zieh den Griff, um die Zeit zu ändern. Lange auf die Scheibe drücken setzt den Timer zurück.</string>
     <!-- Turn off until a set time (long press on a profile switch) -->
     <string name="calendar_pause_title">„%s“ ausschalten bis…</string>
@@ -1567,6 +1572,9 @@
     <string name="task_list_shortcut_unusable">Diese App gibt keine Verknüpfung, die andere Apps öffnen können</string>
     <string name="task_list_contact_unreadable">Dieser Kontakt hat keine Telefonnummer.</string>
     <string name="task_list_drag">Ziehen zum Sortieren</string>
+    <!-- Actions of a screen reader in lists sorted by dragging -->
+    <string name="action_move_up">Nach oben</string>
+    <string name="action_move_down">Nach unten</string>
     <string name="task_list_remove_task">Aufgabe entfernen</string>
     <string name="task_list_edit_hint">Ziehe \u2261, um die Aufgaben zu sortieren. Höchstens 50 Aufgaben.\n\nDie Büroklammer verknüpft eine Datei auf diesem Handy mit einer Aufgabe.\nKontakt hinzufügen macht aus einem Kontakt eine Aufgabe.\nApp hinzufügen verknüpft eine App oder eine Verknüpfung. Sie öffnet sich nur, wenn du sie antippst.\nAufgabenliste testen zeigt das Pop-up mit deinen ungespeicherten Änderungen.\nAls .txt exportieren speichert die Liste als Text. Verknüpfte Dateien bleiben auf dem Handy.</string>
     <string name="task_list_export">Als .txt exportieren</string>

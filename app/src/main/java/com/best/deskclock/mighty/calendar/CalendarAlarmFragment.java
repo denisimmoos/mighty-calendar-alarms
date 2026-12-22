@@ -51,6 +51,7 @@ import com.best.deskclock.provider.CalendarAlarmEvent;
 import com.best.deskclock.provider.CalendarProfile;
 import com.best.deskclock.settings.PermissionsManagementActivity;
 import com.best.deskclock.settings.SettingsActivity;
+import com.best.deskclock.uicomponents.MoveActions;
 import com.best.deskclock.uicomponents.toast.CustomToast;
 
 import com.best.deskclock.utils.LogUtils;
@@ -612,6 +613,15 @@ public final class CalendarAlarmFragment extends DeskClockFragment {
         @Override
         public void onBindViewHolder(@NonNull ProfileViewHolder holder, int position) {
             holder.bind(mRows.get(position));
+            // For a screen reader: saved like a drag, which shows the rows again.
+            MoveActions.bind(holder.itemView, position, mRows.size(), by -> {
+                final int from = holder.getBindingAdapterPosition();
+                if (from >= 0) {
+                    dismissActionBubbles();
+                    move(from, from + by);
+                    saveOrder();
+                }
+            });
         }
 
         @Override
